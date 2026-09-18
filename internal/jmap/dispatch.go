@@ -220,6 +220,11 @@ func (e *Engine) dispatchOne(ctx context.Context, call Invocation, using map[str
 			Invocation(call.CallID))
 	}
 
+	// The method name rides the context so a handler that fails can name
+	// itself in a log line without threading its own name through every
+	// helper. The dispatcher is the only writer, so the value cannot lie.
+	ctx = WithMethod(ctx, call.Name)
+
 	args, merr := ResolveBackReferences(call.Args, prior)
 	if merr != nil {
 		return single(merr.Invocation(call.CallID))
@@ -234,6 +239,16 @@ func (e *Engine) dispatchOne(ctx context.Context, call Invocation, using map[str
 		results = []NamedResult{{Name: call.Name, Result: result}}
 	}
 	if merr != nil {
+		// A serverFail reaching the wire means the server could not classify
+		// what went wrong. It owes the operator the cause, which handlers
+		// deliberately keep off the wire — see the fault-logging invariant in
+		// jmap/mail/fault.go. Every other code is an ANSWER the client can act
+		// on (notFound, stateMismatch, a rejected filter), and logging those
+		// at ERROR would bury the faults that matter.
+		if merr.Code == CodeServerFail {
+			e.log.Error("jmap: method failed with serverFail",
+				"method", call.Name, "description", merr.Description, "error", errText(merr.cause))
+		}
 		return single(merr.Invocation(call.CallID))
 	}
 	if len(results) == 0 {

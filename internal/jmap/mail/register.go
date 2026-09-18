@@ -3,6 +3,7 @@ package mail
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/GrupoNU/moov/internal/jmap"
@@ -146,6 +147,12 @@ type Deps struct {
 	// ParserLimits bound the on-demand re-parse that produces bodyValues. The
 	// zero value means parser.DefaultLimits.
 	ParserLimits parser.Limits
+
+	// Log is where unclassified failures go (fault.go). nil falls back to
+	// slog.Default() rather than to a discard handler, deliberately: a Deps
+	// built without one must still be AUDIBLE, because silence is the defect
+	// this field was added to fix.
+	Log *slog.Logger
 }
 
 // StateReader supplies the "state" string each /get response carries.

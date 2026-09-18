@@ -52,3 +52,23 @@ func CallerFromContext(ctx context.Context) (Caller, bool) {
 	c, ok := ctx.Value(callerKey{}).(Caller)
 	return c, ok
 }
+
+// methodKey is the private context key for the JMAP method name.
+type methodKey struct{}
+
+// WithMethod returns a context carrying the name of the method being
+// dispatched.
+//
+// It exists so a handler that fails can SAY WHICH METHOD failed without every
+// handler threading its own name through the helpers that build errors. The
+// dispatcher is the only writer (dispatch.go), which is what keeps the value
+// honest: a handler cannot mislabel itself.
+func WithMethod(ctx context.Context, name string) context.Context {
+	return context.WithValue(ctx, methodKey{}, name)
+}
+
+// MethodFromContext returns the method name the dispatcher recorded, if any.
+func MethodFromContext(ctx context.Context) (string, bool) {
+	name, ok := ctx.Value(methodKey{}).(string)
+	return name, ok
+}

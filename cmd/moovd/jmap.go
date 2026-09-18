@@ -91,6 +91,11 @@ func startJMAP(ctx context.Context, cfg config.Config, logger *slog.Logger, m *m
 		st.Close()
 		return nil, fmt.Errorf("building jmap mail dependencies: %w", err)
 	}
+	// Unclassified failures must be audible (jmap/mail/fault.go). NewDeps
+	// leaves this nil and the package falls back to slog.Default(); naming the
+	// daemon's own logger puts the fault lines in the same stream, with the
+	// same format, as everything else moovd writes.
+	deps.Log = logger
 
 	// The write path (W1). Email/set applies to Dovecot through the sync
 	// engine's write executor, which needs the credential keyring to open

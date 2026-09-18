@@ -130,6 +130,37 @@ type MethodError struct {
 	// them (e.g. a future tooManyChanges response). "type" and "description"
 	// must not be duplicated here.
 	Properties map[string]any
+
+	// cause is the underlying error, kept for the LOG and never for the wire
+	// — which is why it is unexported and absent from Invocation(). A client
+	// must not see internal error text (it names database objects, constraint
+	// text and mailbox paths); an operator must. Before this field the second
+	// half simply did not happen: the dispatcher treats a MethodError as data,
+	// so the cause was discarded at the point the error was built and appeared
+	// in no log anywhere.
+	cause error
+}
+
+// WithCause returns a copy carrying the underlying error for the log.
+//
+// The cause never reaches the wire. It is read by the dispatcher, which logs
+// it when the code is serverFail — i.e. when the server could not classify
+// what went wrong and therefore owes the operator the real text.
+func (e *MethodError) WithCause(err error) *MethodError {
+	out := *e
+	out.cause = err
+	return &out
+}
+
+// Cause returns the underlying error, for tests and for the dispatcher's log.
+func (e *MethodError) Cause() error { return e.cause }
+
+// errText renders an error for a log field, tolerating nil.
+func errText(err error) string {
+	if err == nil {
+		return ""
+	}
+	return err.Error()
 }
 
 // NewMethodError returns a MethodError for a code in the registry.

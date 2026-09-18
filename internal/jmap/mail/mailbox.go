@@ -3,7 +3,6 @@ package mail
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"sort"
 	"strings"
 
@@ -230,23 +229,4 @@ func renderMailbox(row MailboxRow, props map[string]bool) map[string]any {
 		out["isSubscribed"] = row.IsSubscribed
 	}
 	return out
-}
-
-// serverFail wraps an unexpected reader error as the RFC 8620 §3.6.2
-// serverFail method error.
-//
-// The underlying error is deliberately NOT put on the wire: it can name
-// database objects and constraint text, which is information a client has no
-// business seeing. It goes to the log through the dispatcher's own error path
-// instead, and the description carries only what operation failed.
-func serverFail(what string, err error) *jmap.MethodError {
-	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-		// The client hung up or the request timed out; the server did not
-		// fail. §3.6.2's serverUnavailable ("Some internal server resource was
-		// temporarily unavailable") is the honest code, and it tells the
-		// client the call is worth retrying.
-		return jmap.NewMethodError(jmap.CodeServerUnavailable).
-			WithDescription("%s: request canceled or timed out", what)
-	}
-	return jmap.NewMethodError(jmap.CodeServerFail).WithDescription("%s failed", what)
 }

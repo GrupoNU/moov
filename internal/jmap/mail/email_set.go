@@ -166,7 +166,7 @@ func (d *Deps) applyEmailDestroy(ctx context.Context, accountID int64, wire stri
 		// An id this server never issued names nothing (§5.3 notFound).
 		return &setError{Type: setErrNotFound}
 	}
-	return writeSetError(d.Writer.Destroy(ctx, accountID, msgID), "destroy")
+	return d.writeSetError(ctx, d.Writer.Destroy(ctx, accountID, msgID), "destroy", msgID)
 }
 
 // applyEmailUpdate applies one update object to one message.
@@ -227,14 +227,14 @@ func (d *Deps) applyEmailUpdate(ctx context.Context, accountID int64, wire strin
 			return serr
 		}
 		if err := d.Writer.SetFlags(ctx, accountID, msgID, upd.flagsChange()); err != nil {
-			return writeSetError(err, "keywords")
+			return d.writeSetError(ctx, err, "keywords", msgID)
 		}
 		appliedKeywords = true
 	}
 
 	if targetMailbox != 0 && targetMailbox != row.MailboxIDs[0] {
 		if err := d.Writer.Move(ctx, accountID, msgID, targetMailbox); err != nil {
-			serr := writeSetError(err, "mailboxIds")
+			serr := d.writeSetError(ctx, err, "mailboxIds", msgID)
 			if appliedKeywords {
 				// §5.3 wants record updates atomic; two IMAP commands cannot
 				// be. The honest answer is a loud partial-failure note — the
@@ -391,7 +391,17 @@ func isSystemFlagName(name string) bool {
 // writeSetError maps an EmailWriter error onto the §5.3 SetError vocabulary
 // (see set.go for the stateMismatch judgment call). Internal error text stays
 // out of the wire for the same reason serverFail() keeps it out.
-func writeSetError(err error, what string) *setError {
+//
+// It is a *Deps method rather than a free function for exactly one reason: the
+// DEFAULT branch — an error this server could not classify — must leave the
+// real cause in the log, and a free function has nothing to log through. A
+// SetError never reaches the dispatcher (it rides inside a 200 response's
+// notUpdated map), so this is the only place the cause can be captured at all.
+// fault.go holds the invariant and the incident that produced it.
+//
+// recordID is the message or mailbox this error is about, so the log line
+// names the record the client was told about. Pass 0 when there is none.
+func (d *Deps) writeSetError(ctx context.Context, err error, what string, recordID int64) *setError {
 	switch {
 	case err == nil:
 		return nil
@@ -401,12 +411,18 @@ func writeSetError(err error, what string) *setError {
 		return &setError{Type: setErrStateMismatch,
 			Description: "the message changed on the server after the state this change was based on; re-fetch and retry"}
 	case errors.Is(err, ErrNoTrash):
+		// Classified: the account genuinely has no Trash. The description on
+		// the wire already says exactly what happened, so there is nothing a
+		// log line would add.
 		return &setError{Type: setErrServerFail,
 			Description: "destroy maps to a move into the Trash mailbox (W-A2), and this account has none"}
-	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
+	case isClientGone(err):
 		return &setError{Type: setErrServerUnavailable,
 			Description: "applying " + what + ": request canceled or timed out; retry"}
 	default:
+		// THE branch this whole file's logging exists for. The client is told
+		// only that "applying <what> failed"; the operator is told why.
+		d.logFault(ctx, "applying "+what, err, "recordId", recordID)
 		return &setError{Type: setErrServerFail, Description: "applying " + what + " failed"}
 	}
 }

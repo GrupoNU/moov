@@ -834,7 +834,7 @@ func (d *Deps) emptyMailboxToTrash(ctx context.Context, accountID, mailboxID int
 					// Nothing to move, nothing wrong.
 					continue
 				}
-				serr := writeSetError(err, "moving the mailbox's messages to Trash")
+				serr := d.writeSetError(ctx, err, "moving the mailbox's messages to Trash", msgID)
 				serr.Description = "the mailbox could not be emptied: " + serr.Description
 				return serr
 			}
