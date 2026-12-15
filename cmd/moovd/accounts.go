@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -272,21 +273,44 @@ func runPurge(ctx context.Context, svc *accounts.Service, logger *slog.Logger) {
 type serverRevoker struct {
 	server *atomic.Pointer[jmaphttp.Server]
 	auth   *jmaphttp.Authenticator
-	store  *store.Store
+	// store translates the account id into the email the credential cache is
+	// keyed by. An interface (satisfied by *store.Store) so the revocation's
+	// failure handling can be tested without a database.
+	store accountByID
+}
+
+// accountByID is the one store read RevokeAccount needs.
+type accountByID interface {
+	GetAccount(ctx context.Context, id int64) (store.Account, error)
 }
 
 // newServerRevoker builds the seam and the bind that completes it.
 func newServerRevoker(auth *jmaphttp.Authenticator, st *store.Store) (accounts.SessionRevoker, func(*jmaphttp.Server)) {
 	p := &atomic.Pointer[jmaphttp.Server]{}
-	return serverRevoker{server: p, auth: auth, store: st}, p.Store
+	r := serverRevoker{server: p, auth: auth}
+	if st != nil {
+		// Never a typed nil inside the interface: RevokeAccount's nil check
+		// must keep meaning "no store".
+		r.store = st
+	}
+	return r, p.Store
 }
 
 // RevokeAccount invalidates every credential and token of one account.
 //
-// Idempotent by construction: both underlying calls are cache evictions, and
+// Idempotent by construction: every underlying call is an eviction, and
 // evicting what is not there is a no-op — which contract §2.4 requires, since
 // suspending an account nobody is using must succeed.
+//
+// Every eviction path runs whatever the others do, and their failures are
+// joined (AUTHZ-5). This used to return at the first error, so a database
+// hiccup while revoking delegated sessions skipped the credential-cache
+// eviction below it and left a suspended user reading mail from Moov's store
+// until the cache TTL. The error is still returned, so the caller can log and
+// retry; and the per-request store check in jmaphttp refuses a suspended
+// account regardless, so a partial failure here is never a live session.
 func (r serverRevoker) RevokeAccount(ctx context.Context, accountID int64) error {
+	var errs []error
 	if r.server != nil {
 		if srv := r.server.Load(); srv != nil {
 			// M1×M2 seam: this revokes the scoped push/blob tokens AND every
@@ -294,31 +318,27 @@ func (r serverRevoker) RevokeAccount(ctx context.Context, accountID int64) error
 			// sign-in is off — it then only does the token half — so the call
 			// is unconditional and suspend cannot silently leave a portal
 			// session alive on an installation that configured an issuer.
-			//
-			// Its error is deliberately not fatal to the revocation: the token
-			// caches are already evicted above it, the credential cache is
-			// evicted below, and a suspend that fails because ONE of three
-			// eviction paths hit a database hiccup would leave the caller
-			// believing nothing was revoked when most of it was. The error is
-			// returned so the caller can log and retry.
 			if err := srv.RevokeDelegatedSessions(ctx, accountID); err != nil {
-				return fmt.Errorf("revoking delegated sessions: %w", err)
+				errs = append(errs, fmt.Errorf("revoking delegated sessions: %w", err))
 			}
 		}
 	}
-	if r.auth == nil || r.store == nil {
-		return nil
+	if r.auth != nil && r.store != nil {
+		// The authenticator's cache is keyed by EMAIL (it is what a Basic
+		// credential carries), so the row is read to translate. A missing row
+		// is not an error: the account is being deleted, which is one of the
+		// two callers, and there is then nothing left to invalidate by name.
+		// Any OTHER read failure is: nothing was evicted, and saying so is the
+		// only way the caller learns it.
+		acct, err := r.store.GetAccount(ctx, accountID)
+		switch {
+		case err == nil:
+			r.auth.InvalidateUser(acct.Email)
+		case !errors.Is(err, store.ErrNotFound):
+			errs = append(errs, fmt.Errorf("reading the account to evict its credentials: %w", err))
+		}
 	}
-	// The authenticator's cache is keyed by EMAIL (it is what a Basic
-	// credential carries), so the row is read to translate. A missing row is
-	// not an error here: the account is being deleted, which is one of the
-	// two callers, and there is then nothing left to invalidate by name.
-	acct, err := r.store.GetAccount(ctx, accountID)
-	if err != nil {
-		return nil //nolint:nilerr // see above: no row, nothing to evict.
-	}
-	r.auth.InvalidateUser(acct.Email)
-	return nil
+	return errors.Join(errs...)
 }
 
 // The two observer seams, asserted at COMPILE time.

@@ -111,6 +111,13 @@ type DelegatedIssuer struct {
 	Issuer string
 	// JWKSURL is where the issuer publishes its signing keys. HTTPS only.
 	JWKSURL string
+	// Domains are the mail domains this issuer may sign in to: a token whose
+	// `sub` is outside them is refused exactly like a token for a mailbox
+	// that does not exist. Required and non-empty — an issuer is trusted for
+	// the organization it serves, never for every mailbox the daemon holds
+	// (AUTH-1). Bare lower-case domain names, compared exactly: no wildcard,
+	// and a subdomain is a different domain.
+	Domains []string
 }
 
 // delegatedClaims is the verified content of a token — only the claims the
@@ -122,6 +129,12 @@ type delegatedClaims struct {
 	Purpose  string
 	Expires  time.Time
 	IssuedAt time.Time
+	// AcceptedUntil is the last instant this verifier would still admit the
+	// token: exp plus the clock skew. The replay cache must remember the jti
+	// at least this long — remembering it only until exp left a window in
+	// which the same token minted a second session (AUTH-3). It is computed
+	// here, beside the rule it mirrors, so the two cannot drift apart.
+	AcceptedUntil time.Time
 }
 
 // jwksKey is one usable signing key.
@@ -332,8 +345,15 @@ func parseRSAPublic(nRaw, eRaw string) (*rsa.PublicKey, bool) {
 type delegatedVerifier struct {
 	// issuers indexes by host, then by issuer string.
 	issuers map[string]map[string]*DelegatedIssuer
-	caches  map[string]*jwksCache // by JWKS URL: one issuer may serve many hosts
-	now     func() time.Time
+	// domains indexes by host, then issuer, the set of mail domains that
+	// entry may sign in to.
+	domains map[string]map[string]map[string]bool
+	// issuerDomains is, per issuer string, the union of its domains over
+	// every host it is configured for: what a live session — which records
+	// its issuer but not the host it was minted on — is re-checked against.
+	issuerDomains map[string]map[string]bool
+	caches        map[string]*jwksCache // by JWKS URL: one issuer may serve many hosts
+	now           func() time.Time
 }
 
 func newDelegatedVerifier(issuers []DelegatedIssuer, client *http.Client, now func() time.Time) (*delegatedVerifier, error) {
@@ -341,9 +361,11 @@ func newDelegatedVerifier(issuers []DelegatedIssuer, client *http.Client, now fu
 		return nil, errors.New("delegated: at least one issuer is required")
 	}
 	v := &delegatedVerifier{
-		issuers: map[string]map[string]*DelegatedIssuer{},
-		caches:  map[string]*jwksCache{},
-		now:     now,
+		issuers:       map[string]map[string]*DelegatedIssuer{},
+		domains:       map[string]map[string]map[string]bool{},
+		issuerDomains: map[string]map[string]bool{},
+		caches:        map[string]*jwksCache{},
+		now:           now,
 	}
 	for i := range issuers {
 		iss := issuers[i]
@@ -356,6 +378,17 @@ func newDelegatedVerifier(issuers []DelegatedIssuer, client *http.Client, now fu
 		if !strings.HasPrefix(strings.ToLower(iss.JWKSURL), "https://") {
 			return nil, fmt.Errorf("delegated: jwksUrl for %q must be https", iss.Issuer)
 		}
+		if len(iss.Domains) == 0 {
+			return nil, fmt.Errorf("delegated: issuer %q for host %q declares no domains; "+
+				"an issuer must name the mail domains it may sign in to", iss.Issuer, iss.Host)
+		}
+		allowed := make(map[string]bool, len(iss.Domains))
+		for _, d := range iss.Domains {
+			if err := ValidateDelegatedDomain(d); err != nil {
+				return nil, fmt.Errorf("delegated: issuer %q for host %q: %w", iss.Issuer, iss.Host, err)
+			}
+			allowed[d] = true
+		}
 		byIssuer := v.issuers[iss.Host]
 		if byIssuer == nil {
 			byIssuer = map[string]*DelegatedIssuer{}
@@ -365,11 +398,65 @@ func newDelegatedVerifier(issuers []DelegatedIssuer, client *http.Client, now fu
 			return nil, fmt.Errorf("delegated: issuer %q configured twice for host %q", iss.Issuer, iss.Host)
 		}
 		byIssuer[iss.Issuer] = &iss
+		if v.domains[iss.Host] == nil {
+			v.domains[iss.Host] = map[string]map[string]bool{}
+		}
+		v.domains[iss.Host][iss.Issuer] = allowed
+		union := v.issuerDomains[iss.Issuer]
+		if union == nil {
+			union = map[string]bool{}
+			v.issuerDomains[iss.Issuer] = union
+		}
+		for d := range allowed {
+			union[d] = true
+		}
 		if _, ok := v.caches[iss.JWKSURL]; !ok {
 			v.caches[iss.JWKSURL] = newJWKSCache(iss.JWKSURL, client, now)
 		}
 	}
 	return v, nil
+}
+
+// ValidateDelegatedDomain checks one entry of DelegatedIssuer.Domains: a bare
+// lower-case domain name. Exported so the daemon's configuration parser
+// refuses exactly what the verifier would, with the same words.
+func ValidateDelegatedDomain(d string) error {
+	switch {
+	case d == "":
+		return errors.New("an empty domain")
+	case d != strings.ToLower(strings.TrimSpace(d)):
+		return fmt.Errorf("domain %q must be lower-case with no surrounding space", d)
+	case strings.ContainsAny(d, "@/:*?# \t"):
+		return fmt.Errorf("domain %q must be a bare domain name (no address, scheme, port or wildcard)", d)
+	case strings.HasPrefix(d, ".") || strings.HasSuffix(d, ".") || !strings.Contains(d, "."):
+		return fmt.Errorf("domain %q is not a fully qualified domain name", d)
+	}
+	return nil
+}
+
+// subjectDomain is the domain part of a normalized `sub`.
+func subjectDomain(sub string) string {
+	at := strings.LastIndexByte(sub, '@')
+	if at < 0 {
+		return ""
+	}
+	return sub[at+1:]
+}
+
+// permits reports whether the issuer configured for host may sign in to
+// subject — the AUTH-1 binding, applied at exchange and revoke.
+func (v *delegatedVerifier) permits(host, issuer, subject string) bool {
+	d := subjectDomain(subject)
+	return d != "" && v.domains[host][issuer][d]
+}
+
+// issuerPermits is the same question for a live session, which knows its
+// issuer but not its host: any configured entry of that issuer will do. It
+// is what makes narrowing an issuer's domains (and restarting) end the
+// sessions it can no longer mint, instead of letting them run to term.
+func (v *delegatedVerifier) issuerPermits(issuer, subject string) bool {
+	d := subjectDomain(subject)
+	return d != "" && v.issuerDomains[issuer][d]
 }
 
 // configuredFor reports whether any issuer serves host — the "does the feature
@@ -492,7 +579,8 @@ func (v *delegatedVerifier) verify(ctx context.Context, token, host, purpose str
 	if exp.Sub(iat) > delegatedMaxLifetime {
 		return delegatedClaims{}, refuseToken("lifetime over 300 s")
 	}
-	if !exp.After(now.Add(-delegatedClockSkew)) {
+	acceptedUntil := exp.Add(delegatedClockSkew)
+	if !acceptedUntil.After(now) {
 		return delegatedClaims{}, refuseToken("expired")
 	}
 	if iat.After(now.Add(delegatedClockSkew)) {
@@ -518,12 +606,13 @@ func (v *delegatedVerifier) verify(ctx context.Context, token, host, purpose str
 	}
 
 	return delegatedClaims{
-		Issuer:   pl.Iss,
-		Subject:  sub,
-		JTI:      pl.Jti,
-		Purpose:  pl.Purpose,
-		Expires:  exp,
-		IssuedAt: iat,
+		Issuer:        pl.Iss,
+		Subject:       sub,
+		JTI:           pl.Jti,
+		Purpose:       pl.Purpose,
+		Expires:       exp,
+		IssuedAt:      iat,
+		AcceptedUntil: acceptedUntil,
 	}, nil
 }
 

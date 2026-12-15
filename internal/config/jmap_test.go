@@ -171,3 +171,43 @@ func TestJMAPSSECapRejectsNonPositive(t *testing.T) {
 		})
 	}
 }
+
+// AUTH-2: MOOV_TRUSTED_PROXIES. Empty is the default and means "the TCP peer
+// is the client"; anything malformed, or a prefix that trusts every peer, is
+// a startup error rather than a silently spoofable limiter.
+func TestJMAPTrustedProxies(t *testing.T) {
+	t.Setenv("MOOV_DATABASE_URL", "postgres://u:p@h/db")
+
+	t.Setenv("MOOV_TRUSTED_PROXIES", "")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if len(cfg.JMAP.TrustedProxies) != 0 {
+		t.Fatalf("default TrustedProxies = %v, want none", cfg.JMAP.TrustedProxies)
+	}
+
+	t.Setenv("MOOV_TRUSTED_PROXIES", " 172.19.0.0/16, 10.1.2.3 ,fd00::/8,172.20.5.9/16")
+	cfg, err = Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	var got []string
+	for _, p := range cfg.JMAP.TrustedProxies {
+		got = append(got, p.String())
+	}
+	want := "172.19.0.0/16,10.1.2.3/32,fd00::/8,172.20.0.0/16"
+	if strings.Join(got, ",") != want {
+		t.Fatalf("TrustedProxies = %v, want %s (bare address = single host, prefixes masked)", got, want)
+	}
+	if !strings.Contains(cfg.JMAP.String(), "trusted_proxies="+want) {
+		t.Errorf("String() does not report the proxies: %s", cfg.JMAP.String())
+	}
+
+	for _, bad := range []string{"0.0.0.0/0", "::/0", "not-an-ip", "172.19.0.0/33"} {
+		t.Setenv("MOOV_TRUSTED_PROXIES", bad)
+		if _, err := Load(); err == nil || !strings.Contains(err.Error(), "MOOV_TRUSTED_PROXIES") {
+			t.Errorf("%q: err = %v, want a MOOV_TRUSTED_PROXIES error", bad, err)
+		}
+	}
+}

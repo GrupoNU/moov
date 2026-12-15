@@ -82,7 +82,7 @@ func TestDelegatedConfigOffByDefault(t *testing.T) {
 func TestDelegatedConfigParsesIssuers(t *testing.T) {
 	t.Setenv(envDelegatedIssuers,
 		`[{"host":"Mail.Example.Test","issuer":"https://id.example.test",`+
-			`"jwksUrl":"https://id.example.test/.well-known/jwks.json"}]`)
+			`"jwksUrl":"https://id.example.test/.well-known/jwks.json","domains":[" Example.COM "]}]`)
 	t.Setenv(envDelegatedSessionMax, "")
 
 	cfg, err := buildDelegatedConfig(nil, nil)
@@ -104,6 +104,9 @@ func TestDelegatedConfigParsesIssuers(t *testing.T) {
 	}
 	if got.JWKSURL != "https://id.example.test/.well-known/jwks.json" {
 		t.Errorf("jwksUrl = %q", got.JWKSURL)
+	}
+	if len(got.Domains) != 1 || got.Domains[0] != "example.com" {
+		t.Errorf("domains = %q, want [example.com] (trimmed and lower-cased)", got.Domains)
 	}
 	if cfg.SessionMax != jmaphttp.DefaultDelegatedSessionMax {
 		t.Errorf("SessionMax = %s, want the 168h default", cfg.SessionMax)
@@ -131,7 +134,7 @@ func TestDelegatedConfigParsesIssuers(t *testing.T) {
 func TestDelegatedConfigSessionMaxOverride(t *testing.T) {
 	t.Setenv(envDelegatedIssuers,
 		`[{"host":"mail.example.test","issuer":"https://id.example.test",`+
-			`"jwksUrl":"https://id.example.test/jwks.json"}]`)
+			`"jwksUrl":"https://id.example.test/jwks.json","domains":["example.com"]}]`)
 	t.Setenv(envDelegatedSessionMax, "48h")
 
 	cfg, err := buildDelegatedConfig(nil, nil)
@@ -178,6 +181,27 @@ func TestDelegatedConfigRefusesMalformedValues(t *testing.T) {
 			`[{"host":"h.example.test","issuer":"https://i","jwksUrl":"/jwks.json"}]`,
 			"absolute https URL",
 		},
+		// AUTH-1: no domains = the issuer would reach every mailbox.
+		{
+			"no domains",
+			`[{"host":"h.example.test","issuer":"https://i","jwksUrl":"https://j/k"}]`,
+			"domains is required",
+		},
+		{
+			"empty domains",
+			`[{"host":"h.example.test","issuer":"https://i","jwksUrl":"https://j/k","domains":[]}]`,
+			"domains is required",
+		},
+		{
+			"wildcard domain",
+			`[{"host":"h.example.test","issuer":"https://i","jwksUrl":"https://j/k","domains":["*"]}]`,
+			"bare domain name",
+		},
+		{
+			"address as a domain",
+			`[{"host":"h.example.test","issuer":"https://i","jwksUrl":"https://j/k","domains":["a@example.com"]}]`,
+			"bare domain name",
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -198,7 +222,7 @@ func TestDelegatedConfigRefusesMalformedValues(t *testing.T) {
 func TestDelegatedConfigRefusesBadSessionMax(t *testing.T) {
 	t.Setenv(envDelegatedIssuers,
 		`[{"host":"mail.example.test","issuer":"https://id.example.test",`+
-			`"jwksUrl":"https://id.example.test/jwks.json"}]`)
+			`"jwksUrl":"https://id.example.test/jwks.json","domains":["example.com"]}]`)
 
 	for _, value := range []string{"forever", "0", "-1h"} {
 		t.Setenv(envDelegatedSessionMax, value)

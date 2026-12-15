@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"net/netip"
 	"os"
 	"strconv"
 	"strings"
@@ -92,6 +93,14 @@ type JMAPConfig struct {
 	// BrandingDir is set; false makes every /branding/admin route answer the
 	// same 404 an unknown route gets.
 	BrandingAdmin bool
+
+	// TrustedProxies are the networks of the reverse proxies in front of moovd
+	// (MOOV_TRUSTED_PROXIES, comma-separated CIDRs or bare addresses). Only
+	// for a TCP peer inside one of them is the client address taken from
+	// X-Forwarded-For (the right-most untrusted entry); every per-IP limiter
+	// keys on that address. Empty — the default — keeps the TCP peer, which
+	// behind a proxy means every client shares one limiter bucket.
+	TrustedProxies []netip.Prefix
 }
 
 // DefaultJMAPAddr is the default JMAP listen address.
@@ -160,6 +169,10 @@ func loadJMAP() (JMAPConfig, error) {
 		return JMAPConfig{}, err
 	}
 
+	if j.TrustedProxies, err = parseTrustedProxies(os.Getenv("MOOV_TRUSTED_PROXIES")); err != nil {
+		return JMAPConfig{}, err
+	}
+
 	if j.SieveEnabled, err = ParseBool("MOOV_SIEVE_ENABLED", true); err != nil {
 		return JMAPConfig{}, err
 	}
@@ -177,6 +190,39 @@ func loadJMAP() (JMAPConfig, error) {
 	}
 
 	return j, nil
+}
+
+// parseTrustedProxies reads MOOV_TRUSTED_PROXIES. A bare address is a
+// single-host prefix. A prefix that trusts every peer (/0) is refused: it
+// would let any client write its own address into X-Forwarded-For.
+func parseTrustedProxies(v string) ([]netip.Prefix, error) {
+	var out []netip.Prefix
+	for _, item := range strings.Split(v, ",") {
+		item = strings.TrimSpace(item)
+		if item == "" {
+			continue
+		}
+		var p netip.Prefix
+		if strings.Contains(item, "/") {
+			var err error
+			if p, err = netip.ParsePrefix(item); err != nil {
+				return nil, fmt.Errorf("MOOV_TRUSTED_PROXIES: %q is not a CIDR prefix: %w", item, err)
+			}
+		} else {
+			a, err := netip.ParseAddr(item)
+			if err != nil {
+				return nil, fmt.Errorf("MOOV_TRUSTED_PROXIES: %q is not an address or CIDR prefix: %w", item, err)
+			}
+			a = a.Unmap()
+			p = netip.PrefixFrom(a, a.BitLen())
+		}
+		if p.Bits() == 0 {
+			return nil, fmt.Errorf("MOOV_TRUSTED_PROXIES: %q trusts every peer, which makes "+
+				"X-Forwarded-For client-controlled; list the proxy networks instead", item)
+		}
+		out = append(out, p.Masked())
+	}
+	return out, nil
 }
 
 // DefaultMaxSSEPerAccount is the default per-account EventSource connection
@@ -201,9 +247,19 @@ func (j JMAPConfig) String() string {
 	return fmt.Sprintf(
 		"jmap_enabled=%t jmap_addr=%s jmap_external_url=%s jmap_cors_origins=%s "+
 			"jmap_imap_host=%s jmap_imap_port=%d jmap_imap_server_name=%s jmap_auth_cache_ttl=%s "+
-			"sse_max_conn_per_account=%d branding_dir=%s branding_admin=%t sieve_enabled=%t sieve_host=%s sieve_port=%d",
+			"sse_max_conn_per_account=%d branding_dir=%s branding_admin=%t sieve_enabled=%t sieve_host=%s sieve_port=%d "+
+			"trusted_proxies=%s",
 		j.Enabled, j.Addr, orUnset(j.ExternalURL), orUnset(strings.Join(j.CORSOrigins, ",")),
 		orUnset(j.IMAPHost), j.IMAPPort, orUnset(j.IMAPServerName), orDefault(j.AuthCacheTTL),
 		j.MaxSSEPerAccount, orUnset(j.BrandingDir), j.BrandingAdmin, j.SieveEnabled, orUnset(j.SieveHost), j.SievePort,
+		orUnset(joinPrefixes(j.TrustedProxies)),
 	)
+}
+
+func joinPrefixes(ps []netip.Prefix) string {
+	out := make([]string, len(ps))
+	for i, p := range ps {
+		out[i] = p.String()
+	}
+	return strings.Join(out, ",")
 }

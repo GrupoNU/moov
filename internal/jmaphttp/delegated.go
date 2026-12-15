@@ -159,7 +159,10 @@ type DelegatedSessionStore interface {
 	RevokeDelegatedSession(ctx context.Context, id int64, now time.Time) error
 	RevokeDelegatedSessionsByIssuer(ctx context.Context, accountID int64, issuer string, now time.Time) (int64, error)
 	RevokeDelegatedSessionsForAccount(ctx context.Context, accountID int64, now time.Time) (int64, error)
-	ConsumeDelegatedJTI(ctx context.Context, issuer, jti string, expiresAt, now time.Time) (bool, error)
+	// ConsumeDelegatedJTI records (issuer, jti) until retainUntil and reports
+	// whether it was fresh. retainUntil is the claims' AcceptedUntil: the
+	// cache must outlive every instant the verifier still admits the token.
+	ConsumeDelegatedJTI(ctx context.Context, issuer, jti string, retainUntil, now time.Time) (bool, error)
 }
 
 // AccountStatus is what the Session response says about the account beyond
@@ -493,6 +496,14 @@ func (d *delegatedAPI) resolveSession(ctx context.Context, token string) (store.
 // Bad tokens never reach Dovecot — there is no LOGIN on this path at all —
 // but they do count against a per-IP budget so the endpoint cannot be used
 // to search the token space at line rate.
+//
+// The budget counts REFUSALS and gates only refusals: a token that resolves
+// to a live session is served even when its IP's budget is empty. Checking
+// the budget first (as this did until AUTH-2) let anyone sharing the
+// address — a NAT, or the whole Internet when the server only sees its
+// proxy — sign every delegated user out with sixty junk tokens a minute.
+// The lookup is one indexed read by hash, so serving it before the budget
+// costs nothing the budget was protecting.
 func (s *Server) authenticateBearer(w http.ResponseWriter, r *http.Request) (*Identity, bool) {
 	d := s.delegated
 	if d == nil {
@@ -500,10 +511,6 @@ func (s *Server) authenticateBearer(w http.ResponseWriter, r *http.Request) (*Id
 		return nil, false
 	}
 	ip := clientIP(r)
-	if ok, wait := d.bearerLimiter.peek(ip); !ok {
-		writeTooMany(w, wait, "too many failed authentication attempts; retry later")
-		return nil, false
-	}
 	token, _ := bearerToken(r)
 	sess, err := d.resolveSession(r.Context(), token)
 	if err != nil {
@@ -512,7 +519,10 @@ func (s *Server) authenticateBearer(w http.ResponseWriter, r *http.Request) (*Id
 			writeGenericProblem(w, http.StatusServiceUnavailable, "session lookup failed")
 			return nil, false
 		}
-		d.bearerLimiter.take(ip)
+		if ok, wait := d.bearerLimiter.take(ip); !ok {
+			writeTooMany(w, wait, "too many failed authentication attempts; retry later")
+			return nil, false
+		}
 		d.log.Debug("delegated: bearer refused", "reason", err.Error(), "remote", ip)
 		writeBearerChallenge(w, s.auth.realm)
 		return nil, false
@@ -523,6 +533,16 @@ func (s *Server) authenticateBearer(w http.ResponseWriter, r *http.Request) (*Id
 	// the next request, not at the session's TTL.
 	id, ok := s.auth.requireProvisionedByID(r.Context(), w, sess.AccountID)
 	if !ok {
+		return nil, false
+	}
+	if !d.verifier.issuerPermits(sess.Issuer, id.Account.Email) {
+		// The session was minted under a configuration that let its issuer
+		// reach this domain; the running one does not. Narrowing an issuer's
+		// domains must end the sessions it could no longer mint — not leave
+		// them to run for up to the absolute lifetime.
+		d.log.Warn("delegated: session outside its issuer's domains refused",
+			"session_id", sess.ID, "issuer", sess.Issuer, "account_id", id.Account.ID)
+		writeBearerChallenge(w, s.auth.realm)
 		return nil, false
 	}
 	if _, ok := d.admitAccount(r.Context(), w, id.Account); !ok {
@@ -666,7 +686,7 @@ func (s *Server) verifyPresented(w http.ResponseWriter, r *http.Request, purpose
 		d.refuseTokenResponse(w, host, ip, err)
 		return nil, delegatedClaims{}, false
 	}
-	fresh, err := d.sessions.ConsumeDelegatedJTI(r.Context(), claims.Issuer, claims.JTI, claims.Expires, d.now())
+	fresh, err := d.sessions.ConsumeDelegatedJTI(r.Context(), claims.Issuer, claims.JTI, claims.AcceptedUntil, d.now())
 	if err != nil {
 		d.log.Error("delegated: jti cache failed", "error", err)
 		writeGenericProblem(w, http.StatusServiceUnavailable, "replay cache unavailable")
@@ -695,6 +715,15 @@ func (s *Server) handleDelegatedExchange(w http.ResponseWriter, r *http.Request)
 	}
 	ctx := r.Context()
 	acct, err := s.auth.directory.GetAccountByEmail(ctx, claims.Subject)
+	if err == nil && !d.verifier.permits(delegatedHost(r), claims.Issuer, claims.Subject) {
+		// AUTH-1: a mailbox outside the issuer's declared domains is, to
+		// that issuer, a mailbox that does not exist. Same answer, same
+		// counter, and the store was read either way, so neither the body
+		// nor the timing tells an issuer which foreign addresses exist.
+		d.log.Warn("delegated: subject outside the issuer's domains",
+			"issuer", claims.Issuer, "host", delegatedHost(r), "account_id", acct.ID)
+		err = store.ErrNotFound
+	}
 	switch {
 	case errors.Is(err, store.ErrNotFound):
 		d.observe(DelegatedExchangeAccount)
@@ -790,6 +819,10 @@ func (s *Server) handleDelegatedRevoke(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	acct, err := s.auth.directory.GetAccountByEmail(ctx, claims.Subject)
+	if err == nil && !d.verifier.permits(delegatedHost(r), claims.Issuer, claims.Subject) {
+		// Same binding as the exchange: out of scope reads as unknown.
+		err = store.ErrNotFound
+	}
 	switch {
 	case errors.Is(err, store.ErrNotFound):
 		// Nothing to revoke. Idempotent, and no oracle about provisioning:
@@ -820,9 +853,9 @@ func (s *Server) handleDelegatedRevoke(w http.ResponseWriter, r *http.Request) {
 
 // ipRateLimiter is a token bucket per key (a client IP), `rate` tokens per
 // `window`, refilling continuously. It is the shape lockoutTable's global
-// budget has, applied per client. Behind the same-origin proxy every client
-// shares one IP, which — as lockout.go notes for its own table — only makes
-// the limit stricter, never looser.
+// budget has, applied per client. The key is clientIP, which is the real
+// client only when MOOV_TRUSTED_PROXIES names the proxy in front; without it
+// every client behind that proxy shares one bucket (clientip.go).
 type ipRateLimiter struct {
 	mu       sync.Mutex
 	now      func() time.Time
@@ -858,8 +891,9 @@ func (l *ipRateLimiter) take(key string) (bool, time.Duration) {
 	return false, l.wait(e)
 }
 
-// peek reports whether a token is available WITHOUT spending it — for the
-// bearer path, which charges failures only.
+// peek reports whether a token is available WITHOUT spending it. The bearer
+// path no longer gates on it (a valid session is never budget-refused); it
+// remains for inspecting a bucket.
 func (l *ipRateLimiter) peek(key string) (bool, time.Duration) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

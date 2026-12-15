@@ -302,11 +302,11 @@ Claims:
 |---|---|
 | `iss` | Exactly one of the issuers configured for THIS host. String equality. |
 | `aud` | The Moov host the browser reaches, e.g. `mail.example.test` (no scheme, no port). A string, or an array containing it. |
-| `sub` | The mailbox address, lower-case. Must be a provisioned account of this host. |
+| `sub` | The mailbox address, lower-case. Must be a provisioned account in one of the `domains` configured for this issuer on this host (§3.3); outside them it is answered exactly like a mailbox that is not provisioned (403 `notProvisioned`). |
 | `iat` | Required. |
 | `exp` | Required. `exp − iat ≤ 300` s and `exp > now − 30` s (30 s clock skew each way). Tokens that live longer are refused even if not yet expired. |
 | `nbf` | Optional; honoured with the same skew. |
-| `jti` | Required. Unique per token, ≥ 128 bits of entropy (a UUIDv4 is fine). Moov remembers every accepted `jti` until its `exp`: a second presentation is refused. |
+| `jti` | Required. Unique per token, ≥ 128 bits of entropy (a UUIDv4 is fine). Moov remembers every accepted `jti` until `exp` + 30 s — the whole window in which it would still accept the token: a second presentation is refused. |
 | `purpose` | Required. `"login"` for the exchange, `"revoke"` for §3.6. A token is valid for exactly one route. |
 
 No other claims are read. A `name` claim, for instance, is ignored: the display name comes
@@ -327,12 +327,21 @@ never reuse a `kid`.
 ### 3.3 Issuer configuration (operator side)
 
 ```
-MOOV_DELEGATED_ISSUERS='[{"host":"mail.example.test","issuer":"https://id.example.test","jwksUrl":"https://id.example.test/.well-known/jwks.json"}]'
+MOOV_DELEGATED_ISSUERS='[{"host":"mail.example.test","issuer":"https://id.example.test","jwksUrl":"https://id.example.test/.well-known/jwks.json","domains":["example.test"]}]'
 ```
 
 `host` is what the browser reaches and what `aud` must equal; several issuers may serve one
 host and one issuer may serve several hosts (one entry each). Unset ⇒ the feature does not
 exist on any host (404 everywhere under `/auth/delegated/*`).
+
+`domains` is **required and non-empty**: the mail domains this issuer may sign in to. One
+daemon serves many organisations, and an issuer is trusted for the one it serves, not for
+every mailbox the installation holds. Bare lower-case domain names, compared exactly against
+the part of `sub` after the `@` — no wildcard, and a subdomain is a different domain. A `sub`
+outside them is answered exactly like an unprovisioned one (exchange: 403 `notProvisioned`;
+revoke: `{"revoked": 0}`), and a live session whose account falls outside its issuer's
+domains (the list was narrowed and the daemon restarted) is refused on its next request. An
+entry without `domains` stops the daemon at startup (§9, 2026-12-15).
 
 ### 3.4 The exchange and the session
 
@@ -562,6 +571,17 @@ in their interface. This is recorded here rather than silently deferred because 
 correctly identified that the decision belongs to the contract, not to them.
 
 ## 9. Change log
+
+- 2026-12-15 — **Erratum: the issuer → domain binding is now enforced.** §3.2 always said
+  `sub` "must be a provisioned account of this host", but the code had no notion of "an
+  account of this host": any provisioned mailbox of the installation was reachable by any
+  configured issuer, so one organisation's portal could open another organisation's mailbox
+  (security audit 2026-12-15, AUTH-1/AUTHZ-3). Each `MOOV_DELEGATED_ISSUERS` entry now
+  carries a **required** `domains` array (§3.3); an entry without it is a startup error, so
+  an existing configuration must add it before upgrading. **For the issuer nothing changes on
+  the wire** as long as it signs only its own domain's mailboxes: a `sub` outside the list
+  gets exactly the answer an unprovisioned mailbox gets. Recorded here instead of edited in
+  silence because the contract was published and built against.
 
 - 2026-09-15 — `1.0.0-draft.1` published. Consumers may build against it; breaking changes
   before M1/M2 ship will bump the draft number and be listed here with a migration note.

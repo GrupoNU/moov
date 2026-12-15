@@ -185,6 +185,10 @@ services:
       # Same-origin through Caddy means no CORS is strictly needed; the list is
       # configurable for a client served from elsewhere (S1 H7).
       MOOV_JMAP_CORS_ORIGINS: ${MOOV_JMAP_CORS_ORIGINS:-}
+      # The front network's subnet: only caddy-public's X-Forwarded-For is
+      # believed, so the per-IP rate limiters see real clients (AUTH-2).
+      # Empty keeps the TCP peer — every client then shares Caddy's address.
+      MOOV_TRUSTED_PROXIES: ${MOOV_TRUSTED_PROXIES:-}
 
       # --- Branding (W-A1): per-host brand, PWA manifest and icons.
       # The path INSIDE the container; the host side is the bind mount below.
@@ -196,7 +200,8 @@ services:
       #
       # Both are OFF unless set, and off means the routes answer the generic
       # 404 — never a 501, which would tell a prober the feature exists here.
-      # MOOV_DELEGATED_ISSUERS is a JSON array of {host, issuer, jwksUrl};
+      # MOOV_DELEGATED_ISSUERS is a JSON array of {host, issuer, jwksUrl,
+      # domains} (domains required: the mail domains the issuer may reach);
       # a MALFORMED value stops the daemon rather than silently serving
       # without it. The accounts API's only switch is the Mailcow write key,
       # which is a credential an operator hands over deliberately (see

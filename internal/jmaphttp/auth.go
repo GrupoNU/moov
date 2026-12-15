@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
-	"net"
 	"net/http"
 	"strings"
 	"sync"
@@ -273,8 +272,35 @@ func (a *Authenticator) requireProvisioned(ctx context.Context, w http.ResponseW
 			"this account is disabled in Moov")
 		return nil, false
 	}
+	if refuseAccountLifecycle(w, acct) {
+		return nil, false
+	}
 
 	return &Identity{Account: acct, AccountID: jmap.EncodeAccountID(acct.ID)}, true
+}
+
+// refuseAccountLifecycle writes the 403 for an account the accounts API has
+// suspended or is deleting, and reports whether it did (AUTHZ-5).
+//
+// Suspend evicts the account's cached credentials, but that eviction is one
+// of several steps and can fail on its own; and Moov serves mail from its own
+// store, so a cached Basic credential never meets Dovecot's refusal. This
+// check is the per-request backstop that makes the store's word final on
+// every path — Basic, minted tokens and delegated sessions alike.
+//
+// `suspended` carries the same machine-readable body the delegated path has
+// always answered (admitAccount), so the PWA shows the same screen whichever
+// way the user signed in.
+func refuseAccountLifecycle(w http.ResponseWriter, acct store.Account) bool {
+	switch {
+	case acct.Suspended:
+		writeAccountProblem(w, "suspended", "this account is suspended")
+		return true
+	case acct.IsDeleting():
+		writeGenericProblem(w, http.StatusForbidden, "this account is being deleted in Moov")
+		return true
+	}
+	return false
 }
 
 // validateCoalesced validates one credential pair upstream, deduplicating
@@ -340,16 +366,4 @@ func (a *Authenticator) tooMany(w http.ResponseWriter, wait time.Duration, detai
 	}
 	w.Header().Set("Retry-After", fmt.Sprintf("%d", secs))
 	writeGenericProblem(w, http.StatusTooManyRequests, detail)
-}
-
-// clientIP extracts the peer IP for the lockout key. Deliberately the TCP
-// peer, never X-Forwarded-For: a spoofable header would let an attacker
-// rotate lockout keys at will. Behind the same-origin proxy this collapses
-// to the proxy's IP, which only makes the limiter stricter (see lockout.go).
-func clientIP(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
-	}
-	return host
 }

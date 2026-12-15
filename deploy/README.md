@@ -325,11 +325,11 @@ Moov, and Moov exchanges it for an opaque session of its own.
 
 ```bash
 # In the moovd service's environment (deploy/.env):
-MOOV_DELEGATED_ISSUERS='[{"host":"mail.example.test","issuer":"https://portal.example.test","jwksUrl":"https://portal.example.test/.well-known/jwks.json"}]'
+MOOV_DELEGATED_ISSUERS='[{"host":"mail.example.test","issuer":"https://portal.example.test","jwksUrl":"https://portal.example.test/.well-known/jwks.json","domains":["example.test"]}]'
 MOOV_DELEGATED_SESSION_MAX=168h     # optional; default 168h (7 days)
 ```
 
-`MOOV_DELEGATED_ISSUERS` is a **JSON array** of objects with exactly three fields:
+`MOOV_DELEGATED_ISSUERS` is a **JSON array** of objects with exactly four fields:
 
 - `host` — the Moov hostname the browser reaches, as a **bare hostname**: no
   scheme, no port. It is compared against the token's `aud`, and a value
@@ -339,6 +339,15 @@ MOOV_DELEGATED_SESSION_MAX=168h     # optional; default 168h (7 days)
 - `jwksUrl` — an absolute **HTTPS** URL. Plaintext is refused at startup, because
   a key document anyone on the path can rewrite lets anyone on the path mint
   tokens for the installation.
+- `domains` — **required, non-empty**: the mail domains this issuer may sign in
+  to, as bare lower-case domain names (`["events.example.net"]`). The domain part
+  of the token's `sub` must be one of them, compared exactly: no wildcard, and a
+  subdomain is a different domain. One daemon serves several organisations and
+  a portal is trusted for the one it serves — without this list, whoever holds
+  the portal's signing key (or exploits a bug in the portal) could open any
+  mailbox of the installation. A `sub` outside the list is answered exactly like
+  an unprovisioned mailbox, and narrowing the list and restarting ends the
+  sessions the issuer could no longer mint on their next request.
 
 One host may have several issuers and one issuer may serve several hosts; an entry
 is the pairing of the two.
@@ -354,6 +363,7 @@ enable delegated sign-in, and a daemon that started while ignoring bad
 configuration would hand the portal a 404 to debug from the outside — where the
 no-oracle rule guarantees it learns nothing. So: JSON that does not parse, an
 empty array, a missing field, a `host` with a port, a non-HTTPS `jwksUrl`, an
+entry without `domains` or with a malformed one (a wildcard, an address), an
 unparseable duration — the daemon refuses to start and names the offending entry
 by its index. If the daemon is running, the configuration was valid.
 
@@ -1110,18 +1120,77 @@ counts the thing that matters (failed logins), not requests:
   netfilter bans.
 - **Positive-result caching**, so a live user's traffic never pays a LOGIN.
 
-One caveat the exposure makes real: `clientIP` is deliberately the TCP peer and
-never `X-Forwarded-For` (a spoofable header would let an attacker rotate lockout
-keys at will). Behind this front every client shares the proxy's container IP,
-so the per-pair key **collapses to per-account**. That is strictly tighter, never
-looser — one guessed account cannot be attacked faster by rotating source
-addresses — but it also means one noisy client can lock an account for everyone
-on that path. The global budget is what bounds the damage.
+#### Which client the limiters see: `MOOV_TRUSTED_PROXIES`
 
-If a genuine per-source-IP edge limit is wanted later, it needs a custom Caddy
-build with `caddy-ratelimit`, and the front must then parse a trusted
-`X-Forwarded-For` — a change with its own spoofing surface. Not free, and not
-done here.
+Every one of those limiters — the IP+account lockout, the bearer-refusal budget
+of delegated sessions, the 30/min budget of `/auth/delegated/exchange` and
+`/revoke` — is keyed by the **client IP**. Behind this front moovd's TCP peer is
+always the `caddy-public` container, so unless moovd is told otherwise **every
+client on the Internet is the same client**. Before 2026-12-15 this README
+called that "strictly tighter, never looser". It is tighter against guessing a
+password, and it is also a remote off switch (security audit 2026-12-15,
+AUTH-2):
+
+- twenty wrong logins from anyone, in ten minutes, spend the global budget and
+  every login not already cached answers `429` on every domain;
+- five or so wrong passwords for a known address lock that mailbox **for
+  everyone** for up to 30 minutes, because the IP+account key degenerates to
+  the account;
+- thirty junk requests a minute to `/auth/delegated/exchange` keep every portal
+  user from signing in.
+
+The fix is to tell moovd which peers are its own proxies:
+
+```bash
+# deploy/.env — the front network's subnet (moov-spike on the pilot)
+MOOV_TRUSTED_PROXIES=172.19.0.0/16
+```
+
+A comma-separated list of CIDR prefixes (a bare address means that one host).
+For a request whose TCP peer is inside one of them, moovd takes the client
+address from `X-Forwarded-For` — the **right-most entry that is not itself a
+trusted proxy**. For any other peer the header is ignored.
+
+Why that and not simply "read `X-Forwarded-For`": the header is written by the
+client. Believed unconditionally, it lets an attacker choose a fresh lockout key
+per request, which is worse than the problem above. The two conditions close
+that: only our own proxy's word is taken, and only the one entry it appended —
+everything to the left of it is whatever the client sent. `caddy-public` makes
+this simpler still: its global `trusted_proxies static` (empty) makes Caddy
+discard any inbound `X-Forwarded-For` and write its own containing only the real
+peer, which `reverse_proxy` sends by default. If the entry where the proxy's
+hop should be does not parse, moovd falls back to the TCP peer (the old
+behaviour). `0.0.0.0/0` and `::/0` are refused at startup: trusting every peer
+would hand the header back to the client.
+
+**Scope the prefix to the front network only.** moovd also listens on Mailcow's
+network and on `moov-internal`; a container there that could reach `:8620` must
+not be able to claim an address. On the pilot the front network is `moov-spike`
+(external, created by spike S1); read its subnet with
+`docker network inspect moov-spike --format '{{range .IPAM.Config}}{{.Subnet}}{{end}}'`
+and re-check it if that network is ever recreated. Its only members are
+`caddy-public` and `moovd`.
+
+Unset (the default) keeps the TCP peer — correct when moovd is reached directly,
+and the old shared-bucket behaviour behind a proxy.
+
+Two related changes of the same date:
+
+- **A valid delegated session is never refused by the bearer budget.** The
+  budget counts refused tokens and now gates only refused tokens: a token that
+  resolves to a live session is served even when its IP has spent its budget,
+  so a stranger behind the same NAT cannot sign anyone out.
+- **The global failure budget is unchanged and still global.** It exists so
+  moovd never becomes the IP Mailcow's netfilter bans, and that counter is
+  global on Mailcow's side too. With real client IPs a single source can no
+  longer exhaust the per-account lockouts of others, but a *distributed*
+  attacker can still spend the global budget and push uncached logins into
+  `429` for a while; cached sessions and delegated sessions keep working. The
+  remaining lever is not sending failures for unprovisioned mailboxes to Dovecot
+  at all (audit item AUTH-4), tracked separately.
+
+A genuine per-source-IP limit at the edge would still need a custom Caddy build
+with `caddy-ratelimit`; stock `caddy:2-alpine` has no such directive.
 
 ### Rollback — closing the door
 

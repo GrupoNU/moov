@@ -41,6 +41,9 @@ const (
 	kidWeakRSA     = "rsa-weak"
 )
 
+// testDelegatedDomains binds every fixture issuer to testAccount's domain.
+var testDelegatedDomains = []string{"example.com"}
+
 // --- keys ------------------------------------------------------------------
 
 type delegatedTestKeys struct {
@@ -254,7 +257,7 @@ func (f *fakeDelegatedStore) RevokeDelegatedSessionsForAccount(_ context.Context
 	return n, nil
 }
 
-func (f *fakeDelegatedStore) ConsumeDelegatedJTI(_ context.Context, issuer, jti string, expiresAt, now time.Time) (bool, error) {
+func (f *fakeDelegatedStore) ConsumeDelegatedJTI(_ context.Context, issuer, jti string, retainUntil, now time.Time) (bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	for k, exp := range f.jtis {
@@ -266,7 +269,7 @@ func (f *fakeDelegatedStore) ConsumeDelegatedJTI(_ context.Context, issuer, jti 
 	if _, seen := f.jtis[key]; seen {
 		return false, nil
 	}
-	f.jtis[key] = expiresAt
+	f.jtis[key] = retainUntil
 	return true, nil
 }
 
@@ -463,9 +466,9 @@ func newDelegatedFixture(t *testing.T, mutate func(*DelegatedConfig)) *delegated
 	}
 	dcfg := &DelegatedConfig{
 		Issuers: []DelegatedIssuer{
-			{Host: delegatedHostA, Issuer: issuerA, JWKSURL: jwks.url()},
-			{Host: delegatedHostA, Issuer: issuerB, JWKSURL: jwks.url()},
-			{Host: delegatedHostB, Issuer: issuerA, JWKSURL: jwks.url()},
+			{Host: delegatedHostA, Issuer: issuerA, JWKSURL: jwks.url(), Domains: testDelegatedDomains},
+			{Host: delegatedHostA, Issuer: issuerB, JWKSURL: jwks.url(), Domains: testDelegatedDomains},
+			{Host: delegatedHostB, Issuer: issuerA, JWKSURL: jwks.url(), Domains: testDelegatedDomains},
 		},
 		Sessions:   fx.store,
 		Accounts:   fx.status,
@@ -581,15 +584,29 @@ func TestDelegatedRoutesAre404ForAnUnconfiguredHost(t *testing.T) {
 
 func TestDelegatedConfigIsValidatedAtStartup(t *testing.T) {
 	t.Parallel()
-	good := DelegatedIssuer{Host: delegatedHostA, Issuer: issuerA, JWKSURL: "https://id.example.test/jwks"}
+	good := DelegatedIssuer{Host: delegatedHostA, Issuer: issuerA, JWKSURL: "https://id.example.test/jwks", Domains: testDelegatedDomains}
+	withDomains := func(d ...string) []DelegatedIssuer {
+		e := good
+		e.Domains = d
+		return []DelegatedIssuer{e}
+	}
 	cases := map[string][]DelegatedIssuer{
-		"empty":            {},
-		"http jwks":        {{Host: delegatedHostA, Issuer: issuerA, JWKSURL: "http://id.example.test/jwks"}},
-		"duplicate":        {good, good},
-		"host with port":   {{Host: "mail.example.test:443", Issuer: issuerA, JWKSURL: good.JWKSURL}},
-		"upper-case host":  {{Host: "Mail.Example.Test", Issuer: issuerA, JWKSURL: good.JWKSURL}},
-		"missing issuer":   {{Host: delegatedHostA, JWKSURL: good.JWKSURL}},
-		"missing jwks url": {{Host: delegatedHostA, Issuer: issuerA}},
+		// AUTH-1: an issuer with no declared domains would be trusted for
+		// every mailbox of the installation. Fail closed, at startup.
+		"no domains":         withDomains(),
+		"empty domain":       withDomains(""),
+		"wildcard domain":    withDomains("*"),
+		"address as domain":  withDomains("user@example.com"),
+		"upper-case domain":  withDomains("Example.com"),
+		"single-label name":  withDomains("localhost"),
+		"domain with a port": withDomains("example.com:25"),
+		"empty":              {},
+		"http jwks":          {{Host: delegatedHostA, Issuer: issuerA, JWKSURL: "http://id.example.test/jwks"}},
+		"duplicate":          {good, good},
+		"host with port":     {{Host: "mail.example.test:443", Issuer: issuerA, JWKSURL: good.JWKSURL}},
+		"upper-case host":    {{Host: "Mail.Example.Test", Issuer: issuerA, JWKSURL: good.JWKSURL}},
+		"missing issuer":     {{Host: delegatedHostA, JWKSURL: good.JWKSURL}},
+		"missing jwks url":   {{Host: delegatedHostA, Issuer: issuerA}},
 	}
 	for name, issuers := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -1258,16 +1275,23 @@ func TestBadBearerNeverReachesDovecotAndIsBudgeted(t *testing.T) {
 	if last.Code != http.StatusTooManyRequests || last.Header().Get("Retry-After") == "" {
 		t.Fatalf("after %d failures: %d (Retry-After %q)", delegatedBearerFailureRate+5, last.Code, last.Header().Get("Retry-After"))
 	}
-	// A GOOD session from the same IP is refused while the budget is empty
-	// (the limiter is per IP, and it protects the token space, not the user)…
+	// A GOOD session from the same IP keeps working while the budget is
+	// empty. The limiter counts refusals; a valid session is not one, and a
+	// stranger's bad tokens — from the same NAT, or from anyone at all when
+	// the proxy's address is all the server sees — must never be a remote
+	// switch that signs everybody out (AUTH-2).
 	sess := fx.session(t, tokenSpec{})
-	if w := fx.do(http.MethodGet, PathWellKnown, "", bearer(sess.SessionToken)); w.Code != http.StatusTooManyRequests {
-		t.Fatalf("good bearer during lockout: %d", w.Code)
-	}
-	// …and works again once it refills.
-	fx.clock.Advance(time.Minute)
 	if w := fx.do(http.MethodGet, PathWellKnown, "", bearer(sess.SessionToken)); w.Code != http.StatusOK {
-		t.Fatalf("good bearer after refill: %d", w.Code)
+		t.Fatalf("good bearer during lockout: %d, want 200", w.Code)
+	}
+	// Bad tokens are still refused with 429 while the budget is empty…
+	if w := fx.do(http.MethodGet, PathWellKnown, "", bearer("mds1_"+strings.Repeat("C", 43))); w.Code != http.StatusTooManyRequests {
+		t.Fatalf("bad bearer during lockout: %d, want 429", w.Code)
+	}
+	// …and get the plain 401 again once it refills.
+	fx.clock.Advance(time.Minute)
+	if w := fx.do(http.MethodGet, PathWellKnown, "", bearer("mds1_"+strings.Repeat("C", 43))); w.Code != http.StatusUnauthorized {
+		t.Fatalf("bad bearer after refill: %d, want 401", w.Code)
 	}
 }
 

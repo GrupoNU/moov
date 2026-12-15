@@ -290,6 +290,9 @@ func startJMAP(ctx context.Context, cfg config.Config, logger *slog.Logger, m *m
 		// /auth/delegated/* route answering the generic 404 and the Bearer
 		// scheme refused everywhere.
 		Delegated: delegatedCfg,
+		// AUTH-2: the proxy networks whose X-Forwarded-For is believed, so
+		// the per-IP limiters see real clients instead of one Caddy address.
+		TrustedProxies: cfg.JMAP.TrustedProxies,
 		// E6: advertised == registered, per capability (the J1 rule). All
 		// four flags key off the same probe result the registrations below
 		// key off, so they cannot disagree.
