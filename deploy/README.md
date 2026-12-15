@@ -1448,9 +1448,11 @@ Migrations apply on start. `moovd` drains in-flight requests within
   `distroless/static`: no shell, no package manager, no libc to patch.
 - `sslmode=disable` on the database URL is correct **here and only here**: that
   connection never leaves a private Docker bridge that only two containers join.
-- Phase 1 serves **raw HTML** in `bodyValues` over the authenticated API. The
-  three-layer sanitization (ADR §5) is a requirement of Moov's own PWA in phase
-  2; a third-party client does its own. See `SECURITY.md`.
+- HTML in `bodyValues` is **sanitized server-side** (`internal/mailhtml`,
+  layer 1 of ADR §5) before it leaves `moovd`, so a third-party JMAP client
+  never receives script; Moov's PWA then applies layers 2 and 3. The raw
+  message stays downloadable by `blobId`, never served as `text/html` inline.
+  See `SECURITY.md`.
 - Scoped access tokens (`/jmap/token`, `internal/jmaphttp/token.go`) need **no
   deployment work**: no new environment variable, no migration, no new route in
   the fronting proxy (they ride the existing `/jmap/*` paths). The signing key
