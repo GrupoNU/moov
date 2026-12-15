@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/moov/internal/mailhtml"
 	"github.com/GrupoNU/moov/internal/parser"
 )
 
@@ -397,10 +398,20 @@ func (d *Deps) bodyValuesFor(
 	//   fetchAllBodyValues  — "the text/* parts of bodyStructure"
 	// Only text/* parts ever get a value: a JPEG has no string form.
 	want := make(map[int]bool)
+	// isHTML records, per wanted part, whether the type the CLIENT is told
+	// (the stored structure's, which is what htmlBody/bodyStructure report)
+	// is text/html. The sanitizer keys on that as well as on the re-parse's
+	// own media type below: if the two ever disagree — a parser change between
+	// sync and render — the part is sanitized, because the client renders
+	// whatever it was told is HTML.
+	isHTML := make(map[int]bool)
 	add := func(nodes []*bodyPartNode) {
 		for _, n := range nodes {
 			if strings.HasPrefix(n.mediaType(), "text/") {
 				want[n.part.Index] = true
+				if n.mediaType() == "text/html" {
+					isHTML[n.part.Index] = true
+				}
 			}
 		}
 	}
@@ -437,10 +448,37 @@ func (d *Deps) bodyValuesFor(
 		// sections were found while decoding the charset, or the charset was
 		// unknown, or the content-transfer-encoding was unknown").
 		problem := p.CharsetGuessed || p.PartiallyDecoded
+		content := string(p.Content)
+		if isHTML[p.Index] || strings.EqualFold(p.MediaType, "text/html") {
+			// Layer 1 of ADR-001 §5 (internal/mailhtml). It runs BEFORE
+			// newBodyValue so that maxBodyValueBytes budgets — and
+			// isTruncated describes — what the client actually receives.
+			//
+			// This is a deliberate reading of §4.1.4's "value of the body part
+			// after decoding": the server serves the part as it is safe to
+			// render, not byte-for-byte. The sender's exact bytes stay
+			// available through the part's blobId, which the download path
+			// never serves as text/html inline (download.go).
+			//
+			// A truncated value is a prefix of sanitized markup: it can end
+			// inside a tag or an attribute, which a parser discards at EOF,
+			// and it can never re-open a context the policy closed, because
+			// the policy emits no raw-text elements and no comments.
+			content = d.sanitizeHTML()(content)
+		}
 		out[partID(StructurePart{Index: p.Index})] =
-			newBodyValue(string(p.Content), req.MaxBodyValueBytes, problem)
+			newBodyValue(content, req.MaxBodyValueBytes, problem)
 	}
 	return out, nil
+}
+
+// sanitizeHTML is the installed layer-1 policy, defaulting to
+// mailhtml.Sanitize when Deps was built without one (see Deps.SanitizeHTML).
+func (d *Deps) sanitizeHTML() parser.SanitizeHook {
+	if d.SanitizeHTML != nil {
+		return d.SanitizeHTML
+	}
+	return mailhtml.Sanitize
 }
 
 // renderBodyPartList renders a list of parts, always as an array.

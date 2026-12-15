@@ -25,9 +25,10 @@ import (
 //   - text/plain — inert. NOT text/html, which is the whole attack: an HTML
 //     attachment served inline is a stored XSS in the API's origin, with the
 //     user's session attached. HTML bodies reach the client through
-//     bodyValues, where the client sanitizes them (ADR §5's three layers,
-//     which are the PWA's job in phase 2 — L2 §2.6 is explicit that phase 1
-//     serves raw HTML only through the authenticated API).
+//     bodyValues, already sanitized server-side (internal/mailhtml, layer 1
+//     of ADR §5's three) and sanitized again by the PWA before rendering in
+//     its sandboxed frame. A downloaded blob stays the sender's exact bytes,
+//     which is why it is never served as text/html inline.
 //   - image/png, image/jpeg, image/gif — raster formats without script.
 //     image/svg+xml is deliberately absent: SVG carries <script> and is an XSS
 //     vector, so it downloads instead.

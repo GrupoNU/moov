@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/moov/internal/mailhtml"
 	"github.com/GrupoNU/moov/internal/parser"
 )
 
@@ -148,6 +149,14 @@ type Deps struct {
 	// zero value means parser.DefaultLimits.
 	ParserLimits parser.Limits
 
+	// SanitizeHTML is layer 1 of ADR-001 §5's three: the server-side policy
+	// every text/html bodyValue passes through before it leaves moovd
+	// (bodyValuesFor). nil means mailhtml.Sanitize — the secure default, so a
+	// Deps built without it can never serve raw HTML. A test that genuinely
+	// needs the sender's bytes sets parser.NoSanitize, which is conspicuous by
+	// name.
+	SanitizeHTML parser.SanitizeHook
+
 	// Log is where unclassified failures go (fault.go). nil falls back to
 	// slog.Default() rather than to a discard handler, deliberately: a Deps
 	// built without one must still be AUDIBLE, because silence is the defect
@@ -186,6 +195,9 @@ func RegisterGetMethods(registry *jmap.Registry, deps *Deps) {
 	}
 	if deps.ParserLimits == (parser.Limits{}) {
 		deps.ParserLimits = parser.DefaultLimits()
+	}
+	if deps.SanitizeHTML == nil {
+		deps.SanitizeHTML = mailhtml.Sanitize
 	}
 
 	registry.Register("Mailbox/get", jmap.CapMail, deps.handleMailboxGet)

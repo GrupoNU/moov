@@ -545,9 +545,9 @@ func assembleBodyText(parts []Part) string {
 // angle brackets and attribute names.
 //
 // This is a text-extraction routine for the search index and it is NOT
-// sanitization. HTML sanitization for DISPLAY is explicitly out of scope for
-// this phase (L2 §1) and belongs to the layer that renders the message: see
-// SanitizeHook in hook.go for where that plugs in.
+// sanitization. HTML sanitization for DISPLAY belongs to the layer that renders
+// the message: see SanitizeHook in hook.go for where that plugs in
+// (internal/mailhtml).
 // Case-insensitive tag matching is done with ASCII folding over the ORIGINAL
 // bytes, for the same reason as findCIDReferences: a strings.ToLower copy can
 // differ in byte length from its input, so positions are not interchangeable

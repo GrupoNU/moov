@@ -52,8 +52,9 @@
 // The engine's operating rule, which this package exists to honor: a message
 // that fails to parse must never break a folder's sync.
 //
-// HTML sanitization is declared as a hook here but implemented elsewhere; it is
-// explicitly out of scope for this phase (L2 §1). See SanitizeHook.
+// HTML sanitization is declared as a hook here but implemented elsewhere
+// (internal/mailhtml, applied on the way out by internal/jmap/mail): the parser
+// stores what the sender sent. See SanitizeHook.
 //
 // # Two additions E4 made to the plan above
 //
