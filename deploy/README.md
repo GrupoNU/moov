@@ -325,11 +325,11 @@ Moov, and Moov exchanges it for an opaque session of its own.
 
 ```bash
 # In the moovd service's environment (deploy/.env):
-MOOV_DELEGATED_ISSUERS='[{"host":"mail.example.test","issuer":"https://portal.example.test","jwksUrl":"https://portal.example.test/.well-known/jwks.json"}]'
+MOOV_DELEGATED_ISSUERS='[{"host":"mail.example.test","issuer":"https://portal.example.test","jwksUrl":"https://portal.example.test/.well-known/jwks.json","domains":["example.test"]}]'
 MOOV_DELEGATED_SESSION_MAX=168h     # optional; default 168h (7 days)
 ```
 
-`MOOV_DELEGATED_ISSUERS` is a **JSON array** of objects with exactly three fields:
+`MOOV_DELEGATED_ISSUERS` is a **JSON array** of objects with exactly four fields:
 
 - `host` — the Moov hostname the browser reaches, as a **bare hostname**: no
   scheme, no port. It is compared against the token's `aud`, and a value
@@ -339,6 +339,15 @@ MOOV_DELEGATED_SESSION_MAX=168h     # optional; default 168h (7 days)
 - `jwksUrl` — an absolute **HTTPS** URL. Plaintext is refused at startup, because
   a key document anyone on the path can rewrite lets anyone on the path mint
   tokens for the installation.
+- `domains` — **required, non-empty**: the mail domains this issuer may sign in
+  to, as bare lower-case domain names (`["events.example.net"]`). The domain part
+  of the token's `sub` must be one of them, compared exactly: no wildcard, and a
+  subdomain is a different domain. One daemon serves several organisations and
+  a portal is trusted for the one it serves — without this list, whoever holds
+  the portal's signing key (or exploits a bug in the portal) could open any
+  mailbox of the installation. A `sub` outside the list is answered exactly like
+  an unprovisioned mailbox, and narrowing the list and restarting ends the
+  sessions the issuer could no longer mint on their next request.
 
 One host may have several issuers and one issuer may serve several hosts; an entry
 is the pairing of the two.
@@ -354,6 +363,7 @@ enable delegated sign-in, and a daemon that started while ignoring bad
 configuration would hand the portal a 404 to debug from the outside — where the
 no-oracle rule guarantees it learns nothing. So: JSON that does not parse, an
 empty array, a missing field, a `host` with a port, a non-HTTPS `jwksUrl`, an
+entry without `domains` or with a malformed one (a wildcard, an address), an
 unparseable duration — the daemon refuses to start and names the offending entry
 by its index. If the daemon is running, the configuration was valid.
 

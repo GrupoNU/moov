@@ -527,7 +527,9 @@ paths:
         RS256 only), `aud` equal to the host, `exp` ≤ `iat` + 300 s and not past
         (30 s skew), `nbf` if present, `jti` unseen (cached until `exp`),
         `purpose` = `login`, and that `sub` is a provisioned, non-suspended
-        account of this host. Every refusal of the TOKEN itself is one 401 with
+        account in one of the `domains` configured for that issuer on this
+        host (a `sub` outside them is answered exactly like an unprovisioned
+        one: 403 `notProvisioned`). Every refusal of the TOKEN itself is one 401 with
         one message — no oracle about which check failed. Refusals about the
         ACCOUNT (not provisioned, suspended) are 403 with a `code`, because the
         PWA renders different screens for them.
@@ -697,7 +699,9 @@ paths:
         revokes every session (and minted token) of `sub` that was created
         through THAT issuer. A revoke token is never exchangeable for a session
         and a login token is never accepted here. Idempotent; answers the
-        count actually revoked.
+        count actually revoked. A `sub` outside the issuer's configured
+        `domains` revokes nothing and answers `{"revoked": 0}`, like an
+        unknown one.
       security: []
       requestBody:
         required: true

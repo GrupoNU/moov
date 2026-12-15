@@ -41,6 +41,9 @@ const (
 	kidWeakRSA     = "rsa-weak"
 )
 
+// testDelegatedDomains binds every fixture issuer to testAccount's domain.
+var testDelegatedDomains = []string{"example.com"}
+
 // --- keys ------------------------------------------------------------------
 
 type delegatedTestKeys struct {
@@ -463,9 +466,9 @@ func newDelegatedFixture(t *testing.T, mutate func(*DelegatedConfig)) *delegated
 	}
 	dcfg := &DelegatedConfig{
 		Issuers: []DelegatedIssuer{
-			{Host: delegatedHostA, Issuer: issuerA, JWKSURL: jwks.url()},
-			{Host: delegatedHostA, Issuer: issuerB, JWKSURL: jwks.url()},
-			{Host: delegatedHostB, Issuer: issuerA, JWKSURL: jwks.url()},
+			{Host: delegatedHostA, Issuer: issuerA, JWKSURL: jwks.url(), Domains: testDelegatedDomains},
+			{Host: delegatedHostA, Issuer: issuerB, JWKSURL: jwks.url(), Domains: testDelegatedDomains},
+			{Host: delegatedHostB, Issuer: issuerA, JWKSURL: jwks.url(), Domains: testDelegatedDomains},
 		},
 		Sessions:   fx.store,
 		Accounts:   fx.status,
@@ -581,15 +584,29 @@ func TestDelegatedRoutesAre404ForAnUnconfiguredHost(t *testing.T) {
 
 func TestDelegatedConfigIsValidatedAtStartup(t *testing.T) {
 	t.Parallel()
-	good := DelegatedIssuer{Host: delegatedHostA, Issuer: issuerA, JWKSURL: "https://id.example.test/jwks"}
+	good := DelegatedIssuer{Host: delegatedHostA, Issuer: issuerA, JWKSURL: "https://id.example.test/jwks", Domains: testDelegatedDomains}
+	withDomains := func(d ...string) []DelegatedIssuer {
+		e := good
+		e.Domains = d
+		return []DelegatedIssuer{e}
+	}
 	cases := map[string][]DelegatedIssuer{
-		"empty":            {},
-		"http jwks":        {{Host: delegatedHostA, Issuer: issuerA, JWKSURL: "http://id.example.test/jwks"}},
-		"duplicate":        {good, good},
-		"host with port":   {{Host: "mail.example.test:443", Issuer: issuerA, JWKSURL: good.JWKSURL}},
-		"upper-case host":  {{Host: "Mail.Example.Test", Issuer: issuerA, JWKSURL: good.JWKSURL}},
-		"missing issuer":   {{Host: delegatedHostA, JWKSURL: good.JWKSURL}},
-		"missing jwks url": {{Host: delegatedHostA, Issuer: issuerA}},
+		// AUTH-1: an issuer with no declared domains would be trusted for
+		// every mailbox of the installation. Fail closed, at startup.
+		"no domains":         withDomains(),
+		"empty domain":       withDomains(""),
+		"wildcard domain":    withDomains("*"),
+		"address as domain":  withDomains("user@example.com"),
+		"upper-case domain":  withDomains("Example.com"),
+		"single-label name":  withDomains("localhost"),
+		"domain with a port": withDomains("example.com:25"),
+		"empty":              {},
+		"http jwks":          {{Host: delegatedHostA, Issuer: issuerA, JWKSURL: "http://id.example.test/jwks"}},
+		"duplicate":          {good, good},
+		"host with port":     {{Host: "mail.example.test:443", Issuer: issuerA, JWKSURL: good.JWKSURL}},
+		"upper-case host":    {{Host: "Mail.Example.Test", Issuer: issuerA, JWKSURL: good.JWKSURL}},
+		"missing issuer":     {{Host: delegatedHostA, JWKSURL: good.JWKSURL}},
+		"missing jwks url":   {{Host: delegatedHostA, Issuer: issuerA}},
 	}
 	for name, issuers := range cases {
 		t.Run(name, func(t *testing.T) {

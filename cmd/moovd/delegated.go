@@ -55,9 +55,10 @@ const (
 // delegatedIssuerJSON is the wire shape of one MOOV_DELEGATED_ISSUERS entry.
 // Field names are the contract's, verbatim.
 type delegatedIssuerJSON struct {
-	Host    string `json:"host"`
-	Issuer  string `json:"issuer"`
-	JWKSURL string `json:"jwksUrl"`
+	Host    string   `json:"host"`
+	Issuer  string   `json:"issuer"`
+	JWKSURL string   `json:"jwksUrl"`
+	Domains []string `json:"domains"`
 }
 
 // buildDelegatedConfig reads the environment and returns the delegated
@@ -95,6 +96,7 @@ func buildDelegatedConfig(st *store.Store, m *metrics.Metrics) (*jmaphttp.Delega
 			Host:    strings.ToLower(strings.TrimSpace(e.Host)),
 			Issuer:  strings.TrimSpace(e.Issuer),
 			JWKSURL: strings.TrimSpace(e.JWKSURL),
+			Domains: normalizeDomains(e.Domains),
 		})
 	}
 
@@ -127,10 +129,11 @@ func buildDelegatedConfig(st *store.Store, m *metrics.Metrics) (*jmaphttp.Delega
 }
 
 // validateIssuerEntry refuses a malformed entry at startup rather than at the
-// first exchange. The three rules are the contract's §3.2/§3.3: `host` is a
-// bare hostname (it is compared against `aud`), `issuer` is the exact `iss`
-// string, and the JWKS URL is HTTPS — a plaintext key document would let
-// anyone on the path mint tokens for the installation.
+// first exchange. The rules are the contract's §3.2/§3.3: `host` is a bare
+// hostname (it is compared against `aud`), `issuer` is the exact `iss`
+// string, the JWKS URL is HTTPS — a plaintext key document would let anyone
+// on the path mint tokens for the installation — and `domains` names, non-
+// empty, the mail domains the issuer may sign in to (§9 erratum, AUTH-1).
 func validateIssuerEntry(i int, e delegatedIssuerJSON) error {
 	where := fmt.Sprintf("%s[%d]", envDelegatedIssuers, i)
 	host := strings.TrimSpace(e.Host)
@@ -154,7 +157,31 @@ func validateIssuerEntry(i int, e delegatedIssuerJSON) error {
 	if u.Scheme != "https" || u.Host == "" {
 		return fmt.Errorf("%s: jwksUrl must be an absolute https URL (got %q)", where, jwksURL)
 	}
+	// AUTH-1: the domains are what keeps one organisation's portal out of
+	// every other organisation's mailboxes on the same daemon. There is no
+	// default and no wildcard: an entry without them is refused, because the
+	// only safe reading of "unspecified" would be "none", and an issuer that
+	// can sign in to nothing is a configuration mistake worth stopping on.
+	if len(e.Domains) == 0 {
+		return fmt.Errorf("%s: domains is required: list the mail domains this issuer may sign in to "+
+			"(e.g. \"domains\":[\"example.com\"])", where)
+	}
+	for _, d := range normalizeDomains(e.Domains) {
+		if err := jmaphttp.ValidateDelegatedDomain(d); err != nil {
+			return fmt.Errorf("%s: domains: %w", where, err)
+		}
+	}
 	return nil
+}
+
+// normalizeDomains lower-cases and trims each entry, the same normalization
+// the host gets. Validation happens on the normalized form.
+func normalizeDomains(in []string) []string {
+	out := make([]string, len(in))
+	for i, d := range in {
+		out[i] = strings.ToLower(strings.TrimSpace(d))
+	}
+	return out
 }
 
 // delegatedMetrics adapts the metric set to jmaphttp.DelegatedObserver.

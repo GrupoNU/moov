@@ -196,7 +196,8 @@ services:
       #
       # Both are OFF unless set, and off means the routes answer the generic
       # 404 — never a 501, which would tell a prober the feature exists here.
-      # MOOV_DELEGATED_ISSUERS is a JSON array of {host, issuer, jwksUrl};
+      # MOOV_DELEGATED_ISSUERS is a JSON array of {host, issuer, jwksUrl,
+      # domains} (domains required: the mail domains the issuer may reach);
       # a MALFORMED value stops the daemon rather than silently serving
       # without it. The accounts API's only switch is the Mailcow write key,
       # which is a credential an operator hands over deliberately (see

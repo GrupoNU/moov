@@ -525,6 +525,16 @@ func (s *Server) authenticateBearer(w http.ResponseWriter, r *http.Request) (*Id
 	if !ok {
 		return nil, false
 	}
+	if !d.verifier.issuerPermits(sess.Issuer, id.Account.Email) {
+		// The session was minted under a configuration that let its issuer
+		// reach this domain; the running one does not. Narrowing an issuer's
+		// domains must end the sessions it could no longer mint — not leave
+		// them to run for up to the absolute lifetime.
+		d.log.Warn("delegated: session outside its issuer's domains refused",
+			"session_id", sess.ID, "issuer", sess.Issuer, "account_id", id.Account.ID)
+		writeBearerChallenge(w, s.auth.realm)
+		return nil, false
+	}
 	if _, ok := d.admitAccount(r.Context(), w, id.Account); !ok {
 		return nil, false
 	}
@@ -695,6 +705,15 @@ func (s *Server) handleDelegatedExchange(w http.ResponseWriter, r *http.Request)
 	}
 	ctx := r.Context()
 	acct, err := s.auth.directory.GetAccountByEmail(ctx, claims.Subject)
+	if err == nil && !d.verifier.permits(delegatedHost(r), claims.Issuer, claims.Subject) {
+		// AUTH-1: a mailbox outside the issuer's declared domains is, to
+		// that issuer, a mailbox that does not exist. Same answer, same
+		// counter, and the store was read either way, so neither the body
+		// nor the timing tells an issuer which foreign addresses exist.
+		d.log.Warn("delegated: subject outside the issuer's domains",
+			"issuer", claims.Issuer, "host", delegatedHost(r), "account_id", acct.ID)
+		err = store.ErrNotFound
+	}
 	switch {
 	case errors.Is(err, store.ErrNotFound):
 		d.observe(DelegatedExchangeAccount)
@@ -790,6 +809,10 @@ func (s *Server) handleDelegatedRevoke(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	acct, err := s.auth.directory.GetAccountByEmail(ctx, claims.Subject)
+	if err == nil && !d.verifier.permits(delegatedHost(r), claims.Issuer, claims.Subject) {
+		// Same binding as the exchange: out of scope reads as unknown.
+		err = store.ErrNotFound
+	}
 	switch {
 	case errors.Is(err, store.ErrNotFound):
 		// Nothing to revoke. Idempotent, and no oracle about provisioning:
