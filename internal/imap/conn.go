@@ -234,20 +234,46 @@ func isBenignCloseError(err error) bool {
 }
 
 // conn returns the live connection, or ErrNotConnected.
+//
+// "Live" includes the server's side. A connection the server hung up on —
+// Dovecot drops one idle for 30 minutes outside IDLE — is closed by go-imap's
+// reader, but not through Close, so cl.closed alone does not see it. Without
+// the peerGone check the next command is written into the dead socket and
+// fails as "write tcp ...: use of closed network connection", which callers
+// cannot tell apart from a command that reached the server: the write
+// executor's one safe retry never fired and every flag write on the account
+// failed until the process restarted (the "applying keywords failed"
+// serverFail, peerclose_test.go). Reporting ErrNotConnected here is also
+// literally true: nothing was sent.
 func (cl *client) conn() (*imapclient.Client, error) {
 	cl.mu.Lock()
 	defer cl.mu.Unlock()
-	if cl.c == nil || cl.closed {
+	if cl.c == nil || cl.closed || peerGone(cl.c) {
 		return nil, ErrNotConnected
 	}
 	return cl.c, nil
+}
+
+// peerGone reports whether go-imap's reader has already shut the connection
+// down (EOF from the server, a read error, a BYE followed by close). It does
+// not block and does not touch the network: it can only see a death that has
+// already been observed, which is exactly the idle-timeout case. A connection
+// that dies in the instant after this check still fails its command, and is
+// caught by this same check on the following call.
+func peerGone(gc *imapclient.Client) bool {
+	select {
+	case <-gc.Closed():
+		return true
+	default:
+		return false
+	}
 }
 
 // selectedMailbox returns the currently selected mailbox name, or an error.
 func (cl *client) selectedMailbox() (string, error) {
 	cl.mu.Lock()
 	defer cl.mu.Unlock()
-	if cl.c == nil || cl.closed {
+	if cl.c == nil || cl.closed || peerGone(cl.c) {
 		return "", ErrNotConnected
 	}
 	if cl.selected == "" {
