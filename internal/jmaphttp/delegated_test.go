@@ -1275,16 +1275,23 @@ func TestBadBearerNeverReachesDovecotAndIsBudgeted(t *testing.T) {
 	if last.Code != http.StatusTooManyRequests || last.Header().Get("Retry-After") == "" {
 		t.Fatalf("after %d failures: %d (Retry-After %q)", delegatedBearerFailureRate+5, last.Code, last.Header().Get("Retry-After"))
 	}
-	// A GOOD session from the same IP is refused while the budget is empty
-	// (the limiter is per IP, and it protects the token space, not the user)…
+	// A GOOD session from the same IP keeps working while the budget is
+	// empty. The limiter counts refusals; a valid session is not one, and a
+	// stranger's bad tokens — from the same NAT, or from anyone at all when
+	// the proxy's address is all the server sees — must never be a remote
+	// switch that signs everybody out (AUTH-2).
 	sess := fx.session(t, tokenSpec{})
-	if w := fx.do(http.MethodGet, PathWellKnown, "", bearer(sess.SessionToken)); w.Code != http.StatusTooManyRequests {
-		t.Fatalf("good bearer during lockout: %d", w.Code)
-	}
-	// …and works again once it refills.
-	fx.clock.Advance(time.Minute)
 	if w := fx.do(http.MethodGet, PathWellKnown, "", bearer(sess.SessionToken)); w.Code != http.StatusOK {
-		t.Fatalf("good bearer after refill: %d", w.Code)
+		t.Fatalf("good bearer during lockout: %d, want 200", w.Code)
+	}
+	// Bad tokens are still refused with 429 while the budget is empty…
+	if w := fx.do(http.MethodGet, PathWellKnown, "", bearer("mds1_"+strings.Repeat("C", 43))); w.Code != http.StatusTooManyRequests {
+		t.Fatalf("bad bearer during lockout: %d, want 429", w.Code)
+	}
+	// …and get the plain 401 again once it refills.
+	fx.clock.Advance(time.Minute)
+	if w := fx.do(http.MethodGet, PathWellKnown, "", bearer("mds1_"+strings.Repeat("C", 43))); w.Code != http.StatusUnauthorized {
+		t.Fatalf("bad bearer after refill: %d, want 401", w.Code)
 	}
 }
 

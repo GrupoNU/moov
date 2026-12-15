@@ -15,9 +15,10 @@ import (
 //   - Per client-IP+account: exponential lockout. Failure n locks the pair
 //     for min(base·2^(n-1), max); a success clears it. This stops a
 //     misconfigured client or a targeted guesser without punishing anyone
-//     else. (Behind the same-origin proxy of S1 every client shares the
-//     proxy's IP, so the key degenerates to per-account — strictly tighter,
-//     never looser.)
+//     else. The client IP is the real one only when the proxy in front is
+//     listed in MOOV_TRUSTED_PROXIES (clientip.go); otherwise every client
+//     shares the proxy's IP and the key degenerates to per-account — tighter
+//     against guessing, but one stranger can then lock an account for all.
 //   - Globally: a token bucket of upstream login FAILURES. Per-pair lockout
 //     cannot by itself protect Dovecot from an attacker rotating accounts or
 //     IPs, and the fail2ban counter upstream is global-per-source-IP too, so

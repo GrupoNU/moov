@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
-	"net"
 	"net/http"
 	"strings"
 	"sync"
@@ -340,16 +339,4 @@ func (a *Authenticator) tooMany(w http.ResponseWriter, wait time.Duration, detai
 	}
 	w.Header().Set("Retry-After", fmt.Sprintf("%d", secs))
 	writeGenericProblem(w, http.StatusTooManyRequests, detail)
-}
-
-// clientIP extracts the peer IP for the lockout key. Deliberately the TCP
-// peer, never X-Forwarded-For: a spoofable header would let an attacker
-// rotate lockout keys at will. Behind the same-origin proxy this collapses
-// to the proxy's IP, which only makes the limiter stricter (see lockout.go).
-func clientIP(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
-	}
-	return host
 }

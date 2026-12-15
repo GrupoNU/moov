@@ -229,6 +229,11 @@ func (s *Server) Handler() http.Handler {
 	h = s.corsMiddleware(h)
 	h = s.recoverMiddleware(h)
 	h = s.logMiddleware(h)
+	// Outermost: the client address is resolved before anything logs or
+	// rate-limits by it (clientip.go, AUTH-2).
+	if s.ipResolver != nil {
+		h = s.clientIPMiddleware(h)
+	}
 	return h
 }
 

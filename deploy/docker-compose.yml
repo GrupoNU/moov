@@ -185,6 +185,10 @@ services:
       # Same-origin through Caddy means no CORS is strictly needed; the list is
       # configurable for a client served from elsewhere (S1 H7).
       MOOV_JMAP_CORS_ORIGINS: ${MOOV_JMAP_CORS_ORIGINS:-}
+      # The front network's subnet: only caddy-public's X-Forwarded-For is
+      # believed, so the per-IP rate limiters see real clients (AUTH-2).
+      # Empty keeps the TCP peer — every client then shares Caddy's address.
+      MOOV_TRUSTED_PROXIES: ${MOOV_TRUSTED_PROXIES:-}
 
       # --- Branding (W-A1): per-host brand, PWA manifest and icons.
       # The path INSIDE the container; the host side is the bind mount below.

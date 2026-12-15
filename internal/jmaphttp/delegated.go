@@ -496,6 +496,14 @@ func (d *delegatedAPI) resolveSession(ctx context.Context, token string) (store.
 // Bad tokens never reach Dovecot — there is no LOGIN on this path at all —
 // but they do count against a per-IP budget so the endpoint cannot be used
 // to search the token space at line rate.
+//
+// The budget counts REFUSALS and gates only refusals: a token that resolves
+// to a live session is served even when its IP's budget is empty. Checking
+// the budget first (as this did until AUTH-2) let anyone sharing the
+// address — a NAT, or the whole Internet when the server only sees its
+// proxy — sign every delegated user out with sixty junk tokens a minute.
+// The lookup is one indexed read by hash, so serving it before the budget
+// costs nothing the budget was protecting.
 func (s *Server) authenticateBearer(w http.ResponseWriter, r *http.Request) (*Identity, bool) {
 	d := s.delegated
 	if d == nil {
@@ -503,10 +511,6 @@ func (s *Server) authenticateBearer(w http.ResponseWriter, r *http.Request) (*Id
 		return nil, false
 	}
 	ip := clientIP(r)
-	if ok, wait := d.bearerLimiter.peek(ip); !ok {
-		writeTooMany(w, wait, "too many failed authentication attempts; retry later")
-		return nil, false
-	}
 	token, _ := bearerToken(r)
 	sess, err := d.resolveSession(r.Context(), token)
 	if err != nil {
@@ -515,7 +519,10 @@ func (s *Server) authenticateBearer(w http.ResponseWriter, r *http.Request) (*Id
 			writeGenericProblem(w, http.StatusServiceUnavailable, "session lookup failed")
 			return nil, false
 		}
-		d.bearerLimiter.take(ip)
+		if ok, wait := d.bearerLimiter.take(ip); !ok {
+			writeTooMany(w, wait, "too many failed authentication attempts; retry later")
+			return nil, false
+		}
 		d.log.Debug("delegated: bearer refused", "reason", err.Error(), "remote", ip)
 		writeBearerChallenge(w, s.auth.realm)
 		return nil, false
@@ -846,9 +853,9 @@ func (s *Server) handleDelegatedRevoke(w http.ResponseWriter, r *http.Request) {
 
 // ipRateLimiter is a token bucket per key (a client IP), `rate` tokens per
 // `window`, refilling continuously. It is the shape lockoutTable's global
-// budget has, applied per client. Behind the same-origin proxy every client
-// shares one IP, which — as lockout.go notes for its own table — only makes
-// the limit stricter, never looser.
+// budget has, applied per client. The key is clientIP, which is the real
+// client only when MOOV_TRUSTED_PROXIES names the proxy in front; without it
+// every client behind that proxy shares one bucket (clientip.go).
 type ipRateLimiter struct {
 	mu       sync.Mutex
 	now      func() time.Time
@@ -884,8 +891,9 @@ func (l *ipRateLimiter) take(key string) (bool, time.Duration) {
 	return false, l.wait(e)
 }
 
-// peek reports whether a token is available WITHOUT spending it — for the
-// bearer path, which charges failures only.
+// peek reports whether a token is available WITHOUT spending it. The bearer
+// path no longer gates on it (a valid session is never budget-refused); it
+// remains for inspecting a bucket.
 func (l *ipRateLimiter) peek(key string) (bool, time.Duration) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

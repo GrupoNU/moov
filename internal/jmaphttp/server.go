@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"strings"
 	"sync"
@@ -201,6 +202,12 @@ type Config struct {
 	// everywhere, so an installation that never configures an issuer has no
 	// second authentication path at all.
 	Delegated *DelegatedConfig
+	// TrustedProxies are the networks of the reverse proxies in front of
+	// this server (MOOV_TRUSTED_PROXIES). Only a request whose TCP peer is in
+	// one of them has its client address taken from X-Forwarded-For — the
+	// right-most entry that is not itself a trusted proxy. Empty, the
+	// default, means the TCP peer is the client, as before. See clientip.go.
+	TrustedProxies []netip.Prefix
 }
 
 // AccountsAPIConfig is the accounts API's dependency set (contract §2).
@@ -296,6 +303,9 @@ type Server struct {
 	// Remote-image proxy (ADR §5, the PWA's W-A4 epic). See imgproxy.go.
 	imgproxy *imageProxy
 
+	// ipResolver is non-nil when TrustedProxies is configured (clientip.go).
+	ipResolver *clientIPResolver
+
 	// Scoped short-lived tokens for the header-less browser contexts
 	// (EventSource, <a download>, <img>). See token.go.
 	tokens *tokenAuthority
@@ -321,6 +331,9 @@ func New(cfg Config, auth *Authenticator) (*Server, error) {
 	}
 	cfg.Limits = fillLimitDefaults(cfg.Limits)
 	cfg.BaseURL = strings.TrimRight(cfg.BaseURL, "/")
+	if err := validateTrustedProxies(cfg.TrustedProxies); err != nil {
+		return nil, err
+	}
 
 	registry := jmap.NewRegistry()
 	jmap.RegisterCore(registry)
@@ -374,7 +387,13 @@ func New(cfg Config, auth *Authenticator) (*Server, error) {
 		}
 	}
 
+	var ipResolver *clientIPResolver
+	if len(cfg.TrustedProxies) > 0 {
+		ipResolver = newClientIPResolver(cfg.TrustedProxies)
+	}
+
 	return &Server{
+		ipResolver:       ipResolver,
 		cfg:              cfg,
 		auth:             auth,
 		registry:         registry,
