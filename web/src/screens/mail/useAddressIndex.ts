@@ -9,6 +9,7 @@ import {
 } from "../../mail/addressPrefs";
 import { usePrefs } from "../../mail/PrefsProvider";
 import type { Email, EmailAddress } from "../../mail/types";
+import { ADDRESS_SCAN_DONE_KEY } from "../../offline/addressStore";
 import { useOffline } from "../../offline/OfflineProvider";
 
 /**
@@ -57,8 +58,11 @@ export const SCAN_CAP = 1000;
 /** How many per page. Matches the app's other windowed reads. */
 export const SCAN_PAGE = 200;
 
-/** Remembers that the scan has run, so it is once per browser and not per load. */
-const SCAN_DONE_KEY = "moov.addressScan.v1";
+/**
+ * Remembers that the scan has run, so it is once per browser and not per load.
+ * Sign-out clears it together with the index (see `offline/wipe.ts`).
+ */
+const SCAN_DONE_KEY = ADDRESS_SCAN_DONE_KEY;
 
 export interface AddressIndexApi {
   /** What the composer completes from. Empty when opted out or unavailable. */

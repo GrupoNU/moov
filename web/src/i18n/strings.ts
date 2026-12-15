@@ -139,6 +139,12 @@ export const en = {
   // --- the authenticated shell (P1 lands here; P2 fills it) ---
   "shell.mailboxes": "Mailboxes",
   "shell.signOut": "Sign out",
+  "shell.signOutUnsentTitle": "Unsent messages",
+  "shell.signOutUnsent": (count: number): string =>
+    count === 1
+      ? "1 message in your Outbox has not been sent yet. Signing out deletes it from this device and it will not be sent."
+      : `${count} messages in your Outbox have not been sent yet. Signing out deletes them from this device and they will not be sent.`,
+  "shell.signOutAnyway": "Sign out and delete",
   "shell.signedInAs": (email: string): string => `Signed in as ${email}`,
 
   // --- E12: the top bar (canon 07 §1) ---
@@ -1826,6 +1832,12 @@ export const es: Strings = {
 
   "shell.mailboxes": "Carpetas",
   "shell.signOut": "Cerrar sesión",
+  "shell.signOutUnsentTitle": "Mensajes sin enviar",
+  "shell.signOutUnsent": (count: number): string =>
+    count === 1
+      ? "Hay 1 mensaje en la Bandeja de salida que todavía no se envió. Si cerrás sesión se borra de este dispositivo y no se enviará."
+      : `Hay ${count} mensajes en la Bandeja de salida que todavía no se enviaron. Si cerrás sesión se borran de este dispositivo y no se enviarán.`,
+  "shell.signOutAnyway": "Cerrar sesión y borrar",
   "shell.signedInAs": (email: string): string => `Sesión iniciada como ${email}`,
 
   "shell.collapseSidebar": "Contraer la lista de carpetas",

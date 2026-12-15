@@ -40,6 +40,15 @@
  * only delivery a srcdoc document has. We author the whole head, so no
  * hostile byte precedes it.
  *
+ * # The app's CSP applies here too
+ *
+ * A srcdoc document INHERITS its creator's policy, so the shell's own CSP
+ * (deploy/Caddyfile.public) is enforced in this frame on top of the meta one
+ * — a resource must pass both. That is why the shell's `style-src` keeps
+ * 'unsafe-inline' and its `img-src` allows `'self'` and `data:`: tightening
+ * either would strip every message's inline styles or images. The coupling
+ * is pinned in src/security/csp.test.ts.
+ *
  * # Why the body renders on white in both app themes
  *
  * Mail HTML is authored against a white canvas; "dark-moding" it means

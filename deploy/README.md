@@ -1526,6 +1526,18 @@ Migrations apply on start. `moovd` drains in-flight requests within
   is random per process, so **restarting `moovd` invalidates every outstanding
   token** — by design; the PWA re-mints on its refresh cycle. The only operator
   concern is the access-log rule under *Logs* above.
+- **Content-Security-Policy.** The PWA shell gets a strict policy from
+  `Caddyfile.public` (its own `handle` block): `script-src 'self'` plus the
+  SHA-256 of the one inline pre-paint theme script, no `'unsafe-inline'`.
+  Editing that script (in `web/index.html` and `web/public/offline.html`,
+  byte-identical, one line) means updating the hash in the Caddyfile;
+  `web/src/security/csp.test.ts` recomputes it and fails until it matches.
+  `style-src` keeps `'unsafe-inline'` on purpose: the reading pane's
+  `<iframe srcdoc>` inherits this policy and mail HTML is inline-styled. The
+  site-wide CSP line is `?`-prefixed (set only if absent) so it never replaces
+  the `default-src 'none'; sandbox` moovd sets on downloads, the image proxy
+  and branding assets. Check after a deploy with
+  `curl -sI https://<host>/mail/inbox | grep -i content-security`.
 
 ---
 

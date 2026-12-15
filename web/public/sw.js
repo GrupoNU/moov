@@ -58,7 +58,10 @@
  */
 // v2 (E9b): the app shell joins the cache, so the version is bumped to retire
 // every v1 cache and start the shell entry clean.
-const CACHE_VERSION = "v2";
+// v3 (CONT-6, audit 2026-12-15): a v2 worker could have stored a non-shell
+// response (a mailbox export ZIP) under the shell's key. Bumping retires every
+// v2 cache, and with it anything stored that way.
+const CACHE_VERSION = "v3";
 const CACHE_PREFIX = "moov-";
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;
 
@@ -91,6 +94,15 @@ const BYPASS_PREFIXES = [
   "/upload/",
   "/eventsource",
   "/branding",
+  /*
+   * M1/M2: the accounts API (including the signed mailbox-export link, which
+   * is meant to be opened in a tab and is therefore a NAVIGATION) and the
+   * delegated sign-in endpoints. Note the trailing slashes, mirroring the
+   * Caddyfile: `/auth/delegated` with no slash is a PWA screen and must keep
+   * getting the shell (CONT-6, audit 2026-12-15).
+   */
+  "/admin/",
+  "/auth/delegated/",
 ];
 
 function isBypassed(url) {
@@ -213,7 +225,7 @@ async function handleNavigation(request) {
     // sends Cache-Control: no-cache now (deploy/Caddyfile.public); this is
     // the belt to that suspender, so a misconfigured front cannot reopen it.
     const response = await fetch(request, { cache: "no-cache" });
-    if (response.ok) {
+    if (isShellResponse(response)) {
       // Store a CLONE: the original is consumed by the browser rendering it.
       cache.put(SHELL_URL, response.clone()).catch(() => {
         // A full quota must not fail the navigation the user is waiting on.
@@ -233,6 +245,22 @@ async function handleNavigation(request) {
       headers: { "Content-Type": "text/plain; charset=utf-8" },
     });
   }
+}
+
+/**
+ * True only for a response that can BE the app shell: a plain 200 HTML page.
+ *
+ * Every route the PWA owns is answered with the same `index.html`, so this is
+ * what a real shell looks like. Anything else — a ZIP, JSON, a redirect — is a
+ * server route this worker should not have seen at all, and storing it under
+ * the shell's key would both persist it outside sign-out and serve it as the
+ * app on the next offline boot (CONT-6). The bypass list is the first line;
+ * this is the one that does not depend on the list being complete.
+ */
+function isShellResponse(response) {
+  if (!response.ok || response.status !== 200 || response.redirected) return false;
+  const type = (response.headers.get("Content-Type") || "").toLowerCase();
+  return type.startsWith("text/html");
 }
 
 /**
