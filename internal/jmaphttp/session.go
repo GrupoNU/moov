@@ -65,7 +65,7 @@ func (s *Server) sessionObject(base string, id *Identity) map[string]any {
 		jmap.CapMail: map[string]any{},
 	}
 	accountCapabilities := map[string]any{
-		jmap.CapMail: mailAccountCapability(),
+		jmap.CapMail: mailAccountCapability(mail.AttachmentLimitFor(callerFor(id.Account))),
 	}
 	// §2: "urn:ietf:params:jmap:core SHOULD NOT be present" in
 	// primaryAccounts; each data capability points at the caller's only
@@ -403,8 +403,9 @@ func filtersCapability() map[string]any {
 }
 
 // mailAccountCapability is the urn:ietf:params:jmap:mail account capability
-// object (RFC 8621 §1.3.1), with phase-1-truthful values.
-func mailAccountCapability() map[string]any {
+// object (RFC 8621 §1.3.1), with phase-1-truthful values. attachmentLimit is
+// the account's effective maxSizeAttachmentsPerEmail (mail.AttachmentLimitFor).
+func mailAccountCapability(attachmentLimit int64) map[string]any {
 	return map[string]any{
 		// A message lives in EXACTLY one mailbox: membership mirrors IMAP,
 		// where a message is a (folder, UID) pair, and the A6 label model
@@ -420,8 +421,12 @@ func mailAccountCapability() map[string]any {
 		"maxSizeMailboxName": 255,
 		// Enforced by Email/set create since W3 (mail.maxAttachmentsBytes —
 		// a test pins the two together); 25 MB mirrors the Mailcow message
-		// size ceiling the submission path inherits.
-		"maxSizeAttachmentsPerEmail": 25_000_000,
+		// size ceiling the submission path inherits. It is an ACCOUNT
+		// capability, so an account the accounts API gave a lower
+		// attachmentMB advertises that lower value — the one Email/set,
+		// EmailSubmission/set and the upload endpoint apply to it (contract
+		// §2.5/D6; declared == applied, per account).
+		"maxSizeAttachmentsPerEmail": attachmentLimit,
 		// The sort properties Email/query actually accepts — exactly what
 		// mail.translateSort implements, no more (J1's declared == applied
 		// rule, applied to comparators).

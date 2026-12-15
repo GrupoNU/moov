@@ -160,10 +160,25 @@ in the body. Recreating an address after deletion is allowed and is an audited e
   version (frames `s/m/h/d`). A domain-level limit is inherited by every new mailbox
   (`rl_scope: "domain"`), so Moov writes the per-mailbox value only when it differs from the
   requested one; the resource always reports the effective value.
-  `limits.recipientsPerMessage` (default 50) and `limits.attachmentMB` (default 25): enforced
-  by **Moov at submission** (`EmailSubmission/set` and the upload endpoint), because Mailcow
-  has no per-mailbox knob for them; Mailcow's global Postfix limits still apply and this
-  API never raises them.
+  `limits.recipientsPerMessage` (default 50) and `limits.attachmentMB` (default 25, MiB):
+  enforced by **Moov**, because Mailcow has no per-mailbox knob for them; Mailcow's global
+  Postfix limits still apply and this API never raises them. Where and how:
+  - `recipientsPerMessage`: `EmailSubmission/set` create refuses an envelope (given or
+    derived) with more recipients with RFC 8621 §7.5 `tooManyRecipients`, carrying
+    `maxRecipients`. Checked when the submission is **created**, scheduled sends included.
+  - `attachmentMB`: the upload endpoint answers `413` with the RFC 8620 §3.6.1 `limit`
+    problem naming `maxSizeAttachmentsPerEmail`; `Email/set` create refuses with
+    `tooLarge`; `EmailSubmission/set` create refuses with §7.5 `tooLarge`, carrying `maxSize`.
+    The JMAP session advertises the account's effective value as its
+    `maxSizeAttachmentsPerEmail`.
+  - Both are **ceilings under the server's own**: 100 recipients per message and
+    25,000,000 bytes of attachments. A larger value is accepted and reported, but the
+    server ceiling is what applies (so the default `attachmentMB: 25`, 26,214,400 bytes, is
+    effectively 25,000,000).
+  - A mailbox whose limits the accounts API never wrote (a human mailbox of the domain, not
+    created through this API) has **no** per-account limit: only the server ceilings apply,
+    exactly as before. Its resource still reports the installation defaults (§2.2); see the
+    change log entry of 2026-12-15.
 - `DELETE` requires a JSON body `{"confirm": "<address>"}` equal to the path address after
   lower-casing. A client whose HTTP stack strips DELETE bodies is broken; the contract does
   not offer a query-string alternative because a confirmation that can be pasted into a URL
@@ -538,6 +553,7 @@ budget in §2.2 is Moov's.
   implied them; here they have names and rules).
 - **D6 — `recipientsPerMessage` and `attachmentMB` are enforced by Moov**, not Mailcow (no
   per-mailbox knob exists); the spec's "applied in Mailcow" holds for quota and sendPerDay.
+  Enforcement points and errors in §2.5.
 
 ## 8b. Open decision: changing an address without losing the mailbox
 
@@ -582,6 +598,16 @@ correctly identified that the decision belongs to the contract, not to them.
   the wire** as long as it signs only its own domain's mailboxes: a `sub` outside the list
   gets exactly the answer an unprovisioned mailbox gets. Recorded here instead of edited in
   silence because the contract was published and built against.
+
+- 2026-12-15 — **Erratum: the limits are now enforced; no wire change to this API.**
+  Through this date `recipientsPerMessage` and `attachmentMB` were stored and reported by
+  `GET /admin/accounts/{a}` but **never applied**: only the server-wide 100 recipients and
+  upload/attachment ceilings held (security audit 2026-12-15, AUTHZ-1). They are now
+  enforced as §2.5 describes. What a consumer may observe: a mailbox created with a lower
+  limit now gets `tooManyRecipients` / `tooLarge` / `413` where it used to succeed, and its
+  JMAP session advertises a lower `maxSizeAttachmentsPerEmail`. Known gap, left as is: a
+  human mailbox of the domain (limits never written) reports the installation defaults in
+  its resource while only the server ceilings apply to it.
 
 - 2026-09-15 — `1.0.0-draft.1` published. Consumers may build against it; breaking changes
   before M1/M2 ship will bump the draft number and be listed here with a migration note.

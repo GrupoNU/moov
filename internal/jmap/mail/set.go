@@ -45,6 +45,13 @@ type setError struct {
 	// 'existingId' property of type 'Id' MUST be included ... with the id of
 	// the existing script." Empty for every other SetError type.
 	ExistingID string `json:"existingId,omitempty"`
+
+	// MaxRecipients and MaxSize carry RFC 8621 §7.5's payloads:
+	// tooManyRecipients "A maxRecipients UnsignedInt property MUST also be
+	// present", tooLarge "A maxSize UnsignedInt property MUST also be
+	// present". Zero (omitted) for every other SetError.
+	MaxRecipients int   `json:"maxRecipients,omitempty"`
+	MaxSize       int64 `json:"maxSize,omitempty"`
 }
 
 // The SetError types this server emits.

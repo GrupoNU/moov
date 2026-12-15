@@ -30,6 +30,34 @@ type Caller struct {
 	// and so a non-Moov IMAP client is still stopped by the credential even
 	// though it never sees this flag.
 	ReadOnly bool
+
+	// RecipientsPerMessage and AttachmentBytes are the per-account sending
+	// limits of the accounts API (contract §2.5 and D6: Mailcow has no
+	// per-mailbox knob for either, so Moov enforces them). Zero means "no
+	// per-account limit": a mailbox the accounts API never wrote limits for —
+	// every human mailbox — keeps exactly the server-wide ceilings it had
+	// before, and is never more restricted than they are.
+	RecipientsPerMessage int
+	AttachmentBytes      int64
+}
+
+// RecipientLimit is the recipient ceiling that applies to this caller: the
+// server-wide one, lowered by the account's own limit when it has one. A
+// per-account value can only tighten the server's ceiling, never raise it.
+func (c Caller) RecipientLimit(serverMax int) int {
+	if c.RecipientsPerMessage > 0 && c.RecipientsPerMessage < serverMax {
+		return c.RecipientsPerMessage
+	}
+	return serverMax
+}
+
+// AttachmentLimit is the attachment-bytes ceiling that applies to this
+// caller, by the same rule as RecipientLimit.
+func (c Caller) AttachmentLimit(serverMax int64) int64 {
+	if c.AttachmentBytes > 0 && c.AttachmentBytes < serverMax {
+		return c.AttachmentBytes
+	}
+	return serverMax
 }
 
 // JMAPAccountID is the caller's account id in JMAP wire form.

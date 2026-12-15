@@ -80,14 +80,17 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 
 	// maxSizeUpload (§2): the body is hard-capped by the declared value;
 	// MaxBytesReader fails the copy mid-stream so an oversized upload costs
-	// bandwidth only up to the limit.
-	body := http.MaxBytesReader(w, r.Body, s.cfg.Limits.MaxSizeUpload)
+	// bandwidth only up to the limit. An account with its own attachment
+	// limit (accounts API, contract §2.5/D6) gets the lower of the two, and
+	// the refusal names whichever one bound.
+	limit, limitName := s.uploadLimit(id.Account)
+	body := http.MaxBytesReader(w, r.Body, limit)
 	blobID, size, err := s.uploader.UploadBlob(r.Context(), accountID, body)
 	if err != nil {
 		var tooBig *http.MaxBytesError
 		if errors.As(err, &tooBig) {
 			writeRequestError(w, jmap.NewLimitError(http.StatusRequestEntityTooLarge,
-				"maxSizeUpload", "the uploaded file exceeds maxSizeUpload"))
+				limitName, "the uploaded file exceeds "+limitName))
 			return
 		}
 		s.log.Error("jmap: storing an upload failed", "account_id", accountID, "error", err)

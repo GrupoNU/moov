@@ -340,26 +340,26 @@ func TestDriftAndForeignDetection(t *testing.T) {
 
 // The redirect scanner: finds targets through comments, strings and lists,
 // and fails closed on garbage.
-func TestScanRedirects(t *testing.T) {
+func TestScanForwardingTargetsFindsRedirects(t *testing.T) {
 	script := "# redirect \"decoy@x\" in a comment\r\n" +
 		"/* redirect \"decoy2@x\" */\r\n" +
 		"require [\"copy\"];\r\n" +
 		"if true { redirect :copy \"real@dest.example\"; }\r\n" +
 		"redirect [\"a@b.example\", \"c@d.example\"];\r\n" +
 		"if header :contains \"subject\" \"redirect \\\"decoy3@x\\\"\" { keep; }\r\n"
-	got, err := ScanRedirects([]byte(script))
+	got, err := ScanForwardingTargets([]byte(script))
 	if err != nil {
-		t.Fatalf("ScanRedirects: %v", err)
+		t.Fatalf("ScanForwardingTargets: %v", err)
 	}
 	want := []string{"real@dest.example", "a@b.example", "c@d.example"}
 	if !reflect.DeepEqual(got, want) {
-		t.Errorf("ScanRedirects = %v, want %v", got, want)
+		t.Errorf("ScanForwardingTargets = %v, want %v", got, want)
 	}
 
-	if _, err := ScanRedirects([]byte("redirect \"unterminated")); err == nil {
+	if _, err := ScanForwardingTargets([]byte("redirect \"unterminated")); err == nil {
 		t.Error("an unterminated string did not fail the scan; the policy gate would fail open")
 	}
-	if _, err := ScanRedirects([]byte("redirect ;")); err == nil {
+	if _, err := ScanForwardingTargets([]byte("redirect ;")); err == nil {
 		t.Error("a redirect without a readable address did not fail the scan")
 	}
 }

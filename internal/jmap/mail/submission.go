@@ -869,11 +869,19 @@ func (d *Deps) applySubmissionCreate(ctx context.Context, caller jmap.Caller, ra
 	// same check it always was — expressed against the object the RFC points
 	// at, so it stays correct when alias identities land instead of silently
 	// becoming wrong.
-	for _, from := range email.Addresses["from"] {
-		if !strings.EqualFold(strings.TrimSpace(from.Email), identity.Email) {
-			return zero, &setError{Type: setErrForbiddenFrom,
-				Description: fmt.Sprintf("the message's From (%s) is not the identity's address (%s)", from.Email, identity.Email)}
-		}
+	//
+	// Fail-closed (AUTHZ-4): the message must positively name the identity,
+	// in its parsed columns AND in the raw header block the outbox transmits
+	// — see checkSubmissionFrom.
+	//
+	// The message is NOT required to carry $draft. §7.5 submits "the Email
+	// to send" without restricting it to drafts, and the keyword would not
+	// be a boundary anyway: Email/set lets the same caller set $draft on any
+	// message of the account (§4.1.1 keywords are client-mutable). What
+	// makes sending an arbitrary stored message safe is that its From must
+	// be the caller's own identity, which is this check.
+	if serr := d.checkSubmissionFrom(ctx, caller.AccountID, email, identity.Email); serr != nil {
+		return zero, serr
 	}
 
 	spec := SubmissionSpec{
@@ -963,9 +971,19 @@ func (d *Deps) applySubmissionCreate(ctx context.Context, caller jmap.Caller, ra
 		return zero, &setError{Type: setErrNoRecipients,
 			Description: "the submission has no recipients: the envelope (or the To/Cc/Bcc headers it derives from) names nobody"}
 	}
-	if len(spec.RcptTo) > maxRecipients {
-		return zero, &setError{Type: setErrTooManyRecipients,
-			Description: fmt.Sprintf("the submission names %d recipients; this server accepts at most %d", len(spec.RcptTo), maxRecipients)}
+	// The ceiling is the server's, lowered by the account's own
+	// recipientsPerMessage when the accounts API set one (contract §2.5, D6;
+	// AUTHZ-1). Applied here, at creation, for scheduled sends too: what
+	// the outbox later releases is exactly what was admitted now.
+	if limit := caller.RecipientLimit(maxRecipients); len(spec.RcptTo) > limit {
+		// §7.5: "tooManyRecipients: The envelope [...] has more recipients
+		// than the server allows. A maxRecipients UnsignedInt property MUST
+		// also be present on the SetError".
+		return zero, &setError{Type: setErrTooManyRecipients, MaxRecipients: limit,
+			Description: fmt.Sprintf("the submission names %d recipients; this account may send to at most %d per message", len(spec.RcptTo), limit)}
+	}
+	if serr := checkSubmissionAttachments(caller, email); serr != nil {
+		return zero, serr
 	}
 	if bad := invalidRecipients(spec.RcptTo); len(bad) > 0 {
 		// §7.5: "invalidRecipients: The rcptTo property ... contains at least
