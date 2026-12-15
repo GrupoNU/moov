@@ -512,14 +512,11 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ctx := jmap.WithCaller(r.Context(), jmap.Caller{
-		AccountID: id.Account.ID,
-		Email:     id.Account.Email,
-		// The retention lock travels with the caller (M1, contract §2.4), so
-		// a method handler never has to read the account row again to learn
-		// whether this mailbox may still send.
-		ReadOnly: id.Account.ReadOnly,
-	})
+	// The retention lock and the per-account sending limits travel with the
+	// caller (M1, contract §2.4 and §2.5), so a method handler never has to
+	// read the account row again to learn whether, and how much, this
+	// mailbox may send.
+	ctx := jmap.WithCaller(r.Context(), callerFor(id.Account))
 
 	resp, rerr := s.engine.Process(ctx, body, s.sessionState(r, id))
 	if rerr != nil {

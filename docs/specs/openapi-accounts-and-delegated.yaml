@@ -906,8 +906,10 @@ components:
       description: |
         Per-mailbox limits. `sendPerDay` is applied as a Mailcow rate limit on
         the mailbox; `recipientsPerMessage` and `attachmentMB` are enforced by
-        Moov when a message is submitted (Mailcow's global Postfix limits still
-        apply on top and are never raised by this API).
+        Moov (EmailSubmission/set, Email/set and the upload endpoint; see the
+        contract §2.5) as ceilings under the server's own of 100 recipients and
+        25,000,000 bytes, which a larger value does not raise. Mailcow's global
+        Postfix limits still apply on top and are never raised by this API.
       properties:
         sendPerDay:
           type: integer

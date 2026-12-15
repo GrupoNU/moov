@@ -971,9 +971,19 @@ func (d *Deps) applySubmissionCreate(ctx context.Context, caller jmap.Caller, ra
 		return zero, &setError{Type: setErrNoRecipients,
 			Description: "the submission has no recipients: the envelope (or the To/Cc/Bcc headers it derives from) names nobody"}
 	}
-	if len(spec.RcptTo) > maxRecipients {
-		return zero, &setError{Type: setErrTooManyRecipients,
-			Description: fmt.Sprintf("the submission names %d recipients; this server accepts at most %d", len(spec.RcptTo), maxRecipients)}
+	// The ceiling is the server's, lowered by the account's own
+	// recipientsPerMessage when the accounts API set one (contract §2.5, D6;
+	// AUTHZ-1). Applied here, at creation, for scheduled sends too: what
+	// the outbox later releases is exactly what was admitted now.
+	if limit := caller.RecipientLimit(maxRecipients); len(spec.RcptTo) > limit {
+		// §7.5: "tooManyRecipients: The envelope [...] has more recipients
+		// than the server allows. A maxRecipients UnsignedInt property MUST
+		// also be present on the SetError".
+		return zero, &setError{Type: setErrTooManyRecipients, MaxRecipients: limit,
+			Description: fmt.Sprintf("the submission names %d recipients; this account may send to at most %d per message", len(spec.RcptTo), limit)}
+	}
+	if serr := checkSubmissionAttachments(caller, email); serr != nil {
+		return zero, serr
 	}
 	if bad := invalidRecipients(spec.RcptTo); len(bad) > 0 {
 		// §7.5: "invalidRecipients: The rcptTo property ... contains at least

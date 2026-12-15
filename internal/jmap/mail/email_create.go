@@ -603,7 +603,7 @@ func decodeStructureNode(raw json.RawMessage, depth int) (*createStructureNode, 
 
 // materializeBody turns the creation spec into the tree mime.go renders.
 func (d *Deps) materializeBody(ctx context.Context, accountID int64, spec *emailCreate) (*mimePart, *setError) {
-	budget := int64(maxAttachmentsBytes)
+	budget := attachmentBudget(ctx)
 
 	if spec.structure != nil {
 		return d.materializeNode(ctx, accountID, spec, spec.structure, &budget)
@@ -745,7 +745,7 @@ func (d *Deps) materializeLeaf(ctx context.Context, accountID int64, spec *email
 
 		if size > *budget {
 			return nil, &setError{Type: setErrTooLarge, Properties: []string{prop},
-				Description: fmt.Sprintf("attachments exceed maxSizeAttachmentsPerEmail (%d bytes)", maxAttachmentsBytes)}
+				Description: fmt.Sprintf("attachments exceed maxSizeAttachmentsPerEmail (%d bytes)", attachmentBudget(ctx))}
 		}
 		content, err := io.ReadAll(io.LimitReader(rc, *budget+1))
 		if err != nil {
@@ -753,7 +753,7 @@ func (d *Deps) materializeLeaf(ctx context.Context, accountID int64, spec *email
 		}
 		if int64(len(content)) > *budget {
 			return nil, &setError{Type: setErrTooLarge, Properties: []string{prop},
-				Description: fmt.Sprintf("attachments exceed maxSizeAttachmentsPerEmail (%d bytes)", maxAttachmentsBytes)}
+				Description: fmt.Sprintf("attachments exceed maxSizeAttachmentsPerEmail (%d bytes)", attachmentBudget(ctx))}
 		}
 		*budget -= int64(len(content))
 
