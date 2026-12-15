@@ -375,9 +375,9 @@ func (a *SieveAdapter) ValidateScript(ctx context.Context, accountID int64, cont
 // script is refused, because "could not read the redirects" and "may forward
 // anywhere" must never be the same outcome.
 func (a *SieveAdapter) CheckRedirectPolicy(ctx context.Context, accountID int64, content []byte) error {
-	targets, err := sieve.ScanRedirects(content)
+	targets, err := sieve.ScanForwardingTargets(content)
 	if err != nil {
-		return fmt.Errorf("the script's redirect commands could not be verified (%w); "+
+		return fmt.Errorf("the script's forwarding commands (redirect, notify) could not be verified (%w); "+
 			"forwarding requires verified addresses", err)
 	}
 	if len(targets) == 0 {
@@ -394,7 +394,7 @@ func (a *SieveAdapter) CheckRedirectPolicy(ctx context.Context, accountID int64,
 		}
 	}
 	if len(bad) > 0 {
-		return fmt.Errorf("the script redirects to unverified addresses (%s); "+
+		return fmt.Errorf("the script forwards or notifies to unverified addresses (%s); "+
 			"verify them first in Settings > Forwarding", strings.Join(bad, ", "))
 	}
 	return nil

@@ -101,8 +101,9 @@ type SieveStore interface {
 	ValidateScript(ctx context.Context, accountID int64, content []byte) error
 
 	// CheckRedirectPolicy enforces the GC-4 rule on raw content: every
-	// redirect target must be a verified forwarding address. It fails
-	// CLOSED — content whose redirects cannot be read is refused.
+	// redirect target and every mailto: notify recipient must be a verified
+	// forwarding address (sieve.ScanForwardingTargets). It fails CLOSED —
+	// content whose forwarding commands cannot be read is refused.
 	CheckRedirectPolicy(ctx context.Context, accountID int64, content []byte) error
 
 	// SieveState is the SieveScript state cursor.
