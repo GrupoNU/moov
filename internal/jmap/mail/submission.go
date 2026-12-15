@@ -869,11 +869,19 @@ func (d *Deps) applySubmissionCreate(ctx context.Context, caller jmap.Caller, ra
 	// same check it always was — expressed against the object the RFC points
 	// at, so it stays correct when alias identities land instead of silently
 	// becoming wrong.
-	for _, from := range email.Addresses["from"] {
-		if !strings.EqualFold(strings.TrimSpace(from.Email), identity.Email) {
-			return zero, &setError{Type: setErrForbiddenFrom,
-				Description: fmt.Sprintf("the message's From (%s) is not the identity's address (%s)", from.Email, identity.Email)}
-		}
+	//
+	// Fail-closed (AUTHZ-4): the message must positively name the identity,
+	// in its parsed columns AND in the raw header block the outbox transmits
+	// — see checkSubmissionFrom.
+	//
+	// The message is NOT required to carry $draft. §7.5 submits "the Email
+	// to send" without restricting it to drafts, and the keyword would not
+	// be a boundary anyway: Email/set lets the same caller set $draft on any
+	// message of the account (§4.1.1 keywords are client-mutable). What
+	// makes sending an arbitrary stored message safe is that its From must
+	// be the caller's own identity, which is this check.
+	if serr := d.checkSubmissionFrom(ctx, caller.AccountID, email, identity.Email); serr != nil {
+		return zero, serr
 	}
 
 	spec := SubmissionSpec{

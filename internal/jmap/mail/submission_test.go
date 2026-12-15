@@ -143,6 +143,9 @@ func submissionDeps(t *testing.T) (*fakeReaders, *fakeSubmissions, *Deps) {
 		"bcc":  {{Email: "bcc-hidden@example.test"}, {Email: "TO-A@example.test"}},
 	}
 	f.emails[testAccountID] = []EmailRow{draft}
+	// The raw bytes the outbox would transmit, in agreement with the parsed
+	// columns above: the From gate reads both (AUTHZ-4).
+	f.blobs[draft.BlobID] = []byte(sampleDraftRaw)
 
 	subs := newFakeSubmissions()
 	deps := f.deps()
@@ -151,6 +154,16 @@ func submissionDeps(t *testing.T) (*fakeReaders, *fakeSubmissions, *Deps) {
 	deps.UndoWindow = clampUndoWindow(0)
 	return f, subs, deps
 }
+
+// sampleDraftRaw is the stored message behind submissionDeps' draft 10.
+const sampleDraftRaw = "From: User <user@example.com>\r\n" +
+	"To: to-a@example.test, to-b@example.test\r\n" +
+	"Cc: cc@example.test\r\n" +
+	"Bcc: bcc-hidden@example.test, TO-A@example.test\r\n" +
+	"Subject: outgoing\r\n" +
+	"Message-ID: <msg-outgoing@example.com>\r\n" +
+	"\r\n" +
+	"body\r\n"
 
 func submissionCreateArgs(t *testing.T, create map[string]any, extra map[string]any) json.RawMessage {
 	t.Helper()
@@ -316,6 +329,112 @@ func TestSubmissionCreateRefusals(t *testing.T) {
 				t.Errorf("SetError = %q (%s), want %q", serr.Type, serr.Description, tc.wantType)
 			}
 			if len(subs.rows) != 0 {
+				t.Error("a refused create still enqueued")
+			}
+		})
+	}
+}
+
+// TestSubmissionCreateFromIsFailClosed pins AUTHZ-4 (security audit
+// 2026-12-15): forbiddenFrom used to loop over the PARSED From list, so a
+// message whose From the parser could not extract (or one quarantined with no
+// addresses at all) passed with an empty loop, and the outbox then
+// transmitted its raw bytes with whatever From header they carried. The gate
+// is now fail-closed over both the parsed columns and the raw header block
+// the outbox will actually send. Every case uses an explicit envelope, which
+// is how the bypass was reachable without any parsed recipient.
+func TestSubmissionCreateFromIsFailClosed(t *testing.T) {
+	envelope := map[string]any{
+		"mailFrom": map[string]any{"email": "user@example.com"},
+		"rcptTo":   []map[string]any{{"email": "victim@example.test"}},
+	}
+	withRaw := func(raw string) func(f *fakeReaders) {
+		return func(f *fakeReaders) { f.blobs[f.emails[testAccountID][0].BlobID] = []byte(raw) }
+	}
+	for name, tc := range map[string]struct {
+		mutate  func(f *fakeReaders)
+		refused bool
+	}{
+		"control: From is the identity": {mutate: func(*fakeReaders) {}},
+		"control: case-insensitive identity match": {
+			mutate: withRaw("From: USER@Example.COM\r\nSubject: x\r\n\r\nbody\r\n"),
+		},
+		"control: encoded display name in an unknown charset, UTF-8 subject": {
+			mutate: withRaw("From: =?x-unknown?Q?Us=E9r?= <user@example.com>\r\nSubject: año\r\n\r\nbody\r\n"),
+		},
+		"control: bare-LF foreign draft": {
+			mutate: withRaw("From: \"User\" <user@example.com>\nSubject: x\n\nbody\n"),
+		},
+		"no From was extracted": {
+			mutate: func(f *fakeReaders) {
+				delete(f.emails[testAccountID][0].Addresses, "from")
+			},
+			refused: true,
+		},
+		"quarantined message (parse failed, no addresses)": {
+			mutate: func(f *fakeReaders) {
+				e := &f.emails[testAccountID][0]
+				e.ParseFailed = true
+				e.Addresses = nil
+			},
+			refused: true,
+		},
+		"parse failed even with a stored From": {
+			mutate:  func(f *fakeReaders) { f.emails[testAccountID][0].ParseFailed = true },
+			refused: true,
+		},
+		"raw From differs from the parsed column": {
+			mutate:  withRaw("From: Boss <boss@example.com>\r\nSubject: x\r\n\r\nbody\r\n"),
+			refused: true,
+		},
+		"a second From header in the raw bytes": {
+			mutate:  withRaw("From: user@example.com\r\nFrom: boss@example.com\r\nSubject: x\r\n\r\nbody\r\n"),
+			refused: true,
+		},
+		"a From header the raw parser cannot read": {
+			mutate:  withRaw("From: <<<boss@example.com\r\nSubject: x\r\n\r\nbody\r\n"),
+			refused: true,
+		},
+		"no From header in the raw bytes": {
+			mutate:  withRaw("Subject: x\r\n\r\nbody\r\n"),
+			refused: true,
+		},
+		"obsolete 'From :' spelling a MUA may still read": {
+			mutate:  withRaw("From: user@example.com\r\nFrom : boss@example.com\r\nSubject: x\r\n\r\nbody\r\n"),
+			refused: true,
+		},
+		"folded From with a second mailbox": {
+			mutate:  withRaw("From: user@example.com,\r\n boss@example.com\r\nSubject: x\r\n\r\nbody\r\n"),
+			refused: true,
+		},
+		"Sender naming someone else": {
+			mutate:  withRaw("From: user@example.com\r\nSender: boss@example.com\r\nSubject: x\r\n\r\nbody\r\n"),
+			refused: true,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f, subs, deps := submissionDeps(t)
+			tc.mutate(f)
+			results, merr := deps.handleSubmissionSet(callerCtx(), submissionCreateArgs(t,
+				map[string]any{"identityId": identityID, "emailId": EncodeEmailID(10), "envelope": envelope}, nil))
+			if merr != nil {
+				t.Fatalf("method error: %v", merr)
+			}
+			resp := firstResult(t, results)
+			serr, notCreated := resp.NotCreated["s1"]
+			if !tc.refused {
+				if notCreated {
+					t.Fatalf("a legitimate send was refused: %+v", serr)
+				}
+				return
+			}
+			if !notCreated {
+				t.Fatalf("submission accepted; the From gate failed open (enqueued %d)", len(subs.specs))
+			}
+			if serr.Type != setErrForbiddenFrom {
+				t.Errorf("SetError = %q (%s), want forbiddenFrom", serr.Type, serr.Description)
+			}
+			if len(subs.specs) != 0 {
 				t.Error("a refused create still enqueued")
 			}
 		})
