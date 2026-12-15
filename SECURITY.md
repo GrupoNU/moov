@@ -107,9 +107,10 @@ that is a vulnerability, even if nothing else looks wrong:
 - **Stored credentials are encrypted with AES-256-GCM, with the master key held
   outside the database.** A database dump alone must not yield usable
   credentials.
-- **Mail HTML is sanitized in three independent layers** — server-side, in the
-  client, and inside a sandboxed iframe under a strict Content Security Policy
-  with no script execution.
+- **Mail HTML is sanitized in three independent layers** — server-side (every
+  HTML body `moovd` serves over JMAP, whatever the client), in the client, and
+  inside a sandboxed iframe under a strict Content Security Policy with no
+  script execution.
 - **Remote content in mail is proxied**, never fetched directly by the browser,
   with HMAC-signed URLs and SSRF protection on the proxy. Images are additionally
   suppressed on anything the spam filter flagged, overriding the user's setting.

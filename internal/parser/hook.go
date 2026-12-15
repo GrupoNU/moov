@@ -2,10 +2,12 @@ package parser
 
 // HTML sanitization: declared here, implemented elsewhere.
 //
-// L2 §1 puts HTML sanitization out of scope for the sync engine phase, and E4's
-// acceptance criteria ask for the hook to be DECLARED but not implemented. This
-// file is that declaration, and it exists so the seam is visible in the type
-// system rather than living in someone's memory until the PWA phase.
+// L2 §1 put HTML sanitization out of scope for the sync engine phase, and E4's
+// acceptance criteria asked for the hook to be DECLARED but not implemented.
+// This file is that declaration, so the seam is visible in the type system.
+// It is filled by internal/mailhtml.Sanitize (layer 1 of ADR-001 §5), which
+// internal/jmap/mail installs as Deps.SanitizeHTML and applies to every
+// text/html bodyValue it serves.
 //
 // The reason it does not belong in this package: sanitization is a rendering
 // decision with a threat model attached (ADR-001 §7 specifies three layers —
@@ -22,7 +24,8 @@ package parser
 //
 // It takes the raw HTML of a text/html part and returns markup safe to embed.
 // The parser never calls it: ParsedMessage carries the original bytes, and the
-// JMAP/PWA layer applies the hook when it serves a body.
+// JMAP layer applies the hook when it serves a body (mail.Deps.SanitizeHTML;
+// the PWA then applies its own DOMPurify pass, layer 2).
 //
 // The signature takes and returns a string rather than []byte because the
 // sanitizer implementations this will wrap (bluemonday) are string-oriented,

@@ -38,7 +38,8 @@
 //     addresses content by (L2 §4) — so a blobId is free rather than a second
 //     identifier to maintain.
 //   - bodyValues are derived on demand by re-parsing the raw blob (email.go),
-//     never stored. L2 §5 risk 2 accepts the re-parse cost for phase 1 and
+//     never stored. text/html values pass through Deps.SanitizeHTML
+//     (internal/mailhtml, ADR-001 §5 layer 1) on the way out. L2 §5 risk 2 accepts the re-parse cost for phase 1 and
 //     names the cache by (blobId, parser-version) as the mitigation if real
 //     usage shows it matters.
 //   - Threading is derived here rather than read from the store, because the

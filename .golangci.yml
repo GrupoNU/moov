@@ -167,6 +167,21 @@ linters:
             - pkg: github.com/jackc/pgx
               desc: internal/jmap must not know the database exists (L2-jmap-server §4).
 
+        # ADR-001 §5 layer 1: the server-side HTML policy lives in ONE place,
+        # internal/mailhtml, where it is pinned to the client's policy.ts by
+        # TestPolicyMirrorsTheClient. A second bluemonday policy elsewhere
+        # would be a second, unpinned policy.
+        mailhtml-confinement:
+          list-mode: lax
+          files:
+            - "!**/internal/mailhtml/*.go"
+          deny:
+            - pkg: github.com/microcosm-cc/bluemonday
+              desc: >-
+                bluemonday may only be imported from internal/mailhtml. Use
+                mailhtml.Sanitize (the parser.SanitizeHook implementation)
+                instead of building another policy.
+
         # Standard-library packages with no place in this codebase.
         hygiene:
           list-mode: lax

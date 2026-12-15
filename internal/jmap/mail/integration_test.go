@@ -405,6 +405,72 @@ func TestIntegrationEmailGetOverRealStore(t *testing.T) {
 	}
 }
 
+// Layer 1 of ADR-001 §5 end to end: a hostile HTML message stored by the
+// production parser, served by the production NewDeps through the registry,
+// arrives at the client sanitized — while its raw blob, downloaded by blobId,
+// is still the sender's exact bytes (the honest original, which the download
+// handler never serves as text/html inline).
+func TestIntegrationEmailGetServesSanitizedHTML(t *testing.T) {
+	f := newFixture(t)
+
+	raw := []byte("From: Alice <alice@example.com>\r\n" +
+		"To: Bob <bob@example.com>\r\n" +
+		"Subject: Offer\r\n" +
+		"Date: Sat, 01 Aug 2026 09:59:00 +0000\r\n" +
+		"Message-ID: <sanitize-1@example.com>\r\n" +
+		"MIME-Version: 1.0\r\n" +
+		"Content-Type: text/html; charset=utf-8\r\n" +
+		"\r\n" +
+		"<table width=\"600\" bgcolor=\"#fafafa\"><tr><td style=\"padding:8px;color:#222\">" +
+		"<script>fetch('/jmap/session')</script>" +
+		"<img src=x onerror=alert(1)><img src=\"https://cdn.example.com/p.png\">" +
+		"<a href=\"javascript:alert(2)\">trap</a> <a href=\"https://example.com/\">Deal</a>" +
+		"</td></tr></table>\r\n")
+	id := f.seedRaw(t, raw, f.inbox, 1, 0, nil)
+
+	got := f.call(t, "Email/get", `{"accountId":"`+f.accountID()+
+		`","ids":["`+mail.EncodeEmailID(id)+`"],"properties":["id","blobId","htmlBody","bodyValues"],`+
+		`"fetchHTMLBodyValues":true}`)
+	e := firstObject(t, got, 0)
+
+	htmlBody := array(t, e, "htmlBody")
+	if len(htmlBody) != 1 {
+		t.Fatalf("htmlBody has %d parts, want 1", len(htmlBody))
+	}
+	hp, _ := htmlBody[0].(map[string]any)
+	partID, _ := hp["partId"].(string)
+	value, _ := object(t, object(t, e, "bodyValues"), partID)["value"].(string)
+
+	lower := strings.ToLower(value)
+	for _, bad := range []string{"<script", "fetch(", "onerror", "javascript:", "alert"} {
+		if strings.Contains(lower, bad) {
+			t.Errorf("Email/get served %q in the HTML body:\n%s", bad, value)
+		}
+	}
+	for _, good := range []string{`width="600"`, `bgcolor="#fafafa"`, "padding: 8px", "color: #222",
+		`src="https://cdn.example.com/p.png"`, `href="https://example.com/"`, "Deal", "trap"} {
+		if !strings.Contains(value, good) {
+			t.Errorf("Email/get lost %q from the HTML body:\n%s", good, value)
+		}
+	}
+
+	// The stored original is untouched: sanitization is per render, never on
+	// the way in (internal/parser/hook.go).
+	blobID, _ := e["blobId"].(string)
+	rc, _, err := f.deps.Blobs.OpenBlob(f.ctx, f.account.ID, blobID)
+	if err != nil {
+		t.Fatalf("OpenBlob: %v", err)
+	}
+	defer func() { _ = rc.Close() }()
+	stored, err := io.ReadAll(rc)
+	if err != nil {
+		t.Fatalf("reading blob: %v", err)
+	}
+	if !bytes.Equal(stored, raw) {
+		t.Error("the stored blob is not the sender's exact bytes")
+	}
+}
+
 // A message the cascade cannot parse must still be served, with its raw blob
 // downloadable — the S4 honesty rule.
 func TestIntegrationParseFailedMessageIsStillServed(t *testing.T) {

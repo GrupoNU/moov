@@ -89,10 +89,14 @@ polling, over SSE, in well under a second end to end.
 
 **Security posture** — the part that is easiest to get wrong quietly:
 
-- **Three independent layers of HTML sanitization**: `bluemonday` server-side, `DOMPurify`
-  in the client, and rendering inside a sandboxed `<iframe>` with no
-  `allow-scripts`, under a `default-src 'none'` CSP. A test verifies that no
-  render path bypasses the single sanitization chokepoint.
+- **Three independent layers of HTML sanitization**: `bluemonday` server-side
+  (`internal/mailhtml`, applied to every HTML body `moovd` serves over JMAP, so
+  third-party clients never receive a script either), `DOMPurify` in the
+  client, and rendering inside a sandboxed `<iframe>` with no `allow-scripts`,
+  under a `default-src 'none'` CSP. The server and client policies are the
+  same allowlist written twice — a test fails if they drift — and a test
+  verifies that no render path bypasses the client's single sanitization
+  chokepoint.
 - **Remote images are proxied**, never fetched by the browser directly, through
   HMAC-signed URLs with SSRF protection that re-checks after every redirect.
   Because the proxy exists, images can display by default — and are still
