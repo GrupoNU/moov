@@ -930,8 +930,8 @@ one logs a warning and falls back to the same defaults — it never fails
 startup, because refusing to boot a mail server over a logo directory would be
 the wrong trade.
 
-**The front must route `/branding*` to `moovd`.** `Caddyfile.public` and
-`Caddyfile.pilot` already do, in the same `@jmap` matcher as `/jmap*`. Any
+**The front must route `/branding*` to `moovd`.** `Caddyfile.public` already
+does, in the same `@jmap` matcher as `/jmap*`. Any
 other reverse proxy in front of Moov must do the same, or the SPA's catch-all
 answers `/branding`, `/branding/manifest.webmanifest` and `/branding/icons/*`
 with `index.html`. **This exact failure was found live on 2026-09-09:** the
@@ -998,12 +998,12 @@ better answer than shipping the adjustment.
 ## Pointing a JMAP client at it
 
 Browser clients need the JMAP server and the web app on **one origin** (spike S1
-H7). `Caddyfile.pilot` in this directory is the front that does it, and it is
-deployed at `/srv/moov-spike/Caddyfile` on the pilot host:
+H7). `Caddyfile.public` in this directory is the front that does it, run by the
+`caddy-public` service:
 
 ```
-/jmap*, /.well-known/jmap*  ->  moovd:8620
-everything else             ->  the webmail
+/jmap*, /.well-known/jmap*, ...  ->  moovd:8620
+everything else                  ->  the PWA (web/dist)
 ```
 
 `moovd` must be on the front's network for `moovd:8620` to resolve, and
@@ -1018,34 +1018,28 @@ manual attachment does not survive container recreation, and `up -d` recreates
 the attachment and the front answered 502 until somebody remembered the command.
 
 The network must already exist — compose joins it, it never creates it, exactly
-as with Mailcow's. It is `moov-spike` by default (the front spike S1 stood up);
-`MOOV_FRONT_NETWORK` points it elsewhere if the front ever moves into a compose
-stack of its own.
+as with Mailcow's. It is `moov-spike` by default (the name is historical: spike
+S1 created it, and it is now the production front network shared by
+`caddy-public` and `moovd`); `MOOV_FRONT_NETWORK` points it elsewhere.
 
-**Rollback to the S1 `jmap-proxy` is one line** — change the single
-`reverse_proxy` target in the `@jmap` handler and reload:
-
-```bash
-docker exec moov-caddy-spike caddy reload --config /etc/caddy/Caddyfile
-```
-
-The proxy stays running as the S1 oracle (L2 §2.5): when a mapping is in doubt,
-its answer is the reference.
+The spike-era front — the S1 Caddy on the VPN (`:8090`), the `jmap-proxy`
+oracle and the Bulwark reference client — was retired on 2026-12-15. The
+JMAP mapping is now pinned by the conformance suite in CI, not by a live oracle.
 
 ---
 
 ## Public exposure — `moov.example.com`
 
-The pilot has two front doors. Opening the public one does not close the private
-one, and either can be turned off without touching the other.
+The pilot has one front door. (Until 2026-12-15 it also had a VPN-only entry,
+the spike S1 Caddy on `:8090`; it was retired with the rest of the spike.)
 
-| | VPN entry | Public entry |
-|---|---|---|
-| Address | `http://192.0.2.10:8090` | `https://moov.example.com` |
-| Listener | S1 Caddy, Tailscale interface | `caddy-public`, **203.0.113.11** only |
-| Managed by | hand-run, `/srv/moov-spike/` | **compose** (`Caddyfile.public`) |
-| TLS | none (VPN) | Let's Encrypt, HTTP-01 |
-| Turned on by | already running | `--profile public` |
+| | Public entry |
+|---|---|
+| Address | `https://moov.example.com` and the branded hosts |
+| Listener | `caddy-public`, **203.0.113.11** only |
+| Managed by | **compose** (`Caddyfile.public`) |
+| TLS | Let's Encrypt, HTTP-01 |
+| Turned on by | `--profile public` |
 
 ### Why the second IP, and why that is load-bearing
 
@@ -1093,9 +1087,9 @@ wrong:
   inside its namespace, so **`moovd:8080` is dialable from the public front.**
   That was verified, not assumed.
 - What keeps it private is that the only `reverse_proxy` to `moovd` targets
-  **8620**, and no route names 8080. `/metrics` falls through to the Bulwark
-  handler — confirmed by fetching it through the front and finding zero `moov_`
-  series.
+  **8620**, and no route names 8080. `/metrics` falls through to the PWA's SPA
+  fallback — confirmed by fetching it through the front and finding zero `moov_`
+  series (re-verified 2026-12-15).
 
 **Consequence for review:** adding a route to `moovd:8080` in
 `Caddyfile.public` would publish the ops listener with nothing else to stop it.
@@ -1129,15 +1123,16 @@ build with `caddy-ratelimit`, and the front must then parse a trusted
 `X-Forwarded-For` — a change with its own spoofing surface. Not free, and not
 done here.
 
-### Rollback — back to VPN-only in about a minute
+### Rollback — closing the door
 
 ```bash
 docker compose stop caddy-public      # the public door closes immediately
 ```
 
-The VPN entry on `:8090` is untouched by that command and keeps serving. If the
-exposure is meant to stay off, delete the DNS record too — otherwise the name
-keeps resolving to a host with nothing listening:
+With the VPN entry retired, this closes **all** browser access to the pilot;
+`moovd` keeps syncing behind it. If the exposure is meant to stay off, delete
+the DNS record too — otherwise the name keeps resolving to a host with nothing
+listening:
 
 ```bash
 curl -s -X DELETE "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/$RECORD_ID" \

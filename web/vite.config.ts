@@ -37,7 +37,7 @@ function buildCommit(): string {
  *
  * The app talks to the JMAP server and to /branding on its OWN origin. In
  * production that is literally true — Caddy serves the built assets and proxies
- * the API paths from one origin, exactly as it does for Bulwark today. In
+ * the API paths from one origin. In
  * development the dev server must reproduce that, or the browser applies CORS
  * rules production never sees and the app is being tested under different
  * conditions than it ships in.
@@ -51,7 +51,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const target = env.MOOV_DEV_API ?? "https://moov.example.com";
 
-  // The exact path set Caddyfile.pilot sends to moovd, so dev and production
+  // The exact path set Caddyfile.public sends to moovd, so dev and production
   // route identically.
   const apiPaths = [
     "/.well-known/jmap",

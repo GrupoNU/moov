@@ -281,9 +281,8 @@ services:
   # publish the pilot to the internet. Exposure must be a decision someone typed,
   # never a side effect.
   #
-  # This service does NOT replace the VPN entry. The S1 Caddy on :8090 (bound to
-  # Tailscale, hand-run from /srv/moov-spike) keeps serving unchanged; this adds
-  # a second, public door to the same two backends.
+  # Since 2026-12-15 this is the ONLY front: the spike S1 Caddy that served a
+  # VPN entry on :8090 was retired with Bulwark and jmap-proxy.
   # ---------------------------------------------------------------------------
   caddy-public:
     image: caddy:2-alpine
@@ -303,7 +302,7 @@ services:
     # The property that keeps /metrics off the internet is therefore the ROUTING
     # in Caddyfile.public, not the network topology: the only `reverse_proxy` to
     # moovd targets port 8620, and no route anywhere names 8080. A request for
-    # /metrics falls through to the Bulwark handler and gets Bulwark's answer —
+    # /metrics falls through to the PWA's SPA fallback and gets index.html —
     # confirmed by fetching it through the front and finding zero `moov_` series.
     #
     # The consequence for review: adding a route to moovd:8080 in the public
@@ -395,9 +394,9 @@ networks:
     external: true
 
   # The front's network — the Caddy that terminates the browser's connection and
-  # splits by path (`deploy/Caddyfile.pilot`). EXTERNAL for the same reason as
-  # Mailcow's: the pilot's front was stood up by spike S1 and is not this
-  # stack's to create, rename or delete.
+  # splits by path (`caddy-public`, `deploy/Caddyfile.public`). EXTERNAL for the
+  # same reason as Mailcow's: the network was created by spike S1 (hence the
+  # historical default name) and is not this stack's to create, rename or delete.
   #
   # It is declared here so `docker compose up -d` re-attaches moovd on every
   # recreation. It used to be a manual `docker network connect moov-spike moovd`
