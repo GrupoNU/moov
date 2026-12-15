@@ -19,8 +19,8 @@ import (
 //     sanitizer's CPU: 54% cumulative in sanitizeStyles on the newsletter
 //     fixture's profile (regexp backtracking under douceur the bulk of it),
 //     and on the 500 KB newsletter removing it cut the time from 336 ms to
-//     73 ms on the same loaded machine (~150 ms vs ~35 ms quiet) — the CSS
-//     path alone broke rule 1's 100 ms bar. This stage is a split-and-check
+//     73 ms on the same loaded machine — the CSS path alone broke rule 1's
+//     100 ms bar. This stage is a split-and-check
 //     plus one extra pass of x/net/html's tokenizer over output that is
 //     already clean.
 //  2. Grammar. The client's sanitizeStyleValue (web/src/mail/html/policy.ts)
