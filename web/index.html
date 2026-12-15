@@ -57,48 +57,39 @@
     <meta name="robots" content="noindex, nofollow" />
     <meta name="referrer" content="same-origin" />
 
-    <script>
-      /*
-       * Applies the stored theme BEFORE first paint.
-       *
-       * This is the one piece of logic that must run as a blocking inline
-       * script rather than from the bundle: by the time a module script
-       * executes, the browser has already painted, so a user with dark mode
-       * selected would see a white flash on every load. Inline and synchronous
-       * in <head> is the only placement that prevents it.
-       *
-       * It mirrors theme.ts exactly, INCLUDING the default: three states, and
-       * "system" removes the attribute so prefers-color-scheme decides. Any
-       * other value — including no stored value at all — is the DEFAULT_THEME
-       * of theme.ts, which is "light".
-       *
-       * That last clause is the whole point. If this script fell through to
-       * "stamp nothing" when nothing is stored, a first-time visitor on a dark
-       * OS would be painted dark by the media query and then corrected to
-       * light once the bundle ran — a flash of the wrong theme, which is
-       * precisely what this script exists to prevent. Stamping the default
-       * explicitly makes the pre-paint answer and the React answer identical.
-       *
-       * Wrapped in try/catch because a blocked localStorage must not stop the
-       * page from loading; the catch falls back to the same default.
-       */
-      (function () {
-        var stored = null;
-        try {
-          stored = localStorage.getItem("moov.theme.v1");
-        } catch (error) {
-          /* Storage is blocked; the default below applies. */
-        }
-        if (stored === "system") {
-          document.documentElement.removeAttribute("data-theme");
-        } else {
-          document.documentElement.setAttribute(
-            "data-theme",
-            stored === "dark" ? "dark" : "light",
-          );
-        }
-      })();
-    </script>
+    <!--
+      Applies the stored theme BEFORE first paint.
+
+      This is the one piece of logic that must run as a blocking inline script
+      rather than from the bundle: by the time a module script executes, the
+      browser has already painted, so a user with dark mode selected would see
+      a white flash on every load. Inline and synchronous in <head> is the only
+      placement that prevents it.
+
+      It mirrors theme.ts exactly, INCLUDING the default: three states, and
+      "system" removes the attribute so prefers-color-scheme decides. Any other
+      value — including no stored value at all — is the DEFAULT_THEME of
+      theme.ts, which is "light". If this fell through to "stamp nothing" when
+      nothing is stored, a first-time visitor on a dark OS would be painted
+      dark by the media query and then corrected to light once the bundle ran:
+      the very flash this exists to prevent. The try/catch is there because a
+      blocked localStorage must not stop the page from loading.
+
+      # Why it is one line, and must stay byte-identical
+
+      The shell's Content-Security-Policy (deploy/Caddyfile.public) forbids
+      inline script except by SHA-256 hash, and this script is allowed by its
+      hash (security audit 2026-12-15, CONT-1). A hash covers the exact bytes
+      between the tags, so:
+
+        - it is ONE line with no comments inside: a multi-line script hashes
+          differently on a CRLF checkout (Windows, core.autocrlf) than on the
+          LF one, and the deployed page would then refuse to run it;
+        - public/offline.html carries the SAME bytes, so one hash covers both;
+        - any edit must update the hash in the Caddyfile. src/security/csp.test.ts
+          recomputes it and fails until it matches.
+    -->
+    <script>(function(){var t=null;try{t=localStorage.getItem("moov.theme.v1")}catch(e){}var r=document.documentElement;if(t==="system"){r.removeAttribute("data-theme")}else{r.setAttribute("data-theme",t==="dark"?"dark":"light")}})();</script>
   </head>
   <body>
     <div id="root"></div>

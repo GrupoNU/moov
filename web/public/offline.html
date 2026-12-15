@@ -96,7 +96,8 @@
         font-size: 0.95rem;
       }
 
-      button {
+      .retry {
+        display: inline-block;
         margin-top: 1.75rem;
         padding: 0.6rem 1.4rem;
         font: inherit;
@@ -105,38 +106,23 @@
         background: var(--brand);
         border: 0;
         border-radius: 8px;
+        text-decoration: none;
         cursor: pointer;
       }
 
-      button:focus-visible {
+      .retry:focus-visible {
         outline: 2px solid var(--brand);
         outline-offset: 2px;
       }
     </style>
-    <script>
-      /*
-       * The same pre-paint theme script index.html carries, and for the same
-       * reason: without it a user with dark mode chosen gets a white flash on
-       * the one screen that appears when things are already going wrong.
-       * It mirrors theme.ts, INCLUDING the "light" default.
-       */
-      (function () {
-        var stored = null;
-        try {
-          stored = localStorage.getItem("moov.theme.v1");
-        } catch (error) {
-          /* Storage is blocked; the default below applies. */
-        }
-        if (stored === "system") {
-          document.documentElement.removeAttribute("data-theme");
-        } else {
-          document.documentElement.setAttribute(
-            "data-theme",
-            stored === "dark" ? "dark" : "light",
-          );
-        }
-      })();
-    </script>
+    <!--
+      The same pre-paint theme script index.html carries, byte for byte, and
+      for the same reason: without it a user with dark mode chosen gets a white
+      flash on the one screen that appears when things are already going
+      wrong. It is identical so the shell's CSP covers both with one hash; see
+      the note in index.html before editing it.
+    -->
+    <script>(function(){var t=null;try{t=localStorage.getItem("moov.theme.v1")}catch(e){}var r=document.documentElement;if(t==="system"){r.removeAttribute("data-theme")}else{r.setAttribute("data-theme",t==="dark"?"dark":"light")}})();</script>
   </head>
   <body>
     <main>
@@ -165,9 +151,13 @@
         <span lang="en">Moov needs a connection until offline mode lands.</span>
       </p>
 
-      <button type="button" onclick="location.reload()">
-        Reintentar / Retry
-      </button>
+      <!--
+        A link to the current address rather than a button with an inline
+        onclick: the shell's CSP refuses event-handler attributes, and a
+        navigation is exactly what "retry" means here (the service worker tries
+        the network first). It also works with script disabled.
+      -->
+      <a class="retry" href="">Reintentar / Retry</a>
     </main>
   </body>
 </html>
