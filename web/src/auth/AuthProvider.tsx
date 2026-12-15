@@ -16,6 +16,7 @@ import {
   type BasicCredentials,
   type JmapSession,
 } from "../api/jmap";
+import { wipeAccountData } from "../offline/wipe";
 import {
   DELEGATED_ROUTE,
   exchangeDelegatedToken,
@@ -124,6 +125,11 @@ export interface AuthProviderProps {
    * this rather than having to stub storage.
    */
   readonly skipRestore?: boolean;
+  /**
+   * Erases the account's data from the device when a session ends. Injected
+   * by tests; production uses `offline/wipe.ts`.
+   */
+  readonly wipeImpl?: () => Promise<void>;
 }
 
 /** The exchange response, as this module stores it. */
@@ -152,8 +158,28 @@ export function AuthProvider({
   authenticateImpl = authenticate,
   fetchImpl,
   skipRestore = false,
+  wipeImpl,
 }: AuthProviderProps): React.JSX.Element {
   const storageRef = useRef<SessionStorageLike>(storage ?? defaultSessionStorage());
+
+  /*
+   * AUTH-6 / CONT-4: what happens to the account's LOCAL data when a session
+   * ends. Dropping the credential alone used to be all of it, and left the
+   * offline copy of the mail (IndexedDB, in clear) on the device for the next
+   * person at the machine.
+   *
+   * `endSession` is the one exit every ending goes through — sign-out, a 401,
+   * an expired, revoked or unrenewable delegated session, a stored credential
+   * the server now refuses — so none of them can forget the wipe. It is NOT
+   * called for a failed sign-in (no session existed) nor for a restore that
+   * failed on the network (the session did not end; offline boot needs the
+   * cache). Fire-and-forget: the wipe never rejects, and making the screen
+   * wait for IndexedDB would hold the user on a mailbox they asked to leave.
+   *
+   * In a ref so the long-lived callbacks below always see the current one.
+   */
+  const wipeRef = useRef<() => Promise<void>>(wipeImpl ?? (() => wipeAccountData()));
+  wipeRef.current = wipeImpl ?? (() => wipeAccountData());
   const [state, setState] = useState<AuthState>(() =>
     skipRestore ? { status: "anonymous" } : { status: "restoring" },
   );
@@ -168,6 +194,13 @@ export function AuthProvider({
    * present the stale one and fail.
    */
   const bearerRef = useRef<StoredBearerSession | undefined>(undefined);
+
+  const endSession = useCallback((next: AuthState): void => {
+    bearerRef.current = undefined;
+    clearSession(storageRef.current);
+    setState(next);
+    void wipeRef.current();
+  }, []);
 
   /**
    * Adopts a delegated session: persists it, remembers it, and fetches the
@@ -194,9 +227,7 @@ export function AuthProvider({
       } catch (error) {
         const apiError = apiErrorFromThrown(error);
         if (apiError.kind === "aborted") return false;
-        bearerRef.current = undefined;
-        clearSession(storageRef.current);
-        setState({
+        endSession({
           status: "link-dead",
           reason:
             apiError.kind === "not-provisioned"
@@ -206,7 +237,7 @@ export function AuthProvider({
         return false;
       }
     },
-    [authenticateImpl],
+    [authenticateImpl, endSession],
   );
 
   /**
@@ -245,8 +276,7 @@ export function AuthProvider({
         const outcome = await exchangeDelegatedToken(token, fetchImpl, controller.signal);
         if (cancelled) return;
         if (outcome.kind !== "ok") {
-          clearSession(storageRef.current);
-          setState({ status: "link-dead", reason: failureFor(outcome) });
+          endSession({ status: "link-dead", reason: failureFor(outcome) });
           return;
         }
         await adoptBearer(toStoredBearer(outcome.session), controller.signal);
@@ -267,8 +297,7 @@ export function AuthProvider({
          * user sees no difference.
          */
         if (isBeyondAbsoluteLifetime(stored)) {
-          clearSession(storageRef.current);
-          setState({ status: "link-dead", reason: { kind: "invalid" } });
+          endSession({ status: "link-dead", reason: { kind: "invalid" } });
           return;
         }
         /*
@@ -288,8 +317,7 @@ export function AuthProvider({
           if (renewed.kind === "ok") {
             candidate = toStoredBearer(renewed.session);
           } else if (renewed.kind !== "unavailable") {
-            clearSession(storageRef.current);
-            setState({ status: "link-dead", reason: failureFor(renewed) });
+            endSession({ status: "link-dead", reason: failureFor(renewed) });
             return;
           }
           // `unavailable` falls through: the old token may still have life in
@@ -315,9 +343,12 @@ export function AuthProvider({
         if (apiError.kind === "aborted") return;
 
         // A credential the server rejects is worthless: drop it so the next
-        // reload does not repeat the round trip.
+        // reload does not repeat the round trip. The session it carried has
+        // ended (a changed password, a disabled account), so its local data
+        // goes with it. A NETWORK failure ends nothing and wipes nothing.
         if (apiError.kind === "invalid-credentials" || apiError.kind === "not-provisioned") {
-          clearSession(storageRef.current);
+          endSession({ status: "anonymous" });
+          return;
         }
         // Restoration failures are NOT surfaced as login errors. The user did
         // not just type anything, so an error banner over an empty form would
@@ -331,7 +362,7 @@ export function AuthProvider({
       cancelled = true;
       controller.abort();
     };
-  }, [adoptBearer, authenticateImpl, fetchImpl, skipRestore]);
+  }, [adoptBearer, authenticateImpl, endSession, fetchImpl, skipRestore]);
 
   /**
    * Renewal (§3.5): when `renewAfter` passes, and on wake-up.
@@ -350,9 +381,7 @@ export function AuthProvider({
     const current = bearerRef.current;
     if (current === undefined) return;
     if (isBeyondAbsoluteLifetime(current)) {
-      bearerRef.current = undefined;
-      clearSession(storageRef.current);
-      setState({ status: "link-dead", reason: { kind: "invalid" } });
+      endSession({ status: "link-dead", reason: { kind: "invalid" } });
       return;
     }
     if (!isDueForRenewal(current)) return;
@@ -373,10 +402,8 @@ export function AuthProvider({
       // The current token is still valid for a while; try again next tick.
       return;
     }
-    bearerRef.current = undefined;
-    clearSession(storageRef.current);
-    setState({ status: "link-dead", reason: failureFor(outcome) });
-  }, [fetchImpl]);
+    endSession({ status: "link-dead", reason: failureFor(outcome) });
+  }, [endSession, fetchImpl]);
 
   useEffect(() => {
     if (state.status !== "authenticated" || state.delegated === undefined) return undefined;
@@ -431,8 +458,6 @@ export function AuthProvider({
 
   const signOut = useCallback((): void => {
     const current = bearerRef.current;
-    bearerRef.current = undefined;
-    clearSession(storageRef.current);
     if (current !== undefined) {
       /*
        * Fire and forget: §3.5 makes logout answer 204 even for a dead
@@ -443,22 +468,20 @@ export function AuthProvider({
       void logoutDelegatedSession(current.token, fetchImpl);
       // A delegated user has no password, so the login form is the wrong
       // destination for a deliberate sign-out too (§3.7).
-      setState({ status: "link-dead", reason: { kind: "invalid" } });
+      endSession({ status: "link-dead", reason: { kind: "invalid" } });
       return;
     }
-    setState({ status: "anonymous" });
-  }, [fetchImpl]);
+    endSession({ status: "anonymous" });
+  }, [endSession, fetchImpl]);
 
   const onUnauthorized = useCallback((): void => {
     const current = bearerRef.current;
-    bearerRef.current = undefined;
-    clearSession(storageRef.current);
-    setState(
+    endSession(
       current === undefined
         ? { status: "anonymous" }
         : { status: "link-dead", reason: { kind: "invalid" } },
     );
-  }, []);
+  }, [endSession]);
 
   const credential = useMemo<AuthCredential | undefined>(() => {
     if (state.status !== "authenticated") return undefined;

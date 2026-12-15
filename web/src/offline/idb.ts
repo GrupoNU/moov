@@ -182,7 +182,19 @@ export function openDatabase(
       }
     };
     request.onsuccess = () => {
-      resolve(request.result);
+      const db = request.result;
+      /*
+       * Step aside when anyone asks for the database: a sign-out wiping it
+       * (`wipe.ts`, possibly from another tab) or a newer build upgrading it.
+       * Without this the open connection BLOCKS that request, and a sign-out
+       * in one tab would leave the mail on disk for as long as any other tab
+       * of the app stayed open. After closing, this handle's calls fail and,
+       * per the module's rule, read as cache misses.
+       */
+      db.onversionchange = () => {
+        db.close();
+      };
+      resolve(db);
     };
     request.onerror = () => {
       resolve(undefined);
@@ -332,9 +344,10 @@ export function deleteDatabase(
     req.onerror = () => {
       resolve();
     };
-    // Another tab is holding it open. Nothing to do but carry on: the rows are
-    // scoped by account id, so a stale database cannot show one user another's
-    // mail.
+    // A connection is still open (this tab's provider closes on unmount, other
+    // tabs on `versionchange`, see `openDatabase`). Being blocked does not
+    // cancel the request: the deletion completes when the last one closes.
+    // Resolve now so a sign-out never waits on another tab.
     req.onblocked = () => {
       resolve();
     };

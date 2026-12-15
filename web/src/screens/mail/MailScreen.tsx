@@ -52,6 +52,7 @@ import {
   type ArrivalState,
 } from "../../mail/notify";
 import { useOffline } from "../../offline/OfflineProvider";
+import { confirmSignOutWithOutbox } from "../../offline/signOutGuard";
 import { bootMode, type BootMode } from "../../offline/boot";
 import { searchOffline } from "../../offline/search";
 import {
@@ -615,6 +616,26 @@ export function MailScreen(): React.JSX.Element {
   // --- E9: offline, connection honesty, notifications ----------------------
 
   const offline = useOffline();
+
+  /*
+   * AUTH-6: signing out deletes the offline database, outbox included, so a
+   * user with unsent mail is asked first instead of losing it silently. The
+   * reasoning lives with the guard (`offline/signOutGuard.ts`).
+   */
+  const handleSignOut = useCallback(async (): Promise<void> => {
+    const proceed = await confirmSignOutWithOutbox({
+      outbox: offline.outbox,
+      known: offline.outboxItems,
+      ask: (unsent) =>
+        confirm({
+          title: t("shell.signOutUnsentTitle"),
+          message: format("shell.signOutUnsent", unsent),
+          confirmLabel: t("shell.signOutAnyway"),
+          destructive: true,
+        }),
+    });
+    if (proceed) signOut();
+  }, [confirm, format, offline.outbox, offline.outboxItems, signOut, t]);
   /*
    * The three write-through helpers, destructured.
    *
@@ -4551,7 +4572,7 @@ export function MailScreen(): React.JSX.Element {
       <TopBar
         branding={branding}
         username={username}
-        onSignOut={signOut}
+        onSignOut={() => void handleSignOut()}
         sidebarCollapsed={sidebarCollapsed}
         onToggleSidebar={toggleSidebar}
         onOpenHelp={() => {
