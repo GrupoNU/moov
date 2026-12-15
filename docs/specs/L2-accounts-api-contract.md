@@ -306,7 +306,7 @@ Claims:
 | `iat` | Required. |
 | `exp` | Required. `exp − iat ≤ 300` s and `exp > now − 30` s (30 s clock skew each way). Tokens that live longer are refused even if not yet expired. |
 | `nbf` | Optional; honoured with the same skew. |
-| `jti` | Required. Unique per token, ≥ 128 bits of entropy (a UUIDv4 is fine). Moov remembers every accepted `jti` until its `exp`: a second presentation is refused. |
+| `jti` | Required. Unique per token, ≥ 128 bits of entropy (a UUIDv4 is fine). Moov remembers every accepted `jti` until `exp` + 30 s — the whole window in which it would still accept the token: a second presentation is refused. |
 | `purpose` | Required. `"login"` for the exchange, `"revoke"` for §3.6. A token is valid for exactly one route. |
 
 No other claims are read. A `name` claim, for instance, is ignored: the display name comes

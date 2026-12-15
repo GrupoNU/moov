@@ -159,7 +159,10 @@ type DelegatedSessionStore interface {
 	RevokeDelegatedSession(ctx context.Context, id int64, now time.Time) error
 	RevokeDelegatedSessionsByIssuer(ctx context.Context, accountID int64, issuer string, now time.Time) (int64, error)
 	RevokeDelegatedSessionsForAccount(ctx context.Context, accountID int64, now time.Time) (int64, error)
-	ConsumeDelegatedJTI(ctx context.Context, issuer, jti string, expiresAt, now time.Time) (bool, error)
+	// ConsumeDelegatedJTI records (issuer, jti) until retainUntil and reports
+	// whether it was fresh. retainUntil is the claims' AcceptedUntil: the
+	// cache must outlive every instant the verifier still admits the token.
+	ConsumeDelegatedJTI(ctx context.Context, issuer, jti string, retainUntil, now time.Time) (bool, error)
 }
 
 // AccountStatus is what the Session response says about the account beyond
@@ -676,7 +679,7 @@ func (s *Server) verifyPresented(w http.ResponseWriter, r *http.Request, purpose
 		d.refuseTokenResponse(w, host, ip, err)
 		return nil, delegatedClaims{}, false
 	}
-	fresh, err := d.sessions.ConsumeDelegatedJTI(r.Context(), claims.Issuer, claims.JTI, claims.Expires, d.now())
+	fresh, err := d.sessions.ConsumeDelegatedJTI(r.Context(), claims.Issuer, claims.JTI, claims.AcceptedUntil, d.now())
 	if err != nil {
 		d.log.Error("delegated: jti cache failed", "error", err)
 		writeGenericProblem(w, http.StatusServiceUnavailable, "replay cache unavailable")

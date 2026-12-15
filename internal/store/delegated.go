@@ -153,13 +153,20 @@ func (s *Store) CountActiveDelegatedSessions(ctx context.Context, now time.Time)
 // can never both be admitted. Expired rows are swept in the same call, which
 // keeps the table a few minutes deep without a background job; the sweep is
 // bounded by the index on expires_at.
-func (s *Store) ConsumeDelegatedJTI(ctx context.Context, issuer, jti string, expiresAt, now time.Time) (bool, error) {
+//
+// retainUntil is how long the pair is remembered, and it is the CALLER's to
+// choose: it must cover every instant the caller would still accept the
+// token. That is exp PLUS the verifier's clock skew, not exp — a row swept
+// at exp let the same token be presented again during the skew and mint a
+// second session (AUTH-3). The column keeps its name; what it holds is the
+// retention deadline.
+func (s *Store) ConsumeDelegatedJTI(ctx context.Context, issuer, jti string, retainUntil, now time.Time) (bool, error) {
 	if _, err := s.pool.Exec(ctx, `DELETE FROM delegated_jti WHERE expires_at < $1`, now); err != nil {
 		return false, fmt.Errorf("sweeping delegated jti cache: %w", err)
 	}
 	tag, err := s.pool.Exec(ctx, `
 		INSERT INTO delegated_jti (issuer, jti, expires_at) VALUES ($1, $2, $3)
-		ON CONFLICT (issuer, jti) DO NOTHING`, issuer, jti, expiresAt)
+		ON CONFLICT (issuer, jti) DO NOTHING`, issuer, jti, retainUntil)
 	if err != nil {
 		return false, fmt.Errorf("recording delegated jti: %w", err)
 	}

@@ -257,7 +257,7 @@ func (f *fakeDelegatedStore) RevokeDelegatedSessionsForAccount(_ context.Context
 	return n, nil
 }
 
-func (f *fakeDelegatedStore) ConsumeDelegatedJTI(_ context.Context, issuer, jti string, expiresAt, now time.Time) (bool, error) {
+func (f *fakeDelegatedStore) ConsumeDelegatedJTI(_ context.Context, issuer, jti string, retainUntil, now time.Time) (bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	for k, exp := range f.jtis {
@@ -269,7 +269,7 @@ func (f *fakeDelegatedStore) ConsumeDelegatedJTI(_ context.Context, issuer, jti 
 	if _, seen := f.jtis[key]; seen {
 		return false, nil
 	}
-	f.jtis[key] = expiresAt
+	f.jtis[key] = retainUntil
 	return true, nil
 }
 

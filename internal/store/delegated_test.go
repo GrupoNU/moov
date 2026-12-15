@@ -170,9 +170,11 @@ func TestDelegatedJTIRefusesReplayAndSweepsExpired(t *testing.T) {
 		t.Fatal("the same jti from another issuer was refused")
 	}
 
-	// Once its exp passes the row is swept by the next consume, and the id
-	// becomes presentable again — which is correct, because the token
-	// carrying it is expired and refused on exp before jti is even checked.
+	// Once its retention deadline passes the row is swept by the next
+	// consume, and the id becomes presentable again — which is correct only
+	// because the caller passes a deadline covering every instant its
+	// verifier still admits the token (exp + skew, AUTH-3); the HTTP layer's
+	// TestDelegatedReplayIsRefusedInsideTheSkewAfterExp pins that side.
 	later := now.Add(10 * time.Minute)
 	if fresh, _ := s.ConsumeDelegatedJTI(ctx, issuer, id, later.Add(5*time.Minute), later); !fresh {
 		t.Fatal("expired jti row was not swept")

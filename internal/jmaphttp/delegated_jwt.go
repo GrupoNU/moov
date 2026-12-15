@@ -129,6 +129,12 @@ type delegatedClaims struct {
 	Purpose  string
 	Expires  time.Time
 	IssuedAt time.Time
+	// AcceptedUntil is the last instant this verifier would still admit the
+	// token: exp plus the clock skew. The replay cache must remember the jti
+	// at least this long — remembering it only until exp left a window in
+	// which the same token minted a second session (AUTH-3). It is computed
+	// here, beside the rule it mirrors, so the two cannot drift apart.
+	AcceptedUntil time.Time
 }
 
 // jwksKey is one usable signing key.
@@ -573,7 +579,8 @@ func (v *delegatedVerifier) verify(ctx context.Context, token, host, purpose str
 	if exp.Sub(iat) > delegatedMaxLifetime {
 		return delegatedClaims{}, refuseToken("lifetime over 300 s")
 	}
-	if !exp.After(now.Add(-delegatedClockSkew)) {
+	acceptedUntil := exp.Add(delegatedClockSkew)
+	if !acceptedUntil.After(now) {
 		return delegatedClaims{}, refuseToken("expired")
 	}
 	if iat.After(now.Add(delegatedClockSkew)) {
@@ -599,12 +606,13 @@ func (v *delegatedVerifier) verify(ctx context.Context, token, host, purpose str
 	}
 
 	return delegatedClaims{
-		Issuer:   pl.Iss,
-		Subject:  sub,
-		JTI:      pl.Jti,
-		Purpose:  pl.Purpose,
-		Expires:  exp,
-		IssuedAt: iat,
+		Issuer:        pl.Iss,
+		Subject:       sub,
+		JTI:           pl.Jti,
+		Purpose:       pl.Purpose,
+		Expires:       exp,
+		IssuedAt:      iat,
+		AcceptedUntil: acceptedUntil,
 	}, nil
 }
 

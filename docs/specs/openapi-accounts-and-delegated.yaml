@@ -525,7 +525,7 @@ paths:
         The server verifies: a configured issuer for THIS host (`iss`), the
         signature against the issuer's JWKS (`kid` required; EdDSA/Ed25519 or
         RS256 only), `aud` equal to the host, `exp` ≤ `iat` + 300 s and not past
-        (30 s skew), `nbf` if present, `jti` unseen (cached until `exp`),
+        (30 s skew), `nbf` if present, `jti` unseen (cached until `exp` + 30 s),
         `purpose` = `login`, and that `sub` is a provisioned, non-suspended
         account in one of the `domains` configured for that issuer on this
         host (a `sub` outside them is answered exactly like an unprovisioned
