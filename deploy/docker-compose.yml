@@ -34,7 +34,7 @@ services:
   # are the difference between a 9 ms search and a 6,600x regression.
   # ---------------------------------------------------------------------------
   postgres:
-    image: postgres:17.4-bookworm
+    image: postgres:17.12-bookworm
     container_name: moov-postgres
     restart: unless-stopped
 
