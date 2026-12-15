@@ -112,7 +112,7 @@ jobs:
       postgres:
         # Same pinned image as docker-compose.dev.yml, so CI and a developer's
         # machine are testing the same server.
-        image: postgres:17.4-bookworm
+        image: postgres:17.12-bookworm
         env:
           POSTGRES_USER: moov
           POSTGRES_PASSWORD: moov
@@ -173,7 +173,7 @@ jobs:
     # never mistaken for the real thing.
     services:
       postgres:
-        image: postgres:17.4-bookworm
+        image: postgres:17.12-bookworm
         env:
           POSTGRES_USER: moov
           POSTGRES_PASSWORD: moov
