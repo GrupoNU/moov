@@ -563,5 +563,8 @@ func (a *Authenticator) requireProvisionedByID(ctx context.Context, w http.Respo
 		writeGenericProblem(w, http.StatusForbidden, "this account is disabled in Moov")
 		return nil, false
 	}
+	if refuseAccountLifecycle(w, acct) {
+		return nil, false
+	}
 	return &Identity{Account: acct, AccountID: jmap.EncodeAccountID(acct.ID)}, true
 }
