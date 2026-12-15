@@ -40,7 +40,7 @@ import (
 //
 // An entry that does not parse where a trusted hop's entry should be means
 // the chain cannot be read; the resolver then falls back to the TCP peer,
-// which is the old behaviour — stricter, never looser. Trusting every
+// which is the old behavior — stricter, never looser. Trusting every
 // network (a /0 prefix) is refused at startup: it would make the header
 // client-controlled again.
 //

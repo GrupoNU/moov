@@ -10,7 +10,7 @@ import (
 
 // AUTH-1 / AUTHZ-3: an issuer is trusted for the mail domains it declares,
 // not for every mailbox the daemon serves. The fixture's issuers are bound to
-// example.com; a provisioned account of another organisation must be exactly
+// example.com; a provisioned account of another organization must be exactly
 // as unreachable through them as an account that does not exist.
 
 func otherTenantAccount() store.Account {

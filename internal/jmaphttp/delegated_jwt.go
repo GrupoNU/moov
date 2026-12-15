@@ -114,7 +114,7 @@ type DelegatedIssuer struct {
 	// Domains are the mail domains this issuer may sign in to: a token whose
 	// `sub` is outside them is refused exactly like a token for a mailbox
 	// that does not exist. Required and non-empty — an issuer is trusted for
-	// the organisation it serves, never for every mailbox the daemon holds
+	// the organization it serves, never for every mailbox the daemon holds
 	// (AUTH-1). Bare lower-case domain names, compared exactly: no wildcard,
 	// and a subdomain is a different domain.
 	Domains []string

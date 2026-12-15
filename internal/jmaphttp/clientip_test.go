@@ -72,11 +72,11 @@ func TestForwardedForFromAnUntrustedPeerIsIgnored(t *testing.T) {
 		t.Fatalf("spoofed XFF rotated the lockout key: %d, want 429", w.Code)
 	}
 	// And with no trusted proxies at all, the header is ignored from anyone —
-	// the pre-existing behaviour, kept as the default.
+	// the pre-existing behavior, kept as the default.
 	s2, _ := newProxiedServer(t, nil)
 	basicVia(s2, proxyPeer, "192.0.2.1", "wrong")
 	if w := basicVia(s2, proxyPeer, "192.0.2.2", "wrong"); w.Code != http.StatusTooManyRequests {
-		t.Fatalf("XFF honoured with no trusted proxies: %d, want 429", w.Code)
+		t.Fatalf("XFF honored with no trusted proxies: %d, want 429", w.Code)
 	}
 }
 

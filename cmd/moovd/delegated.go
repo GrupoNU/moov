@@ -157,8 +157,8 @@ func validateIssuerEntry(i int, e delegatedIssuerJSON) error {
 	if u.Scheme != "https" || u.Host == "" {
 		return fmt.Errorf("%s: jwksUrl must be an absolute https URL (got %q)", where, jwksURL)
 	}
-	// AUTH-1: the domains are what keeps one organisation's portal out of
-	// every other organisation's mailboxes on the same daemon. There is no
+	// AUTH-1: the domains are what keeps one organization's portal out of
+	// every other organization's mailboxes on the same daemon. There is no
 	// default and no wildcard: an entry without them is refused, because the
 	// only safe reading of "unspecified" would be "none", and an issuer that
 	// can sign in to nothing is a configuration mistake worth stopping on.

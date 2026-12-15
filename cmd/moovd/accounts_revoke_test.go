@@ -13,7 +13,7 @@ import (
 	"github.com/GrupoNU/moov/internal/store"
 )
 
-// AUTHZ-5, the behavioural half of the seam TestSuspendRevokesDelegatedSessions
+// AUTHZ-5, the behavioral half of the seam TestSuspendRevokesDelegatedSessions
 // pins by source: when revoking the delegated sessions fails (a database
 // hiccup), suspend must STILL evict the account's cached Basic credentials.
 // Before the fix the error returned early and the eviction below it never
