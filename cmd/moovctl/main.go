@@ -17,7 +17,8 @@
 // # Secrets
 //
 //	MOOV_MASTER_KEY / MOOV_MASTER_KEY_FILE    credential encryption (internal/crypto)
-//	MOOV_MAILCOW_API_KEY / _FILE              Mailcow admin API (internal/mailcow)
+//	MOOV_MAILCOW_API_KEY / _FILE              Mailcow admin API (internal/mailcow);
+//	                                          falls back to moovd's MOOV_MAILCOW_WRITE_KEY
 //	MOOV_DATABASE_URL                         the store
 //	MOOV_ACCOUNT_PASSWORD                     a mailbox password, for non-interactive use
 //
@@ -193,7 +194,8 @@ Environment:
   MOOV_DATABASE_URL          PostgreSQL connection string (required)
   MOOV_MASTER_KEY            credential encryption key, base64 (or _FILE)
   MOOV_MAILCOW_BASE_URL      Mailcow API root
-  MOOV_MAILCOW_API_KEY       Mailcow read-write API key (or _FILE)
+  MOOV_MAILCOW_API_KEY       Mailcow read-write API key (or _FILE); defaults to
+                             moovd's MOOV_MAILCOW_WRITE_KEY inside its container
   MOOV_MAILCOW_HOST_HEADER   Host header override, when reaching nginx by IP
   MOOV_IMAP_HOST             Dovecot host for the validation login (default "dovecot")
   MOOV_IMAP_SERVER_NAME      name Dovecot's certificate is verified against

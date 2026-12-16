@@ -151,8 +151,25 @@ type Config struct {
 
 // LoadConfig builds a Config from the environment, with the CLI's key
 // (EnvAPIKey / EnvAPIKeyFile).
+//
+// When neither CLI variable is set it falls back to the daemon's key
+// (EnvWriteKey / EnvWriteKeyFile). The documented way to run moovctl on a
+// deployment is `docker compose exec moovd moovctl …`, inside the daemon's
+// container, where the daemon's key is the only one there is; using it there
+// widens nothing, because that process already holds it. An explicit CLI key
+// always wins.
 func LoadConfig() (Config, error) {
-	return loadConfig(EnvAPIKey, EnvAPIKeyFile)
+	cliSet := os.Getenv(EnvAPIKey) != "" || os.Getenv(EnvAPIKeyFile) != ""
+	daemonSet := os.Getenv(EnvWriteKey) != "" || os.Getenv(EnvWriteKeyFile) != ""
+	if !cliSet && daemonSet {
+		return loadConfig(EnvWriteKey, EnvWriteKeyFile)
+	}
+	c, err := loadConfig(EnvAPIKey, EnvAPIKeyFile)
+	if err != nil && !cliSet && !daemonSet && errors.Is(err, ErrInvalidConfig) && c.BaseURL != "" {
+		return c, fmt.Errorf("%w: no Mailcow API key: set %s (or %s), or run moovctl where %s is set",
+			ErrInvalidConfig, EnvAPIKey, EnvAPIKeyFile, EnvWriteKey)
+	}
+	return c, err
 }
 
 // LoadWriteConfig builds the DAEMON's Config from the environment, with the

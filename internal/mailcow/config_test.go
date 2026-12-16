@@ -186,3 +186,87 @@ func TestConfigStringRedactsTheKey(t *testing.T) {
 		t.Errorf("String() dropped the base URL: %s", s)
 	}
 }
+
+// moovctl runs inside the moovd container (deploy/README: `docker compose exec
+// moovd moovctl …`), where the only key is the daemon's. Without a CLI key of
+// its own it must use that one rather than refuse: an operator rotating a
+// credential on a production install hit "APIKey is required" (2026-12-16).
+func TestLoadConfigFallsBackToTheDaemonKey(t *testing.T) {
+	t.Setenv(EnvBaseURL, "https://mail.example.com")
+	t.Setenv(EnvAPIKey, "")
+	t.Setenv(EnvAPIKeyFile, "")
+	t.Setenv(EnvWriteKey, "DAEMON-KEY")
+	t.Setenv(EnvWriteKeyFile, "")
+	t.Setenv(EnvHostHeader, "")
+	t.Setenv(EnvInsecureSkipVerify, "")
+
+	c, err := LoadConfig()
+	if err != nil {
+		t.Fatalf("LoadConfig: %v", err)
+	}
+	if c.APIKey != "DAEMON-KEY" {
+		t.Errorf("APIKey did not fall back to %s", EnvWriteKey)
+	}
+}
+
+func TestLoadConfigFallsBackToTheDaemonKeyFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "write.key")
+	if err := os.WriteFile(path, []byte("DAEMON-FILE-KEY\n"), 0o600); err != nil {
+		t.Fatalf("writing the key file: %v", err)
+	}
+	t.Setenv(EnvBaseURL, "https://mail.example.com")
+	t.Setenv(EnvAPIKey, "")
+	t.Setenv(EnvAPIKeyFile, "")
+	t.Setenv(EnvWriteKey, "")
+	t.Setenv(EnvWriteKeyFile, path)
+	t.Setenv(EnvHostHeader, "")
+	t.Setenv(EnvInsecureSkipVerify, "")
+
+	c, err := LoadConfig()
+	if err != nil {
+		t.Fatalf("LoadConfig: %v", err)
+	}
+	if c.APIKey != "DAEMON-FILE-KEY" {
+		t.Errorf("APIKey = %q, want the trimmed contents of %s", c.APIKey, EnvWriteKeyFile)
+	}
+}
+
+// An explicit CLI key always wins: an operator who set one meant that key.
+func TestLoadConfigPrefersTheCLIKey(t *testing.T) {
+	t.Setenv(EnvBaseURL, "https://mail.example.com")
+	t.Setenv(EnvAPIKey, "CLI-KEY")
+	t.Setenv(EnvAPIKeyFile, "")
+	t.Setenv(EnvWriteKey, "DAEMON-KEY")
+	t.Setenv(EnvWriteKeyFile, "")
+	t.Setenv(EnvHostHeader, "")
+	t.Setenv(EnvInsecureSkipVerify, "")
+
+	c, err := LoadConfig()
+	if err != nil {
+		t.Fatalf("LoadConfig: %v", err)
+	}
+	if c.APIKey != "CLI-KEY" {
+		t.Errorf("APIKey: the daemon key overrode an explicit %s", EnvAPIKey)
+	}
+}
+
+// With no key at all, the error names every variable that would have worked.
+func TestLoadConfigWithoutAnyKeyNamesBothVariables(t *testing.T) {
+	t.Setenv(EnvBaseURL, "https://mail.example.com")
+	t.Setenv(EnvAPIKey, "")
+	t.Setenv(EnvAPIKeyFile, "")
+	t.Setenv(EnvWriteKey, "")
+	t.Setenv(EnvWriteKeyFile, "")
+	t.Setenv(EnvHostHeader, "")
+	t.Setenv(EnvInsecureSkipVerify, "")
+
+	_, err := LoadConfig()
+	if !errors.Is(err, ErrInvalidConfig) {
+		t.Fatalf("got %v, want ErrInvalidConfig", err)
+	}
+	for _, name := range []string{EnvAPIKey, EnvWriteKey} {
+		if !strings.Contains(err.Error(), name) {
+			t.Errorf("error %q does not name %s", err, name)
+		}
+	}
+}
