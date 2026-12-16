@@ -45,7 +45,7 @@ const (
 
 func accountCommand(ctx context.Context, e *env, args []string) error {
 	if len(args) == 0 {
-		return usageErrorf("account needs a subcommand (add, list, disable)")
+		return usageErrorf("account needs a subcommand (add, list, disable, manage)")
 	}
 	switch args[0] {
 	case "add":
@@ -54,8 +54,10 @@ func accountCommand(ctx context.Context, e *env, args []string) error {
 		return accountList(ctx, e, args[1:])
 	case "disable":
 		return accountDisable(ctx, e, args[1:])
+	case "manage":
+		return accountManage(ctx, e, args[1:])
 	default:
-		return usageErrorf("unknown account subcommand %q (want add, list or disable)", args[0])
+		return usageErrorf("unknown account subcommand %q (want add, list, disable or manage)", args[0])
 	}
 }
 
@@ -272,6 +274,67 @@ func accountDisable(ctx context.Context, e *env, args []string) error {
 	// Say the thing that is not obvious: disabling does not revoke.
 	outf(e.stdout,
 		"  The Mailcow app password is still valid; revoke it in the Mailcow UI to cut access.\n")
+	return nil
+}
+
+// accountManage hands an account to the accounts API, or takes it back
+// (security audit 2026-12-15, AUTHZ-6).
+//
+// A service-account key reaches only the mailboxes the API manages: the ones
+// it created, and the ones an operator names here. Everything else in the
+// key's domain - people's mailboxes - answers the key with the generic 404.
+// This is the deliberate, audited-by-shell exception, e.g. for a portal
+// mailbox that was provisioned by hand before the API existed.
+func accountManage(ctx context.Context, e *env, args []string) error {
+	fs := flag.NewFlagSet("account manage", flag.ContinueOnError)
+	fs.SetOutput(e.stderr)
+	release := fs.Bool("release", false, "take the account back: the accounts API answers 404 for it again")
+	fs.Usage = func() {
+		out(e.stderr, "Usage: moovctl account manage [-release] <email>\n\n"+
+			"Lets a service-account key of the account's domain read, change, suspend,\n"+
+			"export and delete this account. Mailboxes the accounts API created are\n"+
+			"managed already; use this only for one it did not create.\n\n")
+		fs.PrintDefaults()
+	}
+	if err := fs.Parse(args); err != nil {
+		return errUsage
+	}
+	if fs.NArg() != 1 {
+		fs.Usage()
+		return usageErrorf("account manage needs exactly one email address")
+	}
+	email := strings.ToLower(strings.TrimSpace(fs.Arg(0)))
+
+	st, err := openStore(ctx)
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+
+	account, err := st.GetAccountByEmail(ctx, email)
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			return fmt.Errorf("no account for %s", email)
+		}
+		return err
+	}
+	if account.APIManaged == !*release {
+		if *release {
+			outf(e.stdout, "%s is not managed by the accounts API.\n", email)
+		} else {
+			outf(e.stdout, "%s is already managed by the accounts API.\n", email)
+		}
+		return nil
+	}
+	if err := st.SetAccountAPIManaged(ctx, account.ID, !*release); err != nil {
+		return err
+	}
+	if *release {
+		outf(e.stdout, "Released %s: the accounts API answers 404 for it now.\n", email)
+		return nil
+	}
+	outf(e.stdout, "%s is now managed by the accounts API: a key for its domain can\n", email)
+	outf(e.stdout, "  read, change, suspend, export (all of its mail) and delete it.\n")
 	return nil
 }
 

@@ -211,3 +211,36 @@ func TestJMAPTrustedProxies(t *testing.T) {
 		}
 	}
 }
+
+// CONT-8: MOOV_IMGPROXY_DENY, the host's own addresses the image proxy must
+// never fetch from.
+func TestJMAPImageProxyDeny(t *testing.T) {
+	t.Setenv("MOOV_DATABASE_URL", "postgres://u:p@h/db")
+
+	t.Setenv("MOOV_IMGPROXY_DENY", "")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if len(cfg.JMAP.ImageProxyDeny) != 0 {
+		t.Fatalf("default ImageProxyDeny = %v, want none", cfg.JMAP.ImageProxyDeny)
+	}
+
+	t.Setenv("MOOV_IMGPROXY_DENY", "203.0.113.10, 203.0.113.0/24,2001:db8::1")
+	cfg, err = Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	var got []string
+	for _, p := range cfg.JMAP.ImageProxyDeny {
+		got = append(got, p.String())
+	}
+	if want := "203.0.113.10/32,203.0.113.0/24,2001:db8::1/128"; strings.Join(got, ",") != want {
+		t.Fatalf("ImageProxyDeny = %v, want %s", got, want)
+	}
+
+	t.Setenv("MOOV_IMGPROXY_DENY", "not-an-ip")
+	if _, err := Load(); err == nil {
+		t.Fatal("a malformed MOOV_IMGPROXY_DENY was accepted")
+	}
+}

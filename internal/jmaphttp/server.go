@@ -208,6 +208,11 @@ type Config struct {
 	// right-most entry that is not itself a trusted proxy. Empty, the
 	// default, means the TCP peer is the client, as before. See clientip.go.
 	TrustedProxies []netip.Prefix
+
+	// ImageProxyDeny are addresses the image proxy must never fetch from on
+	// top of every private and special range it always refuses — in practice
+	// the host's own public addresses (MOOV_IMGPROXY_DENY, CONT-8).
+	ImageProxyDeny []netip.Prefix
 }
 
 // AccountsAPIConfig is the accounts API's dependency set (contract §2).
@@ -356,11 +361,11 @@ func New(cfg Config, auth *Authenticator) (*Server, error) {
 			"dir", cfg.BrandingDir, "error", err)
 	}
 
-	// The image proxy needs nothing from the configuration: its key is random
-	// per process (see imgproxy.go on why that is a feature) and its limits
-	// are constants. Constructing it here means every server has the routes,
-	// which is what lets the PWA rely on their presence.
-	imgproxy, err := newImageProxy()
+	// The image proxy's key is random per process (see imgproxy.go on why
+	// that is a feature) and its limits are constants; the one setting is the
+	// operator's deny list (CONT-8). Constructing it here means every server
+	// has the routes, which is what lets the PWA rely on their presence.
+	imgproxy, err := newImageProxy(cfg.ImageProxyDeny)
 	if err != nil {
 		return nil, err
 	}

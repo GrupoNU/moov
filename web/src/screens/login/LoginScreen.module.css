@@ -222,6 +222,25 @@
   cursor: progress;
 }
 
+/* The quieter of two choices (the delegated-link confirmation): same box as
+ * `.submit`, no fill, so the accent marks only the primary action. */
+.secondary {
+  width: 100%;
+  padding: var(--space-3) var(--space-5);
+  margin-top: var(--space-2);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  color: var(--text-strong);
+  background: transparent;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  transition: background var(--duration-fast) var(--ease-out);
+}
+
+.secondary:hover {
+  background: var(--surface-sunken);
+}
+
 /* --- errors --- */
 
 .fieldError {

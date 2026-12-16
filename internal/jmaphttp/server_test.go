@@ -632,11 +632,39 @@ func TestStubbedRoutes(t *testing.T) {
 	}
 }
 
-func TestMethodNotAllowed(t *testing.T) {
+// TestUnroutedRequestsAreTheGeneric404 is AUTHZ-8 / INFRA-12 (security audit
+// 2026-12-15). The contract's §2.1 promises that whatever a caller is not
+// entitled to see answers "byte for byte" like a route that does not exist,
+// and the routes themselves answered the generic problem — but a route that
+// did NOT exist answered net/http's text/plain "404 page not found", and a
+// wrong method on a real path answered 405 with an Allow header. Both are
+// now the one generic 404, so the promise is literal.
+func TestUnroutedRequestsAreTheGeneric404(t *testing.T) {
 	s, _, _, _ := newTestServer(t, nil)
-	w := doReq(s, http.MethodGet, PathAPI, "", true, nil)
-	if w.Code != http.StatusMethodNotAllowed {
-		t.Fatalf("GET on the API endpoint = %d, want 405", w.Code)
+	want := `{"detail":"not found","status":404,"type":"about:blank"}`
+	for _, tc := range []struct {
+		method, path string
+		authed       bool
+	}{
+		{http.MethodGet, "/no/such/route", false},
+		{http.MethodGet, "/no/such/route", true},
+		{http.MethodGet, PathAPI, true},            // POST-only
+		{http.MethodGet, PathAdminAccounts, false}, // POST-only
+		{http.MethodPut, "/admin/accounts/a@example.com", false},
+		{http.MethodGet, PathDelegatedExchange, false}, // POST-only
+		{http.MethodDelete, PathBranding, false},       // GET-only
+		{http.MethodPost, "/admin/exports/x", false},   // GET-only
+	} {
+		w := doReq(s, tc.method, tc.path, "", tc.authed, nil)
+		if w.Code != http.StatusNotFound {
+			t.Errorf("%s %s = %d, want 404", tc.method, tc.path, w.Code)
+		}
+		if got := strings.TrimSpace(w.Body.String()); got != want {
+			t.Errorf("%s %s body = %q, want the generic problem", tc.method, tc.path, got)
+		}
+		if allow := w.Header().Get("Allow"); allow != "" {
+			t.Errorf("%s %s carries Allow: %q, which names the route's real methods", tc.method, tc.path, allow)
+		}
 	}
 }
 

@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -29,7 +30,7 @@ func pngPixel() []byte {
 // signer — the same path production clients receive.
 func signedPath(t *testing.T, s *Server, raw string) string {
 	t.Helper()
-	p := s.imgproxy.signedPathFor(raw)
+	p := s.imgproxy.signedPathFor(raw, testAccount().ID)
 	if p == "" {
 		t.Fatalf("signedPathFor(%q) refused a URL the test needs signed", raw)
 	}
@@ -97,7 +98,11 @@ func TestImageProxySignMintsVerifiablePaths(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !s.imgproxy.verify(q.Get("u"), e, q.Get("s")) {
+		a, err := strconv.ParseInt(q.Get("a"), 10, 64)
+		if err != nil || a != testAccount().ID {
+			t.Fatalf("a = %q, want the signing account %d", q.Get("a"), testAccount().ID)
+		}
+		if !s.imgproxy.verify(q.Get("u"), e, a, q.Get("s")) {
 			t.Errorf("signature on %q does not verify", path)
 		}
 	}
@@ -169,11 +174,12 @@ func TestImageProxyRefusesUnsignedRequests(t *testing.T) {
 		query string
 		want  int
 	}{
-		"no params":      {"", http.StatusBadRequest},
-		"missing sig":    {"?u=" + u + "&e=" + e, http.StatusBadRequest},
-		"garbage sig":    {"?u=" + u + "&e=" + e + "&s=AAAA", http.StatusForbidden},
-		"malformed e":    {"?u=" + u + "&e=soon&s=AAAA", http.StatusBadRequest},
-		"sig not base64": {"?u=" + u + "&e=" + e + "&s=%2e%2e", http.StatusForbidden},
+		"no params":       {"", http.StatusBadRequest},
+		"missing sig":     {"?u=" + u + "&e=" + e, http.StatusBadRequest},
+		"missing account": {"?u=" + u + "&e=" + e + "&s=AAAA", http.StatusBadRequest},
+		"garbage sig":     {"?u=" + u + "&e=" + e + "&a=7&s=AAAA", http.StatusForbidden},
+		"malformed e":     {"?u=" + u + "&e=soon&s=AAAA", http.StatusBadRequest},
+		"sig not base64":  {"?u=" + u + "&e=" + e + "&a=7&s=%2e%2e", http.StatusForbidden},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -229,6 +235,13 @@ func TestVetIPRefusesEveryPrivateShape(t *testing.T) {
 		"192.0.2.10", "198.51.100.1", "203.0.113.9", // TEST-NETs
 		"198.18.0.1", "192.0.0.8", "192.88.99.1",
 		"64:ff9b::a00:1", "2001:db8::1", "2002:a00:1::1", "2001:0:1::1",
+		// CONT-8 (security audit 2026-12-15): the ranges the first list
+		// missed. "This network", IPv4-compatible IPv6 (::a.b.c.d, which some
+		// stacks still route to the embedded IPv4), the IPv6 discard prefix,
+		// deprecated site-local, and ORCHID v1/v2.
+		"0.1.2.3", "0.255.255.255",
+		"::a00:1", "::7f00:1", "::808:808",
+		"100::1", "fec0::1", "2001:10::1", "2001:20::1",
 	}
 	for _, raw := range refused {
 		if err := vetIP(netip.MustParseAddr(raw)); err == nil {
@@ -444,5 +457,120 @@ func TestImageProxyRefusesRedirectToNonHTTP(t *testing.T) {
 	rec := doReq(s, http.MethodGet, signedPath(t, s, upstream.URL+"/a.png"), "", false, nil)
 	if rec.Code != http.StatusBadGateway {
 		t.Fatalf("redirect to file: = %d, want 502", rec.Code)
+	}
+}
+
+// TestImageProxyDenyListCoversTheHostsOwnAddresses is CONT-8's second half.
+// The server's own PUBLIC addresses pass every range check, so the proxy
+// could GET the public vhosts of Mailcow, Postal or Caddy on the same host by
+// hairpin. MOOV_IMGPROXY_DENY lets the operator name them; they are refused
+// at signing (literal) and at dial time (resolved), like any private range.
+func TestImageProxyDenyListCoversTheHostsOwnAddresses(t *testing.T) {
+	s, _, _, _ := newTestServer(t, func(c *Config) {
+		c.ImageProxyDeny = []netip.Prefix{
+			netip.MustParsePrefix("93.184.216.0/24"),
+			netip.MustParsePrefix("2606:2800:220:1::1/128"),
+		}
+	})
+	for _, raw := range []string{"93.184.216.34", "2606:2800:220:1::1", "::ffff:93.184.216.34"} {
+		if err := s.imgproxy.vet(netip.MustParseAddr(raw)); err == nil {
+			t.Errorf("vet(%s) = nil, want the deny list to refuse it", raw)
+		}
+	}
+	if err := s.imgproxy.vet(netip.MustParseAddr("8.8.8.8")); err != nil {
+		t.Errorf("vet(8.8.8.8) = %v, want nil (not denied)", err)
+	}
+	if p := s.imgproxy.signedPathFor("https://93.184.216.34/a.png", 7); p != "" {
+		t.Error("a literal denied address was signed")
+	}
+
+	// A hostname resolving to a denied address is refused at dial time.
+	s.imgproxy.lookupIP = func(context.Context, string) ([]netip.Addr, error) {
+		return []netip.Addr{netip.MustParseAddr("93.184.216.34")}, nil
+	}
+	s.imgproxy.client = s.imgproxy.newClient()
+	rec := doReq(s, http.MethodGet, signedPath(t, s, "https://own-vhost.example/a.png"), "", false, nil)
+	if rec.Code != http.StatusBadGateway {
+		t.Fatalf("hairpin to a denied address = %d, want the generic 502", rec.Code)
+	}
+}
+
+// TestImageProxySignatureBindsTheAccount: the signed path carries the
+// account that asked for it (CONT-7), and the HMAC covers it, so a path
+// cannot be re-attributed to another account's fetch budget.
+func TestImageProxySignatureBindsTheAccount(t *testing.T) {
+	s, _, _, _ := newTestServer(t, nil)
+	path := signedPath(t, s, "https://example.com/a.png")
+	tampered := strings.Replace(path, "a="+strconv.FormatInt(testAccount().ID, 10), "a=8", 1)
+	if tampered == path {
+		t.Fatalf("the signed path %q does not carry a=%d", path, testAccount().ID)
+	}
+	if rec := doReq(s, http.MethodGet, tampered, "", false, nil); rec.Code != http.StatusForbidden {
+		t.Fatalf("re-attributed path = %d, want 403", rec.Code)
+	}
+}
+
+// TestImageProxySlowImagesExhaustOnlyTheirAccount is CONT-7 (security audit
+// 2026-12-15). The fetch bound used to be ONE global semaphore of 16: a mail
+// with 16+ images on a deliberately slow server held every slot for 20 s, and
+// every other user's images on the instance failed with 503 meanwhile. The
+// bound is now per account first: one reader's slow mail spends that
+// reader's share, and another account is still served.
+func TestImageProxySlowImagesExhaustOnlyTheirAccount(t *testing.T) {
+	release := make(chan struct{})
+	var once sync.Once
+	unblock := func() { once.Do(func() { close(release) }) }
+	defer unblock()
+	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+		_, _ = w.Write(pngPixel())
+	}))
+	defer slow.Close()
+	fast := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write(pngPixel())
+	}))
+	defer fast.Close()
+
+	s, _, _, _ := newTestServer(t, nil)
+	allowLoopback(s)
+
+	// Fill account 7's share with slow fetches.
+	var wg sync.WaitGroup
+	for i := range maxImageFetchesPerAccount {
+		wg.Add(1)
+		path := signedPath(t, s, fmt.Sprintf("%s/slow%d.png", slow.URL, i))
+		go func() {
+			defer wg.Done()
+			doReq(s, http.MethodGet, path, "", false, nil)
+		}()
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for s.imgproxy.slots.inUse(testAccount().ID) < maxImageFetchesPerAccount {
+		if time.Now().After(deadline) {
+			t.Fatalf("only %d of %d slow fetches started", s.imgproxy.slots.inUse(testAccount().ID), maxImageFetchesPerAccount)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+
+	// The same account is over its share...
+	if rec := doReq(s, http.MethodGet, signedPath(t, s, fast.URL+"/mine.png"), "", false, nil); rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("account 7 past its share = %d, want 503", rec.Code)
+	}
+	// ...and another account is untouched by it.
+	other := s.imgproxy.signedPathFor(fast.URL+"/theirs.png", 8)
+	if other == "" {
+		t.Fatal("could not sign for account 8")
+	}
+	if rec := doReq(s, http.MethodGet, other, "", false, nil); rec.Code != http.StatusOK {
+		t.Errorf("another account while account 7 is saturated = %d, want 200", rec.Code)
+	}
+
+	unblock()
+	wg.Wait()
+	if n := s.imgproxy.slots.inUse(testAccount().ID); n != 0 {
+		t.Errorf("%d slots still held after every fetch finished", n)
 	}
 }

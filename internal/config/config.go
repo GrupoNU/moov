@@ -34,6 +34,13 @@ type Config struct {
 	// (/healthz, /metrics — E8). Empty disables it.
 	HTTPAddr string
 
+	// MetricsToken, when set, is the bearer token /metrics demands
+	// (MOOV_METRICS_TOKEN or MOOV_METRICS_TOKEN_FILE, exactly one). A
+	// secret: String reports only whether it is set. Empty keeps /metrics
+	// open to whatever can reach HTTPAddr (security audit 2026-12-15,
+	// INFRA-8). /healthz is never gated.
+	MetricsToken string
+
 	// DatabaseURL is the PostgreSQL connection string of the Moov store.
 	// Required. It is a secret: it normally carries a password.
 	DatabaseURL string
@@ -194,6 +201,10 @@ func Load() (Config, error) {
 	}
 	c.MigrateOnStart = migrateOnStart
 
+	if c.MetricsToken, err = loadMetricsToken(); err != nil {
+		return Config{}, err
+	}
+
 	if v := os.Getenv("MOOV_SHUTDOWN_TIMEOUT"); v != "" {
 		d, err := time.ParseDuration(v)
 		if err != nil {
@@ -351,12 +362,42 @@ func (c Config) Validate() error {
 // String renders the configuration for logging with every secret redacted.
 // Config must never be formatted with %+v anywhere; use this.
 func (c Config) String() string {
+	metricsToken := "unset"
+	if c.MetricsToken != "" {
+		metricsToken = "set"
+	}
 	return fmt.Sprintf(
-		"log_level=%s log_format=%s http_addr=%s database_url=%s shutdown_timeout=%s "+
+		"log_level=%s log_format=%s http_addr=%s metrics_token=%s database_url=%s shutdown_timeout=%s "+
 			"migrate_on_start=%t %s %s %s",
-		c.LogLevel, c.LogFormat, c.HTTPAddr, redactDSN(c.DatabaseURL), c.ShutdownTimeout,
+		c.LogLevel, c.LogFormat, c.HTTPAddr, metricsToken, redactDSN(c.DatabaseURL), c.ShutdownTimeout,
 		c.MigrateOnStart, c.Sync.String(), c.JMAP.String(), c.Submit.String(),
 	)
+}
+
+// minMetricsTokenLen is the shortest token accepted: a scrape credential
+// that can be guessed is not one. `openssl rand -hex 32` gives 64.
+const minMetricsTokenLen = 32
+
+// loadMetricsToken reads MOOV_METRICS_TOKEN or MOOV_METRICS_TOKEN_FILE.
+// Setting both is an error, as is a token shorter than minMetricsTokenLen;
+// no error ever quotes the value.
+func loadMetricsToken() (string, error) {
+	token := strings.TrimSpace(os.Getenv("MOOV_METRICS_TOKEN"))
+	if path := strings.TrimSpace(os.Getenv("MOOV_METRICS_TOKEN_FILE")); path != "" {
+		if token != "" {
+			return "", errors.New("both MOOV_METRICS_TOKEN and MOOV_METRICS_TOKEN_FILE are set; set exactly one")
+		}
+		raw, err := os.ReadFile(path) // #nosec G304 -- operator-supplied configuration path.
+		if err != nil {
+			return "", fmt.Errorf("MOOV_METRICS_TOKEN_FILE: %w", err)
+		}
+		token = strings.TrimSpace(string(raw))
+	}
+	if token != "" && len(token) < minMetricsTokenLen {
+		return "", fmt.Errorf("the metrics token must be at least %d characters (openssl rand -hex 32)",
+			minMetricsTokenLen)
+	}
+	return token, nil
 }
 
 // String renders the sync settings for logging. Nothing here is a secret — the

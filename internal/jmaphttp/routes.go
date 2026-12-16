@@ -221,6 +221,18 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("OPTIONS "+pattern, s.preflightHandler(methods))
 	}
 
+	// Everything the table does not route - an unknown path, or a known path
+	// with a method it does not serve - is the generic 404 (security audit
+	// 2026-12-15, AUTHZ-8 / INFRA-12). Without this, net/http answered the
+	// first with a text/plain "404 page not found" and the second with a 405
+	// and an Allow header naming the real methods, so the contract's "byte
+	// for byte like a route that does not exist" (§2.1) was not literally
+	// true. A method-less "/" matches every request no other pattern matches,
+	// which in Go 1.22's mux takes precedence over its automatic 405.
+	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
+		writeGenericProblem(w, http.StatusNotFound, "not found")
+	})
+
 	// Order, outermost first: logging sees the final status (including a
 	// recovered panic's 500); recovery guards everything below it; CORS
 	// headers go on every response — errors included, or the browser hides

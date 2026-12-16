@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -115,5 +116,50 @@ func TestStringHandlesUnsetDSN(t *testing.T) {
 	c := Config{LogLevel: "info", LogFormat: "json"}
 	if !strings.Contains(c.String(), "(unset)") {
 		t.Errorf("String() = %q, want it to mark the DSN as unset", c.String())
+	}
+}
+
+// INFRA-8: the /metrics bearer token, in either form, never both, never short.
+func TestLoadMetricsToken(t *testing.T) {
+	t.Setenv("MOOV_DATABASE_URL", "postgres://moov@localhost/moov")
+	long := strings.Repeat("t", 40)
+
+	t.Setenv("MOOV_METRICS_TOKEN", "")
+	t.Setenv("MOOV_METRICS_TOKEN_FILE", "")
+	c, err := Load()
+	if err != nil || c.MetricsToken != "" {
+		t.Fatalf("default = %v / set=%t, want no token", err, c.MetricsToken != "")
+	}
+
+	t.Setenv("MOOV_METRICS_TOKEN", long)
+	c, err = Load()
+	if err != nil || c.MetricsToken != long {
+		t.Fatalf("token from the environment not loaded: %v", err)
+	}
+	if strings.Contains(c.String(), long) {
+		t.Fatal("String() prints the metrics token")
+	}
+	if !strings.Contains(c.String(), "metrics_token=set") {
+		t.Errorf("String() does not say the token is set: %s", c.String())
+	}
+
+	path := t.TempDir() + "/metrics-token"
+	if err := os.WriteFile(path, []byte(long+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("MOOV_METRICS_TOKEN_FILE", path)
+	if _, err := Load(); err == nil {
+		t.Fatal("both MOOV_METRICS_TOKEN and _FILE were accepted")
+	}
+	t.Setenv("MOOV_METRICS_TOKEN", "")
+	c, err = Load()
+	if err != nil || c.MetricsToken != long {
+		t.Fatalf("token from the file not loaded (trimmed): %v", err)
+	}
+
+	t.Setenv("MOOV_METRICS_TOKEN_FILE", "")
+	t.Setenv("MOOV_METRICS_TOKEN", "short")
+	if _, err := Load(); err == nil {
+		t.Fatal("a short metrics token was accepted")
 	}
 }

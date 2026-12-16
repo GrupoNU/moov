@@ -169,8 +169,22 @@ docker compose exec moovd /usr/local/bin/moovctl service-account list
 docker compose exec moovd /usr/local/bin/moovctl service-account revoke -id sa_...
 ```
 
-`-domain` is required and is the whole of the key's authority: **one key, one
-domain**, and there is no flag to widen it. `-scopes` takes a comma-separated
+`-domain` is required: **one key, one domain**, and there is no flag to widen
+it. **The domain is not the whole of the key's authority** (since 2026-12-15,
+audit item AUTHZ-6): inside it, the key reaches only the mailboxes the API
+created itself. A mailbox of the same domain provisioned by `moovctl account
+add` — a person's — answers the key exactly like a foreign one (404), so a
+portal key cannot export, suspend or delete it. To hand an existing account to
+the API on purpose, and to take it back:
+
+```bash
+docker compose exec moovd /usr/local/bin/moovctl account manage expo@events.example.test
+docker compose exec moovd /usr/local/bin/moovctl account manage -release expo@events.example.test
+```
+
+Migration 0014 marks as managed every account that already has a successful
+`create` line in the accounts-API audit, so mailboxes a consumer created before
+the upgrade keep working without this step. `-scopes` takes a comma-separated
 list of `accounts:read` and `accounts:write` (write implies read) and defaults
 to `accounts:write`. `-name` is a label that appears in every audit line the key
 produces, so give it the consumer's name rather than leaving it blank.
@@ -305,6 +319,33 @@ that question: a second one could disagree with the first.
 Operationally: **the blast radius of this key is the whole mail server, and the
 boundary is software.** Treat it the way `MOOV_MASTER_KEY` is treated — `chmod
 600`, out of the repository, out of the database backup.
+
+#### Reaching Mailcow's API, verified
+
+The key travels to Mailcow's nginx on every accounts-API call, so that hop is
+**verified TLS** (security audit 2026-12-15, INFRA-6). Inside the Docker network
+moovd reaches nginx by its container alias, while the certificate names the
+public hostname; the client checks the certificate against the Host header it
+sends, which is exactly that name:
+
+```bash
+# deploy/.env
+MOOV_MAILCOW_BASE_URL=https://nginx-mailcow/api/v1   # the ALIAS, never an IP
+MOOV_MAILCOW_HOST_HEADER=mail.example.com        # the name on the certificate
+# MOOV_MAILCOW_INSECURE_SKIP_VERIFY stays UNSET
+```
+
+Use the alias: Mailcow renumbers its containers, and a pinned IP ends up pointing
+at another one (on the pilot, `172.22.1.11` is now `postfix-tlspol`; nginx is
+`.12`). Two optional knobs: `MOOV_MAILCOW_TLS_SERVER_NAME` when the certificate's
+name is not the Host header, and `MOOV_MAILCOW_CA_FILE` (PEM, added to the system
+roots) when Mailcow's certificate comes from a private CA — a missing or empty CA
+file stops the daemon. `MOOV_MAILCOW_INSECURE_SKIP_VERIFY=1` still exists for
+development and moovd logs a `WARN` on every start while it is set.
+
+Verified on the pilot without the key: from the Mailcow network, a request to
+`nginx-mailcow` with SNI `mail.example.com` verifies against Let's Encrypt
+(`ssl_verify_result=0`).
 
 #### The IP allow-list on Mailcow's side
 
@@ -902,8 +943,11 @@ docker run --rm --user 65532:65532 -v /etc/moov/branding:/etc/moov/branding \
 `branding.json` — creating the file, with nothing but that list in it, when the
 host has no brand yet (the host keeps serving Moov's brand until someone
 configures one). `show` prints the list as `BRAND ADMINS`, `list` has a column
-for it. The running server honours a grant or a revoke **within a minute**, no
-restart. The public `GET /branding` **never** carries the list.
+for it. The running server honours a grant or a revoke **on the next request**,
+no restart: the admin decision reads `branding.json` itself rather than the 60 s
+document cache, because a revoked admin must not keep writing for a minute
+(security audit 2026-12-15, AUTHZ-7). The public `GET /branding` **never**
+carries the list.
 
 What the API enforces, so you do not have to: the admin edits **the host they
 are logged in on** (there is no host in the URL — the `Host` header decides,
@@ -1198,12 +1242,46 @@ Two related changes of the same date:
   global on Mailcow's side too. With real client IPs a single source can no
   longer exhaust the per-account lockouts of others, but a *distributed*
   attacker can still spend the global budget and push uncached logins into
-  `429` for a while; cached sessions and delegated sessions keep working. The
-  remaining lever is not sending failures for unprovisioned mailboxes to Dovecot
-  at all (audit item AUTH-4), tracked separately.
+  `429` for a while; cached sessions and delegated sessions keep working.
+- **Guesses at mailboxes Moov does not serve never reach Dovecot** (audit item
+  AUTH-4). The store is asked before the LOGIN; an address that is not
+  provisioned gets the same `401` as a wrong password, strikes the same
+  per-source lockout, and spends **nothing** from the global budget. So the
+  budget can now only be spent by guessing at mailboxes Moov actually serves,
+  and Moov no longer tells a stranger whether a password is right for any of
+  the other mailboxes on the Mailcow server (before, a correct one answered
+  `403 not provisioned`). The cost: a user whose mailbox was never added with
+  `moovctl account add` now sees "wrong password" instead of "ask your
+  administrator". A disabled-but-existing account still goes to Dovecot, and
+  its `403` is still shown, only after a correct password.
 
 A genuine per-source-IP limit at the edge would still need a custom Caddy build
 with `caddy-ratelimit`; stock `caddy:2-alpine` has no such directive.
+
+### The image proxy and the host's own addresses
+
+The remote-image proxy (`/jmap/imgproxy`) fetches images for the reader and
+refuses, at signing and again at every dial and redirect, every private,
+loopback, link-local, CGNAT and special-purpose address — what DNS answers, not
+what the URL says. What it cannot know is which **public** addresses are this
+machine's own. Without that, an image URL pointing at the host's own public IP
+makes the proxy GET Mailcow's, Postal's or Caddy's public vhosts from inside the
+host (a blind GET: only a raster image ever comes back). Name them:
+
+```bash
+# deploy/.env — every public address of this host
+MOOV_IMGPROXY_DENY=203.0.113.10,203.0.113.11
+```
+
+Comma-separated CIDRs or bare addresses; refused exactly like a private range.
+Empty (the default) adds nothing to the built-in list.
+
+Concurrency is bounded per account first: at most 6 upstream fetches per account
+and 64 for the whole server, each limited to 10 s. The signed path carries the
+account that asked for it (inside the HMAC), so a mail full of deliberately slow
+images spends only its reader's share instead of every user's (audit item
+CONT-7). A refused slot is a `503` with `Retry-After`; that image simply stays
+blocked.
 
 ### Rollback — closing the door
 
@@ -1233,19 +1311,32 @@ front is stopped.
 Both are on `moovd`'s operational listener (`:8080`), which is **never** proxied
 publicly — it exposes account ids and sync state.
 
+**Set a scrape token** (security audit 2026-12-15, INFRA-8). "Not public" is not
+"private": moovd also joins `mailcowdockerized_mailcow-network`, and every one of
+Mailcow's containers (plus anything else on `moov-spike`) can dial `moovd:8080`.
+With `MOOV_METRICS_TOKEN` (or `MOOV_METRICS_TOKEN_FILE`; at least 32 characters,
+`openssl rand -hex 32`) `/metrics` answers `401` unless the request carries
+`Authorization: Bearer <token>` — Prometheus' `authorization: {credentials_file:
+...}`. `/healthz` stays open: the container healthcheck needs it and it says
+nothing but the version. Without a token moovd logs a `WARN` at start. If no
+scraper needs the listener from another container at all, the narrower option is
+binding it to loopback, `MOOV_HTTP_ADDR=127.0.0.1:8080` (the healthcheck already
+probes loopback).
+
 ```bash
 # From a container on the internal network:
 docker run --rm --network moov-internal curlimages/curl -s http://moovd:8080/healthz
-docker run --rm --network moov-internal curlimages/curl -s http://moovd:8080/metrics
+docker run --rm --network moov-internal curlimages/curl -s \
+  -H "Authorization: Bearer $(cat /path/to/metrics-token)" http://moovd:8080/metrics
 ```
 
 | Metric | Meaning |
 |---|---|
-| `moov_sync_lag_seconds{account}` | Seconds since that account last made **any** sync progress — the newest of `mailboxes.last_synced_at` (what every incremental pass writes) and `sync_log.last_success_at` (what the initial sync and the watcher's handshake write). It used to read the second alone and was therefore un-alertable; that is fixed. |
+| `moov_sync_lag_seconds{account}` | Seconds since that account last made **any** sync progress — the newest of `mailboxes.last_synced_at` (what every incremental pass writes) and `sync_log.last_success_at` (what the initial sync and the watcher's handshake write). It used to read the second alone and was therefore un-alertable; that is fixed. **Disabled accounts** (suspended, being deleted, `moovctl account disable`) produce no series — the engine does not sync them, so their lag only grows and would be a guaranteed false alert. |
 | `moov_sync_watcher_idle_seconds{account}` | Seconds since that account's push watcher last did anything observable — an event, a pass, a sweep, a heartbeat. **The alert for a silently stalled watcher**; see below. |
 | `moov_sync_stuck_divergences_total{account}` | Divergences the reconciler found, tried to repair, **verified afterwards**, and could not fix. **The alert for a mailbox the engine cannot heal on its own**; see below. Labeled by account, not by mailbox — which mailbox is a question the WARN line answers by name, and a mailbox label is unbounded per account. |
 | `moov_sync_unsynced_seconds{account}` | Seconds that account has been the supervisor's responsibility **without ever completing an initial sync**. Absent on a healthy account — the sample disappears the moment the initial sync finishes, so "present and rising" is the whole condition. **The alert for a mailbox that was created and never synced**; see below. |
-| `moov_sync_breaker_open{account}` | 1 while an account's circuit breaker is open. The breaker is the anti-fail2ban control (ADR §4), so this answers "who is locked out of Dovecot right now". |
+| `moov_sync_breaker_open{account}` | 1 while an account's circuit breaker is open (no series for disabled accounts). The breaker is the anti-fail2ban control (ADR §4), so this answers "who is locked out of Dovecot right now". |
 | `moov_jmap_http_requests_total{route,status}` | JMAP requests by route pattern and status class. |
 | `moov_jmap_http_request_duration_seconds{route}` | Latency histogram, bucketed around the 100 ms Gmail-class bar (regla 1). |
 | `moov_jmap_method_calls_total{method,outcome}` | Per-method outcomes. This is the one that answers "is `Email/query` erroring?" — JMAP returns HTTP 200 with an error *invocation*, so an HTTP-only view reports a healthy server while every call fails. |

@@ -59,9 +59,11 @@ Content-Type: application/problem+json
 That covers: the accounts API is off on this installation (no Mailcow write key — see the
 erratum in §9; the draft named a `MOOV_ACCOUNTS_API` variable that was never built), no
 `Authorization` header, a malformed or revoked key, a key without the
-needed scope, an address whose domain is not the key's domain, and an address that does not
-exist. A consumer therefore cannot distinguish "wrong domain" from "no such mailbox" — that is
-the point (same policy as the brand-admin API, where a non-admin gets the generic 404).
+needed scope, an address whose domain is not the key's domain, an address of the key's domain
+that the API does not manage (a mailbox it did not create — see the 2026-12-15 entry in §9),
+and an address that does not exist. A consumer therefore cannot distinguish "wrong domain"
+from "not yours" from "no such mailbox" — that is the point (same policy as the brand-admin
+API, where a non-admin gets the generic 404).
 
 ### 2.2 Error vocabulary
 
@@ -454,7 +456,9 @@ does have a key.
 
 ## 4. Security properties (both features)
 
-- A service-account key can create, suspend, export and delete mailboxes of its domain and
+- A service-account key can create mailboxes in its domain, and suspend, export and delete
+  **the mailboxes the API created there** (or that the operator handed to it with
+  `moovctl account manage`) — never the other mailboxes of the same domain — and it can
   **read no mail**: the export is the only route that touches content, and it produces a
   file for the account's owner, never a JSON body with messages.
 - A delegated session is the mailbox user's session: it can read and write mail like a
@@ -587,6 +591,23 @@ in their interface. This is recorded here rather than silently deferred because 
 correctly identified that the decision belongs to the contract, not to them.
 
 ## 9. Change log
+
+- 2026-12-15 — **Change: a key reaches only the mailboxes the API manages, not its whole
+  domain.** Through this date the domain was the entire boundary: a key for a domain could
+  read, change, suspend, **export** (a zip of all the mail) and delete *every* mailbox Moov
+  serves in it, including people's mailboxes provisioned by `moovctl account add` (security
+  audit 2026-12-15, AUTHZ-6). The pilot was safe only because its portal mailboxes live in a
+  domain of their own (D-1). Now each account carries an `api_managed` fact: the API's create
+  sets it; `moovctl account manage <address>` is the operator's explicit grant for any other
+  account (and `-release` takes it back). A mailbox that is not managed answers **every**
+  route — create included — with the generic 404 of §2.1, with no Mailcow call and no audit
+  row naming it. **Nothing changes for a consumer that only touches mailboxes it created**:
+  migration 0014 marks every account that already has a successful, non-idempotent `create`
+  line in the audit, written after the account row. What a consumer may observe: a `POST`
+  of an address that already belongs to a person in the domain now answers `404` instead of
+  `200` with that person's resource; a `GET`/`export`/`DELETE` of such an address answers
+  `404`. It also closes the gap noted in the AUTHZ-1 entry below for the API's view: a human
+  mailbox is no longer visible through it at all.
 
 - 2026-12-15 — **Erratum: the issuer → domain binding is now enforced.** §3.2 always said
   `sub` "must be a provisioned account of this host", but the code had no notion of "an

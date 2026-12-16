@@ -101,6 +101,14 @@ type JMAPConfig struct {
 	// keys on that address. Empty — the default — keeps the TCP peer, which
 	// behind a proxy means every client shares one limiter bucket.
 	TrustedProxies []netip.Prefix
+
+	// ImageProxyDeny are extra addresses the remote-image proxy refuses
+	// (MOOV_IMGPROXY_DENY, comma-separated CIDRs or bare addresses). Private,
+	// loopback and special-purpose ranges are always refused; this is for the
+	// host's OWN public addresses, which are none of those and would let the
+	// proxy reach the other public services on the same machine by hairpin
+	// (security audit 2026-12-15, CONT-8).
+	ImageProxyDeny []netip.Prefix
 }
 
 // DefaultJMAPAddr is the default JMAP listen address.
@@ -173,6 +181,10 @@ func loadJMAP() (JMAPConfig, error) {
 		return JMAPConfig{}, err
 	}
 
+	if j.ImageProxyDeny, err = parsePrefixList("MOOV_IMGPROXY_DENY", os.Getenv("MOOV_IMGPROXY_DENY")); err != nil {
+		return JMAPConfig{}, err
+	}
+
 	if j.SieveEnabled, err = ParseBool("MOOV_SIEVE_ENABLED", true); err != nil {
 		return JMAPConfig{}, err
 	}
@@ -221,6 +233,33 @@ func parseTrustedProxies(v string) ([]netip.Prefix, error) {
 				"X-Forwarded-For client-controlled; list the proxy networks instead", item)
 		}
 		out = append(out, p.Masked())
+	}
+	return out, nil
+}
+
+// parsePrefixList reads a comma-separated list of CIDR prefixes or bare
+// addresses (a bare address is a single-host prefix), masked.
+func parsePrefixList(name, v string) ([]netip.Prefix, error) {
+	var out []netip.Prefix
+	for _, item := range strings.Split(v, ",") {
+		item = strings.TrimSpace(item)
+		if item == "" {
+			continue
+		}
+		if strings.Contains(item, "/") {
+			p, err := netip.ParsePrefix(item)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %q is not a CIDR prefix: %w", name, item, err)
+			}
+			out = append(out, p.Masked())
+			continue
+		}
+		a, err := netip.ParseAddr(item)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %q is not an address or CIDR prefix: %w", name, item, err)
+		}
+		a = a.Unmap()
+		out = append(out, netip.PrefixFrom(a, a.BitLen()))
 	}
 	return out, nil
 }

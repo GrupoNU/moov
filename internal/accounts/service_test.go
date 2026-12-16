@@ -302,6 +302,10 @@ func (s *fakeStore) SetAccountFacts(_ context.Context, id int64, f store.Account
 	})
 }
 
+func (s *fakeStore) SetAccountAPIManaged(_ context.Context, id int64, managed bool) error {
+	return s.mutate(id, func(a *store.Account) { a.APIManaged = managed })
+}
+
 func (s *fakeStore) SetAccountAppPasswordID(_ context.Context, id int64, appID int64) error {
 	return s.mutate(id, func(a *store.Account) { a.MailcowAppPasswordID = &appID })
 }
@@ -517,7 +521,8 @@ func newHarness(t *testing.T) *harness {
 	return &harness{svc: svc, mailcow: mc, store: st, prov: prov, revoker: rev, observer: obs}
 }
 
-// existing seeds an account that is already provisioned and synced.
+// existing seeds an account the accounts API created earlier: provisioned,
+// synced, and managed by the API.
 func (h *harness) existing(address string) store.Account {
 	appID := int64(100)
 	a := h.store.put(store.Account{
@@ -526,6 +531,7 @@ func (h *harness) existing(address string) store.Account {
 		DisplayName:          "Seeded",
 		QuotaMB:              2048,
 		MailcowAppPasswordID: &appID,
+		APIManaged:           true,
 	})
 	h.mailcow.mu.Lock()
 	h.mailcow.mailboxes[address] = mailcow.Mailbox{
@@ -1314,5 +1320,117 @@ func TestCreateWithoutANudgerStillSucceeds(t *testing.T) {
 		Address: "solo@events.example.net",
 	}); err != nil || !created {
 		t.Fatalf("Create: created=%v err=%v", created, err)
+	}
+}
+
+// --- AUTHZ-6: only the API's own mailboxes ----------------------------------
+
+// human seeds a mailbox of the key's OWN domain that the API did not create:
+// a person's mailbox, provisioned by `moovctl account add`.
+func (h *harness) human(address string) store.Account {
+	a := h.existing(address)
+	_ = h.store.SetAccountAPIManaged(context.Background(), a.ID, false)
+	a.APIManaged = false
+	return a
+}
+
+// TestAuthz6_UnmanagedMailboxIsNotFoundForEveryRoute is AUTHZ-6 (security
+// audit 2026-12-15). A key is bound to a domain, and before this a domain was
+// the whole boundary: a key for a domain that also hosts people's mailboxes
+// could export one (a zip of all its mail), suspend it or delete it. Now the
+// API acts only on mailboxes it created itself (or that an operator handed
+// to it with `moovctl account manage`); a human mailbox of the same domain
+// answers exactly like a foreign one - ErrNotFound, no Mailcow call, no
+// audit row naming it.
+func TestAuthz6_UnmanagedMailboxIsNotFoundForEveryRoute(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	person := "ceo@" + testDomain
+
+	for _, tc := range []struct {
+		name string
+		run  func(h *harness) error
+	}{
+		{"create", func(h *harness) error {
+			_, _, err := h.svc.Create(ctx, testCall(), CreateRequest{Address: person, Name: "x"})
+			return err
+		}},
+		{"get", func(h *harness) error {
+			_, err := h.svc.Get(ctx, testActor(), person)
+			return err
+		}},
+		{"update", func(h *harness) error {
+			name := "y"
+			_, err := h.svc.Update(ctx, testCall(), person, UpdateRequest{Name: &name})
+			return err
+		}},
+		{"suspend", func(h *harness) error {
+			_, err := h.svc.Suspend(ctx, testCall(), person)
+			return err
+		}},
+		{"resume", func(h *harness) error {
+			_, err := h.svc.Resume(ctx, testCall(), person)
+			return err
+		}},
+		{"readonly", func(h *harness) error {
+			_, err := h.svc.ReadOnly(ctx, testCall(), person)
+			return err
+		}},
+		{"delete", func(h *harness) error {
+			_, err := h.svc.Delete(ctx, testCall(), person)
+			return err
+		}},
+		{"startExport", func(h *harness) error {
+			_, err := h.svc.StartExport(ctx, testCall(), person)
+			return err
+		}},
+		{"getExport", func(h *harness) error {
+			_, err := h.svc.GetExport(ctx, testActor(), person)
+			return err
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHarness(t)
+			before := h.human(person)
+
+			err := tc.run(h)
+			if !errors.Is(err, ErrNotFound) {
+				t.Fatalf("%s on an unmanaged mailbox = %v, want ErrNotFound", tc.name, err)
+			}
+			if calls := h.mailcow.called(); len(calls) != 0 {
+				t.Errorf("%s reached Mailcow: %v", tc.name, calls)
+			}
+			if seen := h.revoker.seen(); len(seen) != 0 {
+				t.Errorf("%s revoked sessions of an unmanaged mailbox: %v", tc.name, seen)
+			}
+			after, _ := h.store.GetAccountByEmail(ctx, person)
+			if after.Suspended != before.Suspended || after.IsDeleting() || after.ReadOnly ||
+				after.DisplayName != before.DisplayName || after.APIManaged {
+				t.Errorf("%s changed the unmanaged mailbox: %+v", tc.name, after)
+			}
+		})
+	}
+}
+
+// TestAuthz6_CreateMarksTheMailboxManaged: what the API creates, it manages -
+// including the next call on it, which is how every existing M1 test keeps
+// passing.
+func TestAuthz6_CreateMarksTheMailboxManaged(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	ctx := context.Background()
+	address := "stand@" + testDomain
+	if _, _, err := h.svc.Create(ctx, testCall(), CreateRequest{Address: address, Name: "Stand"}); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	a, err := h.store.GetAccountByEmail(ctx, address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !a.APIManaged {
+		t.Fatal("a mailbox the API created is not marked as managed by it")
+	}
+	if _, err := h.svc.Get(ctx, testActor(), address); err != nil {
+		t.Errorf("get of the API's own mailbox: %v", err)
 	}
 }

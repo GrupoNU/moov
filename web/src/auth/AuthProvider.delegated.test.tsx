@@ -66,10 +66,21 @@ function exchangeBody(overrides: Record<string, unknown> = {}): string {
 
 /** Renders the auth state as text, plus a button a test can press. */
 function Probe(): React.JSX.Element {
-  const { state, onUnauthorized, credential, readOnly } = useAuth();
+  const { state, onUnauthorized, credential, readOnly, confirmDelegated, declineDelegated } =
+    useAuth();
   return (
     <div>
       <span data-testid="status">{state.status}</span>
+      <span data-testid="confirm">
+        {state.status === "delegated-confirm" ? `${state.address}|${state.current}` : ""}
+      </span>
+      <span data-testid="username">{state.status === "authenticated" ? state.username : ""}</span>
+      <button type="button" onClick={confirmDelegated}>
+        confirm
+      </button>
+      <button type="button" onClick={declineDelegated}>
+        decline
+      </button>
       <span data-testid="reason">{state.status === "link-dead" ? state.reason.kind : ""}</span>
       <span data-testid="readonly">{String(readOnly)}</span>
       <span data-testid="credential">
@@ -440,6 +451,120 @@ describe("restoring a stored bearer session", () => {
     );
     await waitFor(() => {
       expect(screen.getByTestId("status").textContent).toBe("link-dead");
+    });
+  });
+});
+
+/**
+ * AUTH-9 (security audit 2026-12-15): login CSRF / session fixation through a
+ * delegated link.
+ *
+ * A link carries a token for whatever mailbox its SENDER chose. Opened in a
+ * tab already signed in to another mailbox, it used to replace that session
+ * silently — so someone holding a fresh link to their own event mailbox could
+ * send it to another person and have them write into it without noticing.
+ * When the tab holds a session for a DIFFERENT address, the link now asks
+ * first, naming both; same address, or an empty tab, goes straight in as
+ * before.
+ */
+describe("a delegated link landing on a tab signed in to another mailbox", () => {
+  beforeEach(() => {
+    window.history.replaceState({}, "", "/");
+  });
+
+  const basicOther = (): SessionStorageLike =>
+    memoryStorage(JSON.stringify({ username: "diego@example.test", password: "pw" }));
+
+  it("asks before replacing it, naming both addresses, and adopts nothing yet", async () => {
+    land(`#token=${TOKEN}`);
+    const storage = basicOther();
+    const seen: AuthCredential[] = [];
+    const { fetchImpl } = recordingFetch(() => jsonResponse(200, exchangeBody()));
+
+    render(
+      <AuthProvider storage={storage} fetchImpl={fetchImpl} authenticateImpl={capturing(seen)}>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("status").textContent).toBe("delegated-confirm");
+    });
+    expect(screen.getByTestId("confirm").textContent).toBe(
+      "expo@eventos.example.test|diego@example.test",
+    );
+    expect(screen.getByTestId("credential").textContent).toBe("none");
+    // The tab's own session is untouched until the user decides.
+    expect(loadSession(storage)?.username).toBe("diego@example.test");
+    expect(seen).toHaveLength(0);
+  });
+
+  it("adopts the link's session once confirmed", async () => {
+    land(`#token=${TOKEN}`);
+    const storage = basicOther();
+    const { fetchImpl } = recordingFetch(() => jsonResponse(200, exchangeBody()));
+
+    render(
+      <AuthProvider storage={storage} fetchImpl={fetchImpl} authenticateImpl={succeeding()}>
+        <Probe />
+      </AuthProvider>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId("status").textContent).toBe("delegated-confirm");
+    });
+
+    act(() => {
+      screen.getByRole("button", { name: "confirm" }).click();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("credential").textContent).toBe(`bearer:${SESSION_TOKEN}`);
+    });
+    expect(loadSession(storage)?.kind).toBe("bearer");
+  });
+
+  it("keeps the tab's own session and revokes the link's when declined", async () => {
+    land(`#token=${TOKEN}`);
+    const storage = basicOther();
+    // Logout's answer is never read (fire and forget), so one stub serves both.
+    const { fetchImpl, seen: requests } = recordingFetch(() => jsonResponse(200, exchangeBody()));
+
+    render(
+      <AuthProvider storage={storage} fetchImpl={fetchImpl} authenticateImpl={succeeding()}>
+        <Probe />
+      </AuthProvider>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId("status").textContent).toBe("delegated-confirm");
+    });
+
+    act(() => {
+      screen.getByRole("button", { name: "decline" }).click();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("status").textContent).toBe("authenticated");
+    });
+    expect(screen.getByTestId("username").textContent).toBe("diego@example.test");
+    expect(screen.getByTestId("credential").textContent).toBe("basic:diego@example.test");
+    expect(requests.map((r) => r.url)).toContain("/auth/delegated/logout");
+    expect(window.location.pathname).toBe("/");
+  });
+
+  it("goes straight in when the tab already holds the SAME mailbox", async () => {
+    land(`#token=${TOKEN}`);
+    const storage = memoryStorage(
+      JSON.stringify({ username: "Expo@Eventos.example.test", password: "pw" }),
+    );
+    const { fetchImpl } = recordingFetch(() => jsonResponse(200, exchangeBody()));
+
+    render(
+      <AuthProvider storage={storage} fetchImpl={fetchImpl} authenticateImpl={succeeding()}>
+        <Probe />
+      </AuthProvider>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId("credential").textContent).toBe(`bearer:${SESSION_TOKEN}`);
     });
   });
 });

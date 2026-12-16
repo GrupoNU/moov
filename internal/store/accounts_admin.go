@@ -40,6 +40,22 @@ func (s *Store) SetAccountFacts(ctx context.Context, accountID int64, f AccountF
 	return nil
 }
 
+// SetAccountAPIManaged hands an account to the accounts API (true) or takes
+// it back (false). The API's create sets it on the mailboxes it makes;
+// `moovctl account manage` is the operator's explicit grant for any other.
+func (s *Store) SetAccountAPIManaged(ctx context.Context, accountID int64, managed bool) error {
+	tag, err := s.pool.Exec(ctx, `
+		UPDATE accounts SET api_managed = $2, updated_at = now() WHERE id = $1`,
+		accountID, managed)
+	if err != nil {
+		return fmt.Errorf("setting api_managed for account %d: %w", accountID, err)
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("setting api_managed for account %d: %w", accountID, ErrNotFound)
+	}
+	return nil
+}
+
 // SetAccountAppPasswordID records which Mailcow app password the stored
 // credential is, so a later re-issue can delete the old one. 0 clears it.
 func (s *Store) SetAccountAppPasswordID(ctx context.Context, accountID int64, id int64) error {

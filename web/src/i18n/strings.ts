@@ -109,6 +109,15 @@ export const en = {
   "delegated.expired.body":
     "Open the mail again from the portal to get a fresh link. These links are short-lived on purpose and can only be used once.",
 
+  // AUTH-9: a link that would replace the mailbox this tab is signed in to.
+  // Both addresses are named, because the whole risk is not noticing which
+  // mailbox you are writing in.
+  "delegated.switch.title": "Open a different mailbox?",
+  "delegated.switch.body": (address: string, current: string): string =>
+    `This link opens ${address}. This tab is signed in to ${current}, which will be closed here.`,
+  "delegated.switch.open": (address: string): string => `Open ${address}`,
+  "delegated.switch.keep": (current: string): string => `Stay in ${current}`,
+
   "delegated.unusable.title": "This mailbox cannot be opened right now",
   "delegated.unusable.body":
     "The link was valid, but this mailbox is suspended or disabled. An administrator has to re-enable it.",
@@ -1801,6 +1810,12 @@ export const es: Strings = {
   "delegated.expired.title": "El enlace expiró o no es válido",
   "delegated.expired.body":
     "Volvé a abrir el correo desde el portal para obtener un enlace nuevo. Estos enlaces duran poco a propósito y se usan una sola vez.",
+
+  "delegated.switch.title": "¿Abrir otro buzón?",
+  "delegated.switch.body": (address: string, current: string): string =>
+    `Este enlace abre ${address}. Esta pestaña tiene abierto ${current}, que se va a cerrar acá.`,
+  "delegated.switch.open": (address: string): string => `Abrir ${address}`,
+  "delegated.switch.keep": (current: string): string => `Seguir en ${current}`,
 
   "delegated.unusable.title": "Este buzón no se puede abrir en este momento",
   "delegated.unusable.body":

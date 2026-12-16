@@ -146,26 +146,86 @@ func TestAuthCaseInsensitiveUserShareCache(t *testing.T) {
 	}
 }
 
-func TestAuthUnprovisionedIs403NeverAutoProvision(t *testing.T) {
+// AUTH-4: a mailbox Moov does not serve is refused BEFORE Dovecot is asked.
+// Answering it after a LOGIN made Moov a password oracle for every mailbox on
+// the Mailcow server (401 = wrong, 403 = right), outside Mailcow's own
+// netfilter; and every guess spent the global failure budget that protects
+// the real users' logins.
+func TestAuthUnprovisionedIsTheSame401WithoutDovecot(t *testing.T) {
 	a, v, d, _ := setupAuth(t, nil)
 	v.mu.Lock()
 	v.valid["ghost@example.com"] = "pw"
 	v.mu.Unlock()
 
-	w, r := authRequest("ghost@example.com", "pw", "")
-	if _, ok := a.Authenticate(w, r); ok {
-		t.Fatal("unprovisioned account was served")
+	// The reference refusal: a provisioned mailbox, wrong password.
+	wWrong, rWrong := authRequest("user@example.com", "nope", "")
+	if _, ok := a.Authenticate(wWrong, rWrong); ok {
+		t.Fatal("wrong password accepted")
 	}
-	if w.Code != http.StatusForbidden {
-		t.Fatalf("status = %d, want 403", w.Code)
+	calls := v.callCount()
+
+	for i, guess := range []string{"pw", "not-the-password"} {
+		// A fresh source each time: the second guess must not meet the lockout.
+		w, r := authRequest("ghost@example.com", guess, "198.51.100."+strconv.Itoa(30+i)+":1")
+		if _, ok := a.Authenticate(w, r); ok {
+			t.Fatal("unprovisioned account was served")
+		}
+		if w.Code != http.StatusUnauthorized {
+			t.Fatalf("guess %q: status = %d, want 401", guess, w.Code)
+		}
+		if w.Body.String() != wWrong.Body.String() ||
+			w.Header().Get("WWW-Authenticate") != wWrong.Header().Get("WWW-Authenticate") {
+			t.Fatalf("guess %q: refusal differs from the wrong-password one\n%s\nvs\n%s",
+				guess, w.Body, wWrong.Body)
+		}
+		// J-A1: a refusal must NOT create an account either.
+		if _, err := d.GetAccountByEmail(r.Context(), "ghost@example.com"); !errors.Is(err, store.ErrNotFound) {
+			t.Fatal("an account appeared out of thin air")
+		}
 	}
-	if !strings.Contains(w.Body.String(), "not provisioned") ||
-		!strings.Contains(w.Body.String(), "moovctl account add") {
-		t.Fatalf("403 body must explain provisioning clearly: %s", w.Body)
+	if v.callCount() != calls {
+		t.Fatalf("validator called %d times for an unprovisioned mailbox, want 0", v.callCount()-calls)
 	}
-	// J-A1: valid LOGIN must NOT create an account.
-	if _, err := d.GetAccountByEmail(r.Context(), "ghost@example.com"); !errors.Is(err, store.ErrNotFound) {
-		t.Fatal("an account appeared out of thin air")
+}
+
+// AUTH-4, the budget half: guesses against mailboxes Moov does not serve
+// never reach Dovecot, so they cannot spend the global failure budget that
+// stands between real users and a 429.
+func TestAuthUnprovisionedGuessesDoNotSpendTheGlobalBudget(t *testing.T) {
+	a, _, _, _ := setupAuth(t, func(c *AuthConfig) {
+		c.GlobalFailureBudget = 2
+		c.GlobalFailureWindow = 10 * time.Minute
+	})
+	for i := range 20 {
+		w, r := authRequest("ghost"+strconv.Itoa(i)+"@example.com", "guess", "198.51.100.7:1")
+		a.Authenticate(w, r)
+		if w.Code != http.StatusUnauthorized {
+			t.Fatalf("guess %d: %d, want 401", i, w.Code)
+		}
+	}
+	w, r := authRequest("user@example.com", testPassword, "198.51.100.8:1")
+	if _, ok := a.Authenticate(w, r); !ok {
+		t.Fatalf("real user refused after guesses at unprovisioned mailboxes: %d", w.Code)
+	}
+}
+
+// AUTH-4 keeps the lockout: a stream of guesses at an unprovisioned address
+// is throttled exactly like guesses at a real one, so the lockout's
+// Retry-After cannot tell the two apart either.
+func TestAuthUnprovisionedGuessesStrikeTheLockout(t *testing.T) {
+	a, _, _, _ := setupAuth(t, nil)
+	const remote = "203.0.113.50:1"
+	locked := false
+	for range 10 {
+		w, r := authRequest("ghost@example.com", "guess", remote)
+		a.Authenticate(w, r)
+		if w.Code == http.StatusTooManyRequests {
+			locked = true
+			break
+		}
+	}
+	if !locked {
+		t.Fatal("ten guesses at an unprovisioned address never hit the lockout")
 	}
 }
 

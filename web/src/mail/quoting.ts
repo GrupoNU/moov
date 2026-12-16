@@ -168,17 +168,35 @@ export function quoteText(body: string): string {
  * both recognise.
  *
  * The `type="cite"` attribute and the left border are what other clients key
- * off to collapse a quote. The original HTML is embedded VERBATIM as a string
- * — see rule 2 in the file header: this function never parses or trusts it,
- * and the composer sanitizes the assembled document before it is editable.
+ * off to collapse a quote. Rule 2 in the file header still holds: nothing
+ * here TRUSTS the original — the composer sanitizes the assembled document
+ * before it is editable.
+ *
+ * The original is BALANCED before it is embedded (security audit 2026-12-15,
+ * CONT-10): spliced in as a raw string, a stray `</blockquote>` in it closed
+ * the quote early and everything after it landed in the user's own part of
+ * the reply, unquoted, sent under their name. Balancing goes through an inert
+ * `DOMParser` document — no script runs and nothing loads in one — and keeps
+ * only its body's markup, so every element the original opens is closed
+ * inside the quote.
  */
 export function quoteHtml(attributionLine: string, originalHtml: string): string {
   return (
     `<p>${escapeHtml(attributionLine)}</p>` +
     `<blockquote type="cite" style="margin:0 0 0 0.8ex;border-left:2px solid #ccc;padding-left:1ex">` +
-    originalHtml +
+    balancedFragment(originalHtml) +
     `</blockquote>`
   );
+}
+
+/**
+ * The markup of `html` parsed as a document body and serialized back: every
+ * open element closed, every stray close tag dropped. Where there is no DOM
+ * (never in the app), the input is escaped as text rather than spliced raw.
+ */
+function balancedFragment(html: string): string {
+  if (typeof DOMParser === "undefined") return escapeHtml(html);
+  return new DOMParser().parseFromString(html, "text/html").body.innerHTML;
 }
 
 /**

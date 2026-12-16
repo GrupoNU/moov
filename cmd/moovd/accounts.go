@@ -118,6 +118,15 @@ func buildAccountsAPI(
 		return nil, nil, fmt.Errorf("building the Mailcow write client: %w", err)
 	}
 	logger.Info("accounts api enabled", "mailcow", mcCfg.String())
+	if mcCfg.InsecureSkipVerify {
+		// INFRA-6: said at WARN on every start, because this is the
+		// read-write key going to whatever answers on the bridge.
+		logger.Warn("accounts api: TLS verification to Mailcow is OFF; the write key goes to "+
+			"whatever answers at the base URL",
+			"fix", "unset "+mailcow.EnvInsecureSkipVerify+"; set "+mailcow.EnvHostHeader+
+				" (or "+mailcow.EnvTLSServerName+") to the name on Mailcow's certificate, and "+
+				mailcow.EnvCAFile+" if that certificate comes from a private CA")
+	}
 
 	prov, err := provision.New(provision.Config{
 		IMAPHost:       cfg.JMAP.IMAPHost,

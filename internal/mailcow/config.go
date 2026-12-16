@@ -3,6 +3,7 @@ package mailcow
 import (
 	"errors"
 	"fmt"
+	"net"
 	"net/url"
 	"os"
 	"strings"
@@ -51,6 +52,14 @@ const (
 	// EnvInsecureSkipVerify disables TLS verification. Development only; see
 	// Config.InsecureSkipVerify.
 	EnvInsecureSkipVerify = "MOOV_MAILCOW_INSECURE_SKIP_VERIFY"
+
+	// EnvTLSServerName is the name the API's certificate is verified against
+	// (and sent as SNI). See Config.TLSServerName.
+	EnvTLSServerName = "MOOV_MAILCOW_TLS_SERVER_NAME"
+
+	// EnvCAFile is a PEM bundle trusted IN ADDITION to the system roots, for
+	// a Mailcow whose certificate comes from a private CA. See Config.CAFile.
+	EnvCAFile = "MOOV_MAILCOW_CA_FILE"
 )
 
 // Default values applied by Normalize.
@@ -123,6 +132,21 @@ type Config struct {
 	// a BaseURL using the routable name; this flag is the fallback when a
 	// deployment cannot do either.
 	InsecureSkipVerify bool
+
+	// TLSServerName is the name the certificate is verified against, and the
+	// SNI sent (security audit 2026-12-15, INFRA-6). Empty means the host of
+	// HostHeader when that is set — the public hostname the request is
+	// addressed to, which is exactly what Mailcow's certificate names — and
+	// otherwise the host of BaseURL, Go's default. So reaching nginx by
+	// container address WITH HostHeader set is verifiable as is; this field
+	// exists for the case the two names differ.
+	TLSServerName string
+
+	// CAFile is a PEM bundle trusted in addition to the system roots. Empty
+	// means the system roots only (Mailcow's usual Let's Encrypt certificate
+	// needs nothing more). Read once, at construction; a missing file or one
+	// holding no certificate is an error, never a silent fallback.
+	CAFile string
 }
 
 // LoadConfig builds a Config from the environment, with the CLI's key
@@ -151,9 +175,11 @@ func LoadWriteConfig() (Config, bool, error) {
 
 func loadConfig(keyEnv, keyFileEnv string) (Config, error) {
 	c := Config{
-		BaseURL:    os.Getenv(EnvBaseURL),
-		APIKey:     os.Getenv(keyEnv),
-		HostHeader: os.Getenv(EnvHostHeader),
+		BaseURL:       os.Getenv(EnvBaseURL),
+		APIKey:        os.Getenv(keyEnv),
+		HostHeader:    os.Getenv(EnvHostHeader),
+		TLSServerName: strings.TrimSpace(os.Getenv(EnvTLSServerName)),
+		CAFile:        strings.TrimSpace(os.Getenv(EnvCAFile)),
 	}
 
 	if path := os.Getenv(keyFileEnv); path != "" {
@@ -235,8 +261,24 @@ func (c Config) String() string {
 	if c.APIKey != "" {
 		key = "***"
 	}
-	return fmt.Sprintf("base_url=%s api_key=%s host_header=%s timeout=%s force_ipv4=%t insecure_skip_verify=%t",
-		c.BaseURL, key, orNone(c.HostHeader), c.Timeout, c.ForceIPv4, c.InsecureSkipVerify)
+	return fmt.Sprintf("base_url=%s api_key=%s host_header=%s timeout=%s force_ipv4=%t insecure_skip_verify=%t tls_server_name=%s ca_file=%s",
+		c.BaseURL, key, orNone(c.HostHeader), c.Timeout, c.ForceIPv4, c.InsecureSkipVerify,
+		orNone(c.verifyName()), orNone(c.CAFile))
+}
+
+// verifyName is the name the certificate is checked against: TLSServerName,
+// else the host of HostHeader, else "" (Go then uses the URL's host).
+func (c Config) verifyName() string {
+	if c.TLSServerName != "" {
+		return c.TLSServerName
+	}
+	if c.HostHeader == "" {
+		return ""
+	}
+	if host, _, err := net.SplitHostPort(c.HostHeader); err == nil {
+		return host
+	}
+	return c.HostHeader
 }
 
 func orNone(s string) string {
