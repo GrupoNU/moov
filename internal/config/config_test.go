@@ -47,6 +47,8 @@ func TestLoadRejectsBadValues(t *testing.T) {
 		{"log format", "MOOV_LOG_FORMAT", "xml"},
 		{"shutdown timeout syntax", "MOOV_SHUTDOWN_TIMEOUT", "soon"},
 		{"shutdown timeout sign", "MOOV_SHUTDOWN_TIMEOUT", "-5s"},
+		{"credential check interval syntax", "MOOV_CREDENTIAL_CHECK_INTERVAL", "often"},
+		{"credential check interval sign", "MOOV_CREDENTIAL_CHECK_INTERVAL", "-1m"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -76,6 +78,27 @@ func TestLoadOverrides(t *testing.T) {
 	}
 	if got.ShutdownTimeout != 5*time.Second {
 		t.Errorf("ShutdownTimeout = %v, want 5s", got.ShutdownTimeout)
+	}
+}
+
+// The credential diagnosis throttle (L2 credential lifecycle §4.3) is
+// configurable; unset means the package default (zero here).
+func TestLoadCredentialCheckInterval(t *testing.T) {
+	t.Setenv("MOOV_DATABASE_URL", "postgres://moov@localhost/moov")
+	got, err := Load()
+	if err != nil {
+		t.Fatalf("Load() = %v", err)
+	}
+	if got.Accounts.CredentialCheckInterval != 0 {
+		t.Errorf("unset interval = %v, want 0 (the package default)", got.Accounts.CredentialCheckInterval)
+	}
+
+	t.Setenv("MOOV_CREDENTIAL_CHECK_INTERVAL", "30m")
+	if got, err = Load(); err != nil {
+		t.Fatalf("Load() = %v", err)
+	}
+	if got.Accounts.CredentialCheckInterval != 30*time.Minute {
+		t.Errorf("interval = %v, want 30m", got.Accounts.CredentialCheckInterval)
 	}
 }
 

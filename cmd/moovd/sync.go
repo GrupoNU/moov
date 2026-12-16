@@ -11,6 +11,7 @@ import (
 
 	"github.com/GrupoNU/moov/internal/blob"
 	"github.com/GrupoNU/moov/internal/config"
+	"github.com/GrupoNU/moov/internal/credcheck"
 	"github.com/GrupoNU/moov/internal/crypto"
 	"github.com/GrupoNU/moov/internal/imap"
 	"github.com/GrupoNU/moov/internal/metrics"
@@ -47,7 +48,7 @@ type syncComponents struct {
 // It returns a nil *syncComponents and a nil error for the disabled case, which
 // is deliberate: "not configured" is a normal state for a daemon that has not
 // been provisioned yet, not a failure to report.
-func startSync(ctx context.Context, cfg config.Config, logger *slog.Logger, m *metrics.Metrics, broker *syncengine.Broker) (*syncComponents, error) {
+func startSync(ctx context.Context, cfg config.Config, logger *slog.Logger, m *metrics.Metrics, broker *syncengine.Broker, hub *credentialHub) (*syncComponents, error) {
 	if !cfg.Sync.Enabled {
 		logger.Info("sync supervisor disabled", "hint", "MOOV_SYNC_ENABLED=1 enables it")
 		return nil, nil //nolint:nilnil // "disabled" is a valid, non-error outcome
@@ -90,7 +91,8 @@ func startSync(ctx context.Context, cfg config.Config, logger *slog.Logger, m *m
 		Broker: broker,
 	}
 
-	dialer := &accountDialer{keyring: keyring, serverName: cfg.Sync.IMAPServerName, logger: logger}
+	hub.useStore(st)
+	dialer := &accountDialer{keyring: keyring, serverName: cfg.Sync.IMAPServerName, logger: logger, cred: hub}
 	connector := syncengine.ConnectorFunc(dialer.connect)
 
 	// The engine's own write executor (L3 epic E4). It is SEPARATE from the
@@ -387,6 +389,10 @@ type accountDialer struct {
 
 	logger *slog.Logger
 
+	// cred is the credential Gate and diagnosis (credentials.go). nil in
+	// tests, where nothing is gated.
+	cred *credentialHub
+
 	// mu guards nothing but is the seam where a future connection budget across
 	// accounts would live; it exists so that the dialer is safe to share across
 	// the supervisor's per-account goroutines today, which it is by being
@@ -396,6 +402,12 @@ type accountDialer struct {
 
 // connect opens n IMAP connections for one account.
 func (d *accountDialer) connect(ctx context.Context, account store.Account, n int) ([]imap.Client, error) {
+	// A credential Moov already knows Mailcow refuses is not tried: the
+	// account stops syncing, and fail2ban is not fed a refused login per
+	// reconnect (L2 credential lifecycle §4.3).
+	if err := d.cred.check(ctx, account.ID, credcheck.ProtocolIMAP); err != nil {
+		return nil, fmt.Errorf("account %d: %w", account.ID, err)
+	}
 	password, err := d.password(account)
 	if err != nil {
 		return nil, fmt.Errorf("account %d: %w", account.ID, err)
@@ -418,6 +430,7 @@ func (d *accountDialer) connect(ctx context.Context, account store.Account, n in
 	for range n {
 		c := imap.New(d.logger)
 		if err := c.Connect(ctx, cfg); err != nil {
+			d.cred.report(account.ID, credcheck.ProtocolIMAP, err)
 			for _, open := range clients {
 				_ = open.Close()
 			}

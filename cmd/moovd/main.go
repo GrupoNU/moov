@@ -131,8 +131,13 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 	// publisher is a channel nobody writes to.
 	broker := syncengine.NewBroker()
 
+	// The credential Gate and diagnosis (credentials.go), shared by every
+	// dialer of both components. Its lifetime is the daemon's: shutdown
+	// cancels the diagnoses in flight.
+	hub := newCredentialHub(ctx, logger, m)
+
 	startCtx, cancelStart := context.WithTimeout(ctx, syncStartTimeout)
-	components, err := startSync(startCtx, cfg, logger, m, broker)
+	components, err := startSync(startCtx, cfg, logger, m, broker, hub)
 	if err != nil {
 		cancelStart()
 		return fmt.Errorf("starting sync: %w", err)
@@ -153,7 +158,7 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 		nudger = components.supervisor
 	}
 
-	jmapComp, err := startJMAP(startCtx, cfg, logger, m, broker, nudger, fail)
+	jmapComp, err := startJMAP(startCtx, cfg, logger, m, broker, nudger, fail, hub)
 	if err != nil {
 		cancelStart()
 		return fmt.Errorf("starting jmap: %w", err)
@@ -179,6 +184,10 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 		"ops", opsComp != nil,
 	)
 
+	// The sweep that re-checks diagnosed accounts, so a fix made in Mailcow
+	// brings an account back on its own. A no-op without a Mailcow key.
+	go hub.run(ctx)
+
 	// runSync blocks until ctx ends; with the supervisor disabled it simply
 	// waits for the signal, which keeps this function's shape identical in
 	// both configurations.
@@ -202,6 +211,9 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 	// depends on it), then the JMAP server, so in-flight API requests finish
 	// against a still-open store.
 	opsComp.shutdown(shutdownCtx)
+	// Diagnoses in flight observe ctx, already canceled; they unwind before
+	// the stores they write to close.
+	hub.wait()
 	jmapComp.shutdown(shutdownCtx)
 
 	if err := shutdown(shutdownCtx, logger); err != nil {

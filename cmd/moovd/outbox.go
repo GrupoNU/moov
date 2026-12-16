@@ -10,6 +10,7 @@ import (
 
 	"github.com/GrupoNU/moov/internal/blob"
 	"github.com/GrupoNU/moov/internal/config"
+	"github.com/GrupoNU/moov/internal/credcheck"
 	"github.com/GrupoNU/moov/internal/metrics"
 	"github.com/GrupoNU/moov/internal/store"
 	"github.com/GrupoNU/moov/internal/submit"
@@ -35,6 +36,9 @@ type smtpTransport struct {
 // untouched: submit.Send invokes it between the 250 and QUIT, which is the
 // rule-1 ordering the outbox depends on (internal/submit doc.go).
 func (t *smtpTransport) Send(ctx context.Context, account store.Account, env submit.Envelope, msg io.Reader, onAccepted func(reply string) error) (submit.Result, error) {
+	if err := t.dialer.cred.check(ctx, account.ID, credcheck.ProtocolSMTP); err != nil {
+		return submit.Result{}, fmt.Errorf("account %d: %w", account.ID, err)
+	}
 	password, err := t.dialer.password(account)
 	if err != nil {
 		return submit.Result{}, fmt.Errorf("account %d: %w", account.ID, err)
@@ -43,13 +47,17 @@ func (t *smtpTransport) Send(ctx context.Context, account store.Account, env sub
 	if serverName == "" {
 		serverName = account.IMAPServerName
 	}
-	return submit.Send(ctx, submit.Config{
+	res, err := submit.Send(ctx, submit.Config{
 		Host:          t.cfg.SMTPHost,
 		Port:          t.cfg.SMTPPort,
 		TLSServerName: serverName,
 		Username:      account.IMAPUsername,
 		Password:      password,
 	}, env, msg, onAccepted)
+	if err != nil {
+		t.dialer.cred.report(account.ID, credcheck.ProtocolSMTP, err)
+	}
+	return res, err
 }
 
 // submissionMetrics adapts the metric set to the two observer seams the
