@@ -387,7 +387,7 @@ func loadMetricsToken() (string, error) {
 		if token != "" {
 			return "", errors.New("both MOOV_METRICS_TOKEN and MOOV_METRICS_TOKEN_FILE are set; set exactly one")
 		}
-		raw, err := os.ReadFile(path) // #nosec G304 -- operator-supplied configuration path.
+		raw, err := os.ReadFile(path) // #nosec G304 G703 -- operator-supplied configuration path.
 		if err != nil {
 			return "", fmt.Errorf("MOOV_METRICS_TOKEN_FILE: %w", err)
 		}
