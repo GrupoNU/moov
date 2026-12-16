@@ -113,7 +113,7 @@ func draftFor(user, msgID string) []byte {
 }
 
 func (e *vpsEnv) newMsgID(tag string) string {
-	id := fmt.Sprintf("w3-%s-%d.moov@example.com", tag, time.Now().UnixNano())
+	id := fmt.Sprintf("w3-%s-%d.moov@example.test", tag, time.Now().UnixNano())
 	e.mu.Lock()
 	e.msgIDs = append(e.msgIDs, id)
 	e.mu.Unlock()

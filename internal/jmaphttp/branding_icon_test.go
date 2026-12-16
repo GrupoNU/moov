@@ -29,7 +29,7 @@ func whiteIconPNG(t *testing.T) []byte {
 	return encodePNG(t, solidImage(64, 64, color.NRGBA{R: 255, G: 255, B: 255, A: 255}))
 }
 
-// blackGlyphPNG is Client-A's shape: a 64x64 BLACK mark on a transparent
+// blackGlyphPNG is Acme's shape: a 64x64 BLACK mark on a transparent
 // canvas — the file a brand kit keeps for light backgrounds, and the one whose
 // plate must come out white rather than the brand's near-black primary.
 //
@@ -60,20 +60,20 @@ func TestBrandingIconPreferredOverLogo(t *testing.T) {
 
 	// Without an icon: the wordmark on the black plate, invisible.
 	logoOnly := t.TempDir()
-	writeBrand(t, logoOnly, "client-a.test", map[string]any{
-		"name": "Client-A", "logo": "logo.png",
+	writeBrand(t, logoOnly, "acme.test", map[string]any{
+		"name": "Acme", "logo": "logo.png",
 		"colors": map[string]string{"primary": "#000000"},
 	}, map[string][]byte{"logo.png": blackWordmark})
 
 	// With one: the white glyph, legible.
 	withIcon := t.TempDir()
-	writeBrand(t, withIcon, "client-a.test", map[string]any{
-		"name": "Client-A", "logo": "logo.png", "icon": "icon.png",
+	writeBrand(t, withIcon, "acme.test", map[string]any{
+		"name": "Acme", "logo": "logo.png", "icon": "icon.png",
 		"colors": map[string]string{"primary": "#000000"},
 	}, map[string][]byte{"logo.png": blackWordmark, "icon.png": whiteIconPNG(t)})
 
-	before := getIcon(t, brandingServer(t, logoOnly), "client-a.test", "icon-maskable-192")
-	after := getIcon(t, brandingServer(t, withIcon), "client-a.test", "icon-maskable-192")
+	before := getIcon(t, brandingServer(t, logoOnly), "acme.test", "icon-maskable-192")
+	after := getIcon(t, brandingServer(t, withIcon), "acme.test", "icon-maskable-192")
 	if bytes.Equal(before, after) {
 		t.Fatal("the configured icon did not change the rendered launcher icon")
 	}
@@ -91,15 +91,15 @@ func TestBrandingIconPreferredOverLogo(t *testing.T) {
 
 	// The document describes the brand fully: both URLs, both on this origin.
 	srv := brandingServer(t, withIcon)
-	doc := decodeBranding(t, getBranding(t, srv, PathBranding, "client-a.test", nil))
-	if doc.IconURL != "/branding/assets/client-a.test/icon.png" {
+	doc := decodeBranding(t, getBranding(t, srv, PathBranding, "acme.test", nil))
+	if doc.IconURL != "/branding/assets/acme.test/icon.png" {
 		t.Errorf("iconUrl = %q", doc.IconURL)
 	}
-	if doc.LogoURL != "/branding/assets/client-a.test/logo.png" {
+	if doc.LogoURL != "/branding/assets/acme.test/logo.png" {
 		t.Errorf("logoUrl = %q; the top bar's logo is untouched by the icon", doc.LogoURL)
 	}
 	// And the icon is fetchable, like any other asset.
-	if rec := getBranding(t, srv, doc.IconURL, "client-a.test", nil); rec.Code != http.StatusOK {
+	if rec := getBranding(t, srv, doc.IconURL, "acme.test", nil); rec.Code != http.StatusOK {
 		t.Errorf("GET %s = %d, want 200", doc.IconURL, rec.Code)
 	}
 }
@@ -340,7 +340,7 @@ func TestFaviconAndAnyIconsAreNeverPlated(t *testing.T) {
 
 	root := t.TempDir()
 	writeBrand(t, root, "flat.test", map[string]any{
-		"name": "Client-A", "logo": "logo.png", "icon": "icon.png",
+		"name": "Acme", "logo": "logo.png", "icon": "icon.png",
 		"colors": map[string]string{"primary": "#000000"},
 	}, map[string][]byte{
 		"logo.png": encodePNG(t, solidImage(200, 40, white)),
@@ -381,10 +381,10 @@ func TestPlateColorFollowsTheMark(t *testing.T) {
 	black := color.NRGBA{A: 255}
 	teal := color.NRGBA{R: 0x0f, G: 0x76, B: 0x6e, A: 255}
 
-	// Client-A's case: a BLACK glyph on a brand whose primary is black.
+	// Acme's case: a BLACK glyph on a brand whose primary is black.
 	darkRoot := t.TempDir()
 	writeBrand(t, darkRoot, "dark.test", map[string]any{
-		"name": "Client-A", "icon": "icon.png",
+		"name": "Acme", "icon": "icon.png",
 		"colors": map[string]string{"primary": "#000000"},
 	}, map[string][]byte{"icon.png": blackGlyphPNG(t)})
 
@@ -439,19 +439,19 @@ func TestPlateColorFollowsTheMark(t *testing.T) {
 }
 
 // TestBlackGlyphIsVisibleOnBothTheTabAndTheLauncher is the owner's case stated
-// as the outcome rather than as the mechanism: Client-A's black mark must be
+// as the outcome rather than as the mechanism: Acme's black mark must be
 // visible in a browser tab AND on a home screen, which the single-color plate
 // could not deliver at the same time.
 func TestBlackGlyphIsVisibleOnBothTheTabAndTheLauncher(t *testing.T) {
 	root := t.TempDir()
-	writeBrand(t, root, "client-a.test", map[string]any{
-		"name": "Client-A", "icon": "icon.png",
+	writeBrand(t, root, "acme.test", map[string]any{
+		"name": "Acme", "icon": "icon.png",
 		"colors": map[string]string{"primary": "#000000"},
 	}, map[string][]byte{"icon.png": blackGlyphPNG(t)})
 	srv := brandingServer(t, root)
 
 	// The tab: transparent canvas, and the glyph's own dark pixels present.
-	fav := decodePNG(t, getIcon(t, srv, "client-a.test", "favicon-32"))
+	fav := decodePNG(t, getIcon(t, srv, "acme.test", "favicon-32"))
 	if a := nrgbaAt(fav, 0, 0).A; a != 0 {
 		t.Errorf("favicon corner alpha = %d, want transparent", a)
 	}
@@ -461,7 +461,7 @@ func TestBlackGlyphIsVisibleOnBothTheTabAndTheLauncher(t *testing.T) {
 	}
 
 	// The launcher: a white plate, so the same black glyph reads on it.
-	mask := decodePNG(t, getIcon(t, srv, "client-a.test", "icon-maskable-192"))
+	mask := decodePNG(t, getIcon(t, srv, "acme.test", "icon-maskable-192"))
 	if c := nrgbaAt(mask, 0, 0); c != (color.NRGBA{R: 255, G: 255, B: 255, A: 255}) {
 		t.Errorf("maskable corner = %v, want the white plate", c)
 	}
@@ -496,7 +496,7 @@ func TestLightIconOnTransparentIsDeclared(t *testing.T) {
 // --- the optional dark-background wordmark -----------------------------------
 //
 // The mirror of the problem the square icon solves, found on the same live
-// gate: Client-A's wordmark is black, so on the dark login panel it is a black
+// gate: Acme's wordmark is black, so on the dark login panel it is a black
 // mark on a dark ground. `logoDark` is where a brand kit's dark-background
 // wordmark goes. It is advertised on presence and validity alone and plays NO
 // part in generating the icons — that chain stays icon, then logo, then Moov's.
@@ -504,7 +504,7 @@ func TestLightIconOnTransparentIsDeclared(t *testing.T) {
 func TestBrandingLogoDarkAdvertised(t *testing.T) {
 	root := t.TempDir()
 	writeBrand(t, root, "dark.test", map[string]any{
-		"name": "Client-A", "logo": "logo.png", "logoDark": "logo-dark.png",
+		"name": "Acme", "logo": "logo.png", "logoDark": "logo-dark.png",
 	}, map[string][]byte{
 		"logo.png":      redLogoPNG(t),
 		"logo-dark.png": whiteIconPNG(t),

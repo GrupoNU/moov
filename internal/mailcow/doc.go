@@ -11,8 +11,8 @@
 //
 // # Endpoints
 //
-// Verified against a live Mailcow (commit 281cf93, 2026-03-31) on the Grupo NU
-// mail VPS. The API is the one documented at data/web/api/openapi.yaml in
+// Verified against a live Mailcow (commit 281cf93, 2026-03-31) on the
+// maintainers' mail server. The API is the one documented at data/web/api/openapi.yaml in
 // mailcow-dockerized; the request shapes below come from that spec AND from
 // reading data/web/json_api.php, because the two differ in ways the spec does
 // not make obvious.

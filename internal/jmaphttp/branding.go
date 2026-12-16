@@ -117,7 +117,7 @@ type Branding struct {
 	// panel, whose gradient runs between SplashFrom and SplashTo, and the dark
 	// theme's top bar. Empty when the brand configured none.
 	//
-	// It is the mirror of the problem IconURL solves. Client-A's wordmark is
+	// It is the mirror of the problem IconURL solves. Acme's wordmark is
 	// black, so on the dark login panel it is a black mark on a dark ground —
 	// invisible. A brand kit that has a dark-background wordmark puts it here;
 	// without one the client draws the light logo on a small light plate, which

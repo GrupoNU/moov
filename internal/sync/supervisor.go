@@ -218,7 +218,7 @@ func NewSupervisor(st *store.Store, blobs BlobPutter, opts SupervisorOptions) (*
 // engine until somebody restarted moovd. That is not a theoretical gap: the
 // accounts API exists precisely so a portal can create mailboxes with nobody
 // watching a terminal, and the first mailbox it created that way
-// (unidos@events.example.net) never synced. Every observable signal said it was
+// (unidos@events.example.test) never synced. Every observable signal said it was
 // fine — 201 from the API, mailbox in Mailcow, credential validated against
 // Dovecot, row active/active, delegated session opening the webmail — and the
 // inbox showed loading skeletons forever. Mail delivered to it changed nothing,

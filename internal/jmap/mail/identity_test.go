@@ -245,8 +245,8 @@ func TestIdentitySetStoresASignatureAndItReadsBack(t *testing.T) {
 	_, deps := identityDeps(t)
 	identitySet(t, deps, map[string]any{
 		"update": map[string]any{identityID: map[string]any{
-			"textSignature": "--\nDiego Client-B",
-			"htmlSignature": "<div>--<br><b>Diego Client-B</b></div>",
+			"textSignature": "--\nAna Rivera",
+			"htmlSignature": "<div>--<br><b>Ana Rivera</b></div>",
 		}},
 	})
 
@@ -257,11 +257,11 @@ func TestIdentitySetStoresASignatureAndItReadsBack(t *testing.T) {
 		t.Fatal(merr)
 	}
 	obj := mustBe[map[string]any](t, mustBe[*getResponse](t, res).List[0])
-	if obj["textSignature"] != "--\nDiego Client-B" {
+	if obj["textSignature"] != "--\nAna Rivera" {
 		t.Errorf("textSignature did not round-trip: %q", obj["textSignature"])
 	}
 	html, _ := obj["htmlSignature"].(string)
-	if !strings.Contains(html, "Diego Client-B") || !strings.Contains(html, "<b>") {
+	if !strings.Contains(html, "Ana Rivera") || !strings.Contains(html, "<b>") {
 		t.Errorf("htmlSignature lost legitimate markup: %q", html)
 	}
 }

@@ -491,15 +491,15 @@ func TestSetAppPasswordActiveRefusesAnIDOfAnotherMailbox(t *testing.T) {
 // --- GetMailbox -------------------------------------------------------------
 
 // realMailboxJSON is the response our live Mailcow (commit 281cf93,
-// 2026-03-31) returned for moov-test@example.com, trimmed to the fields
+// 2026-03-31) returned for moov-test@example.test, trimmed to the fields
 // this client decodes. Keeping the real shape — including the string-typed
 // booleans inside attributes — is what makes this test a regression guard for
 // the decoder rather than a test of a fixture we invented.
 const realMailboxJSON = `{
-	"username": "moov-test@example.com",
+	"username": "moov-test@example.test",
 	"active": 1,
 	"active_int": 1,
-	"domain": "example.com",
+	"domain": "example.test",
 	"name": "Moov Spike Test",
 	"local_part": "moov-test",
 	"quota": 1073741824,
@@ -520,9 +520,9 @@ const realMailboxJSON = `{
 
 func TestGetMailbox(t *testing.T) {
 	f := newFakeMailcow(t)
-	f.onJSON("GET /api/v1/get/mailbox/moov-test@example.com", realMailboxJSON)
+	f.onJSON("GET /api/v1/get/mailbox/moov-test@example.test", realMailboxJSON)
 
-	mb, err := f.client(t).GetMailbox(context.Background(), "moov-test@example.com")
+	mb, err := f.client(t).GetMailbox(context.Background(), "moov-test@example.test")
 	if err != nil {
 		t.Fatalf("GetMailbox: %v", err)
 	}
@@ -530,10 +530,10 @@ func TestGetMailbox(t *testing.T) {
 	if req := f.last(); req.Method != http.MethodGet {
 		t.Errorf("method = %s, want GET", req.Method)
 	}
-	if mb.Username != "moov-test@example.com" {
+	if mb.Username != "moov-test@example.test" {
 		t.Errorf("Username = %q", mb.Username)
 	}
-	if mb.Domain != "example.com" {
+	if mb.Domain != "example.test" {
 		t.Errorf("Domain = %q", mb.Domain)
 	}
 	if mb.Quota != 1073741824 {
@@ -654,15 +654,15 @@ func TestListAppPasswordsDecodesRealShape(t *testing.T) {
 	// present, and it is a {SCHEME}hash string) without carrying the value.
 	// The client does not decode this field at all, which is the point being
 	// regression-tested.
-	f.onJSON("GET /api/v1/get/app-passwd/all/moov-test@example.com", `[{
-		"id": 1, "name": "moov-e7-probe", "mailbox": "moov-test@example.com",
-		"domain": "example.com",
+	f.onJSON("GET /api/v1/get/app-passwd/all/moov-test@example.test", `[{
+		"id": 1, "name": "moov-e7-probe", "mailbox": "moov-test@example.test",
+		"domain": "example.test",
 		"password": "{BLF-CRYPT}$2y$10$PLACEHOLDER.NOT.A.REAL.HASH.0000000000000000000000",
 		"created": "2026-08-10 17:18:16", "modified": null,
 		"imap_access": 1, "smtp_access": 1, "dav_access": 0, "eas_access": 0,
 		"pop3_access": 0, "sieve_access": 1, "active": 1}]`)
 
-	list, err := f.client(t).ListAppPasswords(context.Background(), "moov-test@example.com")
+	list, err := f.client(t).ListAppPasswords(context.Background(), "moov-test@example.test")
 	if err != nil {
 		t.Fatalf("ListAppPasswords: %v", err)
 	}
@@ -686,7 +686,7 @@ func TestUnauthorizedCarriesMailcowDiagnostic(t *testing.T) {
 	f := newFakeMailcow(t)
 	f.on("GET /api/v1/get/mailbox/user@example.com", func(w http.ResponseWriter, _ []byte) {
 		w.WriteHeader(http.StatusUnauthorized)
-		_, _ = io.WriteString(w, `{"type":"error","msg":"api access denied for ip 203.0.113.10"}`)
+		_, _ = io.WriteString(w, `{"type":"error","msg":"api access denied for ip 192.0.2.79"}`)
 	})
 
 	// F0 answer 4: an IP-allow-list refusal is its OWN error, not a generic
@@ -700,7 +700,7 @@ func TestUnauthorizedCarriesMailcowDiagnostic(t *testing.T) {
 	if errors.Is(err, ErrUnauthorized) {
 		t.Error("an IP-allow-list refusal is indistinguishable from a bad key")
 	}
-	if !strings.Contains(err.Error(), "203.0.113.10") {
+	if !strings.Contains(err.Error(), "192.0.2.79") {
 		t.Errorf("error drops the rejected address: %v", err)
 	}
 }
@@ -742,7 +742,7 @@ func TestHostHeaderOverride(t *testing.T) {
 		`{"username":"user@example.com","domain":"example.com","active":1}`)
 
 	c, err := New(Config{
-		BaseURL: f.server.URL, APIKey: "K", HostHeader: "mail.example.com",
+		BaseURL: f.server.URL, APIKey: "K", HostHeader: "mail.example.test",
 	})
 	if err != nil {
 		t.Fatalf("New: %v", err)
@@ -750,8 +750,8 @@ func TestHostHeaderOverride(t *testing.T) {
 	if _, err := c.GetMailbox(context.Background(), "user@example.com"); err != nil {
 		t.Fatalf("GetMailbox: %v", err)
 	}
-	if got := f.last().Host; got != "mail.example.com" {
-		t.Errorf("Host header = %q, want mail.example.com", got)
+	if got := f.last().Host; got != "mail.example.test" {
+		t.Errorf("Host header = %q, want mail.example.test", got)
 	}
 }
 

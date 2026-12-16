@@ -23,7 +23,7 @@ func TestBrandingServesWhatMoovctlWrote(t *testing.T) {
 	srv := brandingServer(t, dir)
 
 	req := httptest.NewRequest(http.MethodGet, PathBranding, nil)
-	req.Host = "mail.client-a.test"
+	req.Host = "mail.acme.test"
 	rec := httptest.NewRecorder()
 	srv.Handler().ServeHTTP(rec, req)
 
@@ -36,7 +36,7 @@ func TestBrandingServesWhatMoovctlWrote(t *testing.T) {
 	}
 	t.Logf("served document: %+v", doc)
 
-	if doc.Name != "Client-A Mail" {
+	if doc.Name != "Acme Mail" {
 		t.Errorf("name = %q", doc.Name)
 	}
 	if doc.Colors.Primary != "#0f7b6c" {
@@ -45,13 +45,13 @@ func TestBrandingServesWhatMoovctlWrote(t *testing.T) {
 	if doc.Default {
 		t.Error("a configured host was flagged default")
 	}
-	if doc.LogoURL != "/branding/assets/mail.client-a.test/logo.png" {
+	if doc.LogoURL != "/branding/assets/mail.acme.test/logo.png" {
 		t.Fatalf("logoUrl = %q", doc.LogoURL)
 	}
 
 	// And the advertised URL really serves image bytes.
 	assetReq := httptest.NewRequest(http.MethodGet, doc.LogoURL, nil)
-	assetReq.Host = "mail.client-a.test"
+	assetReq.Host = "mail.acme.test"
 	assetRec := httptest.NewRecorder()
 	srv.Handler().ServeHTTP(assetRec, assetReq)
 

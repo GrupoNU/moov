@@ -355,7 +355,7 @@ func TestSupervisorAdoptsAnAccountCreatedAfterStartup(t *testing.T) {
 		}
 		return false
 	}, "an account created after startup was never synced or watched — it is invisible to the "+
-		"supervisor until moovd restarts, exactly as unidos@events.example.net was")
+		"supervisor until moovd restarts, exactly as unidos@events.example.test was")
 
 	// Adoption must not double-supervise anything: the pre-existing account
 	// must still have been handed to the watcher exactly once, however many

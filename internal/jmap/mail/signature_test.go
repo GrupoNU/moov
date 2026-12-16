@@ -17,9 +17,9 @@ import (
 
 func TestSanitizeHTMLSignatureKeepsLegitimateMarkup(t *testing.T) {
 	cases := map[string]string{
-		"plain text":   "Diego Client-B",
+		"plain text":   "Ana Rivera",
 		"bold":         "<b>Diego</b>",
-		"line break":   "Diego<br>Grupo NU",
+		"line break":   "Diego<br>Example Org",
 		"link":         `<a href="https://example.com">site</a>`,
 		"mailto":       `<a href="mailto:x@example.com">mail</a>`,
 		"image":        `<img src="https://example.com/logo.png" alt="logo">`,
@@ -151,8 +151,8 @@ func TestSanitizeHTMLSignatureOutputIsWellFormed(t *testing.T) {
 func TestSanitizeHTMLSignatureUnwrapsUnknownElementsButKeepsText(t *testing.T) {
 	// A disallowed element that is not a code container loses its tag, not its
 	// content: the user's words are still the user's words.
-	out := sanitizeHTMLSignature(`<section><article>Diego Client-B</article></section>`)
-	if !strings.Contains(out, "Diego Client-B") {
+	out := sanitizeHTMLSignature(`<section><article>Ana Rivera</article></section>`)
+	if !strings.Contains(out, "Ana Rivera") {
 		t.Errorf("unwrapping an unknown element ate its text: %q", out)
 	}
 	if strings.Contains(out, "<section") || strings.Contains(out, "<article") {

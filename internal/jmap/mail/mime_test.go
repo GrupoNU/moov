@@ -36,7 +36,7 @@ func testAssembler(t *testing.T) *assembler {
 
 func mustAssemble(t *testing.T, h emailHeaders, root *mimePart) assembledEmail {
 	t.Helper()
-	out, err := testAssembler(t).assemble(h, root, "moov-test@example.com")
+	out, err := testAssembler(t).assemble(h, root, "moov-test@example.test")
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}
@@ -65,7 +65,7 @@ func TestAssembleTextOnlyGolden(t *testing.T) {
 	want := "Date: Sat, 15 Aug 2026 10:30:00 +0000\r\n" +
 		"To: \"Bob\" <bob@example.com>\r\n" +
 		"Subject: hola\r\n" +
-		"Message-ID: <abababababababababababababababab.moov@example.com>\r\n" +
+		"Message-ID: <abababababababababababababababab.moov@example.test>\r\n" +
 		"MIME-Version: 1.0\r\n" +
 		"Content-Type: text/plain; charset=utf-8\r\n" +
 		"Content-Transfer-Encoding: quoted-printable\r\n" +
@@ -74,7 +74,7 @@ func TestAssembleTextOnlyGolden(t *testing.T) {
 	if string(got.raw) != want {
 		t.Errorf("golden mismatch:\n got %q\nwant %q", got.raw, want)
 	}
-	if got.messageID != "abababababababababababababababab.moov@example.com" {
+	if got.messageID != "abababababababababababababababab.moov@example.test" {
 		t.Errorf("messageID = %q", got.messageID)
 	}
 }
@@ -83,7 +83,7 @@ func TestAssembleAlternativeWithAttachmentRoundTrips(t *testing.T) {
 	pdf := []byte{0x25, 0x50, 0x44, 0x46, 0x00, 0xFF, 0x01} // binary, base64 territory
 	got := mustAssemble(t,
 		emailHeaders{
-			from:    []EmailAddress{{Email: "moov-test@example.com"}},
+			from:    []EmailAddress{{Email: "moov-test@example.test"}},
 			to:      []EmailAddress{{Email: "dest@example.test"}},
 			subject: "informe",
 		},
@@ -130,7 +130,7 @@ func TestAssembleEncodedWordsRoundTrip(t *testing.T) {
 	subject := "Peñarol — señales y contraseñas: ¡éxito!"
 	got := mustAssemble(t,
 		emailHeaders{
-			from:    []EmailAddress{{Name: "Ana Muñoz", Email: "moov-test@example.com"}},
+			from:    []EmailAddress{{Name: "Ana Muñoz", Email: "moov-test@example.test"}},
 			to:      []EmailAddress{{Email: "dest@example.test"}},
 			subject: subject,
 		},

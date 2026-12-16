@@ -256,7 +256,7 @@ func TestSupervisionActivityReportsAStrandedAccount(t *testing.T) {
 	m := metrics.New()
 	a := newSupervisionActivity(m)
 
-	a.observe(syncengine.SupervisionObservation{AccountID: 7, Email: "unidos@events.example.net", Kind: syncengine.ObsSupervised})
+	a.observe(syncengine.SupervisionObservation{AccountID: 7, Email: "unidos@events.example.test", Kind: syncengine.ObsSupervised})
 
 	if !strings.Contains(render(t, m), `moov_sync_unsynced_seconds{account="7"}`) {
 		t.Errorf("a supervised, never-synced account exports no series:\n%s", render(t, m))

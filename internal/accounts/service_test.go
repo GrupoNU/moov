@@ -1230,9 +1230,9 @@ func TestCreateNudgesTheSyncEngine(t *testing.T) {
 	nudger := &fakeNudger{}
 	h.svc.SetSyncNudger(nudger)
 
-	call := Call{Actor: Actor{ID: "k1", Domain: "events.example.net"}, RequestID: "r1"}
+	call := Call{Actor: Actor{ID: "k1", Domain: "events.example.test"}, RequestID: "r1"}
 	if _, created, err := h.svc.Create(context.Background(), call, CreateRequest{
-		Address: "unidos@events.example.net", Name: "Unidos",
+		Address: "unidos@events.example.test", Name: "Unidos",
 	}); err != nil || !created {
 		t.Fatalf("Create: created=%v err=%v", created, err)
 	}
@@ -1246,7 +1246,7 @@ func TestCreateNudgesTheSyncEngine(t *testing.T) {
 	// Nudging anyway would be harmless but dishonest, and a retry storm on a
 	// lost response would become a sweep storm.
 	if _, created, err := h.svc.Create(context.Background(), call, CreateRequest{
-		Address: "unidos@events.example.net", Name: "Unidos",
+		Address: "unidos@events.example.test", Name: "Unidos",
 	}); err != nil || created {
 		t.Fatalf("repeat Create: created=%v err=%v", created, err)
 	}
@@ -1261,9 +1261,9 @@ func TestCreateNudgesTheSyncEngine(t *testing.T) {
 func TestCreateWithoutANudgerStillSucceeds(t *testing.T) {
 	h := newHarness(t) // no SetSyncNudger
 
-	call := Call{Actor: Actor{ID: "k1", Domain: "events.example.net"}, RequestID: "r1"}
+	call := Call{Actor: Actor{ID: "k1", Domain: "events.example.test"}, RequestID: "r1"}
 	if _, created, err := h.svc.Create(context.Background(), call, CreateRequest{
-		Address: "solo@events.example.net",
+		Address: "solo@events.example.test",
 	}); err != nil || !created {
 		t.Fatalf("Create: created=%v err=%v", created, err)
 	}

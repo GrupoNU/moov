@@ -226,7 +226,7 @@ func TestJMAPImageProxyDeny(t *testing.T) {
 		t.Fatalf("default ImageProxyDeny = %v, want none", cfg.JMAP.ImageProxyDeny)
 	}
 
-	t.Setenv("MOOV_IMGPROXY_DENY", "203.0.113.10, 203.0.113.0/24,2001:db8::1")
+	t.Setenv("MOOV_IMGPROXY_DENY", "192.0.2.79, 198.51.100.0/24,2001:db8::1")
 	cfg, err = Load()
 	if err != nil {
 		t.Fatalf("Load: %v", err)
@@ -235,7 +235,7 @@ func TestJMAPImageProxyDeny(t *testing.T) {
 	for _, p := range cfg.JMAP.ImageProxyDeny {
 		got = append(got, p.String())
 	}
-	if want := "203.0.113.10/32,203.0.113.0/24,2001:db8::1/128"; strings.Join(got, ",") != want {
+	if want := "192.0.2.79/32,198.51.100.0/24,2001:db8::1/128"; strings.Join(got, ",") != want {
 		t.Fatalf("ImageProxyDeny = %v, want %s", got, want)
 	}
 

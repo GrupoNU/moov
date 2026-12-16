@@ -363,7 +363,7 @@ func (w *PushWatcher) Reconcile(
 //
 // # The defect
 //
-// Account user@example.org had 24,147 messages in INBOX on Dovecot and 24,146
+// One production account had 24,147 messages in INBOX on Dovecot and 24,146
 // in Moov. Exactly one UID was missing — 23840, from five weeks earlier — and
 // it was absent from message_state entirely: some one-off failure had dropped
 // it. The reconciler found the count mismatch on every sweep, ran an

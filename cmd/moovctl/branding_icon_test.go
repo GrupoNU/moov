@@ -48,7 +48,7 @@ func TestBrandingSetIconRoundTrip(t *testing.T) {
 	icon := writeTempImage(t, "glyph-for-dark.png", squarePNG(t))
 
 	code, stdout, stderr := runCLI(t, "", "branding", "set",
-		"-dir", root, "-host", "icon.test", "-name", "Client-A",
+		"-dir", root, "-host", "icon.test", "-name", "Acme",
 		"-logo", logo, "-icon", icon, "-color-primary", "#000000")
 	if code != exitOK {
 		t.Fatalf("set exited %d: %s", code, stderr)
@@ -284,7 +284,7 @@ func TestBrandingSetLogoDarkRoundTrip(t *testing.T) {
 	root := t.TempDir()
 
 	code, stdout, stderr := runCLI(t, "", "branding", "set",
-		"-dir", root, "-host", "dark.test", "-name", "Client-A",
+		"-dir", root, "-host", "dark.test", "-name", "Acme",
 		"-logo", writeTempImage(t, "wordmark-black.png", widePNG(t)),
 		"-logo-dark", writeTempImage(t, "wordmark-white.png", widePNG(t)))
 	if code != exitOK {
@@ -336,7 +336,7 @@ func TestBrandingSetLogoDarkRoundTrip(t *testing.T) {
 	if after.LogoDark != "" {
 		t.Errorf("logoDark = %q, want it cleared", after.LogoDark)
 	}
-	if after.Logo != "logo.png" || after.Name != "Client-A" {
+	if after.Logo != "logo.png" || after.Name != "Acme" {
 		t.Errorf("clearing the dark logo disturbed the rest: %+v", after)
 	}
 	if _, err := os.Stat(filepath.Join(root, "dark.test", "logo-dark.png")); err != nil {

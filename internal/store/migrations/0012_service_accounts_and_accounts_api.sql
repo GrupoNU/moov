@@ -1,5 +1,5 @@
 -- Moov Mail — migration 0012: service accounts and the per-domain accounts API
--- (epic M1 of docs/briefs/2026-09-14-portal-event-mailboxes.md; the wire
+-- (epic M1 of the accounts API; the wire
 -- contract is docs/specs/L2-accounts-api-contract.md).
 --
 -- ===========================================================================

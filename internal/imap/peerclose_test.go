@@ -59,7 +59,7 @@ func dialThenHangUp(t *testing.T) *imapclient.Client {
 }
 
 // TestServerHangUpIsReportedAsNotConnected pins the root cause of the
-// production "applying keywords failed" serverFail (Portal brief §14,
+// production "applying keywords failed" serverFail (integration report §14,
 // accounts 7 and 14).
 //
 // The write executor keeps one IMAP connection per account and reuses it with

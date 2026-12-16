@@ -49,8 +49,8 @@ func TestMuteEscapeHatches(t *testing.T) {
 	// The account's own addresses: the mailbox plus one alias identity, which
 	// is how an alias reaches the same mailbox (migration 0006's Identity rows).
 	own := map[string]bool{
-		"user@example.org": true,
-		"ventas@client-c.test": true,
+		"me@example.test": true,
+		"ventas@shop.test": true,
 	}
 
 	cases := []struct {
@@ -61,19 +61,19 @@ func TestMuteEscapeHatches(t *testing.T) {
 	}{{
 		// HATCH 1, verbatim: "The message is only sent to you."
 		name:        "sole recipient reaches the inbox",
-		to:          []string{"user@example.org"},
+		to:          []string{"me@example.test"},
 		wantArchive: false,
 		wantReason:  MuteHatchSoleRecipient,
 	}, {
 		// HATCH 3, verbatim: "Someone adds you to the 'To' or 'Cc' fields."
 		name:        "named in To among others reaches the inbox",
-		to:          []string{"equipo@otra.test", "user@example.org"},
+		to:          []string{"equipo@otra.test", "me@example.test"},
 		wantArchive: false,
 		wantReason:  MuteHatchExplicitRecipient,
 	}, {
 		name:        "named in Cc reaches the inbox",
 		to:          []string{"equipo@otra.test"},
-		cc:          []string{"user@example.org"},
+		cc:          []string{"me@example.test"},
 		wantArchive: false,
 		wantReason:  MuteHatchExplicitRecipient,
 	}, {
@@ -82,7 +82,7 @@ func TestMuteEscapeHatches(t *testing.T) {
 		// which is hatch 3 failing on exactly the address the user publishes.
 		name:        "an identity alias counts as being named",
 		to:          []string{"equipo@otra.test"},
-		cc:          []string{"ventas@client-c.test"},
+		cc:          []string{"ventas@shop.test"},
 		wantArchive: false,
 		wantReason:  MuteHatchExplicitRecipient,
 	}, {
@@ -90,7 +90,7 @@ func TestMuteEscapeHatches(t *testing.T) {
 		// §2.4) and no real mail system honors that. Treating it as sensitive
 		// would make the feature look broken for the same user's own address.
 		name:        "the comparison folds case",
-		to:          []string{"user@example.org"},
+		to:          []string{"Me@Example.TEST"},
 		wantArchive: false,
 		wantReason:  MuteHatchSoleRecipient,
 	}, {
@@ -137,12 +137,12 @@ func TestMuteEscapeHatches(t *testing.T) {
 // The evaluator therefore reads only To and Cc, which is also exactly what the
 // canon's hatch 3 names.
 func TestMuteBccIsNotConsulted(t *testing.T) {
-	own := map[string]bool{"user@example.org": true}
+	own := map[string]bool{"me@example.test": true}
 
 	// A bcc naming the account does NOT open a hatch: hatch 3 is about To and
 	// Cc, and a Bcc we can see is one our own server added, not one the sender
 	// used to name the user publicly.
-	raw := []byte(`{"to":[{"email":"equipo@otra.test"}],"bcc":[{"email":"user@example.org"}]}`)
+	raw := []byte(`{"to":[{"email":"equipo@otra.test"}],"bcc":[{"email":"me@example.test"}]}`)
 	if got := evaluateMuteHatches(raw, own); !got.Archive {
 		t.Errorf("a Bcc opened an escape hatch (reason %q); only To and Cc do", got.Reason)
 	}
@@ -150,7 +150,7 @@ func TestMuteBccIsNotConsulted(t *testing.T) {
 
 // TestMuteMalformedAddressesArchive pins the failure direction.
 func TestMuteMalformedAddressesArchive(t *testing.T) {
-	own := map[string]bool{"user@example.org": true}
+	own := map[string]bool{"me@example.test": true}
 	for _, raw := range [][]byte{nil, []byte(""), []byte("not json"), []byte(`{"to":"a string"}`)} {
 		if got := evaluateMuteHatches(raw, own); !got.Archive {
 			t.Errorf("unparseable addresses %q opened a hatch (%q)", raw, got.Reason)
@@ -172,7 +172,7 @@ func TestMuteMalformedAddressesArchive(t *testing.T) {
 // read the name, and update it deliberately instead of discovering the gap
 // from a user report.
 func TestMuteGroupHatchIsUnimplemented(t *testing.T) {
-	own := map[string]bool{"user@example.org": true}
+	own := map[string]bool{"me@example.test": true}
 
 	// A post to a list the user belongs to. Gmail would let this through;
 	// Moov archives it.

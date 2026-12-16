@@ -41,7 +41,7 @@ func w1Message(subject string) []byte {
 		"Message-ID: <%d@moov-w1.test>\r\n"+
 			"Date: %s\r\n"+
 			"From: W1 Suite <w1@moov-w1.test>\r\n"+
-			"To: Moov Test <moov-test@example.com>\r\n"+
+			"To: Moov Test <moov-test@example.test>\r\n"+
 			"Subject: %s\r\n"+
 			"MIME-Version: 1.0\r\n"+
 			"Content-Type: text/plain; charset=utf-8\r\n"+

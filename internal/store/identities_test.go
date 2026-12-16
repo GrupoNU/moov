@@ -89,7 +89,7 @@ func TestIdentityUpdateAppliesOnlyNamedFields(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	name := "Diego Client-B"
+	name := "Ana Rivera"
 	text := "--\nDiego"
 	updated, err := s.UpdateIdentity(ctx, acct.ID, id.ID, store.IdentityUpdate{
 		Name:          &name,
