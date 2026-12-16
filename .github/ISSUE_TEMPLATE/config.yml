@@ -5,11 +5,12 @@ contact_links:
     about: >
       Report it privately through a GitHub Security Advisory. Never in a public
       issue.
-  - name: Question or idea
-    url: https://github.com/GrupoNU/moov/discussions
+  - name: Search existing issues
+    url: https://github.com/GrupoNU/moov/issues?q=is%3Aissue
     about: >
-      For questions, half-formed ideas and general conversation. Issues are for
-      actionable bugs and concrete proposals.
+      Your question or idea may already have an answer. Search open and closed
+      issues first; if it does not, open a bug report or feature request with
+      the templates above.
   - name: Architecture and specifications
     url: https://github.com/GrupoNU/moov/tree/main/docs
     about: >
