@@ -16,6 +16,7 @@ import (
 	"net/netip"
 	"net/url"
 	"strconv"
+	"sync"
 	"time"
 )
 
@@ -114,14 +115,65 @@ const (
 	maxSignURLBytes = 2048
 
 	// maxConcurrentImageFetches bounds simultaneous upstream fetches across
-	// the whole server. The GET side has no user identity to key a per-user
-	// gate on, so the bound is global: it turns "make Moov hold open ten
-	// thousand slow upstream sockets" into a 503 after the sixteenth.
-	maxConcurrentImageFetches = 16
+	// the whole server: "make Moov hold open ten thousand slow upstream
+	// sockets" is a 503 after this many. Fetches are I/O, so the number is
+	// generous; fairness between readers is the per-account bound's job.
+	maxConcurrentImageFetches = 64
+
+	// maxImageFetchesPerAccount bounds one account's simultaneous fetches
+	// (security audit 2026-12-15, CONT-7). With only the global bound, ONE
+	// mail full of deliberately slow images held every slot for the whole
+	// timeout and every other reader's images on the instance failed. The
+	// account is known at the GET because the signature binds it: signing is
+	// authenticated, serving cannot be (an <img> in a sandboxed frame).
+	maxImageFetchesPerAccount = 6
 
 	// imageFetchTimeout bounds one whole upstream fetch, connect included.
-	imageFetchTimeout = 20 * time.Second
+	// Short on purpose: a mail image that takes longer than this is not
+	// worth a slot, and the slot is what a slow server is trying to hold.
+	imageFetchTimeout = 10 * time.Second
 )
+
+// fetchSlots is the two-level fetch bound: per account, then global.
+type fetchSlots struct {
+	mu         sync.Mutex
+	total      int
+	perAccount map[int64]int
+}
+
+// acquire takes one slot for the account, or reports false when either the
+// account's share or the server's is spent.
+func (f *fetchSlots) acquire(account int64) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.total >= maxConcurrentImageFetches || f.perAccount[account] >= maxImageFetchesPerAccount {
+		return false
+	}
+	if f.perAccount == nil {
+		f.perAccount = make(map[int64]int)
+	}
+	f.total++
+	f.perAccount[account]++
+	return true
+}
+
+func (f *fetchSlots) release(account int64) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.total--
+	if f.perAccount[account] <= 1 {
+		delete(f.perAccount, account)
+		return
+	}
+	f.perAccount[account]--
+}
+
+// inUse reports the account's held slots (for tests and nothing else).
+func (f *fetchSlots) inUse(account int64) int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.perAccount[account]
+}
 
 // imageProxy holds the signing key and the vetted HTTP client.
 //
@@ -144,8 +196,8 @@ type imageProxy struct {
 	// port). In production only 80/443 are dialable.
 	allowNonDefaultPorts bool
 
-	client   *http.Client
-	fetchSem chan struct{}
+	client *http.Client
+	slots  fetchSlots
 }
 
 // newImageProxy builds the proxy with a fresh random key.
@@ -160,9 +212,8 @@ func newImageProxy(deny []netip.Prefix) (*imageProxy, error) {
 		return nil, fmt.Errorf("imgproxy: generating the signing key: %w", err)
 	}
 	p := &imageProxy{
-		key:      key,
-		now:      time.Now,
-		fetchSem: make(chan struct{}, maxConcurrentImageFetches),
+		key: key,
+		now: time.Now,
 	}
 	p.lookupIP = p.defaultLookupIP
 	p.vet = vetIP
@@ -203,7 +254,7 @@ func (p *imageProxy) newClient() *http.Client {
 		MaxIdleConns:          maxConcurrentImageFetches,
 		IdleConnTimeout:       30 * time.Second,
 		TLSHandshakeTimeout:   5 * time.Second,
-		ResponseHeaderTimeout: 10 * time.Second,
+		ResponseHeaderTimeout: 5 * time.Second,
 		// No HTTP/2 push, no protocol upgrades: a plain image fetch.
 		ForceAttemptHTTP2: false,
 	}
@@ -346,24 +397,27 @@ func vetIP(addr netip.Addr) error {
 
 // signCanonical is the byte string the HMAC covers. Versioned so a future
 // format change invalidates old signatures instead of aliasing them, and
-// NUL-separated so no crafted u can collide with an (u, e) boundary.
-func signCanonical(u string, e int64) []byte {
-	return []byte("moov-imgproxy-v1\x00" + u + "\x00" + strconv.FormatInt(e, 10))
+// NUL-separated so no crafted u can collide with a field boundary. v2 adds
+// the account (CONT-7), so a signed path is charged to the account that
+// asked for it and cannot be re-attributed.
+func signCanonical(u string, e, account int64) []byte {
+	return []byte("moov-imgproxy-v2\x00" + u + "\x00" + strconv.FormatInt(e, 10) +
+		"\x00" + strconv.FormatInt(account, 10))
 }
 
-func (p *imageProxy) sign(u string, e int64) string {
+func (p *imageProxy) sign(u string, e, account int64) string {
 	mac := hmac.New(sha256.New, p.key)
-	mac.Write(signCanonical(u, e))
+	mac.Write(signCanonical(u, e, account))
 	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
 }
 
-func (p *imageProxy) verify(u string, e int64, s string) bool {
+func (p *imageProxy) verify(u string, e, account int64, s string) bool {
 	got, err := base64.RawURLEncoding.DecodeString(s)
 	if err != nil {
 		return false
 	}
 	mac := hmac.New(sha256.New, p.key)
-	mac.Write(signCanonical(u, e))
+	mac.Write(signCanonical(u, e, account))
 	want := mac.Sum(nil)
 	// hmac.Equal is constant-time; the length check inside it is not a leak
 	// (the attacker knows the MAC length).
@@ -374,7 +428,7 @@ func (p *imageProxy) verify(u string, e int64, s string) bool {
 // "" when the URL is refused. Refusals here are the CHEAP ones — scheme,
 // port, size, literal-IP ranges; hostname resolution is deferred to fetch
 // time, where the dialer applies the authoritative check.
-func (p *imageProxy) signedPathFor(raw string) string {
+func (p *imageProxy) signedPathFor(raw string, account int64) string {
 	if len(raw) > maxSignURLBytes {
 		return ""
 	}
@@ -406,7 +460,8 @@ func (p *imageProxy) signedPathFor(raw string) string {
 	q := url.Values{}
 	q.Set("u", encoded)
 	q.Set("e", strconv.FormatInt(expiry, 10))
-	q.Set("s", p.sign(encoded, expiry))
+	q.Set("a", strconv.FormatInt(account, 10))
+	q.Set("s", p.sign(encoded, expiry, account))
 	return PathImageProxy + "?" + q.Encode()
 }
 
@@ -425,12 +480,18 @@ type signResponse struct {
 }
 
 // handleImageProxySign mints signed proxy paths. Authenticated by the route
-// table (it is NOT public); the identity is not otherwise used — a signed
-// image URL is not an account-scoped resource, exactly as one message's
-// remote image is not.
+// table (it is NOT public). The identity is bound into each signature only
+// to charge the fetch to this account's share (CONT-7) — a signed image URL
+// grants nothing account-scoped, exactly as one message's remote image does
+// not.
 func (s *Server) handleImageProxySign(w http.ResponseWriter, r *http.Request) {
 	if s.imgproxy == nil {
 		writeGenericProblem(w, http.StatusNotImplemented, "the image proxy is not enabled")
+		return
+	}
+	id, ok := identityFromContext(r.Context())
+	if !ok {
+		writeGenericProblem(w, http.StatusInternalServerError, "authentication context missing")
 		return
 	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, int64(maxSignURLs)*maxSignURLBytes+4096))
@@ -450,7 +511,7 @@ func (s *Server) handleImageProxySign(w http.ResponseWriter, r *http.Request) {
 	}
 	resp := signResponse{URLs: make(map[string]string, len(req.URLs))}
 	for _, raw := range req.URLs {
-		if path := s.imgproxy.signedPathFor(raw); path != "" {
+		if path := s.imgproxy.signedPathFor(raw, id.Account.ID); path != "" {
 			resp.URLs[raw] = path
 		}
 	}
@@ -473,9 +534,10 @@ func (s *Server) handleImageProxy(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	encoded := q.Get("u")
 	expiryRaw := q.Get("e")
+	accountRaw := q.Get("a")
 	sig := q.Get("s")
-	if encoded == "" || expiryRaw == "" || sig == "" {
-		writeGenericProblem(w, http.StatusBadRequest, "missing u, e or s")
+	if encoded == "" || expiryRaw == "" || accountRaw == "" || sig == "" {
+		writeGenericProblem(w, http.StatusBadRequest, "missing u, e, a or s")
 		return
 	}
 	expiry, err := strconv.ParseInt(expiryRaw, 10, 64)
@@ -483,11 +545,16 @@ func (s *Server) handleImageProxy(w http.ResponseWriter, r *http.Request) {
 		writeGenericProblem(w, http.StatusBadRequest, "malformed expiry")
 		return
 	}
+	account, err := strconv.ParseInt(accountRaw, 10, 64)
+	if err != nil {
+		writeGenericProblem(w, http.StatusBadRequest, "malformed account")
+		return
+	}
 
 	// Signature first, then expiry: an attacker without the key learns
-	// nothing about WHY a forged URL failed, and a tampered expiry fails the
-	// signature rather than the clock.
-	if !p.verify(encoded, expiry, sig) {
+	// nothing about WHY a forged URL failed, and a tampered expiry (or
+	// account) fails the signature rather than the clock.
+	if !p.verify(encoded, expiry, account, sig) {
 		writeGenericProblem(w, http.StatusForbidden, "invalid signature")
 		return
 	}
@@ -514,14 +581,12 @@ func (s *Server) handleImageProxy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	select {
-	case p.fetchSem <- struct{}{}:
-		defer func() { <-p.fetchSem }()
-	default:
+	if !p.slots.acquire(account) {
 		w.Header().Set("Retry-After", "2")
 		writeGenericProblem(w, http.StatusServiceUnavailable, "image proxy is busy")
 		return
 	}
+	defer p.slots.release(account)
 
 	ctx, cancel := context.WithTimeout(r.Context(), imageFetchTimeout)
 	defer cancel()

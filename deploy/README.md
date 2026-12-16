@@ -1236,6 +1236,13 @@ MOOV_IMGPROXY_DENY=203.0.113.10,203.0.113.11
 Comma-separated CIDRs or bare addresses; refused exactly like a private range.
 Empty (the default) adds nothing to the built-in list.
 
+Concurrency is bounded per account first: at most 6 upstream fetches per account
+and 64 for the whole server, each limited to 10 s. The signed path carries the
+account that asked for it (inside the HMAC), so a mail full of deliberately slow
+images spends only its reader's share instead of every user's (audit item
+CONT-7). A refused slot is a `503` with `Retry-After`; that image simply stays
+blocked.
+
 ### Rollback — closing the door
 
 ```bash
