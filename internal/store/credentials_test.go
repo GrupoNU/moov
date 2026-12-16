@@ -473,7 +473,7 @@ func TestRetirementSteps(t *testing.T) {
 	spare := int64(499)
 	if err := s.RecordRetirementStep(ctx, store.CredentialRecord{
 		AccountID: acct.ID, MailcowAppPasswordID: &spare, Mailbox: acct.Email,
-		Name: "phone",
+		Name:   "phone",
 		Scopes: []string{store.ScopeIMAP}, Source: store.CredentialSourceOperator,
 		State: store.CredentialRowDeactivated,
 	}); err != nil {
