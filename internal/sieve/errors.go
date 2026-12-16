@@ -24,7 +24,17 @@ var (
 	// is deliberately not carried: a BAD/NO response that echoed part of the
 	// exchange would put credential material in a log line (the same redaction
 	// rule as internal/imap's redactErr).
+	//
+	// It is returned ONLY for a verdict on the credential (a plain NO); a
+	// refusal that says nothing about the password is ErrAuthUnavailable.
 	ErrAuthFailed = errors.New("sieve: authentication failed")
+
+	// ErrAuthUnavailable means AUTHENTICATE was refused for a reason that is
+	// not a verdict on the credential: Dovecot's TRYLATER tempfail (its
+	// passdb could not be consulted), UNAVAILABLE, a BYE, or a code naming a
+	// negotiation problem. A caller must not treat it as a rejected password;
+	// the wrapped *ServerError carries the response code.
+	ErrAuthUnavailable = errors.New("sieve: authentication could not be completed")
 
 	// ErrScriptNotFound maps the NONEXISTENT response code (RFC 5804 §1.3):
 	// GETSCRIPT, SETACTIVE, DELETESCRIPT or RENAMESCRIPT named a script the
