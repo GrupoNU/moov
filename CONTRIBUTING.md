@@ -1,15 +1,17 @@
 # Contributing to Moov Mail
 
 Thank you for considering a contribution. Moov Mail is the first open source
-product of [NU Desarrollos Conscientes](https://example.org), and the quality of
+product of [NU Desarrollos Conscientes](https://github.com/GrupoNU), and the quality of
 its code, documentation and governance is part of the product rather than an
 afterthought. This document explains what that means in practice.
 
 **Please read the status section of the [README](README.md) first.** Moov is
-pre-1.0: the Gmail-class feature program is complete and running on a single
-pilot, but there is no release, no compatibility promise, and interfaces —
-including the vendor JMAP capabilities and the database schema — may still
-change.
+1.x and follows semantic versioning: a change that breaks the JMAP surface
+(standard or vendor), the configuration, the `moovctl` commands or stored data
+is a major-version change, and needs a conversation before code. The
+experimental accounts API and delegated sign-in are the exception, as the
+[CHANGELOG](CHANGELOG.md) states. How decisions are made, and how to become a
+maintainer, is in [GOVERNANCE.md](GOVERNANCE.md).
 
 ---
 
