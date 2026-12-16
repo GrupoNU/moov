@@ -248,7 +248,7 @@ export function recipientRowLabel(
  * that rule; the folder-role half is in the list.
  *
  * Compared case-insensitively: a mailbox local part is case-preserving but not
- * case-sensitive, so `Diego@x` and `diego@x` are the same sender.
+ * case-sensitive, so `Ana@x` and `ana@x` are the same sender.
  */
 export function isFromSelf(email: Email, ownAddresses: readonly string[]): boolean {
   const from = email.from?.[0]?.email.trim().toLowerCase();

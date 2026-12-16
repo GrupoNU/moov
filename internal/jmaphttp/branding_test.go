@@ -1007,7 +1007,7 @@ func TestBrandingLegalURLsAbsentByDefault(t *testing.T) {
 // and leaves the gradient alone gets a gradient DERIVED from that primary, not
 // Moov's violet.
 //
-// This is the bug an owner found on the first real use of the brand panel:
+// This is the bug an operator found on the first real use of the brand panel:
 // they set a pale cyan primary, had no opinion about the two splash stops, and
 // their login screen came out violet — a color belonging to a different
 // product entirely.

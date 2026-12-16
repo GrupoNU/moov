@@ -913,7 +913,7 @@ export const MAX_IDENTITY_NAME_LENGTH = 128;
  * Normalizes a typed sender name into the value `Identity/set` should carry.
  *
  * Trimmed, because leading or trailing whitespace in a display name is
- * invisible in every input and produces `" Diego " <a@b>` on the wire; and
+ * invisible in every input and produces `" Ana " <a@b>` on the wire; and
  * capped, because the name rides in every outgoing From header and a
  * pathological one would be an unbounded string in a message header.
  *

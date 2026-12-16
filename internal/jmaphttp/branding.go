@@ -523,7 +523,7 @@ func (b *brandingStore) load(host string) brandingEntry {
 	}
 	// The gradient stops follow the primary when the brand did not choose them.
 	//
-	// Falling back to MOOV's violet here was the bug an owner found on the first
+	// Falling back to MOOV's violet here was the bug an operator found on the first
 	// real use of the brand panel: they set a pale cyan primary, left the two
 	// splash fields alone because they had no opinion about them, and got a
 	// violet login panel that belonged to a different product. A brand that
