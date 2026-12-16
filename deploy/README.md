@@ -1,1937 +1,1716 @@
-# Deploying Moov Mail
+# Moov Mail — operator guide
 
-The pilot deployment: `moovd` (sync engine + JMAP server) and its PostgreSQL
-store, joined to Mailcow's Docker network, reachable only over the VPN.
+This guide is for someone who runs a [Mailcow](https://mailcow.email/) server
+and wants to put Moov Mail in front of it: how to install it, operate it,
+upgrade it and recover it. It assumes Docker and Mailcow administration, and
+nothing about Moov.
 
-This is the ADR-001 §4 pattern made concrete. Read that section first if you
-want the reasoning; this file is the operation.
+Read it completely before you start. Moov holds credentials that open your
+users' mailboxes, and every step below that looks like ceremony exists because
+skipping it has a concrete failure.
 
-> **Paths.** The pilot's files live in [`deploy/pilot/`](pilot/README.md):
-> wherever this document says `docker-compose.yml`, `Caddyfile.public`,
-> `env.example` or `.env`, it means the copy in that directory, and every
-> `docker compose` command runs from there. The files directly in `deploy/`
-> are the generic stack for other operators.
+Contents
+
+1. [What you are installing](#1-what-you-are-installing)
+2. [Requirements](#2-requirements)
+3. [Installing](#3-installing)
+4. [Optional features](#4-optional-features)
+5. [Operating](#5-operating)
+6. [Security notes](#6-security-notes)
+7. [Troubleshooting](#7-troubleshooting)
+8. [Reference](#8-reference)
+
+The files this guide uses, all in this directory:
+
+| File | What it is |
+|---|---|
+| [`docker-compose.yml`](docker-compose.yml) | The stack: `postgres`, `moovd`, `web` |
+| [`docker-compose.accounts.yml`](docker-compose.accounts.yml) | Optional overlay that hands moovd a Mailcow write key (section 4.3) |
+| [`env.example`](env.example) | Every non-secret setting, with its default. Copied to `.env` |
+| [`secrets/README.md`](secrets/README.md) | The secret files, their owner and mode |
+| [`Caddyfile`](Caddyfile) | The edge configuration baked into the `moov-web` image (reference; you do not edit it) |
+| [`prometheus/`](prometheus/) | Example Prometheus scrape configuration and alert rules |
 
 ---
 
-## The rules this stack obeys
+## 1. What you are installing
 
-These are not deployment preferences. They are the invariants the architecture
-depends on, and breaking any of them breaks something that is expensive to
+Moov is a webmail that sits **next to** Mailcow, not inside it. It keeps its
+own copy of your users' mail in PostgreSQL, synchronised from Dovecot over
+IMAP, and serves a progressive web app (PWA) to browsers over JMAP
+(RFC 8620/8621).
+
+### 1.1 The three containers
+
+| Service | Image | What it does | Writes to |
+|---|---|---|---|
+| `postgres` | `postgres:17` (pinned by digest) | The Moov store: messages, threads, search index, accounts, preferences | volume `pgdata` |
+| `moovd` | `ghcr.io/gruponu/moov` | The sync engine and the JMAP server, one daemon. The image also carries `moovctl`, the operator CLI | volumes `blobs` and `branding` |
+| `web` | `ghcr.io/gruponu/moov-web` | The public edge: Caddy terminating TLS (automatic Let's Encrypt certificates), serving the PWA, proxying API routes to `moovd` | volumes `web_data` (certificates) and `web_config` |
+
+Both Moov images are multi-architecture (`linux/amd64`, `linux/arm64`), run as
+an unprivileged user (uid 65532), and are signed (section 3.2).
+
+### 1.2 Networks
+
+```
+                         internet
+                            │  :80 :443 (on MOOV_PUBLISH_ADDRESS)
+                      ┌─────▼─────┐
+                      │    web    │  TLS, PWA, /jmap* /branding* ... → moovd:8620
+                      └─────┬─────┘
+                   front    │   (pinned subnet, MOOV_FRONT_SUBNET)
+                      ┌─────▼─────┐   :8080 /healthz /metrics (never published)
+                      │   moovd   │
+                      └──┬─────┬──┘
+           internal      │     │      Mailcow's network (external)
+     (no route out)      │     │
+               ┌─────────▼┐   ┌▼────────────────────────────────────────┐
+               │ postgres │   │ dovecot-mailcow  :143 IMAP, :4190 Sieve │
+               └──────────┘   │ postfix-mailcow  :587 submission        │
+                              │ nginx-mailcow    API (optional)         │
+                              └─────────────────────────────────────────┘
+```
+
+- **`internal`** joins PostgreSQL and moovd, and is created with
+  `internal: true`: the database has no route to Mailcow, to the edge or to the
+  internet.
+- **`front`** joins the edge and moovd. Its subnet is pinned
+  (`MOOV_FRONT_SUBNET`, default `172.31.253.0/24`) because moovd believes
+  `X-Forwarded-For` only from that subnet (section 6.4).
+- **Mailcow's network** (`mailcowdockerized_mailcow-network` by default) is
+  joined as an **external** network: this stack never creates, renames or
+  deletes it. moovd dials Dovecot, Postfix and (optionally) the Mailcow API by
+  container name. It is also moovd's way out to the internet — for the
+  remote-image proxy and for fetching delegated sign-in key sets — because
+  `internal` has none.
+
+Only `web` publishes ports. moovd's API is reached through it, and moovd's
+operational listener (`/healthz`, `/metrics`) is never published.
+
+### 1.3 What Moov does to your mail server
+
+Moov talks to Mailcow **only** over its public protocols and its HTTP API. It
+does not modify Mailcow's configuration, its containers or its files, and
+Mailcow's `./update.sh` does not know Moov exists.
+
+| Protocol | Reads | Writes |
+|---|---|---|
+| IMAP (Dovecot, port 143, STARTTLS) | Every folder and message of each provisioned account | Flags and keywords, moves, folder create/rename/delete, drafts and the copy in Sent (`APPEND`), snoozed messages (moved and re-appended), label definitions (IMAP `METADATA`) |
+| ManageSieve (Dovecot, port 4190) | The account's Sieve scripts | One managed script named `moov`, made active when the user saves a filter, vacation reply or forwarding. A script that was active before is **imported** into Moov's and kept, backed up as `moov-backup-<name>`, inactive. A user can re-activate their old script at any time, which parks Moov's filters |
+| SMTP submission (Postfix, port 587, STARTTLS) | — | Mail the user sends |
+| Mailcow HTTP API (optional, section 4.3) | Mailbox, domain, password policy, version, app passwords | App passwords (create, deactivate, delete — only ones Moov is allowed to touch); with the accounts API, mailboxes |
+
+Every credential Moov holds is a **Mailcow app password**, sealed with
+AES-256-GCM under a master key that only moovd holds (section 3.3). A user's
+own mailbox password is used once, to prove the account, and never stored.
+
+### 1.4 The rules this stack obeys
+
+These are not preferences. Breaking one breaks something that is expensive to
 notice and expensive to fix.
 
-1. **Mailcow is never modified.** This stack joins
-   `mailcowdockerized_mailcow-network` as an *external* network and talks to
-   Mailcow only over IMAP, SMTP, Sieve and its HTTP API. Mailcow's `./update.sh`
-   does not know this stack exists and never will.
-2. **The vmail filesystem is never mounted.** Not here, not in a debug
-   container, not "just to look". Dovecot runs with `maildir_very_dirty_syncs`,
-   and a second writer on those files is guaranteed corruption. Every byte of
-   mail arrives over IMAP.
-3. **Nothing is published publicly.** There is no `ports:` mapping to a public
-   interface anywhere in `docker-compose.yml`. The pilot is reached through the
-   existing Caddy front, which binds the Tailscale interface only.
-4. **PostgreSQL is on a private network.** It is reachable from `moovd` and from
-   nothing else — not from Mailcow's network, not from the VPN.
+1. **Mailcow is never modified.** Moov joins Mailcow's network as an external
+   network and talks to it over IMAP, SMTP, ManageSieve and its HTTP API, and
+   nothing else.
+2. **The vmail filesystem is never mounted** — not by this stack, not by a
+   debug container, not "just to look". Mailcow's Dovecot runs with
+   `maildir_very_dirty_syncs`, and a second writer on those files is
+   guaranteed corruption. Every byte of mail arrives over IMAP.
+3. **Dovecot is the source of truth.** Moov is a cache of the mailboxes: when
+   the two disagree, Dovecot wins, and Moov's reconciler converges on it.
+4. **No secret is an environment variable.** Every secret is a file under
+   `secrets/`, mounted read-only and read through a `*_FILE` variable, so none
+   shows up in `docker inspect`, in `/proc/<pid>/environ` or in a crash dump.
+5. **Every container runs unprivileged**, with a read-only root filesystem, no
+   Linux capabilities, `no-new-privileges`, and memory and process ceilings.
+
+### 1.5 What is data and what is cache
+
+The **mail** in Moov's store (messages, bodies, threads, the search index) is
+derived from Dovecot and is, by design, a cache. But the store also holds state
+that exists **nowhere else**:
+
+- the provisioned accounts and their sealed app passwords;
+- each user's preferences, identities (sender names and signatures), snoozes
+  and mutes, scheduled and undo-pending outgoing mail;
+- service accounts, delegated sessions and the accounts-API audit trail.
+
+There is no one-command "rebuild from Dovecot", so treat the store as data and
+back it up (section 5.4).
 
 ---
 
-## Layout
+## 2. Requirements
 
-```
-/srv/moov/
-├── src/                      a checkout of this repository
-│   └── deploy/
-│       └── pilot/
-│           ├── docker-compose.yml
-│           ├── Caddyfile.public
-│           ├── env.example
-│           └── .env          ← secrets, git-ignored, chmod 600
-└── ...
-```
-
-The compose file builds `moovd` from the repository root (`context: ../..`), so it
-must live inside a checkout. The image is built from the **vendored** tree, which
-means the build needs no network and is reproducible from the commit alone.
-
----
-
-## First deployment
-
-```bash
-# 1. Get the source onto the host
-mkdir -p /srv/moov && cd /srv/moov
-git clone https://github.com/GrupoNU/moov src
-cd src/deploy/pilot
-
-# 2. Configure
-cp env.example .env
-chmod 600 .env
-
-# 3. Generate the master key and paste it into .env as MOOV_MASTER_KEY
-docker run --rm --entrypoint /usr/local/bin/moovctl moov/moovd:pilot key generate
-#    …or, before any image exists:  go run ./cmd/moovctl key generate
-
-# 4. Fill in the rest of the required values (see env.example):
-#      MOOV_PG_PASSWORD         openssl rand -base64 32
-#      MOOV_IMAP_SERVER_NAME    the hostname on Mailcow's certificate
-#      MOOV_JMAP_EXTERNAL_URL   the URL the BROWSER reaches (the Caddy front)
-
-# 5. Start
-docker compose up -d --build
-docker compose logs -f moovd
-```
-
-`moovd` applies its own embedded migrations on start
-(`MOOV_MIGRATE_ON_START=1`), so there is no separate migration step and no
-second image. See `cmd/moovd/migrate.go` for why that is safe here and why it
-is opt-in.
-
-### Back up the master key before adding an account
-
-`MOOV_MASTER_KEY` decrypts every stored app password. A database dump plus this
-key is a full credential compromise; a dump without it is useless. **Losing it
-means every account must be provisioned again.** Store it somewhere that is not
-this repository and not the same backup as the database.
-
----
-
-## Provisioning an account
-
-The ADR §4 flow: validate the mailbox password by a real IMAP LOGIN, mint (or
-register) an app password, encrypt it, and discard the user's password.
-
-```bash
-docker compose exec -T \
-  -e MOOV_ACCOUNT_PASSWORD='<the mailbox password>' \
-  -e MOOV_IMAP_HOST=dovecot \
-  -e MOOV_IMAP_SERVER_NAME=mail.example.com \
-  moovd /usr/local/bin/moovctl account add -app-password user@example.com
-
-docker compose exec -T moovd /usr/local/bin/moovctl account list
-```
-
-Without `-app-password`, `account add` mints the credential itself through the
-Mailcow API (it needs `MOOV_MAILCOW_BASE_URL` and `MOOV_MAILCOW_API_KEY`; run
-inside the moovd container with no key of its own, `moovctl` uses moovd's
-`MOOV_MAILCOW_WRITE_KEY`, see below). That
-is the normal mode: Moov knows which app password it holds and can rotate and
-retire it.
-
-`-app-password` is **manual mode**, for an installation that will not give Moov
-a Mailcow write key: it registers an app password an operator created in
-Mailcow. The credential is proven and encrypted like a minted one, and recorded
-as `operator`-made. Moov cannot rotate it and never deletes it, so remove it in
-the Mailcow UI when the account is deleted.
-
-**Tick IMAP, SMTP and Sieve when creating that app password.** Mailcow grants
-protocols per app password. `account add` proves every credential, minted or
-hand-made, on all three before storing it:
-
-| Protocol | Where | Override | Refusal |
-|---|---|---|---|
-| IMAP | `MOOV_IMAP_HOST`, port 143 | `MOOV_IMAP_PORT` | "the mailbox password was rejected" |
-| ManageSieve | the IMAP host, port 4190 | `MOOV_SIEVE_HOST`, `MOOV_SIEVE_PORT`; `MOOV_SIEVE_ENABLED=false` skips it | "the app password does not allow Sieve" |
-| Submission | `postfix`, port 587 | `MOOV_SMTP_HOST`, `MOOV_SMTP_PORT`, `MOOV_SMTP_SERVER_NAME` | "the app password does not allow SMTP" |
-
-For an account registered before these proofs existed, moovd answers the
-Settings calls with `forbidden` and logs a WARN "managesieve refused the
-account's stored credential". Either tick Sieve on its app password in Mailcow
-(the password does not change; Dovecot caches the refusal for up to 60 s,
-`auth_cache_negative_ttl`), or move the account onto a Moov-minted credential
-with `migrate-credentials`, below.
-
-Addresses are stored in lower case, as Mailcow stores them: `User@example.com`
-and `user@example.com` are one account. Adding an address that already has an
-account is refused as a duplicate. To replace a credential, use
-`rotate-credential`, or `account add -replace` in manual mode.
-
-The supervisor picks up new accounts on start, so restart `moovd` after adding
-the first one:
-
-```bash
-docker compose restart moovd
-```
-
-### The credential each account runs on
-
-Moov keeps a registry of every Mailcow app password it holds or has held: who
-made it, which Mailcow id it is, what it carries, and when it was last proven.
-The registry, never a name such as `moov-webmail-…`, decides what Moov owns.
-
-```bash
-docker compose exec -T moovd /usr/local/bin/moovctl account list
-```
-
-| Column | Meaning |
-|---|---|
-| `STATE` | `active`, `read-only`, `suspended`, `disabled` or `deleting` |
-| `SOURCE` | `moov`: minted by Moov, which may rotate and retire it. `operator`: made by a person in Mailcow; Moov never deletes it |
-| `MAILCOW-ID` | Mailcow's app password id. `unknown` for an operator's credential that `migrate-credentials` has not looked at yet |
-| `SCOPES` | `imap+smtp+sieve` for a normal account, `imap+sieve` for a read-only one |
-| `VERIFIED` | when it last passed a login on every protocol it carries; `never` for a credential registered before the proofs existed |
-
-**The protocols are decided by the account's state, not by the operator.** A
-read-only account's credential never carries SMTP, whoever re-mints it and for
-whatever reason, because the absence of SMTP is that account's lock (see
-*Read-only retention*). A suspended, disabled or deleting account is never
-minted for.
-
-#### Rotating
-
-```bash
-docker compose exec -T moovd /usr/local/bin/moovctl account rotate-credential user@example.com
-```
-
-It mints a new app password, proves it on IMAP, ManageSieve and SMTP, stores it,
-and only then deletes the previous one, and only if Moov had minted that one.
-If any step fails the account stays on its previous credential and the new app
-password is removed again. Two rotations of the same account at once cannot
-both mint: the second is refused and changes nothing.
-
-A running `moovd` uses the new credential from its next connection. No restart.
-
-#### Moving operator-made credentials onto Moov-minted ones
-
-```bash
-# Dry run: reads Moov and Mailcow, writes to neither.
-docker compose exec -T moovd /usr/local/bin/moovctl account migrate-credentials
-# Then, once the plan has been read:
-docker compose exec -T moovd /usr/local/bin/moovctl account migrate-credentials -apply
-```
-
-For each account that runs on an operator-made app password, the dry run says
-which Mailcow app password that is (it matches the stored secret against
-Mailcow's hashes, so on a mailbox with several it is identified, not guessed),
-what would be minted, and which app passwords would be left on the mailbox.
-`-apply` does it and prints the command that retires each leftover. **It
-deletes nothing.**
-
-#### Retiring an app password, in two steps
-
-An operator-made app password may be what a person types to sign in to Moov, or
-what their phone uses. Mailcow cannot prove one is unused: its `sasl_log` keeps
-one row per (service, address, user), overwritten in place, and everything that
-goes through Moov carries moovd's address. So retirement is reversible first:
-
-```bash
-# 1. Switch it off. Nothing is deleted.
-moovctl account retire-app-password user@example.com 12 -deactivate
-
-# 2. Watch Mailcow's log for seven days. Anything still presenting that
-#    password is answered "Login denied", without a fail2ban strike:
-docker compose -f /opt/mailcow-dockerized/docker-compose.yml logs --since 168h php-fpm-mailcow \
-  | grep 'MAILCOWAUTH: Login denied for user user@example.com'
-
-#    To undo step 1:
-moovctl account retire-app-password user@example.com 12 -reactivate
-
-# 3. Delete it.
-moovctl account retire-app-password user@example.com 12 -delete
-```
-
-`retire-app-password` refuses, before writing anything:
-
-- an id that is not one of that mailbox's app passwords;
-- the credential the account runs on. Rotate first;
-- `-delete` of an app password that was not deactivated at least `-min-age` ago
-  (default `7d`). `-force` skips that wait and nothing else.
-
-After every Mailcow upgrade, run the
-[credential live check](../docs/runbooks/credential-live-check.md) against a
-dedicated test mailbox: it is the only test of the app-password API and the
-protocol flags Mailcow actually enforces.
-
-#### Rolling this out on an existing installation
-
-1. Deploy. Migration 0015 records the credential of every account: `moov` for
-   those the accounts API created, `operator` for the rest.
-2. `migrate-credentials` (dry run). Read it.
-3. `migrate-credentials -apply`. Check sync, Filters and sending per account.
-4. **Before deactivating anything, each person confirms how they sign in to
-   Moov.** If they type an app password, they switch to their mailbox password
-   first.
-5. `-deactivate` the leftovers. Watch Mailcow's log for seven days.
-6. `-delete`.
-
----
-
-## Managing a domain's mailboxes from outside (epics M1, M2)
-
-An external system — a portal, a CRM, an event platform — can manage the
-mailboxes of ONE domain without ever touching Mailcow: create them, read their
-usage, suspend them, move them into read-only retention, export them, delete
-them. It can also sign its own users straight into Moov, with no second
-password. The wire contract is
-[`docs/specs/L2-accounts-api-contract.md`](../docs/specs/L2-accounts-api-contract.md)
-and it is what a consumer's developer reads; this section is what an operator
-does and what an operator has to know before doing it.
-
-Three capabilities, three switches, all of them off by default:
-
-| Capability | Turned on by | Off means |
-|---|---|---|
-| Service-account keys | `moovctl service-account create` | no keys exist, so nothing can authenticate |
-| The accounts API | `MOOV_MAILCOW_WRITE_KEY` in **moovd's** environment | every `/admin/accounts` route answers the generic 404 |
-| Delegated sign-in | `MOOV_DELEGATED_ISSUERS` in **moovd's** environment | every `/auth/delegated/*` route answers the generic 404, and `Authorization: Bearer` is refused |
-
-They are independent. A domain can have keys issued and the API off (nothing
-works, nothing leaks), or delegated sign-in on without the accounts API (a
-portal signs users into mailboxes an operator provisioned by hand).
-
-### Issuing a service-account key
-
-A key is the credential a consumer presents on every accounts-API call. It is
-issued from the shell, never over a network route — deciding that an external
-system may create and delete mailboxes of a domain is an operator decision with
-shell access behind it, exactly like granting a brand admin, and giving that
-decision a bootstrap credential of its own would only move the problem.
-
-```bash
-docker compose exec moovd /usr/local/bin/moovctl service-account create \
-  -domain events.example.test -scopes accounts:write -name "the portal"
-
-docker compose exec moovd /usr/local/bin/moovctl service-account list
-docker compose exec moovd /usr/local/bin/moovctl service-account revoke -id sa_...
-```
-
-`-domain` is required: **one key, one domain**, and there is no flag to widen
-it. **The domain is not the whole of the key's authority** (since 2026-12-15,
-audit item AUTHZ-6): inside it, the key reaches only the mailboxes the API
-created itself. A mailbox of the same domain provisioned by `moovctl account
-add` — a person's — answers the key exactly like a foreign one (404), so a
-portal key cannot export, suspend or delete it. To hand an existing account to
-the API on purpose, and to take it back:
-
-```bash
-docker compose exec moovd /usr/local/bin/moovctl account manage expo@events.example.test
-docker compose exec moovd /usr/local/bin/moovctl account manage -release expo@events.example.test
-```
-
-Migration 0014 marks as managed every account that already has a successful
-`create` line in the accounts-API audit, so mailboxes a consumer created before
-the upgrade keep working without this step. `-scopes` takes a comma-separated
-list of `accounts:read` and `accounts:write` (write implies read) and defaults
-to `accounts:write`. `-name` is a label that appears in every audit line the key
-produces, so give it the consumer's name rather than leaving it blank.
-
-**The key is printed once and only its SHA-256 is stored.** There is no command
-to print it again, and that is not an oversight: a key an operator can re-read
-is a key a stolen database dump can re-read. It goes to stdout on its own line
-so it can be piped into a secret store. An operator who lost one does not
-recover it — they revoke it and issue another, which is a twenty-second
-operation and leaves a trail of both events.
-
-**Rotation is therefore issue-then-revoke, in that order.** Issue the new key,
-hand it to the consumer, wait for the consumer to be using it, then revoke the
-old one. There is no overlap window to configure, because both keys are simply
-valid until one is revoked. `service-account list` shows `LAST USED`, which is
-how you tell whether the old key is still in traffic before you pull it.
-
-Revocation is immediate: the next request presenting a revoked key gets the same
-generic 404 an unknown key gets. The audit lines it already wrote stay — the
-record of what a key did must outlive the key.
-
-### The accounts API
-
-**What it does.** Creates a mailbox (idempotent by address), reads it, updates
-its display name and quota, suspends and resumes it, moves it into read-only
-retention, exports it, deletes it. Seven verbs, each one audited.
-
-**What it cannot do: read mail.** There is no route on this API that returns a
-message, a subject, a sender or a mailbox listing. A service-account key is a
-second authentication class that shares nothing with a mailbox credential: a
-session token presented to `/admin/accounts` resolves to no service account and
-gets the 404, and a service-account key is not a mailbox credential and gets
-nowhere on `/jmap`. Both directions are pinned by test, because "it happened to
-work" is how two authentication classes quietly merge into one.
-
-**Turning it on is handing over a credential.** Read *The Mailcow write key*
-below before setting it. With the variable absent the routes answer the generic
-404 — deliberately, and not a 501: a prober must not be able to learn that the
-feature exists here and is merely off.
-
-```bash
-# In the moovd service's environment (deploy/pilot/.env):
-MOOV_MAILCOW_WRITE_KEY=...          # or MOOV_MAILCOW_WRITE_KEY_FILE=/run/secrets/...
-MOOV_ACCOUNTS_MAX_QUOTA_MB=10240    # optional; the installation's ceiling for a
-                                    # mailbox quota. Default 10240. A create
-                                    # without quotaMB gets 2048; the floor is 64.
-```
-
-On start the daemon logs `accounts api enabled` with the redacted Mailcow config,
-or `accounts api disabled` naming the variable that would enable it. That line is
-the fastest answer to "is it on".
-
-#### When Mailcow refuses a stored credential
-
-The same key turns on the credential diagnosis (`credential diagnosis enabled`
-at start). When IMAP, SMTP or ManageSieve refuses an account's stored app
-password, moovd asks the Mailcow API why and records the answer in
-`accounts.credential_state`; it never re-mints on its own:
-
-| State | Cause | What happens / what fixes it |
-|---|---|---|
-| `revoked` | the app password Moov uses was deleted or deactivated in Mailcow | sync stops, sessions end. Reactivate it in Mailcow, or `moovctl account rotate-credential <email>` |
-| `needs-scope` | the app password lacks IMAP, SMTP or Sieve | only that protocol is refused. `moovctl account rotate-credential <email>` |
-| `mailbox-inactive` | the mailbox is disabled or gone | sync stops; resumes on its own when the mailbox is active again |
-| (unchanged) | API unreachable (`unknown`), or the API says all is fine | nothing changes; asked again after the interval |
-
-At most one diagnosis per account per `MOOV_CREDENTIAL_CHECK_INTERVAL` (default
-`15m`). Watch `moov_account_credential_state{state}` (any non-zero `revoked`,
-`needs-scope` or `mailbox-inactive` names an operator action) and
-`moov_credential_check_total{result}` (a burst of `healthy` means Mailcow's
-passdb is refusing logins it should accept; a rising `unknown` means moovd
-cannot reach the API). The log line of each diagnosis names the mailbox and
-the exact command.
-
-#### The no-oracle 404, and why debugging it is annoying
-
-**Six different causes return the same 404, byte for byte, as a route that does
-not exist**: the feature is off; the `Authorization` header is missing; the key is
-malformed, revoked, or lacks the scope; the address is outside the key's domain;
-the account does not exist. It is enforced in one place — every
-`accounts.ErrNotFound` is rendered as that one body — so no handler can forget it.
-
-This is deliberate and it is right: otherwise the API is an oracle for which
-domains and which mailboxes an installation has, and a consumer could enumerate
-another customer's mail estate with a key it legitimately holds. But it means
-**an operator debugging a consumer's integration learns nothing from the
-response.** The answers are all on this side:
-
-- `docker compose logs moovd | grep '"msg":"accounts'` — the cause of a refusal
-  is logged even though it is never sent.
-- `moovctl service-account list` — is the key active, is its domain what the
-  consumer thinks it is, has it *ever* been used? `LAST USED` = `never` means the
-  key in the consumer's configuration is not this one.
-- The startup line above — is the feature on at all.
-
-Ask the consumer for the `X-Request-Id` they sent. Moov echoes it and writes it
-on every audit line and log line, and it is what joins their trace to ours.
-
-#### The rate limit
-
-**120 requests per minute per key, burst 30.** Budgeted per key and not per IP,
-because the budget belongs to the credential: one consumer behind a NAT cannot
-spend another's. Over budget is a `429` with `Retry-After` in seconds. A request
-body is capped at 16 KiB, and an echoed `X-Request-Id` at 64 characters.
-
-This is a different limiter from the login lockout under *Rate limiting: what is
-honestly there*. That one counts failed mailbox logins; this one counts
-accounts-API requests. Neither knows about the other.
-
-#### The audit line
-
-Every write — not reads; `GET` deliberately writes no line — produces one row in
-the store and one `accounts: admin action` line in the log, carrying the actor id,
-the actor's name, the verb, the address, `ok` or `error`, the consumer's
-`X-Request-Id`, and the `reason` string the consumer supplied. Insist on reasons
-when agreeing an integration: the row answers *what* happened by itself, and only
-the consumer can supply *why*.
-
-**A failure to write the audit row does not fail the operation it describes.** The
-mailbox was already created in Mailcow and in Moov, and answering 500 to a caller
-whose mailbox in fact exists sends it into a retry loop against a state that is
-already correct. The log line is the fallback record and carries everything the
-row would have — so a gap in the table is a reason to read the log, never a reason
-to assume nothing happened.
-
-Migrations 0012 (accounts API) and 0013 (delegated sessions) create the tables.
-Both add tables and indexes and **backfill nothing**, so they stay sub-second even
-on a populated store — unlike 0004, which is documented under *Troubleshooting*.
-
-### The Mailcow write key and its trust boundary
-
-`MOOV_MAILCOW_WRITE_KEY` — or `MOOV_MAILCOW_WRITE_KEY_FILE` for deployments that
-mount secrets as files; set exactly one, setting both is a startup error — is a
-**read-write Mailcow API key**. It can create mailboxes, delete mailboxes and mint
-app passwords.
-
-**It is a different variable from `MOOV_MAILCOW_API_KEY` on purpose, and the
-difference is the point.** `MOOV_MAILCOW_API_KEY` is `moovctl`'s: it lives on an
-operator's machine for the length of one command. `MOOV_MAILCOW_WRITE_KEY` lives
-in a long-running, network-facing process. Those are not the same risk, they
-should not be satisfied by the same value in the same file, and collapsing them
-into one variable would mean anyone who enabled the CLI had also enabled the API.
-Setting this one is the operator's deliberate act of opening a new trust boundary.
-
-The fallback runs one way only. `moovctl` run inside the moovd container
-(`docker compose exec moovd moovctl …`) with no `MOOV_MAILCOW_API_KEY` of its own
-uses `MOOV_MAILCOW_WRITE_KEY`: that process already holds the key, so nothing
-widens. moovd never reads `MOOV_MAILCOW_API_KEY`, so setting the CLI's key still
-does not enable the API.
-
-**Mailcow does not scope API keys by domain.** There is no per-domain key to
-issue; the key Moov holds can touch every mailbox on the server. So the only thing
-standing between one consumer and another consumer's mail is **Moov's own check**
-that the address belongs to the service account's domain. That check
-(`accounts.Service.resolve`) runs before any Mailcow call, refuses with the
-generic 404, and is pinned by a test that fails if a foreign address reaches the
-Mailcow client at all. It is deliberately the only place in the code that decides
-that question: a second one could disagree with the first.
-
-Operationally: **the blast radius of this key is the whole mail server, and the
-boundary is software.** Treat it the way `MOOV_MASTER_KEY` is treated — `chmod
-600`, out of the repository, out of the database backup.
-
-**This key can create and delete credentials for every mailbox: protect it like
-a root password.** That holds for `MOOV_MAILCOW_API_KEY` too. What Moov does
-with either, and nothing else:
-
-| Call | When |
-|---|---|
-| read a mailbox, its domain, the password policy, the version | before minting; at startup |
-| list a mailbox's app passwords | before every delete or deactivation, to check the id belongs to that mailbox; `migrate-credentials` |
-| create an app password | provisioning, a rotation, the read-only transition |
-| delete an app password | one Moov minted, after its replacement is stored; `retire-app-password -delete` |
-| deactivate or reactivate an app password | `retire-app-password` only |
-| create, edit, delete a mailbox | the accounts API only |
-
-Moov never deletes an app password by id alone. Mailcow's own delete takes a
-bare id and, with an admin key, removes it from whichever mailbox owns it; Moov
-first lists the named mailbox's app passwords and refuses an id that is not
-among them.
-
-#### Supported Mailcow versions
+### 2.1 Mailcow
 
 | | |
 |---|---|
 | Tested | **2026-11b** |
 | Supported | **2026-11a and newer** |
-| Older | works only for mailboxes whose own IMAP, SMTP and Sieve switches are all on |
+| Older | Works only for mailboxes whose own IMAP, SMTP and Sieve switches are all on |
 
-Mailcow 2026-11a changed how app passwords are authorized (commit `6a83b9e0`,
-"Mailbox protocols do not limit app passwords"). Before it, a mailbox with, say,
-`sieve_access` off made every one of its app passwords fail on Sieve. Since it,
-an app password's own protocols are the only ones that count.
+Mailcow 2026-11a changed how app passwords are authorised ("Mailbox protocols
+do not limit app passwords"). Before it, a mailbox with, say, `sieve_access`
+off made every one of its app passwords fail on Sieve; since it, an app
+password's own protocols are the only ones that count. Moov proves every
+credential on every protocol it carries before keeping it (section 3.7), so on
+an older Mailcow such a mailbox is refused with an error naming the mailbox
+switch and this version.
 
-Moov no longer refuses to mint for a mailbox with a switch off. It mints, logs
-in on every protocol the credential carries, and keeps the credential only if
-all of them work. On an older Mailcow that proof fails for such a mailbox, the
-app password is removed again, and the error names the mailbox switch and this
-version.
-
-One consequence for the read-only lock: on 2026-11a and newer the mailbox's
-`smtp_access: 0`, which Moov still writes, is purely informative. The lock is
-the credential minted without SMTP, as it always had to be.
-
-Re-check this table on every Mailcow upgrade.
-
-#### Reaching Mailcow's API, verified
-
-The key travels to Mailcow's nginx on every accounts-API call, so that hop is
-**verified TLS** (security audit 2026-12-15, INFRA-6). Inside the Docker network
-moovd reaches nginx by its container alias, while the certificate names the
-public hostname; the client checks the certificate against the Host header it
-sends, which is exactly that name:
+Check your version in the Mailcow UI footer, or:
 
 ```bash
-# deploy/pilot/.env
-MOOV_MAILCOW_BASE_URL=https://nginx-mailcow/api/v1   # the ALIAS, never an IP
-MOOV_MAILCOW_HOST_HEADER=mail.example.com        # the name on the certificate
-# MOOV_MAILCOW_INSECURE_SKIP_VERIFY stays UNSET
+cd /opt/mailcow-dockerized && git describe --tags
 ```
 
-Use the alias: Mailcow renumbers its containers, and a pinned IP ends up pointing
-at another one (on the pilot, `172.22.1.11` is now `postfix-tlspol`; nginx is
-`.12`). Two optional knobs: `MOOV_MAILCOW_TLS_SERVER_NAME` when the certificate's
-name is not the Host header, and `MOOV_MAILCOW_CA_FILE` (PEM, added to the system
-roots) when Mailcow's certificate comes from a private CA — a missing or empty CA
-file stops the daemon. `MOOV_MAILCOW_INSECURE_SKIP_VERIFY=1` still exists for
-development and moovd logs a `WARN` on every start while it is set.
+Re-check this table, and run the [credential live
+check](../docs/runbooks/credential-live-check.md) (section 5.9), after every
+Mailcow upgrade.
 
-Verified on the pilot without the key: from the Mailcow network, a request to
-`nginx-mailcow` with SNI `mail.example.com` verifies against Let's Encrypt
-(`ssl_verify_result=0`).
+### 2.2 Dovecot capabilities
 
-#### The IP allow-list on Mailcow's side
+| Capability | Needed for | If missing |
+|---|---|---|
+| `CONDSTORE`, `QRESYNC`, `IDLE` | Incremental sync and push | **Required.** moovd refuses the connection (`server lacks required capabilities`) |
+| `UIDPLUS` | Drafts, the copy in Sent, snooze, moves | **Required** for writes: an append or move is refused rather than reflected wrongly |
+| `NOTIFY` | One connection watching every folder of an account | Degrades to `IDLE` on the selected folder only (a warning is logged); new mail in other folders then waits for the reconciler |
+| `METADATA` | Label definitions | Degrades to labels kept in the store |
+| `SPECIAL-USE`, `LIST-STATUS`, `MOVE` | Folder roles, one-round-trip status, atomic moves | Degrade to heuristics, an extra `STATUS`, and copy + expunge |
+| ManageSieve (port 4190) | Filters, vacation reply, forwarding | Those settings fail; mail still syncs |
 
-Mailcow can restrict an API key to source IPs, and **F0 verified it honours that
-strictly**. Use it: it is the one part of this boundary that is not Moov's own
-code. Authorise the address `moovd` reaches Mailcow from — inside the shared
-Docker network that is the container's address on
-`mailcowdockerized_mailcow-network`, not the host's public IP.
+Mailcow's stock Dovecot 2.3 provides all of them; NOTIFY also needs
+`mailbox_list_index = yes`, which is Dovecot 2.3's default. Moov does its own
+full-text search in PostgreSQL, so Dovecot's FTS (Mailcow's `SKIP_FTS`) makes
+no difference to Moov.
 
-The useful property when you get it wrong is that Mailcow's refusal **names the IP
-it actually saw**:
-
-```
-{"type":"error","msg":"api access denied for ip 203.0.113.7"}
-```
-
-That is how you learn what to authorise — read the IP out of the error rather
-than reasoning about the topology. Two traps F0 measured alongside it:
-
-- It is a **different** error from a bad credential (`authentication failed`).
-  Same symptom for a consumer, opposite remediation. Do not conflate them.
-- Mailcow returns these with **HTTP 200** and an error body, not a 4xx. Any check
-  that only looks at the status code will call a rejected key healthy.
-
-### Delegated sign-in
-
-An external system that owns a mailbox has a user who has no mailbox password —
-the portal authenticated them its own way. Delegated sign-in lets that portal sign
-the user into Moov: the portal mints a short-lived JWT, the browser carries it to
-Moov, and Moov exchanges it for an opaque session of its own.
+**Check them** with a test mailbox, from the Mailcow host. Dovecot advertises
+its full capability list only after login, so this logs in. The same command
+proves the certificate name you will put in `MOOV_IMAP_SERVER_NAME`
+(section 3.4):
 
 ```bash
-# In the moovd service's environment (deploy/pilot/.env):
-MOOV_DELEGATED_ISSUERS='[{"host":"mail.example.test","issuer":"https://portal.example.test","jwksUrl":"https://portal.example.test/.well-known/jwks.json","domains":["example.test"]}]'
-MOOV_DELEGATED_SESSION_MAX=168h     # optional; default 168h (7 days)
+# Run from Mailcow's directory; MAILCOW_HOSTNAME is in its mailcow.conf.
+cd /opt/mailcow-dockerized
+docker compose exec dovecot-mailcow doveconf -h mailbox_list_index   # expect: yes
+grep ^MAILCOW_HOSTNAME mailcow.conf
+
+openssl s_client -quiet -crlf -starttls imap -connect 127.0.0.1:143 \
+  -verify_return_error -verify_hostname mail.example.com
+# Then type (the password is echoed: use a test mailbox):
+#   a LOGIN test@example.com <password>
+#   b CAPABILITY
+#   c LOGOUT
 ```
 
-`MOOV_DELEGATED_ISSUERS` is a **JSON array** of objects with exactly four fields:
+The `b CAPABILITY` line must contain `CONDSTORE QRESYNC IDLE UIDPLUS`, and
+should contain `NOTIFY` and `METADATA`. If `openssl` refuses the certificate,
+the name you passed to `-verify_hostname` is not the one on Mailcow's
+certificate, and it is not the right `MOOV_IMAP_SERVER_NAME` either.
 
-- `host` — the Moov hostname the browser reaches, as a **bare hostname**: no
-  scheme, no port. It is compared against the token's `aud`, and a value
-  containing `/` or `:` is refused at startup.
-- `issuer` — the exact `iss` string the portal puts in its tokens. Compared by
-  string equality; it is never fetched and need not resolve.
-- `jwksUrl` — an absolute **HTTPS** URL. Plaintext is refused at startup, because
-  a key document anyone on the path can rewrite lets anyone on the path mint
-  tokens for the installation.
-- `domains` — **required, non-empty**: the mail domains this issuer may sign in
-  to, as bare lower-case domain names (`["events.example.net"]`). The domain part
-  of the token's `sub` must be one of them, compared exactly: no wildcard, and a
-  subdomain is a different domain. One daemon serves several organisations and
-  a portal is trusted for the one it serves — without this list, whoever holds
-  the portal's signing key (or exploits a bug in the portal) could open any
-  mailbox of the installation. A `sub` outside the list is answered exactly like
-  an unprovisioned mailbox, and narrowing the list and restarting ends the
-  sessions the issuer could no longer mint on their next request.
+ManageSieve and submission must answer STARTTLS with the same certificate:
 
-One host may have several issuers and one issuer may serve several hosts; an entry
-is the pairing of the two.
+```bash
+for p in sieve:4190 smtp:587; do
+  openssl s_client -starttls "${p%%:*}" -connect "127.0.0.1:${p##*:}" \
+    -verify_hostname mail.example.com </dev/null 2>/dev/null | grep 'Verify return code'
+done
+# Both lines must read: Verify return code: 0 (ok)
+```
 
-`MOOV_DELEGATED_SESSION_MAX` is the **absolute** session lifetime as a Go duration
-(`168h`, `72h`, `30m`), default `168h`. It is a ceiling, not the session length: a
-session also carries a sliding 12-hour expiry, so an idle one dies long before
-this. Zero or negative is a startup error.
+### 2.3 Accounts and app passwords
 
-**A malformed value is fatal at startup; an unset one silently disables the
-feature.** The asymmetry is deliberate. An operator who wrote the JSON meant to
-enable delegated sign-in, and a daemon that started while ignoring bad
-configuration would hand the portal a 404 to debug from the outside — where the
-no-oracle rule guarantees it learns nothing. So: JSON that does not parse, an
-empty array, a missing field, a `host` with a port, a non-HTTPS `jwksUrl`, an
-entry without `domains` or with a malformed one (a wildcard, an address), an
-unparseable duration — the daemon refuses to start and names the offending entry
-by its index. If the daemon is running, the configuration was valid.
+Moov signs in to Dovecot with a **Mailcow app password** per account, carrying
+**IMAP, SMTP and Sieve**. There are two ways to get one, chosen per
+installation:
 
-#### What the issuer must publish
+- **Moov mints it** through the Mailcow API. This needs the optional write key
+  (section 4.3), and it is the mode in which Moov can rotate and retire the
+  credentials it holds.
+- **An operator creates it** in Mailcow (the mailbox's *App passwords* tab,
+  ticking IMAP, SMTP and Sieve) and registers it with `moovctl account add
+  -app-password` (section 3.7). No Mailcow key leaves Mailcow. Moov never
+  rotates or deletes such a credential.
 
-This is the half an operator does not control, and it is where a working
-integration breaks months later. Give the consumer these rules in writing:
+Users sign in to the webmail with their **mailbox password** (or any password
+Dovecot accepts for them): the login is checked against Dovecot by a real IMAP
+LOGIN. Only mailboxes provisioned in Moov can sign in.
 
-- A **JWKS document over HTTPS** at the configured URL, `application/json`, each
-  key carrying `kid`, `use: "sig"` and `alg`.
-- Keys are **EdDSA over Ed25519** (`kty: "OKP"`, `crv: "Ed25519"`) or **RS256**
-  (`kty: "RSA"`, at least 2048 bits). Nothing else is accepted, and the token's
-  `alg` is checked before its signature is looked at — `none`, the HMAC family
-  and the EC family are refused outright.
-- `kid` is **required**, in the JWKS and in the token header.
-- **Publish the next key before signing with it.** Moov caches a key set for 10
-  minutes and re-fetches on an unknown `kid` at most once every 60 seconds, so a
-  key that appears at the same moment as the tokens signed by it produces a minute
-  of refusals for no reason.
-- **Keep the previous key for at least one token lifetime after rotating.** A
-  token lives at most 5 minutes, so this costs nothing; skipping it refuses every
-  token already in flight.
-- **Never reuse a `kid`.** A repeated `kid` within one JWKS makes Moov refuse
-  *both* keys, which is the safe reading of an ambiguous document.
+### 2.4 The host
 
-If the JWKS cannot be fetched and no cached key matches, the exchange answers
-`503` with `Retry-After` — the only case where the issuer's availability shows
-through to a user. A `503` here means "go and look at the portal's JWKS
-endpoint", not "go and look at Moov".
+- The **same Docker host as Mailcow**: moovd must join Mailcow's Docker network.
+- Docker Engine with **Compose v2** (`docker compose`, not `docker-compose`).
+- Memory: the stack's ceilings are 2 GB (PostgreSQL), 1 GB (moovd) and 256 MB
+  (web), configurable in `.env`; plan about 3.5 GB on top of what Mailcow uses.
+- Disk: Moov keeps message bodies as content-addressed blobs (identical
+  attachments are stored once) plus PostgreSQL's index, so plan **roughly the
+  size of the mailboxes you serve**, plus room for mailbox exports if you
+  enable the accounts API (an export is a copy of a mailbox).
+- `openssl` (secrets), and [`cosign`](https://docs.sigstore.dev/cosign/system_config/installation/)
+  if you verify image signatures (recommended).
 
-#### The token never reaches a log
+### 2.5 A public address for the web front
 
-The browser carries the JWT in the **URL fragment**, which is never sent to any
-server: not to Moov, not to the fronting Caddy, not to a proxy in between. The PWA
-reads it out of the fragment in JavaScript and POSTs it to
-`/auth/delegated/exchange` in a body. The token therefore appears in no access log
-by construction, and this deployment needs no new redaction rule for it.
+The `web` container needs **TCP 80 and 443** on a public address: 443 serves
+the app, 80 answers Let's Encrypt's HTTP-01 challenge and redirects to HTTPS
+(UDP 443 is HTTP/3, optional).
 
-**The one thing that would break that is letting an integration move the token
-into the query string.** A query string is logged by Caddy whenever access logging
-is on (see *Logs*), and it lands in browser history and `Referer` headers
-besides. The fragment is the whole mechanism, not an implementation detail.
+**On a Mailcow host, Mailcow's nginx already holds :80 and :443** on the main
+address. Pick one:
 
-Session tokens are kept out of query strings too: one presented as `access_token=`
-is refused by construction, because anything arriving without an `Authorization`
-header is handed to the scoped push/blob verifier, which does not know the session
-format. A test pins it.
+- **A second public IP on the host (recommended).** Point Moov's hostname at
+  it and set `MOOV_PUBLISH_ADDRESS` to it. Publishing on an explicit address,
+  never on all of them, is what makes stealing Mailcow's listeners impossible
+  rather than merely unlikely.
+- **Narrow Mailcow's own listeners** to one address with `HTTP_BIND` /
+  `HTTPS_BIND` in `mailcow.conf`, then publish Moov on the other. That is a
+  change to Mailcow, made by you, and Mailcow's documentation governs it.
 
-A refused **token** is one `401` with one message, whatever failed — bad
-signature, wrong audience, replayed `jti`, expired, unknown issuer. The reason goes
-to a debug log line that never carries the token. A refused **account** is a `403`
-with a machine-readable code (`notProvisioned`, `suspended`, `disabled`), because
-the signature has already proved the caller is the issuer and the PWA renders a
-different screen for each.
+The edge cannot share a port with another web server, and the stock image
+obtains certificates only through HTTP-01 or TLS-ALPN-01, both of which need
+the standard ports. Putting Moov behind a reverse proxy you already operate is
+possible but is not covered by this guide: that proxy must route exactly the
+paths in [`Caddyfile`](Caddyfile) to moovd and stream server-sent events
+unbuffered, and its subnet becomes the one moovd trusts for `X-Forwarded-For`.
 
-### Read-only, export and deletion
+Firewall: allow 80/tcp and 443/tcp (and 443/udp for HTTP/3) to that address.
 
-These three behave in ways that surprise people, so they are spelled out here
-rather than left to the contract.
+### 2.6 DNS
 
-#### Read-only retention is permanent, and the mechanism looks indirect
+One A (and AAAA, if the address has one) record per hostname in
+`MOOV_DOMAINS`, pointing at `MOOV_PUBLISH_ADDRESS`, **before the first start**:
+the certificate is issued over the public internet. Starting before the record
+exists is harmless — Caddy retries and logs `could not get certificate` — but
+the site has no certificate until then.
 
-`POST /admin/accounts/{address}/readonly` moves a mailbox into retention: still
-readable, no longer able to send. **There is no transition back in this version.**
-Not "not exposed yet" — there is no route, and a consumer that needs reversibility
-should suspend and resume instead.
+The webmail hostname is usually a new one (`webmail.example.com`): Mailcow's
+own hostname (`mail.example.com`) stays with Mailcow.
 
-The mechanism is worth understanding because it looks roundabout: Moov **re-issues
-the account's app password without SMTP** and deletes the old one. The order is
-mint, store, then delete, so a failure at any step leaves the account holding a
-credential that works.
+---
 
-It is built that way because **Mailcow's `smtp_access` flag alone does not block
-sending — F0 measured it.** With `attr:{"smtp_access":0}` saved and visible in a
-subsequent `GET`, AUTH on submission port 465 still answers `235 2.7.0
-Authentication successful`: no Postfix SQL map consults the attribute. A flag that
-is stored and displayed but not enforced is worse than no flag, and building
-retention on it would have produced a lock that does not lock.
+## 3. Installing
 
-So the credential is the lock. Moov still clears `smtp_access` afterwards, as belt
-and braces and so the Mailcow UI shows the intent, and it logs a warning rather
-than failing if that write does not land — by then the account is already unable
-to send. The JMAP layer's refusal of `EmailSubmission/set` and the PWA's hidden
-compose are the *explaining* lock: the one that tells a user why.
+Every command runs as root on the Mailcow host. The examples install release
+`1.0.0`; replace it with the release you are installing, here and in `.env`.
 
-One failure mode to watch for in the log: if the old app password cannot be
-deleted, the line says so loudly and names its id. **That credential still permits
-SMTP until someone removes it in the Mailcow UI.** It is the one gap in this
-mechanism, and it is logged at `ERROR`.
+### 3.1 Get the deployment files
 
-#### Exports are files on disk with a 7-day life
+From the release tag, so the compose file matches the images:
 
-An export is **one zip per account** — one `.eml` per message plus a
-`manifest.json` — written under **`exports/` inside the blob root**. It rides the
-blob root rather than taking a variable of its own because the requirements are
-identical (a writable, persistent, sizeable directory the daemon owns) and an
-operator who configured one has configured the other. It is not a blob and never
-enters the blob tree.
+```bash
+git clone --depth 1 --branch v1.0.0 https://github.com/GrupoNU/moov.git /srv/moov
+cd /srv/moov/deploy
+```
 
-**Budget disk for it: one export is a copy of the mailbox.** A queue of them is
-that many copies. `moov_pending_exports` is how a queue forming becomes visible.
+(Without git: download `https://github.com/GrupoNU/moov/archive/refs/tags/v1.0.0.tar.gz`
+and use its `deploy/` directory.) Every `docker compose` command in this guide
+runs from this directory, where `.env` lives.
 
-Two different clocks, and they are routinely confused:
+The compose project is named `moov`, so containers, volumes and networks are
+`moov-…` / `moov_…`. If that collides with something already on the host, set
+`COMPOSE_PROJECT_NAME` in `.env` before the first start (and adjust the
+`moov_` volume names in section 5).
 
-- **The download URL is valid 24 hours.** It is signed, carries no identity, needs
-  no credential, and grants exactly one zip. It is also bound to the origin it was
-  minted for, so a multi-host installation mints a different URL per host.
-- **The file lives 7 days.** After that a sweep deletes the zip and the row starts
-  answering `410`.
+### 3.2 Verify the images
 
-So a consumer that stored a download URL and came back on day three has a dead URL
-and a live export, and asks for a fresh URL. One that comes back on day eight has
-neither, and asks for a new export.
+Every release image is signed with [Sigstore cosign](https://docs.sigstore.dev/)
+in keyless mode by this repository's release workflow, and carries an SBOM and
+a build-provenance attestation. Verify both images before you run them:
 
-The runner does at most one job per tick (every 5 s), which keeps a backlog from
-starving the sweep. A daemon restart mid-export is harmless: the job row is still
-claimable, and the next daemon produces the file again from the store, which is
-the authority.
+```bash
+V=1.0.0
+for img in moov moov-web; do
+  cosign verify "ghcr.io/gruponu/$img:$V" \
+    --certificate-identity "https://github.com/GrupoNU/moov/.github/workflows/release.yml@refs/tags/v$V" \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+    > /dev/null && echo "$img: signature OK"
+done
+```
 
-#### Deletion is asynchronous, and `deleting` is not a promise of speed
+A signature from any other identity — another repository, a branch rather than
+a tag, a fork — is not the project's. [`SECURITY.md`](../SECURITY.md) has the
+details. Pull the verified tags and record their digests, so you can tell later
+whether what runs is what you verified:
 
-`DELETE` answers **202**, not 204, and the state becomes `deleting`. Synchronously:
-sessions and tokens are revoked, the Mailcow mailbox is deleted (its app passwords
-cascade with it), the row is marked. In the background, on a one-minute ticker:
-Moov's own rows and blob references.
+```bash
+docker pull -q ghcr.io/gruponu/moov:$V && docker pull -q ghcr.io/gruponu/moov-web:$V
+docker image inspect --format '{{index .RepoDigests 0}}' \
+  ghcr.io/gruponu/moov:$V ghcr.io/gruponu/moov-web:$V
+```
 
-**Do not quote a deadline to a consumer, and do not alert on a `deleting` state
-that persists.** The contract promises only that a `GET` eventually answers 404,
-and it is worded that way for a measured reason: **F0 could not verify that
-Mailcow removes the maildir from disk promptly for a mailbox that has received
-mail.** The mailbox is gone from Mailcow's database and unreachable by its owner
-immediately; whether the bytes have left the disk at that moment is unverified. If
-disk reclamation matters for a compliance answer, verify it on your own
-installation rather than quoting this document.
+### 3.3 Create the secrets
 
-A second `DELETE` on an account already deleting is a `409`, not a second delete;
-once the purge completes it is a `404`. Blobs are not unlinked by the purge:
-dropping the message rows drops the references, and the blob GC collects what no
-longer has any — the only correct path for content-addressed storage that another
-account may share.
+Three files, all generated on the host. The full reference, including rotation,
+is [`secrets/README.md`](secrets/README.md).
 
-## Branding a hostname
+```bash
+cd /srv/moov/deploy
+umask 077
+V=1.0.0
 
-One Moov install can serve several customers, each on its own hostname, each
-with its own name, logo and colours. Nothing is duplicated to do it: the same
-`moovd`, the same store, one directory of files per host.
+# The store password.
+openssl rand -hex 32 > secrets/postgres_password
 
-**What branding covers.** The login split panel (logo, product name, tagline,
-splash image or gradient, the "contact your administrator" link), the logo and
-name in the top bar, the accent palette in **both** the light and the dark
-theme, the browser tab's title and favicon, the PWA manifest's `name`,
-`short_name` and `theme_color`, the icons of the installed app on a phone or a
-desktop launcher, and the icon on a desktop notification.
+# The master key ("1:<base64>"): it seals every stored app password.
+# moovctl's guidance goes to stderr and repeats the key, so it is discarded.
+docker run --rm --entrypoint /usr/local/bin/moovctl \
+  ghcr.io/gruponu/moov:"$V" key generate 2>/dev/null > secrets/master_key
 
-**What it never covers.** Layout, behaviour and keyboard. Every shortcut, every
-row, every menu is in the same place on every host — the Gmail muscle memory
-this product is built on is not something a customer gets to move. Status
-colours are not brand colours either: red still means destructive and green
-still means sent, whatever the accent is.
+# The bearer token /metrics demands (at least 32 characters).
+openssl rand -hex 32 > secrets/metrics_token
 
-### How a host is resolved
+# Readable by the containers' group (65532), writable by nobody.
+find secrets -type f ! -name README.md ! -name .gitignore \
+  -exec chown root:65532 {} + -exec chmod 0440 {} +
+umask 022
+```
 
-By the `Host` header of the request, and by nothing else. There is no
-`?brand=` parameter and the email address being typed is never sent to find
-out: either of those would turn the login page into an oracle for *which
-customers exist on this server*, enumerable one guess at a time. The caller
-already had to know the hostname to reach us.
+**Back up `secrets/master_key` now, somewhere that is not this host and not
+the same place as the database backups.** A database dump plus this key is a
+full credential compromise; a dump without it is useless; losing it means every
+account must be provisioned again.
 
-**A hostname with no configuration is served Moov's own brand, and it is
-indistinguishable from a hostname configured to look like Moov.** Existence is
-never confirmed or denied. That is also why "the whole install is unbranded" is
-a complete, correct configuration — it is what the pilot runs.
+### 3.4 Fill in `.env`
 
-**Why your change is not visible yet.** Two caches sit in front of a brand:
+```bash
+cp env.example .env
+chmod 600 .env
+$EDITOR .env
+```
+
+`.env` holds no secret, but it describes your installation; it is git-ignored.
+[`env.example`](env.example) documents every variable with its default. The
+required ones (`docker compose` refuses to start without them):
+
+| Variable | Example | What it is |
+|---|---|---|
+| `MOOV_VERSION` | `1.0.0` | The tag of both images. Upgrading is changing this |
+| `MOOV_DOMAINS` | `webmail.example.com` | The hostname(s) the browser uses, space- or comma-separated. Each gets a certificate |
+| `MOOV_ACME_EMAIL` | `admin@example.com` | Contact of the Let's Encrypt account (expiry warnings) |
+| `MOOV_JMAP_EXTERNAL_URL` | `https://webmail.example.com` | The URL the browser reaches, written into the JMAP session. With several hostnames, use the first one: the PWA always talks to its own origin |
+| `MOOV_IMAP_SERVER_NAME` | `mail.example.com` | The hostname on Mailcow's certificate (`MAILCOW_HOSTNAME`). moovd dials Dovecot and Postfix by container name and verifies their certificate against this name |
+
+Strongly recommended on a Mailcow host:
+
+| Variable | Example | Why |
+|---|---|---|
+| `MOOV_PUBLISH_ADDRESS` | `203.0.113.20` | The address the edge publishes :80/:443 on (section 2.5). The default, `0.0.0.0`, collides with Mailcow |
+| `MOOV_IMGPROXY_DENY` | `203.0.113.10,203.0.113.20` | Every public address of this host, so the remote-image proxy can never be pointed at the host itself (section 6.5) |
+
+Check what you wrote; this prints the resolved configuration and fails on a
+missing required value:
+
+```bash
+docker compose config --quiet && echo OK
+```
+
+### 3.5 Start
+
+```bash
+docker compose pull
+docker compose up -d
+docker compose ps
+```
+
+The order is enforced: `postgres` until healthy, then `moovd` (which applies
+its database migrations before it serves, and is given up to two minutes to
+become healthy), then `web`. After a minute all three should be `healthy`.
+
+### 3.6 First checks
+
+```bash
+# Every container healthy:
+docker compose ps
+
+# moovd's log is JSON, one object per line. Nothing at ERROR level:
+docker compose logs moovd | grep '"level":"ERROR"'
+
+# The version actually running:
+docker compose exec moovd moovd -version
+
+# The edge reaches moovd (JSON, not HTML) and serves the PWA's security headers:
+curl -s https://webmail.example.com/branding | head -c 200; echo
+curl -sI https://webmail.example.com/ | grep -iE 'strict-transport|content-security'
+```
+
+The certificate may take a minute after the first start; `docker compose logs
+web` shows the ACME exchange.
+
+### 3.7 Add the first account
+
+Accounts are provisioned with `moovctl`, run inside the moovd container (it
+uses moovd's configuration, so it finds the store, the master key and Dovecot
+by itself). `moovctl` never takes a password as an argument and the image has
+no terminal tools, so the password is piped in:
+
+**Without a Mailcow key** (the default installation), create an app password in
+Mailcow for the mailbox — *Edit mailbox → App passwords*, ticking **IMAP, SMTP
+and Sieve** — and register it:
+
+```bash
+read -rsp 'App password: ' PW; echo
+printf '%s\n' "$PW" | docker compose exec -T moovd moovctl account add -app-password user@example.com
+unset PW
+```
+
+**With the Mailcow key enabled** (section 4.3), give the user's mailbox
+password instead and let Moov mint the app password:
+
+```bash
+read -rsp 'Mailbox password: ' PW; echo
+printf '%s\n' "$PW" | docker compose exec -T moovd moovctl account add user@example.com
+unset PW
+```
+
+Either way, before anything is stored the credential is proven by a real login
+on all three protocols:
+
+| Protocol | Where | Refusal |
+|---|---|---|
+| IMAP | `dovecot-mailcow:143` | "the mailbox password was rejected" (exit code 3) |
+| ManageSieve | `dovecot-mailcow:4190` | "the app password does not allow Sieve" |
+| Submission | `postfix-mailcow:587` | "the app password does not allow SMTP" |
+
+Addresses are stored in lower case, as Mailcow stores them; adding an address
+that already exists is refused (`-replace` replaces its credential in manual
+mode). The sync engine looks for new accounts every 30 seconds, so there is
+nothing to restart:
+
+```bash
+docker compose exec moovd moovctl account list
+docker compose logs --since 2m moovd | grep -E 'adopting|initial sync'
+```
+
+The initial sync of a large mailbox takes a while (order of a minute per ten
+thousand messages); the webmail is usable while it runs.
+
+### 3.8 Sign in
+
+Open `https://webmail.example.com` and sign in with the mailbox address and
+its password. The PWA can be installed from the browser's address bar.
+
+That is a complete installation. Everything in section 4 is optional.
+
+---
+
+## 4. Optional features
+
+### 4.1 Branding a hostname
+
+One installation can serve several organisations, each on its own hostname,
+each with its own name, logo and colours: add every hostname to `MOOV_DOMAINS`
+and give each a brand. Nothing else is duplicated.
+
+**What branding covers.** The login panel (logo, name, tagline, splash image
+or gradient, the "contact your administrator" link), the logo and name in the
+top bar, the accent palette in **both** themes, the browser tab's title and
+favicon, the PWA manifest's `name`, `short_name` and `theme_color`, the icons
+of the installed app, and the icon on desktop notifications.
+
+**What it never covers.** Layout, behaviour and keyboard: every shortcut, row
+and menu is in the same place on every host. Status colours are not brand
+colours either: red still means destructive and green still means sent.
+
+#### How a host is resolved
+
+By the request's `Host` header and nothing else. There is no `?brand=`
+parameter, and the address being typed at login is never sent to find out:
+either would make the login page an oracle for *which organisations exist on
+this server*. **A hostname with no configuration is served Moov's own brand,
+indistinguishable from a hostname configured to look like Moov.** An empty
+branding directory is therefore a complete configuration.
+
+Two caches sit in front of a brand, so a change shows **within a minute,
+without a restart**, and a browser that already loaded the old one may keep it
+up to five more minutes:
 
 | | Duration | Where |
 |---|---|---|
-| Resolved document, in process | 60 s (`brandingCacheTTL`) | `moovd` |
-| `Cache-Control: public, max-age` | 300 s (`BrandingMaxAge`) | browsers, any shared proxy |
+| Resolved document | 60 s | in moovd |
+| `Cache-Control: public, max-age` | 300 s | browsers and shared proxies |
 
-So a `moovctl branding set` takes effect **within a minute without a restart**,
-and a browser that already loaded the old one may hold it for up to five more.
-Both routes answer `If-None-Match` with a 304, so a reload is cheap, not free.
+#### Where brands live
 
-### The directory layout
-
-`MOOV_BRANDING_DIR` (inside the container: `/etc/moov/branding`) is a root of
-per-host directories:
+In the `branding` volume, mounted at `/etc/moov/branding` (`MOOV_BRANDING_DIR`)
+in the moovd container: one directory per host, named by the **lowercase
+hostname without a port**. Only `[a-z0-9.-]` is accepted; anything else
+resolves to "no configuration" rather than to a filesystem read.
 
 ```
 /etc/moov/branding/
-├── mail.acme.example/
+├── webmail.acme.example/
 │   ├── branding.json
 │   ├── logo.png
 │   ├── logo-dark.png
 │   ├── icon.png
 │   └── splash.jpg
-└── correo.otracosa.example/
+└── correo.other.example/
     ├── branding.json
     └── logo.png
 ```
 
-The directory name is the **lowercase hostname without a port** —
-`mail.acme.example`, never `Mail.Acme.Example:8443`. Only `[a-z0-9.-]` is
-accepted; anything else (a path separator, `..`, a percent escape, an IPv6
-literal) resolves to "no configuration" rather than to a filesystem read.
-`moovctl` normalises what you pass to `-host` by the *same* rule the server
-applies, so a host the CLI writes is a host the server will find.
+Nothing here is secret: every byte is served to anonymous callers. Files are
+written `0644` and directories `0755` by uid 65532, by both `moovctl` and the
+brand panel (section 4.2).
 
-Permissions: `0755` on the directories and `0644` on the files, which is what
-`moovctl` writes. This is not laxity — `moovd` runs **distroless as a different,
-unprivileged user** than the operator running the CLI, and it must be able to
-traverse and read these. Every byte here is published to anonymous callers by
-design; there is nothing secret to protect.
+#### Setting a brand with `moovctl`
 
-### `branding.json`
+`moovctl branding set` reads the images from a path **inside** the container,
+so run it as a one-off container of the moovd service with your brand kit
+mounted read-only:
 
-Written by `moovctl branding set`. Every field is optional, and this is all of
-them:
+```bash
+cd /srv/moov/deploy
+docker compose run --rm --no-deps -v /root/brand/acme:/brand:ro \
+  --entrypoint /usr/local/bin/moovctl moovd \
+  branding set -host webmail.acme.example \
+    -name 'Acme Mail' -short-name 'Acme' \
+    -tagline 'Acme corporate mail' \
+    -support-url 'mailto:support@acme.example' \
+    -privacy-url 'https://acme.example/privacy' \
+    -terms-url 'https://acme.example/terms' \
+    -logo /brand/logo.png -logo-dark /brand/logo-on-dark.png \
+    -icon /brand/glyph.png -splash /brand/office.jpg \
+    -color-primary '#0f766e' -color-on-primary '#ffffff'
+```
+
+`docker compose run` starts a fresh container with the service's image,
+environment, user and volumes — the brand is written by exactly the binary
+that serves it, with the same `MOOV_BRANDING_DIR` (`--entrypoint` because the
+image's own entrypoint is the daemon). The reading commands work
+the same way (or with `exec`, since they need no extra mount):
+
+```bash
+docker compose exec moovd moovctl branding show -host webmail.acme.example  # every field, and where the PWA icons come from
+docker compose exec moovd moovctl branding list                              # every configured host
+docker compose exec moovd moovctl branding unset -host webmail.acme.example # back to Moov's defaults
+```
+
+**`set` is incremental:** a flag you do not pass keeps its current value, so
+adjusting a colour cannot silently delete the logo. A flag with an *empty*
+value clears that field (`-logo ''`, `-logo-dark ''`, `-icon ''`); the file
+itself stays on disk. The stored filename is always Moov's (`logo.png`,
+`logo-dark.png`, `icon.png`, `splash.jpg`, from the sniffed type), never the
+source filename. `unset` removes `branding.json` and the images it wrote (only
+those, by their recorded names); `-keep-assets` leaves the images.
+
+#### `branding.json`
+
+Written by `moovctl` and by the brand panel; every field is optional:
 
 ```json
 {
   "name": "Acme Mail",
   "shortName": "Acme",
-  "tagline": "Correo corporativo de Acme S.A.",
-  "supportUrl": "mailto:soporte@acme.example",
-  "privacyUrl": "https://acme.example/privacidad",
-  "termsUrl": "https://acme.example/terminos",
+  "tagline": "Acme corporate mail",
+  "supportUrl": "mailto:support@acme.example",
+  "privacyUrl": "https://acme.example/privacy",
+  "termsUrl": "https://acme.example/terms",
   "logo": "logo.png",
   "logoDark": "logo-dark.png",
   "icon": "icon.png",
   "splash": "splash.jpg",
+  "splashText": true,
   "colors": {
     "primary": "#0f766e",
     "onPrimary": "#ffffff",
     "splashFrom": "#042f2e",
     "splashTo": "#115e59"
-  }
+  },
+  "brandAdmins": ["ana@acme.example"]
 }
 ```
 
-`name` is the product name in the UI and the browser tab (capped at 64
-characters). `shortName` is the label under the installed icon on a home
-screen; it is **at most 12 characters**, because that is where launchers
-truncate, and `moovctl` *refuses* a longer one rather than cutting it silently
-— an operator who typed "Correo Corporativo" should learn at the terminal that
-the phone will say "Correo Corpo". Leave it unset and it is derived from
-`name`: the name itself when it fits, otherwise its first word ("Acme Mail"
-stays "Acme Mail"; "Correo Corporativo Acme" becomes "Correo").
+- **`name`** — the product name in the UI and the tab (up to 64 characters).
+- **`shortName`** — the label under the installed icon, **at most 12
+  characters** (where launchers truncate); `moovctl` refuses a longer one
+  rather than cutting it. Unset, it is derived from `name`: the name when it
+  fits, otherwise its first word.
+- **`tagline`** — the line under the name on the login panel (160 characters).
+- **`supportUrl`** — where "contact your administrator" points. Only
+  `https://`, `http://` or `mailto:`, so it can never become a `javascript:`
+  URL on the page where passwords are typed. A value with spaces is refused.
+- **`privacyUrl`, `termsUrl`** — *your* privacy policy and terms, shown in the
+  legal footer (same schemes as `supportUrl`; unset renders no link). They sit
+  beside three links that are **not** configurable: "Powered by Moov", the
+  source code at the exact commit the bundle was built from, and the AGPL-3.0
+  licence. That trio is a licence obligation (AGPL-3.0 §13 requires offering
+  the source to anyone using the program over a network), so no brand can
+  remove it.
+- **`logo`, `logoDark`, `icon`, `splash`** — names of **files beside
+  `branding.json`**, never URLs (an external URL would be a tracking pixel on
+  the login page). `logo` is the wordmark for the top bar and login panel.
+  `logoDark` is the wordmark for dark backgrounds, used on the login panel and
+  in the dark theme; without it the light logo is drawn on a small light plate.
+  `icon` is the square mark the installed app's icons and the favicon are
+  rendered from (section *Icons* below). `splash` is the login panel's image.
+- **`splashText`** — `false` hides the name, tagline and logo over the splash
+  image, for artwork that already carries them (`-splash-text=false`). No
+  effect without an image.
+- **`colors`** — four seed tokens; CSS derives every hover, border and surface
+  from them. Each must be a hex literal, `#rgb` or `#rrggbb` (named colours,
+  `rgb()` and `hsl()` are refused). `primary` is the accent; `onPrimary` the
+  text drawn on it; `splashFrom`/`splashTo` the login gradient, used without a
+  splash image and as its backdrop while it loads. **Leave the splash colours
+  out and they follow `primary`** (mixed 70% and 35% toward black); set either
+  to pin it, set it to `""` to return to automatic.
+- **`brandAdmins`** — see section 4.2. Never served publicly.
 
-`tagline` is the optional line under the name on the login panel (160
-characters); empty renders nothing. `supportUrl` is where "contact your
-administrator" points and accepts **only** `https://`, `http://` or `mailto:` —
-so it can never become a `javascript:` URL on the page where passwords are
-typed.
+**An invalid field falls back to Moov's value for that field only**: a
+malformed `#00ff0` gives Moov's accent with the rest of your brand intact; a
+`branding.json` that is not valid JSON gives Moov's whole brand and says so in
+moovd's log. A login screen that refuses to render is worse than one that
+renders unbranded.
 
-`privacyUrl` and `termsUrl` are **the operator's own** privacy policy and terms
-of service. They appear in the legal footer — one muted line under the sign-in
-form and at the foot of the message list — beside three links that are **not**
-configurable: "Powered by Moov", the source code at the exact commit the bundle
-was built from, and the AGPL-3.0 license. That trio is a **license obligation**,
-not a credit: AGPL-3.0 §13 requires that anyone interacting with the program
-over a network be offered the corresponding source, so no branding document can
-remove or replace it. What a brand *can* do is add its own two, which are the
-operator's obligations to their users rather than ours. Both accept exactly the
-schemes `supportUrl` does (`https://`, `http://`, `mailto:`); an unset one
-renders no link at all rather than a dead one.
+#### Images
 
-`logo`, `logoDark`, `icon` and `splash` name **files sitting beside
-`branding.json`**, never URLs: a customer-supplied external URL would be a
-tracking pixel on our login page and a mixed-content risk.
+Accepted: **PNG, JPEG, WebP and GIF**, decided by the file's content, not its
+extension. **SVG is refused**, deliberately: an operator-supplied SVG served
+from the webmail's origin would be a stored-XSS primitive on the page that
+receives passwords. Export to PNG.
 
-`logo` is what the top bar and the login panel show — usually a wordmark, often
-wide. `logoDark` is **the wordmark for dark backgrounds: used on the login panel
-and in the dark theme; without it the app draws the light logo on a small light
-plate** — legible, but a plate the customer did not design. It is the mirror of
-the problem `icon` solves, and it was found on the same live gate: Client-A's
-wordmark is black, so on the dark login panel it was a black mark on a dark
-ground. `logoDark` takes **no part in generating the PWA icons** — that chain is
-`icon`, then `logo`, then Moov's own, and a second wordmark would only give the
-home screen a way to disagree with the top bar. `icon` is the **optional square mark the installed app's icons and the
-favicon are rendered from**, and it exists because those are not the same
-picture: the maskable and Apple icons sit on an **opaque plate**,
-so a brand whose primary is `#000000` and whose logo is a black wordmark ships
-a black glyph on a black plate — invisible on a home screen. Most brand kits
-already have the square glyph drawn for dark backgrounds; that file goes here.
-Leave `icon` out and everything behaves exactly as before: the icons are
-rendered from `logo`.
-
-The four colours are seed tokens, and CSS derives hovers, borders and surfaces
-from them — a customer configures four values, not forty. Each must be a CSS
-hex literal, `#rgb` or `#rrggbb`; named colours, `rgb()` and `hsl()` are
-refused, so the client can compare and contrast-check them without a CSS
-parser. `primary` is the accent (buttons, links, focus rings); `onPrimary` is
-the text drawn *on* the accent, its own token because guessing it is exactly
-how a contrast failure gets shipped; `splashFrom`/`splashTo` are the two stops
-of the login panel's gradient, used when there is no splash image and as its
-backdrop while it loads.
-
-**Leave `splashFrom`/`splashTo` out and they follow your `primary`** — derived
-as the primary mixed 70% and 35% toward black, so a brand that configures one
-colour gets a gradient in its own hue instead of Moov's violet; set either one
-to pin it, and clear it (`""`) to go back to automatic. Without a `primary`
-there is nothing to derive from, so Moov's gradient stands. And **a splash
-image is shown exactly as you uploaded it**: the gradient sits behind it as the
-backdrop while it loads and as the fallback if it fails, never as a tint over
-it, with only a bottom scrim for the legibility of the mark and tagline.
-
-**An invalid field falls back to Moov's value for that field only** — never to
-an unstyled page, and never to a refusal to render. A malformed `#00ff0` gives
-you Moov's indigo with the rest of your brand intact; a `branding.json` that is
-not valid JSON at all gives you Moov's whole brand, and says so in the daemon
-log so you learn the typo did not take effect. A login screen that refuses to
-render is far worse than one that renders unbranded.
-
-### The images
-
-Accepted: **PNG, JPEG, WebP and GIF**, decided by the file's magic bytes, not
-by its extension — a file called `logo.png` that contains HTML is refused, not
-served as an image the browser then re-sniffs for itself.
-
-**SVG is refused, deliberately, in both the CLI and the server.** An SVG is an
-XML document that can carry `<script>`, external references and CSS; serving an
-operator-supplied one from our own origin would hand anyone who can supply a
-logo a stored-XSS primitive on the page that exists to receive passwords.
-Sanitising SVG correctly is a project in itself. Export to PNG.
-
-- **2 MiB per file** (`MaxBrandingAssetBytes`), enforced when the file is
-  *read*, so dropping a bigger one into the directory later does not slip past.
-- **4096 px maximum on each side** for the logo (`MaxBrandingLogoDimension`),
-  checked from the image header before any pixels are decoded — a 40,000 px PNG
-  that inflates to gigabytes costs us a few bytes to refuse.
-- **A WebP image displays fine on the page but cannot become PWA icons.** Its
-  decoder is not vendored, and the vendor tree is hermetic. The icons then come
-  from the next link of the chain — `icon`, then `logo`, then **Moov's** — and
-  ending up on Moov's would be a nasty surprise on a customer's phone, so it is
-  declared twice, never silently: `moovctl branding set` prints `Note: the PWA
-  icons will not be rendered from this icon — …` the moment you pass the file,
-  `moovctl branding show` says in its `PWA ICONS` row which file is in use and
-  why the one you asked for is not, and `moovd` logs one warning per host per
-  cache TTL naming the file that failed. The same declaration covers an
+- **2 MiB per file**, enforced whenever the file is read.
+- **4096 px maximum per side** for the logo, checked from the header before any
+  pixel is decoded.
+- **A WebP image displays fine but cannot become PWA icons** (its decoder is
+  not vendored). The icons then come from the next link of the chain — `icon`,
+  then `logo`, then Moov's own — and this is declared, never silent: `moovctl
+  branding set` prints a note, `branding show` says in its `PWA ICONS` row
+  which file is used and why, and moovd logs a warning. The same applies to an
   undecodable, oversized or missing image.
 
-**Recommended logo:** PNG with an alpha channel, at least 512 px on the long
-side. A wide wordmark is exactly right in the top bar and on the login panel.
-**Recommended icon:** **square, at least 512 px, PNG with alpha**, and prefer
-a mark with **some dark in it** — the favicon and the launcher "any" icons are
-drawn on a transparent canvas, so an all-light glyph can vanish on a light tab
-(you get a warning if yours is). You no longer need a special dark-background
-variant for the plated icons: the plate turns **white** behind a dark mark by
-itself. `moovctl` warns when an `-icon` is further than 10% from 1:1, because a
-launcher shows a square and a wide image ends up small between bands of the
-plate.
-**Recommended splash:** a photograph at least 1600 px wide — it is rendered
-`object-fit: cover`, so it is cropped to the panel, not letterboxed, and it is
-shown **exactly as you uploaded it**: no gradient tint, no blend, and no scrim
-over it. The name and tagline stay legible with a text-shadow instead, so the
-only pixels darkened are the ones directly behind the lettering — and the ink
-follows the picture: the panel measures the region behind the text and switches
-to **dark lettering with a light halo** over a bright image. **`splashText:
-false`** (or `moovctl branding set -splash-text=false`, or the switch in the
-Marca panel) hides the name, tagline and logo altogether, for artwork that
-already carries them; it is `true` by default and has no effect without an
-image. With no splash
-image the panel keeps its gradient and its scrim, which is where a plate behind
-a dark logo still applies.
+Recommended:
 
-What the icon generator does, on demand and cached. Its source is `icon` when
-there is a usable one, `logo` otherwise, and Moov's own mark when neither can
-be rendered:
+- **logo**: PNG with alpha, at least 512 px on the long side; a wide wordmark is
+  right.
+- **icon**: square, at least 512 px, PNG with alpha, with some dark in it (the
+  favicon and the "any" icons are drawn on a transparent canvas, so an all-light
+  glyph can vanish on a light tab; you get a warning). `moovctl` warns when an
+  icon is more than 10% off square.
+- **splash**: a photograph at least 1600 px wide. It is cropped to the panel
+  (`object-fit: cover`) and shown exactly as uploaded: no tint, no scrim. The
+  lettering switches to dark ink over a bright image by itself.
 
-| Icon | Size | Padding each side | Plate |
+#### Icons
+
+Generated on demand, cached, from `icon` when usable, else `logo`, else Moov's
+own mark:
+
+| Icon | Size | Padding | Plate |
 |---|---|---|---|
-| `icon-192`, `icon-512` | 192, 512 | 10% | **transparent** |
-| `icon-maskable-192`, `icon-maskable-512` | 192, 512 | 20% | opaque, **chosen from the mark** |
-| `apple-touch-icon` | 180 | 10% | opaque, **chosen from the mark** |
-| `favicon-32` | 32 | none | **transparent** |
+| `icon-192`, `icon-512` | 192, 512 | 10% | transparent |
+| `icon-maskable-192`, `icon-maskable-512` | 192, 512 | 20% | opaque, chosen from the mark |
+| `apple-touch-icon` | 180 | 10% | opaque, chosen from the mark |
+| `favicon-32` | 32 | none | transparent |
 
-**The favicon and the "any" icons are the mark exactly as you uploaded it** —
-transparent canvas, never plated, never tinted, whichever file they came from.
-An earlier version plated a dedicated `icon` at every size to rescue a
-white-on-dark glyph, and the cost was a frame around every other brand's tab
-icon; a plate in the tab is chrome the operator did not draw. `favicon-32`
-therefore keeps **no padding**: at 32 px every pixel counts, and the padding
-floor existed only to frame a plate.
+The favicon and the "any" icons are the mark exactly as uploaded. Where there
+**is** a plate (Android adaptive icons keep only the inner 80% circle; iOS
+discards alpha), its colour comes from the mark: the alpha-weighted mean
+luminance of the icon's pixels is measured, and a dark mark (below 0.5) gets a
+**white** plate, a light one gets your `primary`. A light mark on a
+transparent favicon cannot be fixed honestly, so it is declared instead
+(`branding show` and the brand panel warn).
 
-**Where there IS a plate, its colour comes from the mark, not from `primary`:**
-the mean WCAG relative luminance of the icon's opaque pixels is measured
-(alpha-weighted, so anti-aliased edges count in proportion and the transparent
-canvas does not count at all); below 0.5 the mark is dark and the plate is
-**white**, otherwise the plate is your **`primary`**. That is what lets a black
-glyph be visible on a maskable icon *and* on the tab at the same time — which
-the old single-colour plate could not do, because on a near-black `primary` it
-painted a black mark onto a black plate.
+#### Choosing the colour
 
-The one case nothing here can fix honestly is a **light mark on the transparent
-canvas**: plating the favicon is what this removed, and recolouring your mark
-would wreck anything that is not a flat silhouette. So it is **declared**
-instead — `moovctl branding show` and the Marca panel's warnings say *"a light
-icon may vanish on light tabs; consider a version with a dark outline"*, and
-you decide.
-
-The source image is contained inside the padded square with its aspect ratio
-preserved and centred — which is why a square `icon` fills it and a wide `logo`
-does not. The maskable pair pads to 20% because Android adaptive icons keep
-only the inner 80% circle, and paints the plate because a transparent one would
-be masked onto whatever the launcher picks (usually white). `apple-touch-icon`
-is opaque because iOS discards alpha and composites onto **black**. **Those two
-plates are the reason `icon` exists:** a wordmark drawn for a light page needs
-a square glyph when it has to sit on a plate.
-
-### The `moovctl` workflow
-
-`moovctl` writes to the **host** filesystem, and `moovd`'s image is distroless.
-Two things that look like they should work do not, and both were verified on
-the pilot: there is **no Go on the host**, so "run it from a checkout" is not
-an option, and `docker compose run -v …` **cannot** override the service's
-read-only branding bind — it fails with `read-only file system`.
-
-Run a **fresh container from the same image** instead:
-
-```bash
-IMG=$(docker inspect moovd --format '{{.Config.Image}}')
-docker run --rm --user 65532:65532 \
-  -v /etc/moov/branding:/etc/moov/branding \
-  -v /root/brand:/brand:ro \
-  --entrypoint /usr/local/bin/moovctl "$IMG" \
-  branding set -host mail.acme.example -name 'Acme Mail' \
-    -logo /brand/acme/logo.png -icon /brand/acme/icon.png \
-    -color-primary '#0f766e'
-```
-
-Each piece earns its place:
-
-- **`IMG` from the running container** — the brand is written by exactly the
-  binary that will serve it, whatever tag is deployed, with no second source of
-  truth to drift.
-- **`--user 65532:65532`** — the daemon's own unprivileged uid, so files the
-  CLI writes stay writable by the Settings → Marca panel and vice versa (the
-  host directory is owned by that uid, see "Granting brand admins").
-- **`-v /etc/moov/branding:/etc/moov/branding`** — the same bind the service
-  has, at the same path both sides so `MOOV_BRANDING_DIR`
-  and the default agree without a `-dir`.
-- **`-v /root/brand:/brand:ro`** — the source images, read-only: this container
-  has no business writing to wherever the brand kit lives.
-- **`--entrypoint /usr/local/bin/moovctl`** — the image's entrypoint is the
-  daemon; this replaces it for one command.
-
-`show` and `list` run the same way and can take the branding mount `:ro` too,
-since they only read.
-
-A full brand in one call — every flag `set` accepts, with the source images
-under the read-only `/brand` mount:
-
-```bash
-docker run --rm --user 65532:65532 \
-  -v /etc/moov/branding:/etc/moov/branding \
-  -v /root/brand:/brand:ro \
-  --entrypoint /usr/local/bin/moovctl "$IMG" \
-  branding set \
-    -host mail.acme.example \
-    -name 'Acme Mail' \
-    -short-name 'Acme' \
-    -tagline 'Correo corporativo de Acme S.A.' \
-    -support-url 'mailto:soporte@acme.example'     -privacy-url 'https://acme.example/privacidad'     -terms-url 'https://acme.example/terminos' \
-    -logo /brand/acme/logo.png \
-    -logo-dark /brand/acme/logo-on-dark.png \
-    -icon /brand/acme/glyph-on-dark.png \
-    -splash /brand/acme/office.jpg \
-    -color-primary '#0f766e' \
-    -color-on-primary '#ffffff' \
-    -color-splash-from '#042f2e' \
-    -color-splash-to '#115e59'
-```
-
-Every subcommand takes a `-dir` flag that overrides the root; without it the
-CLI takes `MOOV_BRANDING_DIR`, then `/etc/moov/branding` — which is why the
-mount above uses the same path on both sides and no `-dir` is needed.
-
-**`set` is incremental: a flag you do not pass keeps its current value.** So
-adjusting one colour does not re-upload the logo, and — the reason it works
-this way — adjusting one colour cannot silently delete the customer's logo.
-Passing a flag with an *empty* value clears that field (`-logo ''` stops
-advertising the logo, `-logo-dark ''` returns the dark panel and theme to the
-light logo on its plate, `-icon ''` returns the app icons to being rendered
-from the logo; the file itself is left on disk, because deleting an operator's
-file as a side effect of a config change would be a surprise). The stored
-filename is always ours (`logo.png`, `logo-dark.png`, `icon.png`, `splash.jpg`,
-from the sniffed type), never the source filename.
-
-```bash
-# Read-only, so the branding mount can be :ro. RUN=... is the prefix from above.
-RUN="docker run --rm --user 65532:65532 -v /etc/moov/branding:/etc/moov/branding:ro \
-  --entrypoint /usr/local/bin/moovctl $IMG"
-
-$RUN branding show -host mail.acme.example   # every field, plus where the PWA icons come from
-$RUN branding list                           # every configured host
-
-# unset WRITES, so it needs the mount writable (drop the :ro):
-docker run --rm --user 65532:65532 -v /etc/moov/branding:/etc/moov/branding \
-  --entrypoint /usr/local/bin/moovctl "$IMG" \
-  branding unset -host mail.acme.example     # back to Moov's defaults
-```
-
-`unset` removes `branding.json` and the image files it wrote (only those, by
-their recorded names — never a blanket wipe of a directory an operator may have
-put something else in); `-keep-assets` leaves the images.
-
-### Granting brand admins (the Settings → Marca panel)
-
-A domain's own administrator can edit their host's brand from the webmail
-(Settings → Marca) through the authenticated **`/branding/admin` API**, without
-shell access. Who may do that is **operator data**, granted here:
-
-```bash
-docker run --rm --user 65532:65532 -v /etc/moov/branding:/etc/moov/branding \
-  --entrypoint /usr/local/bin/moovctl "$IMG" \
-  branding grant -host mail.acme.example -user ana@acme.example
-# ... revoke -host mail.acme.example -user ana@acme.example
-```
-
-`grant` records the mailbox (lowercased) in `brandAdmins` of that host's
-`branding.json` — creating the file, with nothing but that list in it, when the
-host has no brand yet (the host keeps serving Moov's brand until someone
-configures one). `show` prints the list as `BRAND ADMINS`, `list` has a column
-for it. The running server honours a grant or a revoke **on the next request**,
-no restart: the admin decision reads `branding.json` itself rather than the 60 s
-document cache, because a revoked admin must not keep writing for a minute
-(security audit 2026-12-15, AUTHZ-7). The public `GET /branding` **never**
-carries the list.
-
-What the API enforces, so you do not have to: the admin edits **the host they
-are logged in on** (there is no host in the URL — the `Host` header decides,
-exactly as for `GET /branding`); a logged-in user who is *not* an admin of that
-host gets the same generic **404** an unknown route gets, so they learn neither
-that the host is configured nor that the feature exists; every write is
-validated by the same rules as `moovctl branding set`, written atomically
-through the same code, budgeted at **10 writes per minute per user**, and
-leaves one audit line in the daemon log (`branding admin: write` with host,
-actor, action, bytes and sha256 — never the image bytes, never a URL value).
-"Volver a la marca de Moov" in the panel is like `unset` **except the admin
-list survives**, so the panel stays reachable. A second role source — Mailcow's
-domain admins — is designed to slot in behind the same interface and is not
-built yet (`docs/specs/L2-brand-admin.md` §2).
-
-**Two switches:**
-
-- `MOOV_BRANDING_ADMIN=0` turns the whole API off: every `/branding/admin`
-  route answers the generic 404, indistinguishable from "no such route". The
-  default is on whenever `MOOV_BRANDING_DIR` is set; with no branding directory
-  the routes answer 404 regardless.
-- **The bind mount is writable, and the host directory must be owned by the
-  daemon's uid.** `docker-compose.yml` mounts the branding root read-write so
-  the panel can write `branding.json` and images. The container runs as the
-  distroless `nonroot` user (uid 65532), so once, on the host:
-
-  ```bash
-  mkdir -p /etc/moov/branding && chown -R 65532:65532 /etc/moov/branding
-  ```
-
-  Without it every panel write fails with a `500` ("writing the brand failed",
-  cause in the daemon log) while reads keep working. Both `moovctl` and the
-  API write `0755`/`0644`; nothing here is secret. For a CLI-only deployment
-  that prefers a read-only mount, add `:ro` back on that volume line and set
-  `MOOV_BRANDING_ADMIN=0`.
-
-### Deploy wiring
-
-`MOOV_BRANDING_HOST_DIR` in `.env` is the **host** path; compose bind-mounts it
-**read-only** at `/etc/moov/branding` (see the previous section for when to
-make it writable) and sets `MOOV_BRANDING_DIR` to that container path for you. It defaults to `/etc/moov/branding` on both sides, so
-the CLI and the daemon agree without configuration.
-
-A missing directory is a valid configuration: Docker creates it empty on first
-start, and an empty root means every host is served Moov's brand. An unreadable
-one logs a warning and falls back to the same defaults — it never fails
-startup, because refusing to boot a mail server over a logo directory would be
-the wrong trade.
-
-**The front must route `/branding*` to `moovd`.** `Caddyfile.public` already
-does, in the same `@jmap` matcher as `/jmap*`. Any
-other reverse proxy in front of Moov must do the same, or the SPA's catch-all
-answers `/branding`, `/branding/manifest.webmanifest` and `/branding/icons/*`
-with `index.html`. **This exact failure was found live on 2026-09-09:** the
-shell swallowed the endpoint, so every host installed as Moov, with Moov's name
-and Moov's icons, and nothing in the daemon log said a word — moovd was never
-asked.
-
-### Verifying
-
-```bash
-# The resolved document, as the login page sees it. "default": false means
-# your configuration was found; true means it was not (or it is Moov's).
-curl -s https://mail.acme.example/branding | jq
-
-# The manifest must come back as application/manifest+json, not text/html.
-# text/html here is the SPA-fallback failure above.
-curl -sI https://mail.acme.example/branding/manifest.webmanifest
-
-# An icon must be image/png.
-curl -s -o /dev/null -w '%{content_type}\n' \
-  https://mail.acme.example/branding/icons/icon-192.png
-```
-
-Then in a browser, which is where the parts `curl` cannot see live:
-
-- the tab shows the customer's name and favicon;
-- the install prompt offers the customer's `short_name`;
-- **DevTools → Application → Manifest** shows the name, the theme colour and
-  every icon rendered from the customer's `icon` (or its logo when it has
-  none).
-
-Browsers cache a manifest and the icons of an **installed** app aggressively,
-and far beyond our five minutes. To see new icons, **uninstall and reinstall
-the PWA** — a reload will not do it, and neither will a hard reload.
-
-### Choosing the colour
-
-Pick **one** primary that reads as text on white, and let the app do the rest:
+Pick **one** primary that reads as text on white and let the app do the rest:
 it derives both themes from it and **guarantees WCAG AA** — the accent clears
-4.5:1 as text against both surfaces of its theme, and the label on a button
-clears it against the accent's normal, hover and active steps. When the colour
-as sent cannot satisfy that, it is **adjusted**: lightness is moved in OKLCH
-toward the constraint with hue kept and chroma kept as far as the sRGB gamut
-allows, so an adjusted brand still reads as the customer's colour. A primary
-that already passes is returned **exactly** — Moov's own `#5b5bd6` never
-shifts. `onPrimary` is treated as a hint: used when it clears the constraint
-against the final accent, replaced (and declared) when it does not.
-
-So a customer can never make the app unreadable. But a colour that needs heavy
-adjustment **will not look like their brand** — a pale mint arrives as a much
-deeper green — and the app tells you which: it logs one line in the browser
-console, naming the theme and the reason:
+4.5:1 against both surfaces of its theme, and the label on a button clears it
+against the accent's normal, hover and active steps. A colour that cannot is
+**adjusted** in OKLCH lightness, keeping hue and as much chroma as sRGB allows;
+a colour that already passes is used exactly. `onPrimary` is a hint, replaced
+when it does not pass. When an adjustment happens the browser console says so:
 
 ```
 [branding] Acme Mail: colours adjusted for WCAG AA — light: … | dark: …
 ```
 
-If that line is there, check the result with the customer before calling it
-done. Sending a darker or deeper variant of their brand colour is usually a
-better answer than shipping the adjustment.
+If you see it, check the result with the organisation: a deeper variant of
+their colour is usually better than shipping the adjustment.
 
----
+#### Verifying
 
-## Pointing a JMAP client at it
-
-Browser clients need the JMAP server and the web app on **one origin** (spike S1
-H7). `pilot/Caddyfile.public` is the front that does it, run by the
-`caddy-public` service:
-
-```
-/jmap*, /.well-known/jmap*, ...  ->  moovd:8620
-everything else                  ->  the PWA (web/dist)
+```bash
+# "default": false means your configuration was found.
+curl -s https://webmail.acme.example/branding | jq
+# application/manifest+json, NOT text/html (text/html means the edge did not
+# route /branding* to moovd):
+curl -sI https://webmail.acme.example/branding/manifest.webmanifest | grep -i content-type
+curl -s -o /dev/null -w '%{content_type}\n' https://webmail.acme.example/branding/icons/icon-192.png
 ```
 
-`moovd` must be on the front's network for `moovd:8620` to resolve, and
-**`docker-compose.yml` owns that attachment**: the `front` network is declared
-external and listed among `moovd`'s networks, so `docker compose up -d`
-re-establishes it every time the container is created.
+Then in a browser: the tab's name and favicon, the install prompt's short
+name, and *DevTools → Application → Manifest*. Browsers cache an **installed**
+app's manifest and icons far beyond five minutes: to see new icons, uninstall
+and reinstall the PWA.
 
-This used to be a manual `docker network connect moov-spike moovd` run after
-each deploy. It is not one any more, and the difference is not cosmetic: a
-manual attachment does not survive container recreation, and `up -d` recreates
-`moovd` on every image or configuration change. Each redeploy therefore dropped
-the attachment and the front answered 502 until somebody remembered the command.
+### 4.2 Brand admins (Settings → Brand)
 
-The network must already exist — compose joins it, it never creates it, exactly
-as with Mailcow's. It is `moov-spike` by default (the name is historical: spike
-S1 created it, and it is now the production front network shared by
-`caddy-public` and `moovd`); `MOOV_FRONT_NETWORK` points it elsewhere.
+An organisation's own administrator can edit their hostname's brand from the
+webmail, without shell access. Who may do that is operator data:
 
-The spike-era front — the S1 Caddy on the VPN (`:8090`), the `jmap-proxy`
-oracle and the Bulwark reference client — was retired on 2026-12-15. The
-JMAP mapping is now pinned by the conformance suite in CI, not by a live oracle.
+```bash
+docker compose exec moovd moovctl branding grant  -host webmail.acme.example -user ana@acme.example
+docker compose exec moovd moovctl branding revoke -host webmail.acme.example -user ana@acme.example
+```
 
----
+`grant` records the mailbox in `brandAdmins` of that host's `branding.json`
+(creating the file with nothing else in it if the host has no brand yet; the
+host keeps serving Moov's brand until someone configures one). A grant or a
+revoke applies **on the next request**, no restart. The public `GET /branding`
+never carries the list.
 
-## Public exposure — `moov.example.com`
+What the panel's API (`/branding/admin`) enforces:
 
-The pilot has one front door. (Until 2026-12-15 it also had a VPN-only entry,
-the spike S1 Caddy on `:8090`; it was retired with the rest of the spike.)
+- an admin edits **the hostname they are signed in on** (the `Host` header
+  decides; there is no host in the URL);
+- a signed-in user who is not an admin of that host gets the generic **404**
+  of an unknown route;
+- every write is validated by the same rules as `moovctl branding set`,
+  written atomically, limited to **10 writes per minute per user**, and logged
+  (`branding admin: write`, with host, actor, action, size and sha256);
+- "back to Moov's brand" in the panel is like `unset`, **except the admin list
+  survives**, so the panel stays reachable.
 
-| | Public entry |
+`MOOV_BRANDING_ADMIN=0` in moovd's environment turns the API off entirely
+(every route answers the generic 404). It is on by default; the compose file
+does not pass the variable, so set it in a `docker-compose.override.yml` if you
+want it off (section 8.3).
+
+### 4.3 The Mailcow write key (and what it enables)
+
+By default Moov holds no Mailcow API key. Handing moovd a **read-write** Mailcow
+API key enables, together:
+
+- **minting** app passwords (`moovctl account add` with the mailbox password),
+  **rotating** and **retiring** them (section 4.4);
+- **diagnosing** a credential Mailcow refuses (section 4.4);
+- **the accounts API** (section 4.5) — still unreachable until you issue a
+  service-account key.
+
+#### The trust boundary
+
+**Mailcow does not scope API keys by domain.** The key can create and delete
+every mailbox on the server and mint app passwords for every one of them. When
+the accounts API is used, the only thing standing between one consumer and
+another's mailboxes is **Moov's own check** that an address belongs to the
+service account's domain — a single function, run before any Mailcow call,
+pinned by a test that fails if a foreign address reaches the Mailcow client.
+The blast radius of this key is the whole mail server and the boundary is
+software: **protect it like a root password**, and like the master key keep it
+out of the database backups.
+
+What Moov does with it, and nothing else:
+
+| Call | When |
 |---|---|
-| Address | `https://moov.example.com` and the branded hosts |
-| Listener | `caddy-public`, **203.0.113.11** only |
-| Managed by | **compose** (`Caddyfile.public`) |
-| TLS | Let's Encrypt, HTTP-01 |
-| Turned on by | `--profile public` |
+| Read a mailbox, its domain, the password policy, the version | Before minting; at start |
+| List a mailbox's app passwords | Before every delete or deactivation (to check the id belongs to that mailbox); `migrate-credentials` |
+| Create an app password | Provisioning, rotation, the read-only transition |
+| Delete an app password | One Moov minted, after its replacement is stored; `retire-app-password -delete` |
+| Deactivate or reactivate an app password | `retire-app-password` only |
+| Create, edit, delete a mailbox | The accounts API only |
 
-### Why the second IP, and why that is load-bearing
+Moov never deletes an app password by id alone: Mailcow's own delete takes a
+bare id and, with an admin key, removes it from whichever mailbox owns it, so
+Moov first lists the named mailbox's app passwords and refuses an id that is
+not among them.
 
-The host has two public addresses. The primary (**203.0.113.10**) is
-**Mailcow's**: its nginx holds `:80`/`:443` there, along with `25/143/993/995/587/465/4190`.
-CLAUDE.md's rule is that Mailcow is never touched, so Moov may not take a port on
-that address — not even by adding a vhost to Mailcow's nginx.
+#### Turning it on
 
-The second (**203.0.113.11**) carries only Postal's SMTP on `:25`; its `:80`
-and `:443` were verified free before anything was deployed. The compose `ports:`
-mapping binds those two ports to **that address explicitly**, never `0.0.0.0`, so
-the two stacks cannot contend for a listener even by accident.
+1. In Mailcow: *System → Configuration → Access → API*, create a **read-write**
+   key and **restrict it to the address moovd connects from**. Mailcow honours
+   that restriction strictly, and it is the one part of this boundary that is
+   not Moov's code. moovd reaches Mailcow from its address on Mailcow's Docker
+   network, not from the host's public IP; if you get it wrong, Mailcow's
+   refusal names the address it saw:
 
-> The public-IP restriction lives in `docker-compose.yml`, **not** in the
-> Caddyfile. Caddy runs in a network namespace where the host address does not
-> exist, so a `bind 203.0.113.11` directive there makes it fail to start
-> outright. Docker owns host addresses; Caddy binds all interfaces inside its
-> own namespace.
+   ```
+   {"type":"error","msg":"api access denied for ip 172.22.1.250"}
+   ```
 
-### Turning it on
+   Authorise the address in the error. Note that this is a **different** error
+   from a bad key (`authentication failed`), and that Mailcow returns both with
+   **HTTP 200**: a check that looks only at the status code calls a rejected
+   key healthy.
 
-```bash
-cd /srv/moov/src/deploy/pilot
-docker compose --profile public up -d caddy-public
-```
+2. Store the key without echoing it into the shell history:
 
-The `public` profile is a safety catch. Without it, a routine `docker compose
-up -d` — the command run for every unrelated redeploy — would silently publish
-the pilot. Exposure has to be something a person typed.
+   ```bash
+   cd /srv/moov/deploy
+   install -m 0440 -o root -g 65532 /dev/null secrets/mailcow_write_key
+   $EDITOR secrets/mailcow_write_key      # paste the key, save
+   ```
 
-Certificate issuance needs the DNS record to already point here, since the
-HTTP-01 challenge is fetched over the public internet. Starting the service
-before the A record exists is harmless: Caddy retries, and the only symptom is
-`could not get certificate` in the log.
+3. Add to `.env`:
 
-### What is NOT exposed, and what actually enforces that
+   ```bash
+   COMPOSE_FILE=docker-compose.yml:docker-compose.accounts.yml
+   MOOV_MAILCOW_HOST_HEADER=mail.example.com   # Mailcow's public hostname
+   ```
 
-`/metrics` and `/healthz` (`moovd:8080`) expose account ids and sync state, and
-they stay unreachable from the internet. **The mechanism is the routing, not the
-network topology** — worth stating plainly, because the obvious assumption is
-wrong:
+4. `docker compose up -d`, then check the start-up lines:
 
-- `caddy-public` joins only the front network, so PostgreSQL is unreachable.
-- But `moovd` is on that same front network and its `:8080` binds all interfaces
-  inside its namespace, so **`moovd:8080` is dialable from the public front.**
-  That was verified, not assumed.
-- What keeps it private is that the only `reverse_proxy` to `moovd` targets
-  **8620**, and no route names 8080. `/metrics` falls through to the PWA's SPA
-  fallback — confirmed by fetching it through the front and finding zero `moov_`
-  series (re-verified 2026-12-15).
+   ```bash
+   docker compose logs moovd | grep -E 'accounts api (enabled|disabled)|credential diagnosis'
+   ```
 
-**Consequence for review:** adding a route to `moovd:8080` in
-`Caddyfile.public` would publish the ops listener with nothing else to stop it.
+The overlay ([`docker-compose.accounts.yml`](docker-compose.accounts.yml))
+mounts the key as a secret and points moovd at Mailcow's API **by container
+name**, `https://nginx-mailcow/api/v1` (`MOOV_MAILCOW_BASE_URL`). Never use an
+IP: Mailcow renumbers its containers. The hop is **verified TLS**: Mailcow's
+nginx routes by the public hostname and its certificate names it, so the
+request carries `MOOV_MAILCOW_HOST_HEADER` as `Host` and the certificate is
+checked against it. Two knobs for unusual setups: `MOOV_MAILCOW_TLS_SERVER_NAME`
+when the certificate's name differs from the Host header, and
+`MOOV_MAILCOW_CA_FILE` (PEM, added to the system roots) for a private CA — the
+latter is not passed by the overlay; add it in an override (section 8.3).
+`MOOV_MAILCOW_INSECURE_SKIP_VERIFY=1` exists for development only and logs a
+`WARN` on every start.
 
-### Rate limiting: what is honestly there
+Turning it off: remove the `COMPOSE_FILE` line and `docker compose up -d`.
+Every `/admin/accounts` route then answers the generic 404.
 
-Stock `caddy:2-alpine` (v2.11.4) has **no `rate_limit` directive** — it is a
-third-party plugin needing a custom `xcaddy` build. Verified with
-`caddy list-modules`; no such module is present. Rather than pull an unvetted
-plugin into the edge, the deployment relies on the limiter that already exists
-in `internal/jmaphttp` and is stricter than a generic edge limit because it
-counts the thing that matters (failed logins), not requests:
+`moovctl` inside the moovd container uses the same key when it has none of its
+own. moovctl also accepts `MOOV_MAILCOW_API_KEY` / `MOOV_MAILCOW_API_KEY_FILE`;
+moovd never reads those, so a key given to the CLI does not enable the API.
 
-- **Per IP+account exponential lockout** — measured from a cold identity through
-  this front: `Retry-After` 2 s → 7 s → 19 s over five wrong passwords.
-- **Global failure budget** — a token bucket of upstream login failures, so an
-  attacker rotating accounts still cannot make Moov the IP that Mailcow's
-  netfilter bans.
-- **Positive-result caching**, so a live user's traffic never pays a LOGIN.
+### 4.4 Credential lifecycle
 
-#### Which client the limiters see: `MOOV_TRUSTED_PROXIES`
-
-Every one of those limiters — the IP+account lockout, the bearer-refusal budget
-of delegated sessions, the 30/min budget of `/auth/delegated/exchange` and
-`/revoke` — is keyed by the **client IP**. Behind this front moovd's TCP peer is
-always the `caddy-public` container, so unless moovd is told otherwise **every
-client on the Internet is the same client**. Before 2026-12-15 this README
-called that "strictly tighter, never looser". It is tighter against guessing a
-password, and it is also a remote off switch (security audit 2026-12-15,
-AUTH-2):
-
-- twenty wrong logins from anyone, in ten minutes, spend the global budget and
-  every login not already cached answers `429` on every domain;
-- five or so wrong passwords for a known address lock that mailbox **for
-  everyone** for up to 30 minutes, because the IP+account key degenerates to
-  the account;
-- thirty junk requests a minute to `/auth/delegated/exchange` keep every portal
-  user from signing in.
-
-The fix is to tell moovd which peers are its own proxies:
+Moov keeps a registry of every Mailcow app password it holds or has held: who
+made it, its Mailcow id, its protocols, and when it was last proven. The
+registry, never a naming convention, decides what Moov owns.
 
 ```bash
-# deploy/pilot/.env — the front network's subnet (moov-spike on the pilot)
-MOOV_TRUSTED_PROXIES=172.19.0.0/16
+docker compose exec moovd moovctl account list
 ```
 
-A comma-separated list of CIDR prefixes (a bare address means that one host).
-For a request whose TCP peer is inside one of them, moovd takes the client
-address from `X-Forwarded-For` — the **right-most entry that is not itself a
-trusted proxy**. For any other peer the header is ignored.
+| Column | Meaning |
+|---|---|
+| `STATE` | `active`, `read-only`, `suspended`, `disabled` or `deleting` |
+| `SOURCE` | `moov`: minted by Moov, which may rotate and retire it. `operator`: made by a person; Moov never deletes it |
+| `MAILCOW-ID` | Mailcow's app password id; `unknown` for an operator credential `migrate-credentials` has not examined |
+| `SCOPES` | `imap+smtp+sieve` normally, `imap+sieve` for a read-only account |
+| `VERIFIED` | When it last passed a login on every protocol it carries |
 
-Why that and not simply "read `X-Forwarded-For`": the header is written by the
-client. Believed unconditionally, it lets an attacker choose a fresh lockout key
-per request, which is worse than the problem above. The two conditions close
-that: only our own proxy's word is taken, and only the one entry it appended —
-everything to the left of it is whatever the client sent. `caddy-public` makes
-this simpler still: its global `trusted_proxies static` (empty) makes Caddy
-discard any inbound `X-Forwarded-For` and write its own containing only the real
-peer, which `reverse_proxy` sends by default. If the entry where the proxy's
-hop should be does not parse, moovd falls back to the TCP peer (the old
-behaviour). `0.0.0.0/0` and `::/0` are refused at startup: trusting every peer
-would hand the header back to the client.
+**The protocols are decided by the account's state, not by the operator**: a
+read-only account's credential never carries SMTP, whoever re-mints it. A
+suspended, disabled or deleting account is never minted for.
 
-**Scope the prefix to the front network only.** moovd also listens on Mailcow's
-network and on `moov-internal`; a container there that could reach `:8620` must
-not be able to claim an address. On the pilot the front network is `moov-spike`
-(external, created by spike S1); read its subnet with
-`docker network inspect moov-spike --format '{{range .IPAM.Config}}{{.Subnet}}{{end}}'`
-and re-check it if that network is ever recreated. Its only members are
-`caddy-public` and `moovd`.
+The commands below need the Mailcow write key (section 4.3).
 
-Unset (the default) keeps the TCP peer — correct when moovd is reached directly,
-and the old shared-bucket behaviour behind a proxy.
-
-Two related changes of the same date:
-
-- **A valid delegated session is never refused by the bearer budget.** The
-  budget counts refused tokens and now gates only refused tokens: a token that
-  resolves to a live session is served even when its IP has spent its budget,
-  so a stranger behind the same NAT cannot sign anyone out.
-- **The global failure budget is unchanged and still global.** It exists so
-  moovd never becomes the IP Mailcow's netfilter bans, and that counter is
-  global on Mailcow's side too. With real client IPs a single source can no
-  longer exhaust the per-account lockouts of others, but a *distributed*
-  attacker can still spend the global budget and push uncached logins into
-  `429` for a while; cached sessions and delegated sessions keep working.
-- **Guesses at mailboxes Moov does not serve never reach Dovecot** (audit item
-  AUTH-4). The store is asked before the LOGIN; an address that is not
-  provisioned gets the same `401` as a wrong password, strikes the same
-  per-source lockout, and spends **nothing** from the global budget. So the
-  budget can now only be spent by guessing at mailboxes Moov actually serves,
-  and Moov no longer tells a stranger whether a password is right for any of
-  the other mailboxes on the Mailcow server (before, a correct one answered
-  `403 not provisioned`). The cost: a user whose mailbox was never added with
-  `moovctl account add` now sees "wrong password" instead of "ask your
-  administrator". A disabled-but-existing account still goes to Dovecot, and
-  its `403` is still shown, only after a correct password.
-
-A genuine per-source-IP limit at the edge would still need a custom Caddy build
-with `caddy-ratelimit`; stock `caddy:2-alpine` has no such directive.
-
-### The image proxy and the host's own addresses
-
-The remote-image proxy (`/jmap/imgproxy`) fetches images for the reader and
-refuses, at signing and again at every dial and redirect, every private,
-loopback, link-local, CGNAT and special-purpose address — what DNS answers, not
-what the URL says. What it cannot know is which **public** addresses are this
-machine's own. Without that, an image URL pointing at the host's own public IP
-makes the proxy GET Mailcow's, Postal's or Caddy's public vhosts from inside the
-host (a blind GET: only a raster image ever comes back). Name them:
+**Rotate** — mint a new app password, prove it on IMAP, ManageSieve and SMTP,
+store it, and only then delete the previous one (only if Moov minted it). Any
+failure leaves the account on its previous credential. A running moovd uses the
+new credential from its next connection; no restart.
 
 ```bash
-# deploy/pilot/.env — every public address of this host
-MOOV_IMGPROXY_DENY=203.0.113.10,203.0.113.11
+docker compose exec moovd moovctl account rotate-credential user@example.com
 ```
 
-Comma-separated CIDRs or bare addresses; refused exactly like a private range.
-Empty (the default) adds nothing to the built-in list.
-
-Concurrency is bounded per account first: at most 6 upstream fetches per account
-and 64 for the whole server, each limited to 10 s. The signed path carries the
-account that asked for it (inside the HMAC), so a mail full of deliberately slow
-images spends only its reader's share instead of every user's (audit item
-CONT-7). A refused slot is a `503` with `Retry-After`; that image simply stays
-blocked.
-
-### Rollback — closing the door
+**Move operator-made credentials onto Moov-minted ones:**
 
 ```bash
-docker compose stop caddy-public      # the public door closes immediately
+docker compose exec moovd moovctl account migrate-credentials          # dry run: writes nothing
+docker compose exec moovd moovctl account migrate-credentials -apply   # deletes nothing either
 ```
 
-With the VPN entry retired, this closes **all** browser access to the pilot;
-`moovd` keeps syncing behind it. If the exposure is meant to stay off, delete
-the DNS record too — otherwise the name keeps resolving to a host with nothing
-listening:
+The dry run identifies which Mailcow app password each account runs on (it
+matches the stored secret against Mailcow's hashes), what would be minted, and
+which app passwords would be left on the mailbox. `-apply` does it and prints
+the command that retires each leftover.
+
+**Retire an app password, in two steps.** An operator-made app password may be
+what a person types to sign in, or what their phone uses, and Mailcow cannot
+prove it unused. So retirement is reversible first:
 
 ```bash
-curl -s -X DELETE "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/$RECORD_ID" \
-  -H "Authorization: Bearer $CF_TOKEN"
+# 1. Switch it off; nothing is deleted.
+docker compose exec moovd moovctl account retire-app-password user@example.com 12 -deactivate
+# 2. Watch Mailcow's log for seven days. Anything still using it is refused,
+#    without a fail2ban strike:
+docker compose -f /opt/mailcow-dockerized/docker-compose.yml logs --since 168h php-fpm-mailcow \
+  | grep 'MAILCOWAUTH: Login denied for user user@example.com'
+#    Undo step 1 with -reactivate.
+# 3. Delete it.
+docker compose exec moovd moovctl account retire-app-password user@example.com 12 -delete
 ```
 
-Nothing about this rollback touches Mailcow, `moovd`, or the store; only the
-front is stopped.
+`retire-app-password` refuses, before writing anything: an id that is not one
+of that mailbox's app passwords; the credential the account runs on (rotate
+first); and `-delete` of an app password deactivated less than `-min-age` ago
+(default `7d`; `-force` skips that wait and nothing else). Before deactivating
+anything, make sure each person knows how they sign in: someone who types an
+app password should switch to their mailbox password first.
 
----
+**Diagnosis of a refused credential.** When IMAP, SMTP or ManageSieve refuses
+an account's stored app password, moovd asks the Mailcow API why and records
+the answer; it never re-mints on its own:
 
-## Operating
+| State | Cause | What fixes it |
+|---|---|---|
+| `revoked` | the app password was deleted or deactivated in Mailcow | sync stops, sessions end. Reactivate it in Mailcow, or `rotate-credential` |
+| `needs-scope` | it lacks IMAP, SMTP or Sieve | only that protocol is refused. `rotate-credential` |
+| `mailbox-inactive` | the mailbox is disabled or gone | sync stops; resumes when the mailbox is active again |
+| (unchanged) | API unreachable, or the API says all is well | asked again after the interval |
 
-### Health and metrics
+At most one diagnosis per account per `MOOV_CREDENTIAL_CHECK_INTERVAL` (default
+`15m`). Each diagnosis logs the mailbox and the exact command to run. Without
+the write key there is no diagnosis: a refused credential shows as failing
+logins in moovd's log and an open breaker (section 4.6).
 
-Both are on `moovd`'s operational listener (`:8080`), which is **never** proxied
-publicly — it exposes account ids and sync state.
+An account registered before these proofs existed can answer the Settings
+calls with `forbidden` and log `managesieve refused the account's stored
+credential`: tick Sieve on its app password in Mailcow (Dovecot caches the
+refusal for up to 60 s), or rotate it.
 
-**Set a scrape token** (security audit 2026-12-15, INFRA-8). "Not public" is not
-"private": moovd also joins `mailcowdockerized_mailcow-network`, and every one of
-Mailcow's containers (plus anything else on `moov-spike`) can dial `moovd:8080`.
-With `MOOV_METRICS_TOKEN` (or `MOOV_METRICS_TOKEN_FILE`; at least 32 characters,
-`openssl rand -hex 32`) `/metrics` answers `401` unless the request carries
-`Authorization: Bearer <token>` — Prometheus' `authorization: {credentials_file:
-...}`. `/healthz` stays open: the container healthcheck needs it and it says
-nothing but the version. Without a token moovd logs a `WARN` at start. If no
-scraper needs the listener from another container at all, the narrower option is
-binding it to loopback, `MOOV_HTTP_ADDR=127.0.0.1:8080` (the healthcheck already
-probes loopback).
+### 4.5 The accounts API and service accounts (experimental)
+
+An external system — a portal, a CRM — can manage the mailboxes of **one
+domain** through Moov without touching Mailcow: create them, read their usage,
+update name and quota, suspend and resume them, move them into read-only
+retention, export them, delete them. **It cannot read mail**: no route of this
+API returns a message, a subject, a sender or a folder listing, and a
+service-account key is not a mailbox credential (both directions are pinned by
+tests).
+
+The wire contract a consumer's developer reads is
+[`docs/specs/L2-accounts-api-contract.md`](../docs/specs/L2-accounts-api-contract.md)
+(with an [OpenAPI document](../docs/specs/openapi-accounts-and-delegated.yaml)).
+This section is what the operator does.
+
+Two switches, both off by default, independent of each other:
+
+| | Turned on by | Off means |
+|---|---|---|
+| The API | the Mailcow write key (section 4.3) | every `/admin/accounts` route answers the generic 404 |
+| A consumer's access | `moovctl service-account create` | no key exists, so nothing authenticates |
+
+#### Service-account keys
+
+Issued from the shell, never over the network:
 
 ```bash
-# From a container on the internal network:
-docker run --rm --network moov-internal curlimages/curl -s http://moovd:8080/healthz
-docker run --rm --network moov-internal curlimages/curl -s \
-  -H "Authorization: Bearer $(cat /path/to/metrics-token)" http://moovd:8080/metrics
+docker compose exec moovd moovctl service-account create \
+  -domain events.example.com -scopes accounts:write -name "Example portal"
+docker compose exec moovd moovctl service-account list
+docker compose exec moovd moovctl service-account revoke -id sa_...
 ```
+
+- **One key, one domain** (`-domain` is required and cannot be widened).
+- **Inside the domain, a key reaches only the mailboxes the API created.** A
+  mailbox of the same domain provisioned with `moovctl account add` answers the
+  key exactly like a foreign one (404). To hand an existing account to the API
+  on purpose, and to take it back:
+
+  ```bash
+  docker compose exec moovd moovctl account manage expo@events.example.com
+  docker compose exec moovd moovctl account manage -release expo@events.example.com
+  ```
+
+- `-scopes`: `accounts:read`, `accounts:write` (write implies read), comma
+  separated; default `accounts:write`. `-name` appears in every audit line the
+  key produces: give the consumer's name.
+- **The key is printed once**, alone on stdout so it can be piped into a
+  secret store; only its SHA-256 is stored. A lost key is revoked and reissued.
+- **Rotation is issue, then revoke**: both keys are valid until one is
+  revoked. `service-account list` shows `LAST USED`, which tells you whether
+  the old key is still in traffic.
+- Revocation is immediate; the audit lines a key wrote stay.
+
+#### The no-oracle 404
+
+The same 404, byte for byte, answers: the feature off; a missing
+`Authorization` header; a malformed, revoked or under-scoped key; an address
+outside the key's domain; an account that does not exist. Otherwise the API
+would tell a consumer which domains and mailboxes the installation has. It also
+means **the consumer learns nothing from the response when integrating** — the
+answers are on your side:
+
+- `docker compose logs moovd | grep '"msg":"accounts'` — the cause of each
+  refusal is logged, never sent;
+- `moovctl service-account list` — is the key active, is its domain what the
+  consumer thinks, has it ever been used (`LAST USED` = `never` means the
+  consumer is not using this key);
+- the `accounts api enabled|disabled` start-up line.
+
+Ask the consumer for the `X-Request-Id` they sent: Moov echoes it and writes it
+on every audit and log line.
+
+#### Limits and audit
+
+- **120 requests per minute per key, burst 30**; over budget is `429` with
+  `Retry-After`. A request body is capped at 16 KiB.
+- `MOOV_ACCOUNTS_MAX_QUOTA_MB` (default `10240`) is the largest quota the API
+  may grant; a create without a quota gets 2048 MB, the floor is 64. A request
+  above the ceiling is a `400`, never silently clamped.
+- Every **write** produces an audit row in the store and an `accounts: admin
+  action` log line (actor, verb, address, result, `X-Request-Id`, the
+  consumer's `reason`). Insist that consumers send reasons. A failed audit
+  write does not fail the operation; the log line is the fallback record.
+
+#### Read-only retention, export and deletion
+
+- **Read-only is permanent** in this version: there is no route back (a
+  consumer that needs reversibility suspends and resumes instead). The
+  mechanism is that Moov **re-issues the account's app password without SMTP**
+  (mint, store, then delete the old one), because Mailcow's `smtp_access`
+  attribute alone does **not** block authenticated submission. Moov still
+  clears that attribute, for the Mailcow UI. If the old app password cannot be
+  deleted, an `ERROR` line names its id: **that credential still permits SMTP
+  until you remove it in Mailcow.**
+- **An export is one zip per mailbox** (one `.eml` per message plus a
+  `manifest.json`) written under `exports/` in the blobs volume. Budget disk:
+  an export is a copy of the mailbox (`moov_pending_exports` shows a queue
+  forming). Its signed download URL is valid **24 hours**, needs no other
+  credential and is bound to the hostname it was minted on; the file lives **7
+  days**, then answers `410`.
+- **Deletion is asynchronous**: `DELETE` answers `202` and the state becomes
+  `deleting`. Sessions are revoked and the Mailcow mailbox deleted at once;
+  Moov's own rows are purged in the background. Do not promise a consumer a
+  deadline, and do not alert on `deleting` persisting. Whether Mailcow removes a
+  mailbox's maildir from disk promptly has not been verified; if disk
+  reclamation matters for a compliance answer, verify it on your installation.
+  A second `DELETE` is a `409`; after the purge, `404`.
+
+### 4.6 Delegated sign-in (experimental)
+
+Lets an external portal sign its users straight into their Moov mailbox: the
+portal mints a short-lived signed token (JWT), the browser carries it to Moov
+in the URL **fragment**, and Moov exchanges it for an opaque session of its
+own. The user never types a mailbox password. It works with or without the
+accounts API.
+
+Set in `.env` (single-quoted):
+
+```bash
+MOOV_DELEGATED_ISSUERS='[{"host":"webmail.example.com","issuer":"https://portal.example.com","jwksUrl":"https://portal.example.com/.well-known/jwks.json","domains":["example.com"]}]'
+#MOOV_DELEGATED_SESSION_MAX=168h
+```
+
+A JSON array; each entry has exactly four fields:
+
+- `host` — this webmail's hostname, **bare** (no scheme, no port); compared
+  with the token's `aud`.
+- `issuer` — the exact `iss` the portal puts in its tokens (string equality;
+  never fetched).
+- `jwksUrl` — an absolute **HTTPS** URL of the portal's public keys.
+- `domains` — **required, non-empty**: the mail domains this issuer may open,
+  as bare lower-case domain names, compared exactly (no wildcards; a subdomain
+  is a different domain). Without it, whoever holds the portal's signing key
+  could open every mailbox of the installation. A user outside the list is
+  answered like an unprovisioned mailbox; narrowing the list and restarting ends
+  the sessions the issuer could no longer mint, on their next request.
+
+`MOOV_DELEGATED_SESSION_MAX` (default `168h`) is the absolute lifetime of a
+session; sessions also expire after 12 hours idle.
+
+**A malformed value stops moovd at start; an unset one disables the feature**
+(every `/auth/delegated/*` route answers the generic 404). The daemon names the
+offending entry by index. If moovd is running, the configuration was valid.
+
+What the issuer must publish — give these rules to the portal's developers in
+writing:
+
+- a JWKS document over HTTPS, each key with `kid`, `use: "sig"` and `alg`;
+- keys **EdDSA/Ed25519** (`kty: "OKP"`) or **RS256** (`kty: "RSA"`, at least
+  2048 bits); `none`, HMAC and EC are refused before the signature is looked at;
+- `kid` required in the JWKS and in the token header, and **never reused**
+  (a repeated `kid` makes Moov refuse both keys);
+- **publish a new key before signing with it** (Moov caches a key set for 10
+  minutes and re-fetches on an unknown `kid` at most once a minute) and **keep
+  the previous key at least one token lifetime** (5 minutes) after rotating.
+
+If the JWKS cannot be fetched and no cached key matches, the exchange answers
+`503` with `Retry-After`: look at the portal's JWKS endpoint, not at Moov.
+
+The token never reaches a log: it travels in the URL fragment, which browsers
+never send to a server, and the PWA posts it in a request body. **Never let an
+integration move it into the query string.** A refused token is a single `401`
+whatever failed (the reason goes to a debug log line); a refused account is a
+`403` with `notProvisioned`, `suspended` or `disabled`.
+
+### 4.7 Metrics and alerting
+
+moovd serves Prometheus metrics on its operational listener, `:8080/metrics`,
+which is never published. `/metrics` demands `Authorization: Bearer <token>`
+with the token in `secrets/metrics_token`; `/healthz` is open (the container
+healthcheck uses it) and says nothing but the version.
+
+#### Reaching it
+
+The listener is reachable from the networks moovd is on. Give Prometheus a
+network of its own rather than joining `internal` (PostgreSQL), `front` (every
+address there is trusted for `X-Forwarded-For`) or Mailcow's:
+
+```yaml
+# docker-compose.override.yml, next to docker-compose.yml
+services:
+  moovd:
+    networks:
+      - monitoring
+networks:
+  monitoring:
+    name: moov-monitoring        # attach your Prometheus container to it
+```
+
+Compose reads `docker-compose.override.yml` automatically **unless
+`COMPOSE_FILE` is set** (as it is when the accounts overlay is on); then add it
+to the list: `COMPOSE_FILE=docker-compose.yml:docker-compose.accounts.yml:docker-compose.override.yml`.
+Apply with `docker compose up -d`.
+
+A quick check from that network:
+
+```bash
+cd /srv/moov/deploy
+docker run --rm --network moov-monitoring curlimages/curl -s http://moovd:8080/healthz
+docker run --rm --network moov-monitoring curlimages/curl -s -o /dev/null -w '%{http_code}\n' \
+  http://moovd:8080/metrics                                   # 401: the token is enforced
+docker run --rm --network moov-monitoring curlimages/curl -s \
+  -H "Authorization: Bearer $(cat secrets/metrics_token)" \
+  http://moovd:8080/metrics | grep -c '^moov_'                # a few dozen series
+```
+
+#### Scraping
+
+[`prometheus/prometheus.yml`](prometheus/prometheus.yml) is a complete example:
+
+```yaml
+scrape_configs:
+  - job_name: moov
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/moov_metrics_token   # a copy of secrets/metrics_token
+    static_configs:
+      - targets: ["moovd:8080"]
+```
+
+#### Alert rules
+
+[`prometheus/alerts.yml`](prometheus/alerts.yml) carries the rules below,
+validated with `promtool check rules`. Adjust thresholds to your installation.
+
+| Alert | Expression | Meaning |
+|---|---|---|
+| `MoovDown` | `up{job="moov"} == 0` | Prometheus cannot scrape moovd |
+| `MoovWatcherStalled` | `max by (account) (moov_sync_watcher_idle_seconds) > 360` | An account's push watcher has seen nothing for three heartbeat periods. A healthy watcher, even on a silent mailbox, never exceeds the heartbeat (2 min) by much |
+| `MoovAccountNeverSynced` | `max by (account) (moov_sync_unsynced_seconds) > 300` | An account owned by the engine for five minutes without completing its initial sync; the log says why (`initial sync failed; will retry`) |
+| `MoovStuckDivergence` | `sum by (account) (increase(moov_sync_stuck_divergences_total[1h])) > 10` | A mailbox the reconciler cannot repair; the WARN line `reconciler could not repair a divergence` names it |
+| `MoovCredentialNeedsAction` | `sum by (state) (moov_account_credential_state{state=~"revoked\|needs-scope\|mailbox-inactive"}) > 0` | An account whose credential Mailcow refuses; the log names the account and the command (needs the write key) |
+| `MoovExportQueueStuck` | `moov_pending_exports > 0` for 1 h | The export runner is not draining (accounts API) |
+
+#### The catalogue
 
 | Metric | Meaning |
 |---|---|
-| `moov_sync_lag_seconds{account}` | Seconds since that account last made **any** sync progress — the newest of `mailboxes.last_synced_at` (what every incremental pass writes) and `sync_log.last_success_at` (what the initial sync and the watcher's handshake write). It used to read the second alone and was therefore un-alertable; that is fixed. **Disabled accounts** (suspended, being deleted, `moovctl account disable`) produce no series — the engine does not sync them, so their lag only grows and would be a guaranteed false alert. |
-| `moov_sync_watcher_idle_seconds{account}` | Seconds since that account's push watcher last did anything observable — an event, a pass, a sweep, a heartbeat. **The alert for a silently stalled watcher**; see below. |
-| `moov_sync_stuck_divergences_total{account}` | Divergences the reconciler found, tried to repair, **verified afterwards**, and could not fix. **The alert for a mailbox the engine cannot heal on its own**; see below. Labeled by account, not by mailbox — which mailbox is a question the WARN line answers by name, and a mailbox label is unbounded per account. |
-| `moov_sync_unsynced_seconds{account}` | Seconds that account has been the supervisor's responsibility **without ever completing an initial sync**. Absent on a healthy account — the sample disappears the moment the initial sync finishes, so "present and rising" is the whole condition. **The alert for a mailbox that was created and never synced**; see below. |
-| `moov_sync_breaker_open{account}` | 1 while an account's circuit breaker is open (no series for disabled accounts). The breaker is the anti-fail2ban control (ADR §4), so this answers "who is locked out of Dovecot right now". |
-| `moov_jmap_http_requests_total{route,status}` | JMAP requests by route pattern and status class. |
-| `moov_jmap_http_request_duration_seconds{route}` | Latency histogram, bucketed around the 100 ms Gmail-class bar (regla 1). |
-| `moov_jmap_method_calls_total{method,outcome}` | Per-method outcomes. This is the one that answers "is `Email/query` erroring?" — JMAP returns HTTP 200 with an error *invocation*, so an HTTP-only view reports a healthy server while every call fails. |
-| `moov_parse_results_total{stage}` | Which stage of the S4 parse cascade produced each result. A jump in failures means a new class of message in the wild. |
-| `moov_submissions_total{result}` | Terminal outcomes of the outbox: `sent` (the SMTP 250 was read *and persisted*), `failed` (a permanent 5xx or the retry cap), `canceled` (an undo inside the window). A transient re-queue counts as none of them — the message may still go out, so counting it would make the failure rate report retries. |
-| `moov_jmap_sse_connections` | Open EventSource streams. A leak shows up here and nowhere else, since these are long-lived by design. |
-| `moov_admin_actions_total{action,result}` | Accounts-API **writes** by verb (`create`, `suspend`, `resume`, `readonly`, `export`, `delete`, …) and `ok`/`error`. Reads are not counted: `GET` writes no audit line and no sample. It carries **no actor label** — that question wants a record, not a rate, and the audit row already names the actor on every line. |
-| `moov_pending_exports` | Export jobs pending or running right now, observed by the runner at each 5 s tick. |
-| `moov_delegated_exchanges_total{result}` | Delegated token-for-session exchanges: `ok` (a session was issued), `invalid` (the **token** was refused — the single 401), `account` (the token verified but the account could not be signed in — the 403s). `invalid` is deliberately **not** split by cause; that split is precisely the oracle the contract refuses to give over HTTP, and the reason already goes to a debug log line. |
-| `moov_delegated_sessions_active` | Delegated sessions that are live: neither revoked nor past either expiry. Collected from the store at scrape time. |
-| `moov_build_info{version,commit,go}` | Always 1; the labels identify the running build. |
-
-**What is worth alerting on among the new four**, and what each one honestly
-measures:
-
-- `rate(moov_admin_actions_total{result="error"}[5m])` — a consumer's
-  integration breaking, or Mailcow refusing. Alert on the *rate*, not on any
-  single error: one `error` line is a consumer sending a bad field, which is
-  the API working.
-- `moov_pending_exports` — **the one worth a real alert.** It is a gauge, not
-  a counter, precisely because the failure mode is a queue that stops
-  draining. Exports are minutes of work, so a brief non-zero value is normal
-  and a number that stays high for an hour means the runner is stuck — which
-  a counter of started jobs could never show. Pair it with disk: every pending
-  job becomes a copy of a mailbox.
-- `rate(moov_delegated_exchanges_total{result="invalid"}[5m])` — either the
-  issuer's key rotation went wrong or someone is probing. It cannot tell you
-  which, by design; the log line can.
-- `moov_delegated_sessions_active` — capacity and curiosity, not an alert. It
-  is a gauge collected from the store rather than a counter incremented on
-  issue and decremented on logout, because sessions die three ways no code
-  path observes (the sliding expiry lapses, the absolute lifetime is reached,
-  a suspend or delete cascades them away); a counter pair would drift on the
-  first of those and never recover. **A failed collection emits no series at
-  all rather than a zero** — "no sessions" and "the database did not answer"
-  are different facts, and a dashboard that renders the second as the first
-  shows a healthy flat line straight through an outage. Alert on the series
-  being *absent*, never on it reading zero.
-
-Each of these four reads the thing its name claims. Where one is imprecise it is
-said above rather than left to be discovered.
-
-#### Alerting on a stalled watcher
-
-`moov_sync_watcher_idle_seconds` exists because of the 2026-09-16 incident, in
-which push stopped for **every** account and nothing said so: no error, no
-warning, no log line, and no metric that moved. The process was healthy, the
-IMAP connections were open in `doveadm who`, and the breaker was closed. Mail
-was delivered, stored by Dovecot, and never appeared in Moov for two hours.
-
-The watcher now probes its own session after `MOOV_SYNC_IDLE_HEARTBEAT` (default
-**2 minutes**) of no events, which both repairs the stall and logs it. This
-gauge is the external half of that: it rises for as long as a watcher is quiet
-and drops to zero whenever one does anything — including the heartbeat. So a
-healthy watcher, even on a completely silent mailbox, can never exceed the
-heartbeat period by much, and the alert is simply:
-
-```promql
-# The watcher has seen nothing for three heartbeat periods.
-max by (account) (moov_sync_watcher_idle_seconds) > 360
-```
-
-Alert on the series being **absent**, too: no series for an account means no
-watcher is running for it at all, which is the same outage arrived at from the
-other direction. The gauge is pushed from the running process rather than read
-from a table on purpose — the incident was precisely a process whose in-memory
-loop had stopped while every persisted row stayed plausible.
-
-The second-order backstop is the reconciler (`MOOV_SYNC_RECONCILE_INTERVAL`,
-default **15 minutes**, was 6 h). It re-derives every folder's state with one
-`LIST-STATUS` per account per sweep, so a divergence the heartbeat cannot see —
-a session that is live and answering but whose events are being lost upstream —
-self-corrects within that window. Each one it finds logs at WARN with the
-counters that moved.
-
-#### Alerting on a mailbox that was created and never synced
-
-`moov_sync_unsynced_seconds` exists because of the **stranded-account** defect
-of 2026-09-17 (a different one from the stuck-divergence defect below, same
-day), found the first time a mailbox was created through the accounts API
-against a **running** daemon.
-
-**What happened.** An organiser created `unidos@events.example.net` through
-`POST /admin/accounts`. Everything reported success: Mailcow had the mailbox,
-the credential validated against Dovecot with a real IMAP LOGIN, the app
-password was minted and sealed, the account row read `active`/`active`, and the
-delegated session opened the webmail. The inbox then showed loading skeletons
-**forever**. Hours later `sync` was still `{state: "initial", lastSyncAt: null,
-messages: 0}`, `mailboxes` had zero rows and `Mailbox/get` returned an empty
-list. Mail delivered to the mailbox did not change anything either.
-
-The cause was one line: the supervisor read the eligible accounts **once**, at
-startup, and then blocked. The supervised set was frozen at the instant the
-process started, so an account created afterwards was invisible until somebody
-restarted moovd — which is exactly the case the accounts API exists for, since a
-portal creates mailboxes with nobody watching a terminal.
-
-**What it does now.** Discovery is periodic (every 30 s) and the accounts API
-additionally nudges the supervisor the moment it finishes provisioning, so the
-common case is immediate and the sweep is the backstop for everything else
-(`moovctl`, an operator's SQL, a second daemon, a create whose caller died). The
-log says `adopting an account that appeared since startup` with the account id
-and address.
-
-**Why a new metric was needed at all.** Every existing series was silent by
-construction, which is what made this defect invisible rather than merely
-broken:
-
-- `moov_sync_lag_seconds` emits **no sample** for an account that has never
-  synced — an absent series being more honest than a zero.
-- `moov_sync_watcher_idle_seconds` needs a watcher, and a stranded account has
-  none.
-- `moov_sync_stuck_divergences_total` needs a reconciler, which runs inside the
-  watcher that does not exist.
-
-There was nothing an `absent()` rule could catch either: the account had never
-appeared in any series, so there was no disappearance to detect.
-
-**The alert.**
-
-```promql
-# An account the supervisor has owned for five minutes without finishing one
-# initial sync.
-max by (account) (moov_sync_unsynced_seconds) > 300
-```
-
-The gauge is emitted from the moment the supervisor takes charge of an account
-and **stops being emitted** when that account's initial sync completes —
-including the cheap "already complete" case a restarted daemon takes. So a
-healthy deployment exports this for a few seconds after start and then not at
-all, and any sustained value is either an account that cannot connect (the log
-says why: `initial sync failed; will retry`) or one that is stuck. A failed
-attempt deliberately does **not** reset the clock: the number is how long the
-account has been stranded in total, and resetting on each retry would cap it at
-`RetryDelay` and make a permanently broken account look fresh every five
-minutes.
-
-**The gap this metric does not close, and why that is fine.** An account the
-supervisor never adopted at all still exports nothing here, because this gauge
-only knows what the supervisor told it. That gap is closed by the fix rather
-than by the metric — an eligible account *is* adopted now, and adoption is what
-starts this clock. The metric proves the adoption happened and got somewhere; it
-is not a substitute for it.
-
-#### Alerting on a divergence the reconciler cannot repair
-
-`moov_sync_stuck_divergences_total` exists because of the 2026-09-17 defect,
-which the idle heartbeat above uncovered within a day of shipping.
-
-**What happened.** The heartbeat probes a quiet session by running `Reconcile`.
-Overnight it fired 906 times and reported **180 divergences, all on one account,
-always INBOX, with zero errors**. The account had 24,147 messages in INBOX on
-Dovecot and 24,146 in Moov; diffing the UID lists gave exactly one missing UID,
-a message five weeks old that some one-off failure had dropped. The reconciler
-found the mismatch on every sweep, ran an incremental pass, and logged
-`repaired=1` — **which was false every single time**. Two bugs stacked:
-
-1. The incremental pass is *structurally incapable* of fixing that divergence.
-   It resumes from the stored cursor and applies the delta above it; a UID far
-   below the cursor is never in any delta it will be shown.
-2. The result counted a repair whenever the pass returned **no error**. It never
-   looked at the store afterwards. A "repaired" count that does not verify the
-   repair is worse than no count, because it is precisely the number an operator
-   trusts when deciding whether to investigate.
-
-**What it does now.** After every repair attempt the sweep re-derives the same
-comparison that detected the divergence — a fresh `STATUS` of that one mailbox
-against the freshly reloaded row, plus the stored-row count. Only a divergence
-that is actually **gone** counts as repaired. One that survives escalates to a
-full backfill walk of the mailbox, which is the repair that *can* close a gap
-below the cursor. One that survives even that is counted here and logged at WARN
-as `reconciler could not repair a divergence; it persists`, naming the mailbox
-and the reason that is still true.
-
-**The alert.** A counter rather than a gauge, because the condition worth paging
-on is a rate that does **not** fall back to zero:
-
-```promql
-# A mailbox the engine has been unable to repair for an hour.
-sum by (account) (increase(moov_sync_stuck_divergences_total[1h])) > 10
-```
-
-A handful of increments is normal and self-healing — a folder changing under the
-sweep, a walk that had not finished. A line that keeps rising means a mailbox
-that no repair in the engine can close, and the WARN line names it. Expect the
-usual causes in that order: a message whose bytes the parser refuses (check
-`moov_parse_results_total{stage="failed"}` for the same account), a UID Dovecot
-reports in `STATUS` but will not `FETCH`, or a genuine engine bug.
-
-**Two bounds keep the repair from becoming its own incident**, and an operator
-should know both before reading the numbers:
-
-- **Per mailbox**, exponential backoff on a *persisted* counter: the first
-  failure walks immediately, the second waits 15 minutes, then 30, then an hour,
-  to a ceiling of one a day. It is persisted deliberately — the production gap
-  was five weeks old, and an in-memory counter would reset on every deploy and
-  re-authorise the hammer. It is cleared the moment the mailbox looks healthy
-  again, so a folder that had one bad afternoon pays nothing on its next
-  incident.
-- **Per sweep**, at most **one** backfill walk across all of an account's
-  mailboxes. The account above has 24 folders and 26,869 messages; without this,
-  a sweep that found several diverged would walk several 20k folders back to
-  back. A mailbox that does not get the budget is still detected, still counted
-  here, still logged by name, and gets it on the next sweep.
-
-So the honest worst case for an account with many broken folders is **one folder
-repaired per reconcile interval** — in a situation where the previous behaviour
-was zero, forever, while reporting success.
-
-**A backfill walk is safe to let run on a live account.** It re-fetches UIDs
-through the same idempotent path the initial sync uses: a UID already present is
-skipped, never rewritten. Nothing is deleted, nothing is reset, and `UIDVALIDITY`
-is checked before any watermark is trusted. It costs IMAP fetches and changes
-nothing a user can see.
+| `moov_sync_lag_seconds{account}` | Seconds since the account last made any sync progress. Disabled accounts (suspended, deleting, `moovctl account disable`) produce no series |
+| `moov_sync_watcher_idle_seconds{account}` | Seconds since the account's push watcher last did anything observable (an event, a pass, a heartbeat). **The stalled-watcher alert.** An account with no series has no watcher at all |
+| `moov_sync_unsynced_seconds{account}` | Seconds the engine has owned an account without completing its initial sync. Present only while that is true. **The never-synced alert** |
+| `moov_sync_stuck_divergences_total{account}` | Divergences the reconciler found, tried to repair, verified, and could not fix. **The unrepairable-mailbox alert** |
+| `moov_sync_breaker_open{account}` | 1 while an account's circuit breaker is open: the control that stops a refused credential from hammering Dovecot until Mailcow's fail2ban bans moovd |
+| `moov_sync_watcher_state{account}` | 1 watching, 0 idle, -1 failed |
+| `moov_sync_passes_total{kind,outcome}` | Completed sync passes |
+| `moov_parse_results_total{stage}` | Which stage of the MIME parse cascade produced each message; a jump in failures means a new class of message in the wild |
+| `moov_jmap_http_requests_total{route,status}` | JMAP requests by route and status class |
+| `moov_jmap_http_request_duration_seconds{route}` | Latency histogram, bucketed around 100 ms |
+| `moov_jmap_method_calls_total{method,outcome}` | Per-method outcomes. JMAP returns HTTP 200 with an error *invocation*, so this, not the HTTP view, answers "is `Email/query` failing?" |
+| `moov_jmap_method_duration_seconds{method}` | Latency by JMAP method |
+| `moov_jmap_auth_attempts_total` | Authentication attempts by outcome |
+| `moov_jmap_sse_connections`, `moov_jmap_sse_events_total` | Open push streams (a leak shows only here) and events sent |
+| `moov_submissions_total{result}` | Outgoing mail: `sent` (SMTP 250 read and persisted), `failed` (permanent 5xx or retry cap), `canceled` (undo). A transient retry counts as none |
+| `moov_scheduled_sends` | Submissions waiting for a scheduled time |
+| `moov_snoozes_woken_total`, `moov_mutes_applied_total` | Snoozed messages returned; replies archived in muted conversations |
+| `moov_sieve_script_pushes_total{result}`, `moov_sieve_verification_mails_total{result}`, `moov_vacation_updates_total` | Filters, forwarding verification mails, vacation changes |
+| `moov_account_credential_state{state}` | Accounts per credential state (disabled accounts excluded). Non-zero `revoked`, `needs-scope` or `mailbox-inactive` is an operator action |
+| `moov_credential_check_total{result}` | Credential diagnoses. A burst of `healthy` means Mailcow refused logins it should accept; a rising `unknown` means moovd cannot reach the API |
+| `moov_admin_actions_total{action,result}` | Accounts-API writes by verb and `ok`/`error`. Watch the *rate* of `error`: a single one is a consumer sending a bad field |
+| `moov_pending_exports` | Export jobs pending or running. Brief non-zero values are normal; one that stays high means the runner is stuck |
+| `moov_delegated_exchanges_total{result}` | Delegated sign-ins: `ok`, `invalid` (the token was refused; deliberately not split by cause), `account` (the account could not be signed in). A rising `invalid` is a broken key rotation at the issuer or someone probing |
+| `moov_delegated_sessions_active` | Live delegated sessions, read from the store at scrape time. A failed read emits **no series** rather than zero |
+| `moov_build_info{version,commit,go}` | Always 1; identifies the running build |
 
 `/healthz` is a **liveness** probe: it reports that the process and its HTTP
-stack are up, and deliberately does *not* check the database. A health check
-that failed on a PostgreSQL blip would have Docker restart a healthy daemon
-during a database restart, turning a recoverable outage into a crash loop.
-Store problems surface through `moov_sync_lag_seconds` rising and through the
-logs, where an operator can act on them.
+stack are up, and deliberately does not check the database — a health check
+that failed on a PostgreSQL blip would make Docker restart a healthy daemon
+into a crash loop. Store problems show as rising `moov_sync_lag_seconds` and in
+the log.
 
-The container healthcheck is `moovd -health`, which probes its own `/healthz`.
-The image is distroless — no shell, no curl — so the binary probes itself.
+---
 
-### Logs
+## 5. Operating
 
-Structured JSON, one record per event:
+### 5.1 Everyday commands
 
 ```bash
-docker compose logs -f moovd
+cd /srv/moov/deploy
+docker compose ps                                   # state and health
+docker compose logs -f moovd                        # follow the daemon
+docker compose exec moovd moovctl account list      # accounts and credentials
+docker compose exec moovd moovctl account disable user@example.com  # stop syncing, keep the data
+docker compose restart moovd                        # rarely needed
+```
+
+`moovctl -h` lists every command; `moovctl <command> -h` its flags. Exit codes:
+0 success, 1 failure, 2 usage error, 3 the mailbox password was rejected.
+
+### 5.2 Logs
+
+moovd logs JSON, one object per line, to the container log (rotated by Docker:
+5 files of 20 MB per service):
+
+```bash
 docker compose logs moovd | grep '"level":"ERROR"'
+docker compose logs moovd | grep '"level":"WARN"'
 ```
 
-The JMAP request log records the path but never the query string and never a
-header — the `Authorization` header passing through this server is a password,
-and since the scoped-token change the query string can carry an
-`access_token` (a short-lived, single-scope capability for EventSource and
-downloads; `internal/jmaphttp/token.go`). A test pins the redaction
-(`TestLogMiddlewareNeverLogsQueryString`).
+`MOOV_LOG_LEVEL` (`debug`, `info`, `warn`, `error`; default `info`) sets the
+verbosity. The JMAP request log records the path, never the query string and
+never a header: the `Authorization` header is a password, and the query string
+can carry short-lived capability tokens.
 
-**The fronting Caddy must observe the same rule.** Caddy's access log, when
-enabled, records the full URI including the query. Either keep access logging
-off for `/jmap/*` (the pilot's default vhost has no `log` directive, which is
-Caddy's default: no access log), or accept that a VPN-only log briefly holds
-capabilities that expire in 10 minutes and grant one scope each. Do not ship
-a public deployment that writes `access_token` values to a log shipped
-anywhere.
+The edge (`docker compose logs web`) writes a JSON access log to stdout, with
+every capability-bearing query parameter (`access_token`, `t`, `sig`, `token`)
+replaced by `REDACTED`. If you put another proxy in front, apply the same rule.
 
-### Upgrading
+### 5.3 Health
 
-The pilot host is **not** a git checkout — the tree is copied there — so an
-upgrade is: back up the running tree, upload the new one beside it, restore
-`deploy/pilot/.env` into it, build, then swap and start.
+Docker runs each service's healthcheck: `pg_isready` for PostgreSQL, `moovd
+-health` (the distroless image has no shell or curl, so the binary probes its
+own `/healthz`), and a loopback-only `/healthz` listener inside the web image.
+`docker compose ps` shows the result.
+
+### 5.4 Backups
+
+| What | Where | Why |
+|---|---|---|
+| **The database** | volume `moov_pgdata` | Accounts, sealed credentials, preferences, the mail index — see section 1.5 |
+| **The blobs** | volume `moov_blobs` | Message bodies and attachments the database references by hash; also pending exports |
+| **Branding** | volume `moov_branding` | Brands and brand admins |
+| **`secrets/master_key`** | file | Without it every stored credential is unreadable. **Keep it apart from the other backups** |
+| `.env`, `secrets/postgres_password`, `secrets/metrics_token` | files | Re-creatable, but restoring is faster with them |
+| `moov_web_data` (optional) | volume | Certificates; without it they are re-issued on start (mind Let's Encrypt's rate limits if you rebuild often) |
+
+The mail itself can always be fetched again from Dovecot, but there is no tool
+to rebuild a store from scratch, so back up the database and the blobs
+**together**. Take the database dump first and copy the blobs right after:
+blobs are written before the rows that reference them and are only removed an
+hour after they become unreferenced, so a dump followed by a blob copy is
+consistent.
 
 ```bash
-# On the host, with the new tree already uploaded to /srv/moov/src.new:
-cp -a /srv/moov/src /srv/moov/src.pre-<name>        # rollback point
-cp /srv/moov/src/deploy/pilot/.env /srv/moov/src.new/deploy/pilot/.env
-cd /srv/moov/src.new/deploy/pilot && docker compose build moovd
-mv /srv/moov/src /srv/moov/src.old && mv /srv/moov/src.new /srv/moov/src
-cd /srv/moov/src/deploy/pilot && docker compose up -d moovd
+cd /srv/moov/deploy
+B=/var/backups/moov/$(date +%F); mkdir -p "$B"
+
+# 1. The database (custom format, compressed). Runs as the server's own user
+#    over its local socket: no password needed.
+docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$B/moov.dump"
+
+# 2. The blobs and the branding volume, ownership preserved.
+for v in blobs branding; do
+  docker run --rm -v "moov_$v:/v:ro" -v "$B:/b" alpine tar -C /v -czf "/b/$v.tgz" .
+done
+
+# 3. The configuration (the master key goes to its own, separate place).
+tar -C /srv/moov/deploy -czf "$B/config.tgz" .env secrets/postgres_password secrets/metrics_token
 ```
 
-The PWA is a bind mount of `web/dist`, so a web change additionally needs
-`docker compose up -d --force-recreate caddy-public` — the container holds the
-old directory's inode otherwise and keeps serving the previous bundle.
+All of this runs while Moov is serving. A database dump is a copy of everyone's
+mail index and their sealed credentials: store it encrypted and access-controlled.
 
-Rollback is the same swap in reverse: `mv` the backup back into `src` and
-`docker compose up -d`.
+### 5.5 Restore
 
-Migrations apply on start. `moovd` drains in-flight requests within
-`MOOV_SHUTDOWN_TIMEOUT` (30 s default) before exiting.
+Onto a new host (or after `docker compose down -v`), with the same release:
+
+```bash
+# 1. The files: section 3.1 at the SAME release as the backup, then put back
+#    .env and the secrets, with the original master key.
+cd /srv/moov/deploy
+tar -C /srv/moov/deploy -xzf "$B/config.tgz"
+install -m 0440 -o root -g 65532 /path/to/master_key secrets/master_key
+chown root:65532 secrets/postgres_password secrets/metrics_token
+chmod 0440 secrets/postgres_password secrets/metrics_token
+
+# 2. PostgreSQL alone: creates its volume and an empty database. Wait until
+#    its first-start initialisation has finished, not merely until it answers.
+docker compose up -d --wait postgres
+until docker compose logs postgres | grep -q 'init process complete'; do sleep 2; done
+
+# 3. The database. --create recreates it with its database-level settings
+#    (plan_cache_mode, set by the first migration); restoring into the existing
+#    empty database would lose them.
+docker compose exec -T postgres sh -c \
+  'pg_restore -U "$POSTGRES_USER" -d postgres --clean --if-exists --create --exit-on-error' < "$B/moov.dump"
+
+# 4. The volumes. `docker compose create` makes them (with the image's
+#    ownership) without starting moovd.
+docker compose create moovd
+for v in blobs branding; do
+  docker run --rm -v "moov_$v:/v" -v "$B:/b:ro" alpine sh -c "rm -rf /v/* && tar -C /v -xzf /b/$v.tgz"
+done
+
+# 5. Start everything.
+docker compose up -d
+docker compose exec postgres psql -U moov -d moov -Atc 'SHOW plan_cache_mode'   # force_custom_plan
+docker compose exec moovd moovctl account list
+```
+
+moovd must **not** run before step 3: it would apply the migrations to the
+empty database, and the restore would then collide with them. Mail that
+arrived in Dovecot after the backup is picked up by the normal incremental sync.
+
+Restoring a backup into a **newer** release works (moovd applies the missing
+migrations at start). Restoring into an **older** release than the one that
+wrote the backup does not.
+
+### 5.6 Upgrading
+
+Read the release notes ([`CHANGELOG.md`](../CHANGELOG.md)) first: they say
+when a release changes the deployment files or carries a slow migration.
+
+```bash
+cd /srv/moov
+git fetch --tags && git checkout v1.1.0       # the new deployment files; .env and secrets/ are untouched
+cd deploy
+git diff v1.0.0 v1.1.0 -- env.example docker-compose.yml   # anything new to set?
+# back up (section 5.4), then:
+sed -i 's/^MOOV_VERSION=.*/MOOV_VERSION=1.1.0/' .env
+docker compose pull                           # and verify the new images (section 3.2)
+docker compose up -d
+docker compose logs -f moovd                  # "database migrations applied", then serving
+```
+
+- **Migrations** are embedded in moovd and applied, forward only, when it
+  starts, before it serves (`MOOV_MIGRATE_ON_START=1` in the compose file). Most
+  take well under a second; one that backfills a column over every stored
+  message can take tens of seconds on a large store, and the release notes say
+  so.
+- **Downtime**: compose recreates moovd and web. moovd drains in-flight
+  requests (up to 30 s), then the new one migrates and starts; the webmail is
+  unavailable for that time plus the migration — usually seconds. Sync resumes
+  from where it stopped; nothing is lost.
+- The PWA updates itself: the edge marks the app shell `no-cache`, so open tabs
+  pick up the new version on their next load.
+
+### 5.7 Rolling back
+
+- **No migration between the two releases:** set `MOOV_VERSION` back,
+  `git checkout` the old tag, `docker compose up -d`.
+- **A migration in between: never run the older release against the migrated
+  database.** Restore the database backup taken before the upgrade (section
+  5.5, with the older release), accepting that changes made since — new
+  accounts, preferences, outgoing mail — are lost. Mail itself is resynced from
+  Dovecot.
+
+To see whether a release added migrations, compare
+`internal/store/migrations/` between the two tags, or the schema version in the
+database:
+
+```bash
+docker compose exec postgres psql -U moov -d moov -Atc 'SELECT max(version_id) FROM goose_db_version'
+```
+
+### 5.8 Rotating secrets
+
+**Master key.** Supported without downtime: moovd and moovctl load several keys
+at once, the first one seals, the others only open.
+
+```bash
+cd /srv/moov/deploy
+# 1. A new key with a new id, FIRST, followed by the current one.
+NEW=$(docker run --rm --entrypoint /usr/local/bin/moovctl ghcr.io/gruponu/moov:"$V" key generate -id 2 2>/dev/null)
+{ echo "$NEW"; cat secrets/master_key; } > secrets/master_key.new
+chown root:65532 secrets/master_key.new && chmod 0440 secrets/master_key.new
+mv secrets/master_key.new secrets/master_key
+docker compose up -d --force-recreate moovd     # a secret file is read at container creation
+# 2. Re-seal every stored credential under the new key. Idempotent and
+#    interruptible; -dry-run shows what it would do.
+docker compose exec moovd moovctl key rotate
+docker compose exec moovd moovctl account list   # the KEY column: every account on 2
+# 3. Only then drop the old key: keep the first line, recreate.
+head -n 1 secrets/master_key > secrets/master_key.new
+chown root:65532 secrets/master_key.new && chmod 0440 secrets/master_key.new
+mv secrets/master_key.new secrets/master_key
+docker compose up -d --force-recreate moovd
+```
+
+Back up the new key before step 2. If `key rotate` reports a failure, keep the
+old key loaded and re-run it. Use the next unused id each time (1–255).
+
+**Metrics token:** replace the file, `docker compose up -d --force-recreate
+moovd`, update the scraper.
+
+**PostgreSQL password:** change it in the database first (`docker compose exec
+postgres psql -U moov -c '\password moov'`), then replace the file and recreate
+moovd. PostgreSQL reads the file only at first initialisation.
+
+**Mailcow write key:** create the new key in Mailcow, replace the file,
+`docker compose up -d --force-recreate moovd`, then delete the old key in
+Mailcow.
+
+**Mailbox credentials:** `moovctl account rotate-credential` (section 4.4).
+
+### 5.9 After every Mailcow upgrade
+
+Run the [credential live check](../docs/runbooks/credential-live-check.md)
+against a dedicated test mailbox: it is the only test of the app-password API
+and of the protocol flags Mailcow actually enforces. It needs the write key.
+Without it, sign in to the webmail with a test account, send a message and save
+a filter.
 
 ---
 
-## Security notes
+## 6. Security notes
 
-- `.env` is `chmod 600` and git-ignored. It holds the master key and the
-  database password.
-- The image runs as `nonroot` (uid 65532) with `no-new-privileges`, on
-  `distroless/static`: no shell, no package manager, no libc to patch.
-- `sslmode=disable` on the database URL is correct **here and only here**: that
-  connection never leaves a private Docker bridge that only two containers join.
-- HTML in `bodyValues` is **sanitized server-side** (`internal/mailhtml`,
-  layer 1 of ADR §5) before it leaves `moovd`, so a third-party JMAP client
-  never receives script; Moov's PWA then applies layers 2 and 3. The raw
-  message stays downloadable by `blobId`, never served as `text/html` inline.
-  See `SECURITY.md`.
-- Scoped access tokens (`/jmap/token`, `internal/jmaphttp/token.go`) need **no
-  deployment work**: no new environment variable, no migration, no new route in
-  the fronting proxy (they ride the existing `/jmap/*` paths). The signing key
-  is random per process, so **restarting `moovd` invalidates every outstanding
-  token** — by design; the PWA re-mints on its refresh cycle. The only operator
-  concern is the access-log rule under *Logs* above.
-- **Content-Security-Policy.** The PWA shell gets a strict policy from
-  `Caddyfile.public` (its own `handle` block): `script-src 'self'` plus the
-  SHA-256 of the one inline pre-paint theme script, no `'unsafe-inline'`.
-  Editing that script (in `web/index.html` and `web/public/offline.html`,
-  byte-identical, one line) means updating the hash in the Caddyfile;
-  `web/src/security/csp.test.ts` recomputes it and fails until it matches.
-  `style-src` keeps `'unsafe-inline'` on purpose: the reading pane's
-  `<iframe srcdoc>` inherits this policy and mail HTML is inline-styled. The
-  site-wide CSP line is `?`-prefixed (set only if absent) so it never replaces
-  the `default-src 'none'; sandbox` moovd sets on downloads, the image proxy
-  and branding assets. Check after a deploy with
-  `curl -sI https://<host>/mail/inbox | grep -i content-security`.
+[`SECURITY.md`](../SECURITY.md) has the reporting policy, supported versions and
+image verification. What matters for the operator:
+
+### 6.1 What is exposed
+
+The edge serves the PWA and proxies exactly these paths to moovd's JMAP
+listener (`:8620`): `/jmap*`, `/.well-known/jmap*`, `/session*`, `/raw/*`,
+`/upload/*`, `/eventsource*`, `/branding*`, `/admin/*`, `/auth/delegated/*`.
+Nothing else reaches moovd.
+
+**`/metrics` and `/healthz` (`moovd:8080`) are not exposed, and the mechanism is
+the routing, not the network**: the edge is on the same network as moovd and
+could dial `:8080`, but no route names that port; `/metrics` through the edge
+falls through to the PWA. A route to `moovd:8080` added to the edge's
+configuration would publish the operational listener. Inside the host, every
+container on Mailcow's network can reach `moovd:8080`, which is why `/metrics`
+requires the token.
+
+### 6.2 HTTP security headers
+
+Every response carries HSTS (two years, subdomains, **no** `preload` — that
+binds every subdomain of your registrable domain forever and is your decision,
+not the image's), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+`Referrer-Policy: strict-origin-when-cross-origin` and a restrictive
+`Permissions-Policy`. The PWA shell gets a strict Content-Security-Policy
+(`script-src 'self'` plus the hash of one inline theme script, no
+`'unsafe-inline'` script); moovd's own `default-src 'none'; sandbox` policy on
+attachments, the image proxy and branding assets is never overwritten. Check
+after a deployment:
+
+```bash
+curl -sI https://webmail.example.com/mail/inbox | grep -i content-security
+```
+
+### 6.3 Rate limiting
+
+The stock edge has **no per-request rate limiter** (Caddy's `rate_limit` is a
+third-party plugin, not in the image). The limits live in moovd and count what
+matters:
+
+- **Login lockout per client IP and account**, exponential (`Retry-After` grows
+  over successive wrong passwords).
+- **A global budget of failed upstream logins**, so an attacker rotating
+  accounts cannot make moovd the address Mailcow's fail2ban bans. It is global
+  by nature: a distributed attacker can spend it and push uncached logins into
+  `429` for a while; signed-in sessions keep working.
+- **Guesses at mailboxes Moov does not serve never reach Dovecot**: they get
+  the same `401` as a wrong password and spend nothing from the global budget.
+  The cost: a user whose mailbox was never provisioned sees "wrong password",
+  not "ask your administrator".
+- Successful logins are cached, so a signed-in user's traffic never repeats an
+  IMAP LOGIN.
+- The accounts API (120/min per key), brand admin writes (10/min per user) and
+  delegated sign-in (30/min per IP on `/auth/delegated/exchange` and
+  `/revoke`) have their own budgets.
+
+### 6.4 Trusted proxies
+
+Every per-IP limiter keys on the **client address**. Behind the edge, moovd's
+TCP peer is always the edge, so it must be told which peers are its own
+proxies: the compose file sets `MOOV_TRUSTED_PROXIES` to the `front` network's
+pinned subnet (`MOOV_FRONT_SUBNET`). For a request from inside it, moovd takes
+the client from `X-Forwarded-For` — the right-most entry that is not itself a
+trusted proxy — and ignores the header from anyone else. The edge discards any
+`X-Forwarded-For` a client sends and writes its own. `0.0.0.0/0` and `::/0`
+are refused at start.
+
+Without this, every client on the internet would be one client: twenty wrong
+logins from anyone would spend the global budget, and a few wrong passwords
+would lock a mailbox for everyone. Keep the `front` network for the edge and
+moovd only: anything else attached to it could claim any client address.
+
+### 6.5 The remote-image proxy
+
+Remote images in mail are blocked by default and shown only through moovd's
+proxy (`/jmap/imgproxy`, HMAC-signed URLs). It refuses — at signing, at every
+dial and at every redirect, on what DNS answers rather than what the URL says —
+every private, loopback, link-local, CGNAT and special-purpose address. It
+cannot know which **public** addresses are this host's own: without
+`MOOV_IMGPROXY_DENY`, an image URL pointing at the host's public IP makes the
+proxy request Mailcow's own public pages from inside the host. List every
+public address of the host there (comma-separated addresses or CIDRs).
+
+Fetches are bounded: 6 concurrent per account and 64 per server, 10 s each; a
+refused slot is a `503` and the image stays blocked.
+
+### 6.6 Mail content
+
+HTML in mail is sanitised **server-side** before it leaves moovd, so even a
+third-party JMAP client never receives script; the PWA sanitises again and
+renders it in a sandboxed frame without script under its own policy. The raw
+message stays downloadable, never served as `text/html` inline.
+
+### 6.7 Scoped tokens
+
+Push streams and downloads, which cannot send an `Authorization` header, use
+short-lived (10 minutes), single-scope tokens in the query string. They need no
+configuration; their signing key is random per process, so restarting moovd
+invalidates them all (the PWA re-mints). They are the reason the access log
+redacts query parameters (section 5.2).
 
 ---
 
-## Troubleshooting
+## 7. Troubleshooting
 
-**`moovd` exits immediately with a configuration error.** A required variable is
-missing. The message names it. The daemon refuses to start rather than run in a
-degraded state — "started with the wrong database" is worse than "did not
-start".
+**`docker compose up` fails with `required variable … is missing a value`.**
+A required `.env` value is empty (section 3.4). The message names it.
 
-**Blob writes fail with `permission denied`.** The named volume was created
-before the image declared the blob root's ownership. Docker seeds an empty
-volume from the image's directory *including its owner*, so a volume created
-against an older image stays root-owned:
+**`docker compose up` fails with `secret … file … not found`.** A file in
+`secrets/` is missing (section 3.3). Compose checks before starting anything.
 
-```bash
-docker compose down && docker volume rm moov-blobs && docker compose up -d --build
-```
+**`network … declared as external, but could not be found`.** Mailcow's network
+has a different name: `docker network ls | grep mailcow`, then set
+`MOOV_MAILCOW_NETWORK`.
 
-**Accounts do not sync after being added.** The supervisor enumerates accounts
-at start: `docker compose restart moovd`.
+**`Pool overlaps with other one on this address space`.** The `front` subnet
+collides with a network on the host: set `MOOV_FRONT_SUBNET` to a free private
+`/24`.
 
-**The stack refuses to start with `network … declared as external, but could not
-be found`.** One of the two external networks is missing. Both are joined, never
-created: Mailcow's comes from Mailcow, and the front's (`moov-spike`) from
-whatever stood the front up. Create the front's network if it is genuinely gone
-(`docker network create moov-spike`) and restart the front so it rejoins;
-failing to start is the right behaviour here, since a moovd nothing can reach is
-not a working deployment.
+**`moovd` exits at start or stays `unhealthy`, and `web` never starts.** `web`
+waits for a healthy moovd. moovd refuses to start rather than run degraded, and
+says why on its last log line: `docker compose logs --tail 20 moovd`. Typical
+causes: a malformed `MOOV_DELEGATED_ISSUERS`, an unreadable secret file.
 
-**The front answers 502 after a deploy.** Check the attachment survived —
-`docker inspect moovd --format '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}'`
-must list the front's network. Since compose owns it, the fix is
-`docker compose up -d` and not a manual `docker network connect`; if a bare
-`docker network connect` is what makes it work, this stack is running an old
-`docker-compose.yml` that predates the declaration.
+**`permission denied` on a `/run/secrets/…` path.** The secret files' owner and
+mode were not set: `chown root:65532` and `chmod 0440` (section 3.3).
 
-**Certificate errors dialing Dovecot.** `MOOV_IMAP_SERVER_NAME` must be the
-hostname on Mailcow's certificate, not the container alias Moov dials (spike S1
-H2). Moov verifies against the certificate's name rather than disabling
+**`web` logs `MOOV_DOMAINS is required` or `MOOV_ACME_EMAIL is not a plain
+email address`.** The edge checks its variables and refuses to start
+half-configured (exit 64).
+
+**No certificate (`could not get certificate` in `docker compose logs web`).**
+The DNS record does not point at `MOOV_PUBLISH_ADDRESS` yet, or :80 is not
+reachable from the internet on that address. Caddy retries by itself.
+
+**`port is already allocated` / `address already in use` for :80 or :443.**
+Mailcow (or another server) holds the port on that address: set
+`MOOV_PUBLISH_ADDRESS` (section 2.5).
+
+**Certificate errors dialing Dovecot or Postfix (`x509: certificate is valid
+for …`).** `MOOV_IMAP_SERVER_NAME` must be the hostname on Mailcow's
+certificate, not the container name moovd dials (section 2.2 shows how to
+check). Moov verifies against the certificate's name; it never disables
 verification.
 
-**A client gets `unknownCapability` for `urn:ietf:params:jmap:submission`.** Was
-expected in phase 1, and is a real fault now: phase 2 implements submission and
-the session advertises it whenever the daemon mounts the submission methods. If
-a client still sees this, the deployment is running a phase-1 image.
+**`account add` fails with "the mailbox password was rejected".** Wrong
+password, or an app password without IMAP. Dovecot caches a refusal for up to
+60 s. **"does not allow Sieve/SMTP"**: tick that protocol on the app password,
+or (older Mailcow, section 2.1) on the mailbox.
 
-**Migration 0004 takes tens of seconds on an existing store.** Expected, once.
-It backfills `thread_id` over every message already synced, and the pilot's
-26,869-message account took **29.5 s** (0005 adds ~0.2 s). The daemon does not
-serve until migrations finish, so a redeploy onto a populated store is not the
-sub-second restart an empty one is. A fresh deployment pays nothing: there are
-no rows to backfill.
+**`account add` without `-app-password` fails with `BaseURL is required
+(MOOV_MAILCOW_BASE_URL)`.** Minting needs the Mailcow write key (section 4.3);
+without it, use manual mode (section 3.7). The same applies to
+`rotate-credential`, `migrate-credentials` and `retire-app-password`.
 
-**`moov_sync_lag_seconds` reads high on a healthy system — FIXED.** This was a
-real defect and the gauge is now honest: the collector reads
-`store.AccountLastProgressAt`, which takes the newest of
-`mailboxes.last_synced_at` (written by every incremental pass the watcher runs)
-and `sync_log.last_success_at` (written by the initial sync and the watcher's
-handshake). Previously it read the second alone, which only the initial sync
-ever advances, so an account whose watcher was working perfectly reported days
-of lag — 8.6 of them on the pilot — while mail arrived in seconds. The old
-instruction "do not alert on this gauge" no longer applies; **alert on it.**
+**`moovctl` says "cannot disable terminal echo, so the password would be
+visible on screen".** The image has no terminal tools, so an interactive
+prompt is refused rather than echoing the password. Pipe it in as section 3.7
+shows, with `exec -T`.
 
-Per-mailbox freshness is a different question and is still worth asking
-directly when investigating one account:
+**An account does not sync.** The engine picks up new accounts within 30 s.
+Check `moovctl account list` (state `active`, credential `active`; anything
+else is skipped on purpose so a refused credential does not feed fail2ban),
+then the log for `adopting an account`, `initial sync failed` or a repeating
+`discovering accounts failed`. `moov_sync_unsynced_seconds` shows an account
+stuck before its first sync.
 
-```sql
-SELECT name, last_synced_at, now() - last_synced_at AS age
-FROM mailboxes WHERE account_id = $1 ORDER BY last_synced_at DESC;
+**New mail stops appearing, with no error.** The watcher probes its own session
+after `MOOV_SYNC_IDLE_HEARTBEAT` (2 minutes) of silence and repairs it, logging
+`watcher idle; probing the session`, `watcher heartbeat found divergence`
+(events were lost upstream) or `watcher heartbeat failed; the session is dead,
+reconnecting`. An account with none of those lines and a rising
+`moov_sync_watcher_idle_seconds` has no watcher at all. The reconciler (every
+15 minutes) is the second backstop.
+
+**A mailbox keeps diverging.** `reconciler could not repair a divergence; it
+persists` names it. A repair escalates to a full re-walk of the folder, with
+backoff (15 minutes, doubling, up to once a day per folder) and at most one
+walk per account per sweep; the walk is safe on a live account (it only adds
+what is missing). Usual causes, in order: a message the parser refuses
+(`moov_parse_results_total{stage="failed"}`), a UID Dovecot lists but will not
+fetch, an engine bug — please report it.
+
+**Filters or vacation fail with `forbidden`.** The account's app password lacks
+Sieve (section 4.4).
+
+**The edge answers 502.** moovd is not reachable on the `front` network: `docker
+compose ps` and `docker compose logs moovd`. `docker compose up -d` re-creates
+the attachment; never use a manual `docker network connect`, which does not
+survive the next recreation.
+
+**`/branding/manifest.webmanifest` comes back as `text/html`.** A proxy in
+front of Moov is not routing `/branding*` to moovd, so the PWA's fallback
+answers and every hostname installs as Moov.
+
+**A brand panel write fails with 500 ("writing the brand failed").** The
+branding volume is not writable by uid 65532 — typically a volume created by
+hand, or a host directory bind-mounted in its place: `chown -R 65532:65532` it.
+
+**Blob writes fail with `permission denied`.** Same cause for the blobs volume:
+it must be owned by 65532 (a volume created by the image is).
+
+**A JMAP client reports `unknownCapability` for submission.** The deployment is
+running a very old image; upgrade.
+
+---
+
+## 8. Reference
+
+### 8.1 Environment variables
+
+[`env.example`](env.example) is the reference for every variable the compose
+file reads, with defaults. The compose file sets moovd's internal variables
+(container names, ports, paths) itself.
+
+### 8.2 `moovctl`
+
+| Command | What it does |
+|---|---|
+| `account add [-app-password] [-replace] <email>` | Provision an account (section 3.7) |
+| `account list` | Accounts and the credential each runs on |
+| `account disable <email>` | Stop syncing an account, keeping its data |
+| `account rotate-credential <email>` | Mint a new app password (write key) |
+| `account migrate-credentials [-apply]` | Move operator-made credentials onto Moov-minted ones (write key) |
+| `account retire-app-password <email> <id> -deactivate\|-reactivate\|-delete` | Retire an app password in two steps (write key) |
+| `account manage [-release] <email>` | Let the accounts API act on an account it did not create |
+| `key generate [-id N]` | Print a new master key |
+| `key rotate [-dry-run]` | Re-seal every credential under the primary key |
+| `branding set\|show\|list\|unset\|grant\|revoke` | Brands and brand admins (sections 4.1, 4.2) |
+| `service-account create\|list\|revoke` | Accounts-API keys (section 4.5) |
+
+Run them as `docker compose exec moovd moovctl …`, or as `docker compose run
+--rm --no-deps -v <dir>:<dir>:ro --entrypoint /usr/local/bin/moovctl moovd …`
+when a file from the host must be mounted.
+
+### 8.3 Customising without editing the compose file
+
+Settings the compose file does not pass (for example `MOOV_BRANDING_ADMIN`,
+`MOOV_MAILCOW_CA_FILE`, the sync tuning variables in
+[`internal/config`](../internal/config/config.go)) go in a
+`docker-compose.override.yml` next to it:
+
+```yaml
+services:
+  moovd:
+    environment:
+      MOOV_BRANDING_ADMIN: "0"
 ```
 
-**A mailbox created through the accounts API never syncs — FIXED.** This was
-the 2026-09-17 defect: the supervisor read its account list once at startup, so
-anything created later stayed invisible until a restart. Discovery is now
-periodic (30 s) and provisioning nudges it, and
-`moov_sync_unsynced_seconds{account}` is the series that shows a mailbox stuck
-in that state. If it recurs, check in this order: the account row is
-`state='active'` **and** `credential_state='active'` (the supervisor skips
-anything else on purpose, so it does not hand fail2ban a failed login); the log
-carries `adopting an account that appeared since startup` for that id; and no
-`discovering accounts failed` WARN is repeating, which would mean the sweep
-itself cannot read the database and new accounts are silently not being picked
-up.
-
-**New mail stops appearing, with no error anywhere.** This was the 2026-09-16
-incident and it now self-heals within `MOOV_SYNC_IDLE_HEARTBEAT` (2 min). If it
-recurs, the log is no longer silent — look for `watcher idle; probing the
-session` (INFO, every heartbeat on a quiet account), `watcher heartbeat found
-divergence` (WARN — the session was alive but not current: events are being
-lost), and `watcher heartbeat failed; the session is dead, reconnecting` (WARN,
-followed by the ordinary reconnect and its sweep). An account with none of
-those lines and a rising `moov_sync_watcher_idle_seconds` has no watcher at
-all, which is a supervisor problem rather than a session one.
+Remember to list it in `COMPOSE_FILE` when that is set (section 4.7). Keeping
+your changes there, rather than in `docker-compose.yml`, keeps upgrades a plain
+`git checkout`.
