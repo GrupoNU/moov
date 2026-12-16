@@ -273,6 +273,25 @@ type Metrics struct {
 	// state" that does not require a per-account gauge.
 	VacationUpdates *Counter
 
+	// --- Credentials (L2 credential lifecycle §4.3)
+
+	// CredentialStates is the number of accounts in each credential state
+	// (active, pending, revoked, needs-scope, mailbox-inactive, invalid),
+	// computed from the store at scrape time. Disabled accounts (suspended,
+	// being deleted) are not counted: their credential is not in use. The
+	// alertable condition is any non-zero revoked, needs-scope or
+	// mailbox-inactive: each names an operator action.
+	CredentialStates *Gauge
+
+	// CredentialChecks counts credential diagnoses by result (revoked,
+	// needs-scope, mailbox-inactive, unknown, healthy, unregistered). A
+	// throttled report is not a check and is not counted. A rising
+	// `unknown` means Mailcow's API is unreachable from moovd; a burst of
+	// `healthy` means Mailcow's passdb is refusing logins it should accept
+	// (its backend is failing), which is exactly the case the diagnosis
+	// exists to keep from becoming a mass revocation.
+	CredentialChecks *Counter
+
 	// --- Parser (E4)
 
 	// ParseResults counts MIME parses by which stage of the S4 cascade
@@ -361,6 +380,11 @@ func NewWithRegistry(r *Registry) *Metrics {
 			"Forwarding verification mails by result (sent, failed)."),
 		VacationUpdates: r.Counter("moov_vacation_updates_total",
 			"VacationResponse/set applications by resulting enabled state (true, false)."),
+		CredentialStates: r.Gauge("moov_account_credential_state",
+			"Accounts per stored-credential state (disabled accounts excluded)."),
+		CredentialChecks: r.Counter("moov_credential_check_total",
+			"Credential diagnoses after a Mailcow refusal, by result."),
+
 		ParseResults: r.Counter("moov_parse_results_total",
 			"MIME parse outcomes by which stage of the cascade produced the result."),
 
@@ -523,6 +547,13 @@ func (m *Metrics) IncVacationUpdate(enabled bool) {
 		label = "true"
 	}
 	m.VacationUpdates.Inc(Labels{"enabled": label})
+}
+
+// IncCredentialCheck counts one credential diagnosis by its result. The
+// result strings are internal/credcheck's Result values; the daemon adapts
+// one to the other (cmd/moovd), so this package stays free of the diagnosis.
+func (m *Metrics) IncCredentialCheck(result string) {
+	m.CredentialChecks.Inc(Labels{"result": result})
 }
 
 // IncStuckDivergence counts one divergence that survived a verified repair
