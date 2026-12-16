@@ -646,3 +646,36 @@ describe("filters import/export (F-42)", () => {
     expect(usingLog[0]).toEqual([CAP_CORE, CAP_FILTERS]);
   });
 });
+
+describe("a method-level refusal carries the server's sentence", () => {
+  it("surfaces the description, which names the fix, not only the error type", async () => {
+    // The server answers a ManageSieve credential refusal (an app password
+    // without Sieve) as `forbidden` with a description that tells the
+    // administrator what to change. "JMAP method error: forbidden" alone told
+    // the user nothing.
+    const client = new JmapClient({ username: "u", password: "p" });
+    vi.spyOn(client, "call").mockResolvedValue({
+      methodResponses: [
+        [
+          "error",
+          {
+            type: "forbidden",
+            description: "An administrator must allow Sieve on the account's Mailcow app password",
+          },
+          "r",
+        ],
+      ],
+    } as never);
+    const failure = fetchFilters(client, ACCOUNT);
+    await expect(failure).rejects.toThrow(/allow Sieve/);
+    await expect(failure).rejects.toMatchObject({ methodError: { type: "forbidden" } });
+  });
+
+  it("falls back to the error type when the server gives no description", async () => {
+    const client = new JmapClient({ username: "u", password: "p" });
+    vi.spyOn(client, "call").mockResolvedValue({
+      methodResponses: [["error", { type: "serverFail" }, "r"]],
+    } as never);
+    await expect(fetchFilters(client, ACCOUNT)).rejects.toThrow("JMAP method error: serverFail");
+  });
+});
