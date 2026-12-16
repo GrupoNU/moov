@@ -61,3 +61,35 @@ if (typeof HTMLDialogElement !== "undefined") {
     this.dispatchEvent(new Event("close"));
   };
 }
+
+/**
+ * jsdom does not implement pointer capture (`setPointerCapture`,
+ * `releasePointerCapture`, `hasPointerCapture`), and every browser Moov
+ * supports does. Without it the PaneDivider's pointerdown handler threw an
+ * uncaught TypeError on every simulated press — the tests still passed, but
+ * Vitest reported the stray exceptions as errors and failed the whole run,
+ * which kept CI red from 2026-08-26.
+ *
+ * The stub keeps the ONE piece of state the API exposes — which pointer ids an
+ * element holds — so a test can assert that capture was requested. Not
+ * simulated: retargeting subsequent pointer events to the capturing element,
+ * and the implicit release on pointerup. Those are the browser's job, and a
+ * drag that depends on them is verified in a real browser.
+ */
+if (typeof Element !== "undefined" && typeof Element.prototype.setPointerCapture !== "function") {
+  const captured = new WeakMap<Element, Set<number>>();
+  Element.prototype.setPointerCapture = function setPointerCapture(this: Element, pointerId: number) {
+    const ids = captured.get(this) ?? new Set<number>();
+    ids.add(pointerId);
+    captured.set(this, ids);
+  };
+  Element.prototype.releasePointerCapture = function releasePointerCapture(
+    this: Element,
+    pointerId: number,
+  ) {
+    captured.get(this)?.delete(pointerId);
+  };
+  Element.prototype.hasPointerCapture = function hasPointerCapture(this: Element, pointerId: number) {
+    return captured.get(this)?.has(pointerId) ?? false;
+  };
+}

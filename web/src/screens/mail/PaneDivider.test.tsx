@@ -204,4 +204,16 @@ describe("the pointer", () => {
 
     expect(handlers.onReset).toHaveBeenCalledTimes(1);
   });
+
+  it("captures the pointer on a primary press, so a touch drag is not stolen by scrolling", async () => {
+    const user = userEvent.setup();
+    renderDivider();
+    const capture = vi.spyOn(Element.prototype, "setPointerCapture");
+
+    await user.pointer({ keys: "[MouseLeft>]", target: divider() });
+
+    expect(capture).toHaveBeenCalledTimes(1);
+    expect(divider().hasPointerCapture(capture.mock.calls[0]![0])).toBe(true);
+    capture.mockRestore();
+  });
 });
