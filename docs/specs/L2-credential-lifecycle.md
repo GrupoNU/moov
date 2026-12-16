@@ -110,13 +110,13 @@ semantics) and leaves the account on its old credential.
 
 ## 5. Phase A — rollout on the pilot
 1. Deploy. Backfill.
-2. `migrate-credentials` dry-run; owner reviews.
+2. `migrate-credentials` dry-run; the operator reviews.
 3. `-apply` per account: first the dedicated test mailbox, then the maintainers' own account, then the rest.
    Verify sync, Sieve and send per account.
 4. Before deactivating anything, **each person confirms how they sign in to Moov.** If they type an
    app password, they switch to their mailbox password first (reset in Mailcow if unknown).
 5. `-deactivate` the leftovers. Watch Mailcow's log for `Login denied` on those ids for 7 days.
-6. `-delete`, with the owner's OK per account.
+6. `-delete`, with the operator's OK per account.
 
 ## 6. Phase A — acceptance criteria (one test or more each)
 1. Minting derives the scopes: a read-only account never receives `smtp_access`; suspended,

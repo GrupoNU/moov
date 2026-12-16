@@ -1,7 +1,7 @@
 # Spec L2 — Servidor JMAP de Moov Mail (fase 1: read-only)
 
-> **Estado:** ACEPTADA — arbitrajes firmados por el director técnico bajo la delegación vigente (regla 2; delegación de Diego 2026-08-09) · **Fecha:** 2026-08-11
-> **Autor:** Fable 5 (director técnico) · **Nivel:** L2
+> **Estado:** ACEPTADA — arbitrajes decididos bajo la regla 2 del proyecto · **Fecha:** 2026-08-11
+> **Autor:** mantenedores de Moov · **Nivel:** L2
 > **Base:** ADR-001 §2 (JMAP estándar, subset por fases) · research 02 (JMAP deep dive) · L2-sync-engine §4.3 (el contrato store↔JMAP) · S1 H7 (CORS/rutas) · `jmap-perl` como plano de referencia del mapeo
 > **Hito de cierre:** **Bulwark lee mail real a través de NUESTRO servidor** en el VPS (reemplazando al jmap-proxy de S1), pasando el JMAP TestSuite en CI.
 
@@ -82,4 +82,4 @@ Orden: J1 → J2 ∥ J3 (scopes disjuntos: get-family vs query/changes) → J4. 
 
 ## 6. Aprobación
 
-- [x] Arbitraje J-A1 (auth fase 1) y superficie §2.3 firmados por el director bajo la delegación vigente. Diego puede vetar antes de J4 (deploy) sin costo estructural.
+- [x] Arbitraje J-A1 (auth fase 1) y superficie §2.3 aceptados el 2026-08-11. Los mantenedores podían vetarlos antes de J4 (deploy) sin costo estructural.

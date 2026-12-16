@@ -1,9 +1,9 @@
 # Spec L2 — PWA de Moov Mail (fase 3: la cara del producto)
 
-> **Estado:** ACEPTADA — decisiones de producto tomadas por Diego (2026-08-25); arbitrajes técnicos firmados por el director bajo la delegación vigente
-> **Autor:** Fable 5 (director técnico) · **Nivel:** L2
+> **Estado:** ACEPTADA — decisiones de producto tomadas el 2026-08-25; arbitrajes técnicos decididos bajo la regla 2 del proyecto
+> **Autor:** mantenedores de Moov · **Nivel:** L2
 > **Base:** ADR-001 §3 y §6 (stack y criterios Gmail-class medibles) · §5 (seguridad HTML de 3 capas) · L2-jmap-server + L2-jmap-write (la API que consumimos, terminada y probada en producción por Bulwark)
-> **Hito de cierre:** la PWA de Moov reemplaza a Bulwark en el piloto, con marca por dominio, y Diego la usa como cliente diario.
+> **Hito de cierre:** la PWA de Moov reemplaza a Bulwark en el piloto, con marca por dominio, y el usuario piloto la usa como cliente diario.
 
 ---
 
@@ -13,7 +13,7 @@ Construir el frontend propio de Moov: una PWA React/TypeScript que consume nuest
 
 **No-scope:** calendario/contactos/drive (proyectos aparte, después de la fase de IA); administración web de cuentas (hoy `moovctl`); fase 3 del protocolo (Sieve, cuotas).
 
-## 2. Decisiones de producto (fijadas por Diego)
+## 2. Decisiones de producto (fijadas por los mantenedores)
 
 **P1 — Login de un solo paso** (usuario + contraseña juntos). Google y Microsoft usan dos pasos por *identity-first routing* (ruteo a SSO corporativo, passkeys, multi-cuenta) — beneficios que hoy no tenemos: nuestra auth es un LOGIN IMAP contra Dovecot y el dominio de la URL ya identifica a la empresa. Copiar la forma sin la función sería agregar fricción gratis. Fastmail y Superhuman (nuestra vara real, no Google) usan un solo paso. **El componente debe diseñarse para poder partirse en dos pasos** cuando lleguen SSO/passkeys, sin rehacerlo.
 
@@ -29,16 +29,16 @@ Construir el frontend propio de Moov: una PWA React/TypeScript que consume nuest
 
 **W-A3 — Stack: React + TypeScript + Vite, sin framework de UI pesado.** Router liviano, estado con una store mínima, IndexedDB para offline, virtualización propia o `@tanstack/virtual` para listas de 100k+. Cliente JMAP: **propio y tipado** (nuestra API está terminada y conocemos su superficie exacta; una librería genérica nos ataría a sus supuestos). Sin dependencia de componentes visuales de terceros: la identidad visual es el producto.
 
-**W-A4 — Seguridad del render de mail: las 3 capas del ADR §5, sin excepción.** El servidor ya sanitiza (pendiente de implementar server-side en su épica), el cliente sanitiza con DOMPurify, y el HTML se renderiza en `<iframe sandbox>` sin `allow-scripts` ni `allow-same-origin`, con CSP `default-src 'none'`. Imágenes remotas bloqueadas por defecto. **Esta épica es de modelo Fable** — un bypass acá es robo de la sesión de correo completa.
+**W-A4 — Seguridad del render de mail: las 3 capas del ADR §5, sin excepción.** El servidor ya sanitiza (pendiente de implementar server-side en su épica), el cliente sanitiza con DOMPurify, y el HTML se renderiza en `<iframe sandbox>` sin `allow-scripts` ni `allow-same-origin`, con CSP `default-src 'none'`. Imágenes remotas bloqueadas por defecto. **Esta épica lleva revisión reforzada** — un bypass acá es robo de la sesión de correo completa.
 
 ## 4. Épicas
 
-| # | Épica | Modelo | ACs clave |
-|---|---|---|---|
-| P1 | **Fundaciones + branding + login** | Opus | Proyecto Vite/TS con CI; sistema de tokens (W-A2); endpoint `/branding` + `moovctl branding set`; **login split-screen con marca por dominio y fallback Moov**, un paso, accesible (teclado, lectores de pantalla, contraste AA); sesión persistente; responsive real (móvil colapsa el split) |
-| P2 | **Lectura** | Opus (+ **Fable** para el render seguro) | Lista virtualizada fluida con 100k+; threads; lector con las 3 capas de seguridad (W-A4, Fable); búsqueda as-you-type <100 ms percibidos; navegación de carpetas; atajos Gmail (`j/k`, `/`, `e`, `#`, `r`, `c`) |
-| P3 | **Escritura y envío** | Opus | Compositor (texto+HTML, adjuntos vía upload), borradores, respuesta/reenvío con cita, **undo send** visible, acciones optimistas <100 ms con rollback, firma desde Identity |
-| P4 | **Offline + PWA + pulido** | Opus | Service worker, IndexedDB con los últimos N mensajes, instalable, funciona sin red para lo cacheado; **errores accionables** (lección del piloto: "no estás habilitado, contactá al admin", nunca "ocurrió un error"); estados vacíos y de carga con marca; despliegue reemplazando a Bulwark |
+| # | Épica | ACs clave |
+|---|---|---|
+| P1 | **Fundaciones + branding + login** | Proyecto Vite/TS con CI; sistema de tokens (W-A2); endpoint `/branding` + `moovctl branding set`; **login split-screen con marca por dominio y fallback Moov**, un paso, accesible (teclado, lectores de pantalla, contraste AA); sesión persistente; responsive real (móvil colapsa el split) |
+| P2 | **Lectura** (revisión reforzada en el render seguro) | Lista virtualizada fluida con 100k+; threads; lector con las 3 capas de seguridad (W-A4); búsqueda as-you-type <100 ms percibidos; navegación de carpetas; atajos Gmail (`j/k`, `/`, `e`, `#`, `r`, `c`) |
+| P3 | **Escritura y envío** | Compositor (texto+HTML, adjuntos vía upload), borradores, respuesta/reenvío con cita, **undo send** visible, acciones optimistas <100 ms con rollback, firma desde Identity |
+| P4 | **Offline + PWA + pulido** | Service worker, IndexedDB con los últimos N mensajes, instalable, funciona sin red para lo cacheado; **errores accionables** (lección del piloto: "no estás habilitado, contactá al admin", nunca "ocurrió un error"); estados vacíos y de carga con marca; despliegue reemplazando a Bulwark |
 
 Orden: P1 → P2 → P3 → P4. El piloto mantiene Bulwark hasta P4 (rollback de una línea de Caddy).
 
@@ -50,11 +50,11 @@ Orden: P1 → P2 → P3 → P4. El piloto mantiene Bulwark hasta P4 (rollback de
 
 ## 6. Riesgos
 
-1. **El pulido es el 80% de la percepción** — "funciona" llega rápido; "se siente Gmail-class" no. Mitigación: Diego usa cada épica apenas aterriza y su fricción es requisito.
-2. Render de mail hostil (la superficie de ataque más grande del producto) — mitigado por W-A4 y el modelo Fable.
+1. **El pulido es el 80% de la percepción** — "funciona" llega rápido; "se siente Gmail-class" no. Mitigación: el usuario piloto usa cada épica apenas aterriza y su fricción es requisito.
+2. Render de mail hostil (la superficie de ataque más grande del producto) — mitigado por W-A4 y la revisión reforzada.
 3. Virtualización con 26k+ mensajes reales: se prueba contra la cuenta real desde P2, no con datos sintéticos.
 4. Branding con activos que el cliente sube (imágenes) — validación de tipo/tamaño, servidas desde nuestro dominio, sin SVG sin sanitizar.
 
 ## 7. Aprobación
 
-- [x] P1-P3 (producto) decididos por Diego 2026-08-25; W-A1..W-A4 firmados por el director bajo la delegación vigente.
+- [x] P1-P3 (producto) decididos el 2026-08-25; W-A1..W-A4 aceptados bajo la regla 2 del proyecto.

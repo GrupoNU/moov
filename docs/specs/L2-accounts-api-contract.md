@@ -516,9 +516,9 @@ the Basic set; (h) the token-in-query set is unchanged; (i) the PWA strips the f
 before any network call (jsdom test asserting `location.hash === ""` and no request URL
 contains the token).
 
-## 7. F0 answers (VPS_Mail, 2026-09-15) and what they changed
+## 7. F0 answers (2026-09-15) and what they changed
 
-Answered in `docs/briefs/2026-09-15-vpsmail-nota-dominio-y-mailcow-errores.md` §5 against
+Answered by the F0 spike (run by the mail-server operators, 2026-09-15) against
 Mailcow 2026-07a on the real installation. **Nothing on the wire changed**; two internal
 mechanisms did.
 
@@ -567,7 +567,7 @@ and without breaking signage already printed with the old one. `PATCH` covers `n
 `quotaMB` and `limits`; the address is the resource key, so today the only answers are
 "reuse the address as it is" or "a new, empty mailbox".
 
-**Director's arbitration: ALIAS, not rename.** The mailbox keeps its identity and gains a
+**Arbitration: ALIAS, not rename.** The mailbox keeps its identity and gains a
 second address that also delivers to it. Deferred to a later phase — it is not in M1 — but
 the shape is decided now so nobody builds against a different one:
 

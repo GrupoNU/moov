@@ -1,7 +1,7 @@
 # Spec L2 — Sync Engine de Moov Mail (fase 1)
 
-> **Estado:** ACEPTADA — arbitrajes A5/A6/A7 y orden de épicas delegados por Diego al director técnico (2026-08-09) y firmados bajo la regla 2 del proyecto · **Fecha:** 2026-08-09
-> **Autor:** Fable 5 (director técnico) · **Nivel:** L2 (brief estructurado con contracts y ACs)
+> **Estado:** ACEPTADA — arbitrajes A5/A6/A7 y orden de épicas decididos el 2026-08-09 bajo la regla 2 del proyecto · **Fecha:** 2026-08-09
+> **Autor:** mantenedores de Moov · **Nivel:** L2 (brief estructurado con contracts y ACs)
 > **Base:** ADR-001 + hallazgos de los 4 spikes (S1 H1-H7 · S2 H1-H9 · S3 H1-H11 · S4 H1-H9)
 > **Alcance:** el sync engine completo (IMAP → store) y sus fundaciones de repo/CI. La capa JMAP y la PWA tendrán sus propias L2 contra los contracts definidos acá.
 
@@ -78,7 +78,7 @@ Mitigaciones obligatorias, cada una con su test del corpus (`testdata/mime-corpu
 1. `LIST` + STATUS → árbol de mailboxes con roles.
 2. INBOX últimos 30 días: FETCH headers+bodies → parse → insert normal (el índice ya existe; 0,25 ms/msg — S3 H8). La PWA es usable al terminar esta fase.
 3. Backfill del histórico por checkpoints (mailbox, rangos UID descendentes), interrumpible y reanudable.
-4. **Migración masiva de instalación** (caso Acme, 89 cuentas): camino separado con COPY + build de índices GIN al final (S3 H6: 2.063 filas/s CPU-bound en `to_tsvector` — presupuestar workers de parseo por core, no por cuenta).
+4. **Migración masiva de instalación** (una instalación real grande: 89 cuentas): camino separado con COPY + build de índices GIN al final (S3 H6: 2.063 filas/s CPU-bound en `to_tsvector` — presupuestar workers de parseo por core, no por cuenta).
 
 **Incremental:** `SELECT (QRESYNC (uidvalidity modseq))` al reconectar → `VANISHED (EARLIER)` + FETCH de cambios (S2 H1). `UID FETCH (CHANGEDSINCE … VANISHED)` en conexión viva. UIDVALIDITY cambiado = invalidar mailbox y resync (el contenido se recupera por sha256 sin re-descargar blobs que ya tenemos).
 
@@ -107,7 +107,7 @@ STARTTLS en `dovecot:143` dentro de la red Docker. Verificación de cert con `Se
 | E7 | **Auth + aprovisionamiento** | Flujo ADR §4 completo contra API Mailcow real (staging); password de usuario nunca persiste (test que lo demuestra); app password cifrada AES-256-GCM con master key por env/file, rotación documentada |
 | E8 | **Observabilidad** | Métricas Prometheus: lag de sync por cuenta, tasa `parse_status=failed` (con alerta — R4), profundidad de cola, breaker state; logs estructurados; `/healthz` |
 
-Orden: E1 → E2/E3/E4 en paralelo (scopes disjuntos) → E5 → E6 → E7/E8. Ningún teammate toca archivos fuera de su épica (regla de Agent Teams).
+Orden: E1 → E2/E3/E4 en paralelo (scopes disjuntos) → E5 → E6 → E7/E8. Ningún trabajo paralelo toca archivos fuera de su épica.
 
 ## 4. Contracts (definidos ANTES de paralelizar — regla L2)
 
@@ -160,5 +160,5 @@ type ParsedMessage struct {
 
 ## 6. Aprobación
 
-- [x] Arbitrajes A5, A6 y A7: **delegados por Diego al director técnico** (2026-08-09, "te lo dejo a tu propia responsabilidad usando las mejores prácticas") y firmados por el director con la evidencia de los spikes S2/S3/S4. La validación V1 (E2) es la red de seguridad de A6.
+- [x] Arbitrajes A5, A6 y A7: **decididos el 2026-08-09** con la evidencia de los spikes S2/S3/S4, bajo la regla de usar las mejores prácticas. La validación V1 (E2) es la red de seguridad de A6.
 - [x] Orden de épicas aprobado por la misma delegación; E1 arranca de inmediato.
