@@ -248,6 +248,10 @@ function IdentityGroup({
  */
 function isAcceptableLink(value: string): boolean {
   if (value === "") return true; // Empty clears the link; that is a valid state.
+  // Whitespace or a control character inside the address makes a link that
+  // does not work; internal/branding.SafeURL refuses the same.
+  // eslint-disable-next-line no-control-regex
+  if (/[\s\u0000-\u001f\u007f]/.test(value.trim())) return false;
   const lower = value.toLowerCase();
   return (
     lower.startsWith("https://") || lower.startsWith("http://") || lower.startsWith("mailto:")

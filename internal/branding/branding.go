@@ -25,6 +25,7 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // ConfigFile is the per-host document's filename.
@@ -348,9 +349,15 @@ func NormalizeHexColor(s string) string {
 }
 
 // SafeURL allows only the schemes that can appear in an href on the login
-// page without becoming script execution.
+// page without becoming script execution, and refuses an address with
+// whitespace or a control character inside it: "mailto: soporte@…" (seen on
+// the pilot) is a link that does not work. Surrounding whitespace is trimmed,
+// as every reader of the field does.
 func SafeURL(u string) bool {
 	l := strings.ToLower(strings.TrimSpace(u))
+	if strings.IndexFunc(l, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) >= 0 {
+		return false
+	}
 	return strings.HasPrefix(l, "https://") ||
 		strings.HasPrefix(l, "http://") ||
 		strings.HasPrefix(l, "mailto:")

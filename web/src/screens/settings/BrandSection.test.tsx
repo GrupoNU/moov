@@ -180,7 +180,15 @@ describe("the link fields validate the scheme before the round trip", () => {
     expect(onSave).toHaveBeenCalledWith({ supportUrl: value });
   });
 
-  it.each([["javascript:alert(1)"], ["data:text/html,<script>"], ["acme.example"]])(
+  it.each([
+    ["javascript:alert(1)"],
+    ["data:text/html,<script>"],
+    ["acme.example"],
+    // A space inside makes a link that does not work (seen on the pilot as
+    // "mailto: soporte@…"); the server refuses it too.
+    ["mailto: soporte@acme.example"],
+    ["https://acme.example/a b"],
+  ])(
     "refuses %s at the field, with no request",
     async (value) => {
       const user = userEvent.setup();

@@ -463,3 +463,31 @@ func TestDeriveSplashColorsIsDeterministicAndDark(t *testing.T) {
 		}
 	}
 }
+
+// SafeURL refuses an address with whitespace or a control character inside:
+// the pilot's support link was saved as "mailto: soporte@…", which renders a
+// link that does not work. Surrounding whitespace is still trimmed.
+func TestSafeURLRefusesWhitespaceInside(t *testing.T) {
+	for _, u := range []string{
+		"https://example.com/help",
+		"http://example.com",
+		"mailto:soporte@example.com",
+		"  mailto:soporte@example.com\n",
+	} {
+		if !SafeURL(u) {
+			t.Errorf("SafeURL(%q) = false, want true", u)
+		}
+	}
+	for _, u := range []string{
+		"mailto: soporte@example.com",
+		"https://example.com/a b",
+		"https://example.com/\ta",
+		"https://example.com/\x00",
+		"javascript:alert(1)",
+		"example.com",
+	} {
+		if SafeURL(u) {
+			t.Errorf("SafeURL(%q) = true, want false", u)
+		}
+	}
+}
