@@ -45,13 +45,13 @@ function buildCommit(envValue: string | undefined): string {
  * conditions than it ships in.
  *
  * So the dev server proxies the same path set the production Caddyfile routes,
- * to MOOV_DEV_API (default: the pilot). `changeOrigin` is deliberately ON: the
- * upstream resolves branding by Host, and we want the pilot's Host, not
+ * to MOOV_DEV_API (default: a moovd on localhost:8620). `changeOrigin` is ON: the
+ * upstream resolves branding by Host, and we want the upstream's Host, not
  * localhost's.
  */
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
-  const target = env.MOOV_DEV_API ?? "https://moov.example.com";
+  const target = env.MOOV_DEV_API ?? "http://localhost:8620";
 
   // The exact path set Caddyfile.public sends to moovd, so dev and production
   // route identically.

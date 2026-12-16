@@ -31,7 +31,7 @@ npm run build      # tsc -b && vite build
 ```
 
 `npm run dev` proxies `/.well-known/jmap`, `/jmap*` and `/branding` to
-`MOOV_DEV_API` (default `https://moov.example.com`) so the app is developed
+`MOOV_DEV_API` (default `http://localhost:8620`, a local moovd) so the app is developed
 against the same *same-origin* topology it ships in — the production Caddy
 fronts the built assets and the API together, and CORS rules that only appear
 in one of the two environments are a class of bug worth designing out.
