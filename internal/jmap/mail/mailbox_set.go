@@ -49,7 +49,7 @@ import (
 //    destroying them outright. That is a REAL deviation and it is chosen on
 //    purpose: it is the same arbitrage W-A2 already made for Email/set destroy
 //    ("destroy = mover a Trash; expunge solo desde Trash"), for the same
-//    reason — the pilot account is the product owner's real mailbox, and a
+//    reason — the pilot account is a real person's mailbox, and a
 //    misplaced click that permanently destroys a folder's worth of mail is not
 //    a failure mode this product is willing to have. The user-visible result is
 //    strictly safer and matches what Gmail, Fastmail and every client the

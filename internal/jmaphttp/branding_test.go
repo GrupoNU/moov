@@ -1112,7 +1112,7 @@ func TestBrandingSplashTextDefaultsToTrue(t *testing.T) {
 	}
 }
 
-// TestBrandingSplashTextCanBeTurnedOff is the owner's case: artwork that
+// TestBrandingSplashTextCanBeTurnedOff is the pilot's case: artwork that
 // already carries the logo and the slogan, so the panel must not draw a second
 // copy over the first.
 func TestBrandingSplashTextCanBeTurnedOff(t *testing.T) {

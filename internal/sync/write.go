@@ -477,7 +477,7 @@ func (w *WriteExecutor) ApplyMove(ctx context.Context, accountID, messageID, tar
 // ApplyDestroy destroys one message per W-A2: outside Trash it is a MOVE to
 // the \Trash role mailbox (reversible, Gmail semantics); already inside Trash
 // it is \Deleted + UID EXPUNGE (final). Never an expunge from anywhere else —
-// the pilot mailbox is the product owner's real mail.
+// the pilot mailbox holds a real person's mail.
 func (w *WriteExecutor) ApplyDestroy(ctx context.Context, accountID, messageID int64) (WriteResult, error) {
 	var out WriteResult
 

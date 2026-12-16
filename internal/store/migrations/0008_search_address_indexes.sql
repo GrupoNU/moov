@@ -110,7 +110,7 @@
 -- It is rejected on the rule migration 0002 states for the messages table:
 -- "every write here costs a rewrite of the tsv into the GIN index". A new
 -- generated column means REWRITING ALL 120,000 ROWS of the pilot's largest
--- account at migration time (and 26,869 on the owner's real one), plus a
+-- account at migration time (and 26,869 on the pilot's real one), plus a
 -- permanent duplication of data the addresses JSONB already holds. The
 -- expression index stores only the trigrams — 432 kB — and derives the text on
 -- the fly for the handful of rows a bitmap scan actually rechecks.

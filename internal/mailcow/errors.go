@@ -9,8 +9,8 @@ import (
 	"strings"
 )
 
-// The F0 error contract (docs/briefs/2026-09-15-vpsmail-nota-dominio-y-mailcow-errores.md
-// §3), verified against Mailcow 2026-07a. In one sentence: practically every
+// The F0 error contract (the F0 spike against a production Mailcow, summarized in
+// docs/specs/L2-accounts-api-contract.md §7), verified against Mailcow 2026-07a. In one sentence: practically every
 // failure arrives inside an HTTP 200, in one of TWO families, and the client
 // must read the body to know what happened.
 //

@@ -38,8 +38,8 @@ const DefaultSearchWindow = 200
 //
 // The previous value was 10,000, "chosen against the product, not the
 // database: deeper than any human scrolls". That reasoning was wrong in a way
-// the plan caught and made a signed decision out of (D-7, risk 3): the owner's
-// real account holds 26,869 messages, so the ceiling cut his own mailbox off at
+// the plan caught and made an accepted decision out of (D-7, risk 3): the pilot's
+// real account holds 26,869 messages, so the ceiling cut that mailbox off at
 // 37% of it, and ADR §6 names 100,000 as the target. The plan's instruction was
 // to resolve it with measurements rather than judgment, and this is that
 // resolution.
@@ -92,11 +92,11 @@ const DefaultSearchWindow = 200
 //     over the 100 ms interactive bar, and deliberately so: this ceiling is not
 //     a latency budget, it is the wall a runaway request hits. A request that
 //     WANTS the hundred-thousandth row is not an interactive search, and the
-//     honest answer is to serve it slowly rather than to refuse the owner access
-//     to his own mail at row 10,001.
+//     honest answer is to serve it slowly rather than to refuse a user access
+//     to their own mail at row 10,001.
 //
 // So the number the measurements support is 100,000, which is also ADR §6's
-// target and 3.7x the owner's real mailbox — whose FULL depth now walks in
+// target and 3.7x the pilot's real mailbox — whose FULL depth now walks in
 // 0.4-0.5 s, where the old ceiling refused it outright past row 10,000.
 //
 // It is NOT raised further, and the numbers are why: the cost is linear, so

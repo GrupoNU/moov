@@ -346,7 +346,7 @@ func TestMaxQueryReachIsTheSignedD7Ceiling(t *testing.T) {
 		t.Errorf("MaxQueryReach = %d, want %d (ADR §6 target, D-7 resolved with the "+
 			"measurements recorded at the constant)", MaxQueryReach, adrTarget)
 	}
-	// The owner's real account, which the old 10,000 ceiling cut off at 37%.
+	// The pilot's real account, which the old 10,000 ceiling cut off at 37%.
 	const ownerAccountSize = 26869
 	if MaxQueryReach < ownerAccountSize {
 		t.Errorf("MaxQueryReach = %d cannot page the owner's %d-message account",

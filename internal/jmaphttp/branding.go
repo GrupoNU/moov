@@ -149,8 +149,8 @@ type Branding struct {
 	// the tagline and the logo OVER the splash image. True unless the operator
 	// turned it off, and only meaningful when SplashURL is set.
 	//
-	// A real splash image often already carries the brand: the pilot owner's
-	// artwork has his logo and slogan painted into it, so the panel drew a
+	// A real splash image often already carries the brand: the pilot's
+	// artwork has its logo and slogan painted into it, so the panel drew a
 	// second copy on top of the first. No amount of ink-choosing fixes text
 	// that should not be there, so this is the operator's switch for it.
 	//

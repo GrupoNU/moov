@@ -77,7 +77,7 @@
 // strings.ToLower copy (gomessage.go, parse.go), which is reachable by any
 // sender and would kill a sync worker.
 //
-// # Contract note for the director
+// # Contract note for reviewers
 //
 // L2 §4.2 writes a single TextForFTS string. This package exposes SubjectText,
 // AddressText and BodyText separately, plus a TextForFTS() method that joins

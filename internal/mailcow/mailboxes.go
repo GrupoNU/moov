@@ -10,8 +10,8 @@ import (
 )
 
 // The mailbox write operations of the accounts API (epic M1). Every request
-// shape here was verified against Mailcow 2026-07a in F0
-// (docs/briefs/2026-09-15-vpsmail-nota-dominio-y-mailcow-errores.md §4):
+// shape here was verified against Mailcow 2026-07a in the F0 spike
+// (its findings are recorded in docs/specs/L2-accounts-api-contract.md §7):
 //
 //	POST /api/v1/add/mailbox        object body, quota in MB
 //	POST /api/v1/edit/mailbox       {"items":[addr],"attr":{...}} — items is a

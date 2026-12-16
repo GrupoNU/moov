@@ -332,7 +332,7 @@ func TestBrandingIconDoesNotLeakExistence(t *testing.T) {
 //
 // An earlier version plated a dedicated `icon` at EVERY size, to rescue a
 // white-on-dark glyph that vanished on the transparent ones. The cost was a
-// frame around every other brand's tab icon, and the owner caught it: a plate
+// frame around every other brand's tab icon, and pilot review caught it: a plate
 // in the tab is chrome the operator did not draw. The white glyph is handled
 // by the plate COLOR on the icons that are plated, plus a declared warning.
 func TestFaviconAndAnyIconsAreNeverPlated(t *testing.T) {
@@ -438,7 +438,7 @@ func TestPlateColorFollowsTheMark(t *testing.T) {
 	}
 }
 
-// TestBlackGlyphIsVisibleOnBothTheTabAndTheLauncher is the owner's case stated
+// TestBlackGlyphIsVisibleOnBothTheTabAndTheLauncher is the pilot's case stated
 // as the outcome rather than as the mechanism: Acme's black mark must be
 // visible in a browser tab AND on a home screen, which the single-color plate
 // could not deliver at the same time.

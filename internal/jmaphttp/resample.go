@@ -10,7 +10,7 @@ import (
 // # Why hand-written
 //
 // golang.org/x/image/draw has exactly this, and is not vendored. The vendor
-// tree is hermetic (CLAUDE.md: go-imap is pinned and patched in place; nothing
+// tree is hermetic (ADR-001: go-imap is pinned and patched in place; nothing
 // enters vendor/ for convenience), so the choice was between adding a
 // dependency for two loops and writing the two loops. The loops are below,
 // separable (one axis at a time), and pinned by unit tests that state the

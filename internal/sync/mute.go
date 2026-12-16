@@ -329,7 +329,7 @@ func (m *MuteArchiver) mutedAmong(ctx context.Context, accountID int64, threadID
 //
 // Lowercased, because the local part of an address is technically
 // case-sensitive (RFC 5321 §2.4) and treating it as such here would make
-// `Diego@` fail a hatch that `diego@` passes — a distinction no real mail
+// `Ana@` fail a hatch that `ana@` passes — a distinction no real mail
 // system honors and one that would make the feature look broken.
 func (m *MuteArchiver) ownAddresses(ctx context.Context, accountID int64) (map[string]bool, error) {
 	account, err := m.store.GetAccount(ctx, accountID)

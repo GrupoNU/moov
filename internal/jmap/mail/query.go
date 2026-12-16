@@ -941,7 +941,7 @@ const maxOrBranches = 4
 // answers containment, the date index answers a range. A complement is
 // everything the index did NOT return, which can only be computed by visiting
 // every row of the account and testing each one — 120,000 rows on the bench
-// corpus, 26,869 on the owner's real account, and growing with the mailbox
+// corpus, 26,869 on the pilot's real account, and growing with the mailbox
 // rather than with the answer.
 //
 // That is the one thing this repertoire refuses on principle, so NOT is refused

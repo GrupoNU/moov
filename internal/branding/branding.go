@@ -83,7 +83,7 @@ type File struct {
 	// silently lose its panel text on upgrade.
 	//
 	// It exists because a real splash image often already carries the brand.
-	// The owner's artwork has his logo and slogan painted into it, so the
+	// The pilot's artwork has its logo and slogan painted into it, so the
 	// panel drew a second copy on top of the first — and no amount of ink
 	// choosing fixes text that should not be there at all. Only meaningful
 	// with a splash image: without one the panel is a gradient, and the text

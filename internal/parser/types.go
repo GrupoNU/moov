@@ -407,7 +407,7 @@ func (p Part) IsText() bool {
 
 // ParsedMessage is the output contract of this package (L2 §4.2).
 //
-// # Divergence from L2 §4.2, deliberate and flagged for the director
+// # Divergence from L2 §4.2, deliberate and flagged for reviewers
 //
 // The spec writes a single `TextForFTS string`. This implementation exposes
 // SubjectText, AddressText and BodyText as three separate fields instead, plus a

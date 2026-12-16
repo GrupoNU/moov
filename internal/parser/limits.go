@@ -76,8 +76,8 @@ type Limits struct {
 // cases rather than exactly on them. L2's numbers were written as orders of
 // magnitude; taken literally they refuse nest-004 and nest-007, which the
 // manifest calls structurally valid. The spirit of the spec — bound the parse,
-// never let a bomb run unbounded — is preserved, and the letter is noted for the
-// director in the report.
+// never let a bomb run unbounded — is preserved, and the letter is noted for
+// reviewers in the report.
 const (
 	defaultMaxDepth       = 512
 	defaultMaxParts       = 2048

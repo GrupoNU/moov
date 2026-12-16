@@ -403,7 +403,7 @@ func TestDeriveSplashColorsTable(t *testing.T) {
 		wantFrom string
 		wantTo   string
 	}{
-		// The owner's pastel cyan, the color that found the bug: 0xb8=184,
+		// The pilot's pastel cyan, the color that found the bug: 0xb8=184,
 		// 0xfa=250, 0xff=255. 30% -> 55.2/75/76.5 -> #374b4d (76.5 rounds to
 		// 77 = 0x4d). 65% -> 119.6/162.5/165.75 -> #78a3a6.
 		{"#b8faff", "#374b4d", "#78a3a6"},
