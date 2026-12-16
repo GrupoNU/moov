@@ -344,7 +344,7 @@ func brandingGrant(e *env, args []string, grant bool) error {
 			return err
 		}
 		outf(e.stdout, "Granted %s brand administration of %s.\n", mailbox, resolvedHost)
-		outf(e.stdout, "  The running server honors it within a minute; no restart is needed.\n")
+		outf(e.stdout, "  The running server applies it on its next request; no restart is needed.\n")
 		return nil
 	}
 
@@ -360,6 +360,7 @@ func brandingGrant(e *env, args []string, grant bool) error {
 		return err
 	}
 	outf(e.stdout, "Revoked %s's brand administration of %s.\n", mailbox, resolvedHost)
+	outf(e.stdout, "  The running server applies it on its next request; no restart is needed.\n")
 	return nil
 }
 

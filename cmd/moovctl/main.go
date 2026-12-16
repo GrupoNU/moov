@@ -199,7 +199,8 @@ Environment:
   MOOV_MAILCOW_BASE_URL      Mailcow API root
   MOOV_MAILCOW_API_KEY       Mailcow read-write API key (or _FILE); defaults to
                              moovd's MOOV_MAILCOW_WRITE_KEY inside its container
-  MOOV_MAILCOW_HOST_HEADER   Host header override, when reaching nginx by IP
+  MOOV_MAILCOW_HOST_HEADER   Mailcow's public hostname, sent as Host when the API is
+                             reached by container name (nginx routes by hostname)
   MOOV_IMAP_HOST             Dovecot host for the validation login (default "dovecot")
   MOOV_IMAP_SERVER_NAME      name Dovecot's certificate is verified against
   MOOV_SIEVE_HOST            ManageSieve host for the credential proof (default: the IMAP host)

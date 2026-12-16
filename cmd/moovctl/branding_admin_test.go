@@ -37,6 +37,11 @@ func TestBrandingGrantRevokeRoundTrip(t *testing.T) {
 	if !strings.Contains(stdout, "Granted ana@acme.test") || !strings.Contains(stdout, "mail.acme.test") {
 		t.Fatalf("grant stdout:\n%s", stdout)
 	}
+	// The server reads the admin list on every decision (AUTHZ-7), so the
+	// operator must not be told to expect a delay.
+	if strings.Contains(stdout, "within a minute") || !strings.Contains(stdout, "next request") {
+		t.Fatalf("grant must say it applies on the next request:\n%s", stdout)
+	}
 	doc := readDoc(t, root, "mail.acme.test")
 	if len(doc.BrandAdmins) != 1 || doc.BrandAdmins[0] != "ana@acme.test" || doc.HasBrand() {
 		t.Fatalf("after grant: %+v", doc)
@@ -74,7 +79,7 @@ func TestBrandingGrantRevokeRoundTrip(t *testing.T) {
 	}
 
 	// Revoke.
-	if code, stdout, _ = runCLI(t, "", "branding", "revoke", "-dir", root, "-host", "mail.acme.test", "-user", "ANA@acme.test"); code != exitOK || !strings.Contains(stdout, "Revoked") {
+	if code, stdout, _ = runCLI(t, "", "branding", "revoke", "-dir", root, "-host", "mail.acme.test", "-user", "ANA@acme.test"); code != exitOK || !strings.Contains(stdout, "Revoked") || !strings.Contains(stdout, "next request") {
 		t.Fatalf("revoke: %d\n%s", code, stdout)
 	}
 	if code, stdout, _ = runCLI(t, "", "branding", "revoke", "-dir", root, "-host", "mail.acme.test", "-user", "nobody@acme.test"); code != exitOK || !strings.Contains(stdout, "is not a brand admin") {
