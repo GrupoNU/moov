@@ -212,14 +212,18 @@ services:
       MOOV_DELEGATED_ISSUERS: ${MOOV_DELEGATED_ISSUERS:-}
       MOOV_DELEGATED_SESSION_MAX: ${MOOV_DELEGATED_SESSION_MAX:-168h}
       MOOV_MAILCOW_WRITE_KEY: ${MOOV_MAILCOW_WRITE_KEY:-}
-      # The API root as reached from INSIDE the Mailcow network. Mailcow's
-      # internal certificate does not cover the container alias, which is the
-      # same situation MOOV_IMAP_SERVER_NAME solves for Dovecot — but the API
-      # client has no "server name" override, so verification is skipped for
-      # this hop only. The hop never leaves the Docker bridge, and the key is
-      # additionally bound by Mailcow's own IP allow-list.
+      # The API root as reached from INSIDE the Mailcow network: the nginx
+      # container ALIAS (https://nginx-mailcow/api/v1), never a container IP,
+      # which Mailcow renumbers. Its certificate names the PUBLIC hostname, so
+      # the TLS check is made against MOOV_MAILCOW_HOST_HEADER (or
+      # MOOV_MAILCOW_TLS_SERVER_NAME when the two differ) and the hop stays
+      # VERIFIED (INFRA-6) — this key can create and delete every mailbox.
+      # MOOV_MAILCOW_CA_FILE adds a private CA; INSECURE_SKIP_VERIFY is for
+      # development only and moovd warns on every start while it is set.
       MOOV_MAILCOW_BASE_URL: ${MOOV_MAILCOW_BASE_URL:-}
       MOOV_MAILCOW_HOST_HEADER: ${MOOV_MAILCOW_HOST_HEADER:-}
+      MOOV_MAILCOW_TLS_SERVER_NAME: ${MOOV_MAILCOW_TLS_SERVER_NAME:-}
+      MOOV_MAILCOW_CA_FILE: ${MOOV_MAILCOW_CA_FILE:-}
       MOOV_MAILCOW_INSECURE_SKIP_VERIFY: ${MOOV_MAILCOW_INSECURE_SKIP_VERIFY:-}
       MOOV_ACCOUNTS_MAX_QUOTA_MB: ${MOOV_ACCOUNTS_MAX_QUOTA_MB:-10240}
 

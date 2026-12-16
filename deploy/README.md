@@ -307,6 +307,33 @@ Operationally: **the blast radius of this key is the whole mail server, and the
 boundary is software.** Treat it the way `MOOV_MASTER_KEY` is treated — `chmod
 600`, out of the repository, out of the database backup.
 
+#### Reaching Mailcow's API, verified
+
+The key travels to Mailcow's nginx on every accounts-API call, so that hop is
+**verified TLS** (security audit 2026-12-15, INFRA-6). Inside the Docker network
+moovd reaches nginx by its container alias, while the certificate names the
+public hostname; the client checks the certificate against the Host header it
+sends, which is exactly that name:
+
+```bash
+# deploy/.env
+MOOV_MAILCOW_BASE_URL=https://nginx-mailcow/api/v1   # the ALIAS, never an IP
+MOOV_MAILCOW_HOST_HEADER=mail.example.com        # the name on the certificate
+# MOOV_MAILCOW_INSECURE_SKIP_VERIFY stays UNSET
+```
+
+Use the alias: Mailcow renumbers its containers, and a pinned IP ends up pointing
+at another one (on the pilot, `172.22.1.11` is now `postfix-tlspol`; nginx is
+`.12`). Two optional knobs: `MOOV_MAILCOW_TLS_SERVER_NAME` when the certificate's
+name is not the Host header, and `MOOV_MAILCOW_CA_FILE` (PEM, added to the system
+roots) when Mailcow's certificate comes from a private CA — a missing or empty CA
+file stops the daemon. `MOOV_MAILCOW_INSECURE_SKIP_VERIFY=1` still exists for
+development and moovd logs a `WARN` on every start while it is set.
+
+Verified on the pilot without the key: from the Mailcow network, a request to
+`nginx-mailcow` with SNI `mail.example.com` verifies against Let's Encrypt
+(`ssl_verify_result=0`).
+
 #### The IP allow-list on Mailcow's side
 
 Mailcow can restrict an API key to source IPs, and **F0 verified it honours that

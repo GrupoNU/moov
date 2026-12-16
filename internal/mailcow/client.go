@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -13,6 +14,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -89,7 +91,11 @@ func New(cfg Config) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Client{cfg: cfg, http: newHTTPClient(cfg)}, nil
+	hc, err := newHTTPClient(cfg)
+	if err != nil {
+		return nil, err
+	}
+	return &Client{cfg: cfg, http: hc}, nil
 }
 
 // NewWithHTTPClient builds a client using a caller-supplied http.Client.
@@ -120,8 +126,26 @@ func (c *Client) Config() Config { return c.cfg }
 // because the address to force is only known after DNS resolution — which is
 // exactly where the S1 H5 failure happens: the name resolves to both families
 // and Go's happy-eyeballs dialer may pick the IPv6 one.
-func newHTTPClient(cfg Config) *http.Client {
+func newHTTPClient(cfg Config) (*http.Client, error) {
 	dialer := &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}
+
+	// INFRA-6: the trust anchors and the name, so a container-address hop is
+	// VERIFIED rather than skipped. A CA file is added to the system roots,
+	// never substituted for them.
+	var roots *x509.CertPool
+	if cfg.CAFile != "" {
+		pemBytes, err := os.ReadFile(cfg.CAFile) // #nosec G304 -- operator-supplied configuration path.
+		if err != nil {
+			return nil, fmt.Errorf("%w: %s: %w", ErrInvalidConfig, EnvCAFile, err)
+		}
+		roots, err = x509.SystemCertPool()
+		if err != nil || roots == nil {
+			roots = x509.NewCertPool()
+		}
+		if !roots.AppendCertsFromPEM(pemBytes) {
+			return nil, fmt.Errorf("%w: %s: %s holds no PEM certificate", ErrInvalidConfig, EnvCAFile, cfg.CAFile)
+		}
+	}
 
 	transport := &http.Transport{
 		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
@@ -142,6 +166,8 @@ func newHTTPClient(cfg Config) *http.Client {
 			// can only be set at an explicit call site or by an environment
 			// variable an operator had to write.
 			InsecureSkipVerify: cfg.InsecureSkipVerify,
+			ServerName:         cfg.verifyName(),
+			RootCAs:            roots,
 		},
 		MaxIdleConnsPerHost: 2,
 	}
@@ -156,7 +182,7 @@ func newHTTPClient(cfg Config) *http.Client {
 			return fmt.Errorf("%w: server redirected to %s (check BaseURL and HostHeader)",
 				ErrUnexpectedResponse, req.URL.Redacted())
 		},
-	}
+	}, nil
 }
 
 // Mailbox is the subset of a Mailcow mailbox object Moov needs.
