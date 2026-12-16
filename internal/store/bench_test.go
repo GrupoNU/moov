@@ -21,28 +21,40 @@ import (
 // CI hardware is a different machine, a different working set, and a different
 // planner regime.
 //
-// What this IS: a tripwire. It loads a small synthetic corpus through the
-// store's OWN batch API and checks that the eight interactive shapes still
-// behave like indexed queries. It catches the class of regression that
-// functional tests cannot see at all — a dropped composite index, a lost
-// statistics target, a query rewritten so it falls off the index, a
-// plan_cache_mode that reverted — each of which leaves every test green and
-// makes search two orders of magnitude slower.
+// What this IS: a tripwire for gross latency collapse. It loads a small
+// synthetic corpus through the store's OWN batch API and checks that no
+// interactive shape has become pathologically slow — a query rewritten into a
+// cross join, a lost LIMIT, a shape that started materializing the whole
+// account.
+//
+// What it CANNOT see, measured on 2026-12-15: a dropped composite GIN. At 20k
+// messages, with messages_acct_tsv_gin removed, the rare-word shape went from
+// ~2 ms to ~23 ms median and every shape stayed far inside the budget — a
+// corpus this small is fast without its indexes. That regression class is
+// held by deterministic PLAN assertions instead, which do not depend on how
+// busy the runner is: TestCompositeGINIndexExists (the index is there) and
+// TestCoveringIndexDoesNotDisturbTheTextSearchPlan (the planner reaches it),
+// alongside the S3 settings tests in migrate_test.go.
 //
 // It must stay under a minute so it can live in CI.
 //
 // Thresholds are deliberately loose (see smokeBudget): the point is to catch
-// a 100x collapse, not to police a 20% drift on noisy shared runners.
+// a collapse, not to police a 20% drift on noisy shared runners.
 
 const (
 	// smokeCorpusSize is small enough to load in seconds and large enough that
 	// a sequential scan is measurably worse than an index scan.
 	smokeCorpusSize = 20_000
 
-	// smokeBudget is the per-shape p95 ceiling. An indexed query on this
-	// corpus lands in single-digit milliseconds; a sequential scan of 20k rows
-	// with a tsvector match lands far above this. The gap is what makes the
-	// threshold meaningful despite being loose.
+	// smokeBudget is the per-shape MEDIAN ceiling. Healthy shapes on this
+	// corpus land between 2 and 40 ms.
+	//
+	// The median, not the p95 it used to be: with 30 samples the p95 is the
+	// second-worst run, and on a shared CI runner that measures the runner's
+	// scheduler rather than the query. Under a CPU burner (GOMAXPROCS=2,
+	// -race) the slowest healthy shape's p95 moved between 40 and 95 ms while
+	// its median held near 35 ms. A real collapse slows EVERY run and moves the
+	// median; a scheduling hiccup moves only the tail. The p95 is still logged.
 	smokeBudget = 150 * time.Millisecond
 
 	smokeRuns    = 30
@@ -59,7 +71,10 @@ func TestSearchSmokeBenchmark(t *testing.T) {
 		t.Skipf("%s is not set; the smoke benchmark needs a real database", testDBEnv)
 	}
 
-	s := testStore(t)
+	// A database of its own: on the shared one, the btree and GIN sizes carry
+	// every earlier test's deleted rows, and the planner costs indexes by size
+	// (freshdb_test.go has the measurement).
+	s := freshStore(t)
 	ctx := context.Background()
 
 	acct, mbox := seedSmokeCorpus(t, s)
@@ -67,18 +82,19 @@ func TestSearchSmokeBenchmark(t *testing.T) {
 	budget := effectiveBudget()
 
 	var failures int
-	t.Log("shape latencies (p50 / p95), corpus = 20k messages:")
+	t.Log("shape latencies (p50 / p95), corpus = 20k messages; the budget applies to p50:")
 	for _, r := range results {
 		t.Logf("  %-42s %7.2f ms / %7.2f ms",
 			r.name, ms(r.p50), ms(r.p95))
-		if r.p95 > budget {
+		if r.p50 > budget {
 			failures++
-			t.Errorf("shape %q p95 = %.2f ms, over the %.0f ms canary budget.\n"+
-				"This usually means an index is missing or a query stopped using one. Check:\n"+
+			t.Errorf("shape %q median = %.2f ms, over the %.0f ms canary budget.\n"+
+				"Every run of this shape is slow, which is a plan problem, not noise. Check:\n"+
 				"  - the composite index gin(account_id, tsv) exists (S3 §5.2)\n"+
 				"  - messages.tsv still has STATISTICS 4000 (S3 §5.3)\n"+
-				"  - plan_cache_mode is force_custom_plan on the connection (S3 §5.1)",
-				r.name, ms(r.p95), ms(budget))
+				"  - plan_cache_mode is force_custom_plan on the connection (S3 §5.1)\n"+
+				"  - the query itself: a lost LIMIT or predicate shows up here first",
+				r.name, ms(r.p50), ms(budget))
 		}
 	}
 	if failures == 0 {
@@ -226,12 +242,21 @@ func loadCorpus(t tb, s *store.Store, accountID, mailboxID int64) {
 		}
 	}
 
-	// ANALYZE so the planner has statistics for a table that went from empty
-	// to 20k rows in seconds. Without it the estimates are whatever autovacuum
-	// last saw, which on a fresh table is nothing — and the shape of the plan
-	// is exactly what this test is measuring.
-	if _, err := s.Pool().Exec(ctx, `ANALYZE messages`); err != nil {
-		t.Fatalf("ANALYZE: %v", err)
+	// VACUUM (ANALYZE), not ANALYZE alone, so the tables are in the state a
+	// production store is in between writes — and the shape of the plan is
+	// exactly what this test is measuring:
+	//   - ANALYZE gives the planner statistics for a table that went from
+	//     empty to 20k rows in seconds;
+	//   - VACUUM flushes the composite GIN's pending list (fastupdate), which
+	//     otherwise holds most of the corpus and is scanned linearly by every
+	//     search until autovacuum happens to reach it — the source of
+	//     bimodal p95s (one run measured shape 6 at 93 ms p50 against 2.5 ms);
+	//   - VACUUM sets the visibility map, without which no probe can be index
+	//     only (see settleForThePlanner in search_label_test.go).
+	// One statement per table list: VACUUM cannot run inside the implicit
+	// transaction of a multi-statement query.
+	if _, err := s.Pool().Exec(ctx, `VACUUM (ANALYZE) messages, message_state`); err != nil {
+		t.Fatalf("VACUUM (ANALYZE): %v", err)
 	}
 
 	t.Logf("loaded %d messages in %s", smokeCorpusSize, time.Since(started).Round(time.Millisecond))

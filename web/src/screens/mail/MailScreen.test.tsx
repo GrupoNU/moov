@@ -415,10 +415,20 @@ describe("MailScreen — the shell's canary", () => {
      */
     await user.keyboard("{Enter}");
 
-    await waitFor(() => {
-      // The reader shows the body; the list only ever showed the preview.
-      expect(screen.getByText("The body.")).toBeInTheDocument();
-    });
+    /*
+     * The same 5 s allowance as the first paint above. Opening runs a second
+     * fetch round trip (Email/get + Thread/get) and a reader render through
+     * the full provider stack; with the 1 s default this failed on a loaded
+     * machine running the suite in parallel while passing alone — a timeout
+     * measuring the host, not the keyboard layer.
+     */
+    await waitFor(
+      () => {
+        // The reader shows the body; the list only ever showed the preview.
+        expect(screen.getByText("The body.")).toBeInTheDocument();
+      },
+      { timeout: 5000 },
+    );
   });
 
   /**

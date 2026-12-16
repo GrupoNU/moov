@@ -168,10 +168,8 @@ func repoRoot(t *testing.T) string {
 	}
 	for {
 		candidate := filepath.Join(dir, "go.mod")
-		if data, err := os.ReadFile(candidate); err == nil {
-			if strings.Contains(string(data), "module github.com/GrupoNU/moov\n") {
-				return dir
-			}
+		if data, err := os.ReadFile(candidate); err == nil && declaresMainModule(data) {
+			return dir
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
@@ -179,4 +177,38 @@ func repoRoot(t *testing.T) string {
 		}
 		dir = parent
 	}
+}
+
+// repoRoot must recognize the main module's go.mod however git wrote it. A
+// Windows checkout (core.autocrlf=true, which is how worktrees of this repo are
+// made) and a `git archive` taken there both carry CRLF, and matching the
+// module line with a literal "\n" made this test fail with "could not locate
+// the repository root" in exactly those trees.
+func TestDeclaresMainModuleToleratesLineEndings(t *testing.T) {
+	cases := map[string]bool{
+		"module github.com/GrupoNU/moov\n\ngo 1.24\n":       true,
+		"module github.com/GrupoNU/moov\r\n\r\ngo 1.24\r\n": true,
+		"module github.com/GrupoNU/moov":                    true, // no trailing newline
+		"// c\nmodule   github.com/GrupoNU/moov  \n":        true,
+		"module github.com/GrupoNU/moovx\n":                 false,
+		"module github.com/emersion/go-imap/v2\n":           false,
+	}
+	for in, want := range cases {
+		if got := declaresMainModule([]byte(in)); got != want {
+			t.Errorf("declaresMainModule(%q) = %v, want %v", in, got, want)
+		}
+	}
+}
+
+// declaresMainModule reports whether data is the go.mod of this repository's
+// main module. It compares the module directive field by field, so the answer
+// does not depend on how git wrote the file's line endings.
+func declaresMainModule(data []byte) bool {
+	for _, line := range strings.Split(string(data), "\n") {
+		f := strings.Fields(line)
+		if len(f) == 2 && f[0] == "module" && f[1] == "github.com/GrupoNU/moov" {
+			return true
+		}
+	}
+	return false
 }

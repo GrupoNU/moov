@@ -6,16 +6,44 @@ seriously and we would rather hear from you early than read about it later.
 
 ## Supported versions
 
-Moov Mail is **pre-1.0**. There is no tagged release and therefore no supported
-version: the only thing that runs is the pilot the authors operate for their own
-mail, tracking `main`. If you are running Moov at all, you are running a commit.
+| Version | Supported |
+|---|---|
+| `main` (latest commit) | Yes |
+| Any earlier commit | No — update to `main` |
+| Tagged releases | None exist yet |
+
+Moov Mail is **pre-1.0**, and **before 1.0 only `main` is supported.** There is
+no tagged release: the only thing that runs is the pilot the authors operate for
+their own mail, tracking `main`. If you are running Moov at all, you are running
+a commit.
 
 That means security fixes land on `main` and nowhere else — there are no
 backports, because there is nothing to back-port to. **Report against a commit
 hash**, and if you are deploying this, follow `main`.
 
-Once there are releases, this section will list which ones receive security
-fixes.
+From 1.0 on, this table will list which release lines receive security fixes and
+for how long. The intent, stated now so it can be held to: the latest minor
+release is always supported, and the previous one receives security fixes for a
+period announced with each release.
+
+### Continuous scanning
+
+Independently of reports, `main` and every pull request are checked
+automatically (see `.github/workflows/`):
+
+- **govulncheck** — fails when a known Go vulnerability is *reachable* from
+  Moov's code, standard library included; it also runs weekly against an
+  unchanged tree, so a newly published advisory surfaces without a commit.
+- **npm audit** — fails on a high or critical advisory in the dependencies the
+  PWA ships to the browser (`--omit=dev`), weekly as well.
+- **CodeQL** — static analysis of the Go server and the TypeScript PWA, with
+  the `security-extended` query suite.
+- **Dependabot** — weekly update proposals for Go modules, npm packages, GitHub
+  Actions and container images. `github.com/emersion/go-imap` is excluded on
+  purpose: it carries local patches and is moved by hand.
+
+Every GitHub Action is pinned to a full commit SHA, and each CI job is granted
+only the permissions it needs.
 
 ## Reporting a vulnerability
 

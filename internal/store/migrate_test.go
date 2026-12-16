@@ -3,6 +3,7 @@ package store_test
 import (
 	"context"
 	"database/sql"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -256,5 +257,59 @@ func TestMigrateIsIdempotent(t *testing.T) {
 	}
 	if after != before {
 		t.Errorf("migration version moved from %d to %d on a no-op run", before, after)
+	}
+}
+
+// Migration 0001 installs its extensions in public, whatever the search_path.
+//
+// immutable_unaccent (migration 0002) pins its dictionary as
+// 'public.unaccent'::regdictionary — that is what makes it honestly IMMUTABLE —
+// so unaccent MUST live in public. CREATE EXTENSION without a SCHEMA clause
+// installs into the first schema on the search_path instead, and two real
+// setups put something other than public there: the default search_path is
+// `"$user", public`, so an operator whose role owns a schema of its own name
+// gets the extension there; and internal/blob's tests migrate into a per-test
+// schema, where the extension was created and then dropped with the schema.
+// Either way 0002 then fails with `text search dictionary "public.unaccent"
+// does not exist`. In CI that surfaced as a flake that depended on whether
+// internal/store had already migrated the shared database.
+//
+// Only observable on a database where the extensions do not exist yet.
+func TestExtensionsLandInPublicWhateverTheSearchPath(t *testing.T) {
+	dsn := freshDatabase(t)
+
+	ctx := context.Background()
+	admin, err := sql.Open("pgx", dsn)
+	if err != nil {
+		t.Fatalf("sql.Open: %v", err)
+	}
+	t.Cleanup(func() { _ = admin.Close() })
+	if _, err := admin.ExecContext(ctx, `CREATE SCHEMA tenant_first`); err != nil {
+		t.Fatalf("CREATE SCHEMA: %v", err)
+	}
+
+	u, err := url.Parse(dsn)
+	if err != nil {
+		t.Fatalf("parsing DSN: %v", err)
+	}
+	q := u.Query()
+	q.Set("search_path", "tenant_first,public")
+	u.RawQuery = q.Encode()
+
+	migrateDSN(t, u.String())
+
+	for _, ext := range []string{"btree_gin", "unaccent"} {
+		var schema string
+		err := admin.QueryRowContext(ctx, `
+			SELECT n.nspname FROM pg_extension e
+			  JOIN pg_namespace n ON n.oid = e.extnamespace
+			 WHERE e.extname = $1`, ext).Scan(&schema)
+		if err != nil {
+			t.Fatalf("locating extension %s: %v", ext, err)
+		}
+		if schema != "public" {
+			t.Errorf("extension %s was installed in schema %q, want public — "+
+				"immutable_unaccent pins 'public.unaccent'", ext, schema)
+		}
 	}
 }

@@ -1,0 +1,109 @@
+# Moov Mail — Dependabot.
+#
+# Weekly version updates for every ecosystem the repository ships or builds
+# with, grouped so a week's minor and patch bumps arrive as one pull request per
+# ecosystem rather than as a dozen. Security updates are separate: GitHub raises
+# them as soon as an advisory is published, regardless of this schedule (enable
+# "Dependabot security updates" in the repository settings).
+#
+# Every pull request opened from here goes through ci.yml like any other, so a
+# bump that breaks the build, the tests, govulncheck or npm audit is red before
+# anyone reads it.
+
+version: 2
+
+updates:
+  # ---------------------------------------------------------------------------
+  # Go modules. The repository VENDORS its dependencies (vendor/ is committed
+  # and the build uses it), so Dependabot must re-vendor in the same pull
+  # request or the tree it proposes does not build.
+  #
+  # KNOWN MANUAL STEP: `go mod vendor` restores vendor/ from the pristine module
+  # cache, which silently reverts the three local patches carried against
+  # go-imap (patches/README.md). Every Go pull request from Dependabot will
+  # therefore fail TestVendoredPatchSetIsApplied (internal/imap) until someone
+  # runs `make vendor-patches` on its branch and pushes the result. That red is
+  # the alarm working as designed, not a broken bump.
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: gomod
+    directory: /
+    vendor: true
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    ignore:
+      # Moved by hand, never by a bot: it is pinned BY COMMIT to the tip of
+      # upstream's v2 branch (no release carries the extensions Moov needs) and
+      # carries local patches that must be rebased with every move. See
+      # patches/README.md, "Bumping the pin".
+      - dependency-name: "github.com/emersion/go-imap*"
+    groups:
+      go-minor-and-patch:
+        update-types: [minor, patch]
+
+  # ---------------------------------------------------------------------------
+  # The PWA. Runtime and toolchain dependencies are grouped apart: a bump to
+  # what ships in the bundle deserves its own review, separate from Vite or
+  # ESLint moving.
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      web-runtime:
+        dependency-type: production
+        update-types: [minor, patch]
+      web-toolchain:
+        dependency-type: development
+        update-types: [minor, patch]
+
+  # ---------------------------------------------------------------------------
+  # GitHub Actions. Every action in .github/workflows is pinned to a full SHA
+  # with its tag in a comment; Dependabot updates both together.
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # ---------------------------------------------------------------------------
+  # Container images: the build and runtime bases in the Dockerfile, and the
+  # services in the dev and deploy compose files.
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "chore(docker)"
+
+  - package-ecosystem: docker-compose
+    directories:
+      - /
+      - /deploy
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "chore(docker)"
+    ignore:
+      # PostgreSQL majors are a data migration (pg_upgrade or dump/restore),
+      # decided by the operator, never a merge. Minors are proposed: the dev,
+      # CI and pilot servers are kept on the same 17.x on purpose.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]

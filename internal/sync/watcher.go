@@ -215,7 +215,13 @@ type WatchObservationKind string
 // The observation kinds.
 const (
 	// ObsConnected means the watcher established its NOTIFY+IDLE connection.
+	// It is emitted BEFORE the connection sweep: the watch is listening, but
+	// what changed while it was down may not be in the store yet.
 	ObsConnected WatchObservationKind = "connected"
+	// ObsSwept means the connection sweep finished: every mailbox has been
+	// brought current, so from here on a change reaches the store only through
+	// an event, the scheduled reconciler or the heartbeat.
+	ObsSwept WatchObservationKind = "swept"
 	// ObsPass means an incremental pass ran for one mailbox.
 	ObsPass WatchObservationKind = "pass"
 	// ObsOverflow means NOTIFICATIONOVERFLOW forced a full account resync.
@@ -484,6 +490,7 @@ func (w *PushWatcher) runOnce(ctx context.Context, account store.Account, log *s
 	if err := w.sweepAll(sessionCtx, syncer, account, log, "reconnect"); err != nil {
 		return false, err
 	}
+	w.emit(WatchObservation{AccountID: account.ID, Kind: ObsSwept})
 
 	// The session is now demonstrably healthy — connected, NOTIFY accepted, and
 	// every mailbox swept — so the account's error history is retired here.

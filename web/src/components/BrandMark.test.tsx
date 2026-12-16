@@ -15,7 +15,13 @@ import type { Branding } from "../branding/branding";
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
-const css = (): string => readFileSync(resolve(here, "BrandMark.module.css"), "utf8");
+/*
+ * Line endings normalised: the assertions below quote multi-line rules with
+ * "\n", and a Windows checkout (core.autocrlf=true) hands the stylesheet over
+ * with CRLF — which failed this test there while it passed in CI.
+ */
+const css = (): string =>
+  readFileSync(resolve(here, "BrandMark.module.css"), "utf8").replace(/\r\n/g, "\n");
 
 const LOGO = "/branding/assets/acme/logo.png";
 const LOGO_DARK = "/branding/assets/acme/logo-dark.png";

@@ -1,14 +1,23 @@
 # Moov Mail — continuous integration.
 #
-# Four jobs, deliberately separate so a failure names its own cause:
+# Jobs, deliberately separate so a failure names its own cause:
 #   build        formatting, vet, lint, build, unit tests
 #   corpus       the MIME corpus matches its manifest and git is not rewriting it
 #   store        migrations apply and the mandated PostgreSQL settings are ACTIVE
 #   conformance  the JMAP server answers RFC 8620/8621 as specified
 #   web          the PWA typechecks, lints, tests and builds (L2-pwa epic P1)
+#   govulncheck  no known Go vulnerability is REACHABLE from our code
+#   web-audit    no high/critical advisory in what the PWA ships
 #
-# Every action is pinned to a released major/minor tag, and nothing here needs a
-# paid plan or a self-hosted runner.
+# The two scans also run weekly on a schedule, alone: an advisory published
+# against an unchanged tree is news, and a scheduled red run should mean exactly
+# that rather than "something else rotted". CodeQL lives in codeql.yml.
+#
+# Supply chain: every action is pinned to a full commit SHA, with the tag it was
+# resolved from in a comment (a tag can be moved; a SHA cannot). Dependabot
+# (.github/dependabot.yml) proposes the bumps, so the pins do not go stale.
+# Permissions are granted per job, and none of these jobs needs more than to
+# read the repository. Nothing here needs a paid plan or a self-hosted runner.
 
 name: CI
 
@@ -17,12 +26,17 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    # Mondays 06:17 UTC: off the hour, when scheduled runs queue the longest.
+    - cron: "17 6 * * 1"
 
-permissions:
-  contents: read
+# Nothing by default; each job asks for what it needs.
+permissions: {}
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # The event is part of the key so a scheduled scan never cancels (or is
+  # cancelled by) a push to main running at the same moment.
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -34,10 +48,13 @@ jobs:
   build:
     name: Build, vet, lint, test
     runs-on: ubuntu-24.04
+    if: github.event_name != 'schedule'
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: true
@@ -65,7 +82,7 @@ jobs:
         run: go vet ./...
 
       - name: golangci-lint
-        uses: golangci/golangci-lint-action@v7
+        uses: golangci/golangci-lint-action@9fae48acfc02a90574d7c304a1758ef9895495fa # v7.0.1
         with:
           version: ${{ env.GOLANGCI_VERSION }}
           args: --timeout=5m
@@ -81,13 +98,16 @@ jobs:
   corpus:
     name: MIME corpus integrity
     runs-on: ubuntu-24.04
+    if: github.event_name != 'schedule'
+    permissions:
+      contents: read
     steps:
       # fetch-depth: 0 is not needed, but the checkout MUST leave a real git
       # work tree: corpuscheck asks git itself whether it considers the .eml
       # files text, and that question has no answer outside a repository.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: true
@@ -107,6 +127,9 @@ jobs:
   store:
     name: Store migrations against PostgreSQL 17
     runs-on: ubuntu-24.04
+    if: github.event_name != 'schedule'
+    permissions:
+      contents: read
 
     services:
       postgres:
@@ -126,9 +149,9 @@ jobs:
           --health-retries 20
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: true
@@ -146,6 +169,9 @@ jobs:
   conformance:
     name: JMAP conformance (RFC 8620/8621)
     runs-on: ubuntu-24.04
+    if: github.event_name != 'schedule'
+    permissions:
+      contents: read
 
     # WHY THIS IS NOT THE OFFICIAL jmapio SUITE
     #
@@ -187,9 +213,9 @@ jobs:
           --health-retries 20
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: true
@@ -205,6 +231,9 @@ jobs:
   web:
     name: PWA typecheck, lint, test, build
     runs-on: ubuntu-24.04
+    if: github.event_name != 'schedule'
+    permissions:
+      contents: read
 
     # A job of its own rather than steps inside `build`, for the same reason
     # every other job here is separate: a failure must name its own cause. A
@@ -221,9 +250,9 @@ jobs:
         working-directory: web
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -252,3 +281,61 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  govulncheck:
+    name: Go vulnerability scan (govulncheck)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # The SAME Go as the build job, on purpose: govulncheck judges standard
+      # library findings against the toolchain it runs with, and the question
+      # is whether the binary CI builds (and the Dockerfile ships) is affected.
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      # Pinned, never @latest. Recent govulncheck releases need a newer Go to
+      # BUILD than the project may target, so the install may switch
+      # toolchains (GOTOOLCHAIN=auto). The scan below then runs with
+      # GOTOOLCHAIN=local, which keeps the analysed standard library the one
+      # from setup-go above — otherwise the tool's own toolchain would be
+      # scanned and older-Go findings would silently disappear.
+      - name: Install govulncheck
+        env:
+          GOTOOLCHAIN: auto
+        run: go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+
+      # Fails on any vulnerability whose vulnerable symbol is reachable from
+      # our code (symbol-level, the default). Imported-but-unreachable findings
+      # are printed for information and do not fail the job.
+      - name: govulncheck
+        env:
+          GOTOOLCHAIN: local
+        run: govulncheck ./...
+
+  web-audit:
+    name: PWA dependency audit (npm audit)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # --omit=dev: what ships in the bundle a browser downloads. The toolchain
+      # (Vite, Vitest, ESLint) never reaches a user, and its advisories are
+      # Dependabot's to raise rather than a reason to block a merge.
+      # --audit-level=high: moderate and low are reported, high and critical
+      # fail. The audit reads the lockfile; no install is needed.
+      - name: npm audit (production dependencies)
+        run: npm audit --omit=dev --audit-level=high

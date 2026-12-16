@@ -13,12 +13,22 @@
 -- by account and re-ranks — both an order of magnitude worse than the composite
 -- index at 5M messages. This is the single most important index decision in the
 -- store.
-CREATE EXTENSION IF NOT EXISTS btree_gin;
+CREATE EXTENSION IF NOT EXISTS btree_gin SCHEMA public;
 
 -- unaccent normalizes diacritics for search. Mail in this installed base is
 -- overwhelmingly Spanish and Portuguese; "accion" must find "acción" and vice
 -- versa, which no stemmer does on its own.
-CREATE EXTENSION IF NOT EXISTS unaccent;
+--
+-- SCHEMA public is load-bearing, not decoration: migration 0002's
+-- immutable_unaccent pins 'public.unaccent'::regdictionary. Without the clause
+-- CREATE EXTENSION installs into the FIRST schema on the search_path, which is
+-- not public for a role that owns a schema of its own name (the default path is
+-- "$user", public) nor for a test migrating into a per-test schema — and 0002
+-- then fails with `text search dictionary "public.unaccent" does not exist`.
+-- Installations that already ran this migration have it in public (0002 could
+-- not have applied otherwise), so the clause changes nothing for them.
+-- Pinned by TestExtensionsLandInPublicWhateverTheSearchPath.
+CREATE EXTENSION IF NOT EXISTS unaccent SCHEMA public;
 
 -- +goose StatementEnd
 

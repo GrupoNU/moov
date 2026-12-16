@@ -92,9 +92,12 @@ func startWatcher(t *testing.T, env *syncedEnv, tune func(*WatcherOptions)) *wat
 	go func() { h.done <- w.Watch(ctx, env.account) }()
 
 	// The watcher sweeps every mailbox at connection time, so waiting for the
-	// connection makes the tests deterministic: anything a test does afterwards
-	// is genuinely "while the watcher is live".
-	h.waitFor(t, ObsConnected, 1, "the watcher never connected")
+	// END of that sweep makes the tests deterministic: anything a test does
+	// afterwards is genuinely "while the watcher is live and current". Waiting
+	// for ObsConnected alone is not enough — it is emitted before the sweep, and
+	// on a loaded runner a test's change could land while the sweep was still
+	// running and be repaired by it rather than by the path under test.
+	h.waitFor(t, ObsSwept, 1, "the watcher never finished its connection sweep")
 	return h
 }
 
@@ -109,6 +112,39 @@ func (h *watcherHarness) count(kind WatchObservationKind) int {
 func (h *watcherHarness) waitFor(t *testing.T, kind WatchObservationKind, n int, msg string) {
 	t.Helper()
 	waitFor(t, 20*time.Second, func() bool { return h.count(kind) >= n }, msg)
+}
+
+// ObsConnected is emitted the moment NOTIFY is accepted, BEFORE the connection
+// sweep; ObsSwept is emitted once that sweep has made every mailbox current.
+//
+// The distinction is what a test needs to tell "the watcher is listening" from
+// "the watcher is listening AND has caught up". TestReconcilerRunsOnItsSchedule
+// used to wait for ObsConnected only and then make a silent delivery that only
+// the scheduled sweep was supposed to find: on a loaded CI runner the
+// connection sweep was still running, found the message first, and the
+// scheduled sweep then had nothing to repair and never reported ObsReconciled
+// (4 failures in 40 runs, reproduced under CPU load).
+func TestWatcherReportsTheConnectionSweepAfterConnecting(t *testing.T) {
+	env := newSyncedEnv(t, 3)
+	h := startWatcher(t, env, nil)
+
+	h.waitFor(t, ObsSwept, 1, "the watcher never reported the connection sweep")
+
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	connected, swept := -1, -1
+	for i, obs := range h.obs {
+		switch {
+		case obs.Kind == ObsConnected && connected < 0:
+			connected = i
+		case obs.Kind == ObsSwept && swept < 0:
+			swept = i
+		}
+	}
+	if connected < 0 || swept < connected {
+		t.Errorf("observation order: connected at %d, swept at %d; the sweep must be "+
+			"reported after the connection it ran on", connected, swept)
+	}
 }
 
 // TestWatcherAppliesADeliveryFromAnEvent is the acceptance criterion in its
