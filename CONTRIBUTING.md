@@ -221,3 +221,8 @@ Be decent. Assume good faith, critique the code rather than the person, and
 remember that the people reading your review are people. Behavior that makes
 contributing unpleasant for others is not welcome regardless of technical
 contribution.
+
+Every space of this project — issues, pull requests, reviews, advisories — is
+covered by the [Code of Conduct](CODE_OF_CONDUCT.md), the Contributor Covenant
+2.1. Report a violation privately to **security@gruponu.com** with
+`[moov] conduct` in the subject.
