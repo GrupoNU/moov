@@ -25,7 +25,7 @@ import (
 
 const (
 	numContacts = 50000 // correspondent pool size
-	numAccounts = 89    // mirrors the real Acme stress case
+	numAccounts = 89    // mirrors a large real installation (stress case)
 )
 
 // ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 # Spike S2 — go-imap/v2 vs. our real Dovecot: QRESYNC, CONDSTORE, IDLE, NOTIFY
 
 **Date:** 2026-08-08
-**Author:** implementation agent (raw results for director audit)
+**Author:** spike implementation (raw results for review)
 **Status:** all tests executed; verdicts below
 
 Purpose: decide whether `go-imap/v2` is a viable base for the Moov sync engine,
@@ -19,9 +19,9 @@ actually target — the four IMAP extensions the engine depends on.
 | Reached as | `dovecot:143` (STARTTLS) from `mailcowdockerized_mailcow-network` |
 | Test account | `moov-test@example.test` (dedicated spike mailbox, no real data) |
 | Runner | `docker run --rm --network mailcowdockerized_mailcow-network … golang:1.24-bookworm` |
-| Spike code on VPS | `/root/moov-s2` (left in place as reference) |
-| PR #757 probe on VPS | `/root/moov-s2-pr757` (patched go-imap checkout, left in place) |
-| Captured outputs | `/root/moov-s2-out/*.txt` |
+| Spike code on the host | a working copy of `spikes/s2-goimap/` |
+| PR #757 probe on the host | a patched go-imap checkout (`pr757/`) |
+| Captured outputs | text captures kept outside the repository |
 
 **Library pin (resolved empirically).** The documented `@v2` query does **not**
 work — Go rejects it because a branch named `v2` collides with the major-version
@@ -93,7 +93,7 @@ Sequence: `ENABLE QRESYNC` → `SELECT INBOX` → APPEND 3 → disconnect →
 second connection flags UID 5 and expunges UID 6 → reconnect with
 `SELECT INBOX (QRESYNC (uidvalidity modseq))`.
 
-Key transcript (password redacted; full transcript in `/root/moov-s2-out/t1-qresync.txt`):
+Key transcript (password redacted; full transcript kept outside the repository):
 
 ```
 A C: A003 ENABLE QRESYNC
@@ -451,7 +451,7 @@ correctness.
 
 ---
 
-## Open risks for the director
+## Open risks
 
 1. **go-imap/v2 is pre-release and demonstrably under-tested against real
    servers.** The NOTIFY encoder ships with unit tests asserting bytes that a
@@ -485,12 +485,12 @@ correctness.
 
 ```bash
 # from the repo, sync to the VPS:
-tar czf - . | ssh root@<mail-host> 'tar xzf - -C /root/moov-s2'
+tar czf - . | ssh <mail-host> 'tar xzf - -C <workdir>'
 
 # run any test (never put the password in a file):
-ssh root@<mail-host> 'docker run --rm \
+ssh <mail-host> 'docker run --rm \
   --network mailcowdockerized_mailcow-network \
-  -v /root/moov-s2:/app -v /root/gomodcache:/go/pkg/mod -w /app \
+  -v <workdir>:/app -v <gomodcache>:/go/pkg/mod -w /app \
   -e IMAP_HOST=dovecot -e IMAP_PORT=143 \
   -e IMAP_USER=moov-test@example.test -e IMAP_PASSWORD=<secret> \
   golang:1.24-bookworm go run . <t1-qresync|caps|condstore|idle|notify|notify-raw|qresync-lib>'

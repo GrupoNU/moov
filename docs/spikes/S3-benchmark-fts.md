@@ -38,7 +38,7 @@
 
 ## Método (resumen)
 
-- Corpus determinístico de 5M mensajes / 89 cuentas imitando el caso Acme + power users (1M/500K/250K), texto mixto es/en zipfiano, fechas cargadas a lo reciente. **Gate de corrección**: 6 agujas plantadas con conteos exactos conocidos, verificadas antes de medir nada.
+- Corpus determinístico de 5M mensajes / 89 cuentas imitando una instalación real grande + power users (1M/500K/250K), texto mixto es/en zipfiano, fechas cargadas a lo reciente. **Gate de corrección**: 6 agujas plantadas con conteos exactos conocidos, verificadas antes de medir nada.
 - Latencias desde el driver Go (pgx), wall-clock con drain de filas (lo que paga la capa API), n=50 caliente + pasada en frío real (restart + `drop_caches`), percentiles nearest-rank.
 - PG 17 en contenedor aislado (sin red de Mailcow, 6 CPUs/12 GB), disco vigilado durante toda la corrida, limpieza total al cierre (140 GB libres, idéntico al inicio; Mailcow/Postal intactos).
 

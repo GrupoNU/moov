@@ -32,7 +32,7 @@ each configuration change (`warm-genericplan.md` → `warm-plaingin.md` → `war
 
 5,000,000 messages, seeded RNG (`-seed 20260808` ⇒ byte-identical output every run).
 
-- **Accounts** — 89, mirroring the real Acme stress case. Account 1 = 1,000,000 messages
+- **Accounts** — 89, mirroring a large real installation (the stress case). Account 1 = 1,000,000 messages
   (Gmail-class power user), account 2 = 500,000, account 3 = 250,000, accounts 4-89 share
   the remaining 3.25M log-normally (median account ≈ 27k). 10-15 mailboxes each, INBOX-heavy.
 - **Dates** — spread over 10 years, denser toward the present (`u^2.2` inverse draw).

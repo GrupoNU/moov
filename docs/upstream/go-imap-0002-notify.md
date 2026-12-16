@@ -1,7 +1,7 @@
 # Upstream contribution — patch 0002: NOTIFY encoder, two RFC 5465 violations
 
 > **Status: PREPARED, NOT SUBMITTED.** This document is the handoff for the
-> actual submission. The director reviews it before anything is sent upstream.
+> actual submission. A maintainer reviews it before anything is sent upstream.
 
 | Field | Value |
 |---|---|

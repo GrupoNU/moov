@@ -1,7 +1,7 @@
 # Upstream contribution — patch 0003: expose the CONDSTORE `[MODIFIED]` response code
 
 > **Status: PREPARED, NOT SUBMITTED.** This document is the handoff for the
-> actual submission. The director reviews it before anything is sent upstream.
+> actual submission. A maintainer reviews it before anything is sent upstream.
 
 | Field | Value |
 |---|---|

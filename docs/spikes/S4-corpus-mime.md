@@ -42,7 +42,7 @@
 
 ## Riesgos abiertos
 
-1. El corpus es sintético — codifica *nuestro* modelo de lo que se rompe. Follow-up natural: pasada read-only sobre los buzones reales del caso Acme (89 cuentas) para descubrir patologías que no imaginamos.
+1. El corpus es sintético — codifica *nuestro* modelo de lo que se rompe. Follow-up natural: pasada read-only sobre los buzones de una instalación real grande (89 cuentas) para descubrir patologías que no imaginamos.
 2. Material clásico externo (torture tests) no commiteado por licencias no establecidas; `fetch-external.sh` queda como mecanismo (sin fuentes habilitadas aún).
 3. Los hallazgos son version-pinned (go-message v0.18.2, enmime v2.4.1) → el corpus debe entrar a CI desde el día 1 para atrapar regresiones en upgrades (la política del proyecto ya lo exige).
 

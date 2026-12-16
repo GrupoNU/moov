@@ -21,7 +21,7 @@ acceptable product-level answers. See the [verdict](#verdict).
 | Docker | 29.4.1 |
 | PostgreSQL | **17.10** (Debian 17.10-1.pgdg12+1), image `postgres:17-bookworm` |
 | Container limits | `--cpus=6 --memory=12g --shm-size=2g`, **no published ports** |
-| Data dir | bind mount `/root/moov-s3/pgdata` |
+| Data dir | bind mount `<workdir>/pgdata` |
 
 PostgreSQL configuration (verbatim, from `postgresql.conf` in this directory):
 
@@ -44,7 +44,7 @@ machine. Treat them as a realistic floor rather than a laboratory best case.
 
 | Property | Value |
 |---|---|
-| Accounts | 89 (mirrors the real Acme stress case) |
+| Accounts | 89 (mirrors a large real installation, the stress case) |
 | Account 1 | 1,000,000 messages (Gmail-class power user) |
 | Account 2 / 3 | 500,000 / 250,000 |
 | Accounts 4-89 | remaining 3.25M, log-normal; **median account = 26,640 msgs** (account 29) |

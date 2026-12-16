@@ -390,7 +390,7 @@ Legend: `ok` clean · `defects` recovered with reported defects · `error` hard 
 
 - **The corpus is synthetic.** Every case is handcrafted or generated, which makes it
   reproducible but means it encodes *our* model of what breaks. Real mailboxes will
-  contain shapes nobody predicted. The Acme migration (89 accounts, 584 GB) is the
+  contain shapes nobody predicted. The migration of a large real installation (89 accounts, 584 GB) is the
   obvious source of real-world adversarial input; a follow-up that runs both parsers
   over real messages **read-only** and records outcome distributions would test this
   corpus's coverage rather than the parsers.

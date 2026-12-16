@@ -1,7 +1,7 @@
 # V1 — METADATA y keywords en nuestro Dovecot (red de seguridad del arbitraje A6)
 
 **Fecha:** 2026-08-10
-**Autor:** agente de implementación E2 (resultados crudos para auditoría del director)
+**Autor:** implementación de E2 (resultados crudos para revisión)
 **Estado:** ejecutada completa. **A6 se sostiene, con una corrección importante al límite asumido.**
 
 Validación exigida por la L2 §2.3 como AC explícito de E2. El arbitraje A6 pone

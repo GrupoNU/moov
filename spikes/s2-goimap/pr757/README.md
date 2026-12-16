@@ -43,5 +43,5 @@ docker run --rm --network mailcowdockerized_mailcow-network \
 
 Expected: `PR757 VALIDATION: 0 failure(s)`.
 
-A ready-to-run copy (with `goimap/` already patched) is left on the VPS at
-`/root/moov-s2-pr757`.
+A ready-to-run copy (with `goimap/` already patched) was kept on the test host
+during the spike.
