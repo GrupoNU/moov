@@ -326,7 +326,7 @@ describe("derivePalette — the tonal containers", () => {
   it("keeps neighbouring tones perceptibly apart, over the whole sweep", () => {
     /*
      * The defect this pins, measured live on a production host: with primary
-     * #b8faff the trio came out #afebef / #b6f1f6 / #cffcff and the owner saw
+     * #b8faff the trio came out #afebef / #b6f1f6 / #cffcff and the pilot user saw
      * ONE colour. He was right — a pastel's chroma is already under a shared
      * ceiling, so the only axis left was lightness, and 0.90/0.92/0.96 is not
      * a visible step. Gmail separates on BOTH axes (its compose container
@@ -655,7 +655,7 @@ describe("the surfaces this module assumes match tokens.css", () => {
 
 describe("the login gradient derived from the primary", () => {
   /**
-   * The owner's finding: they set a pale cyan primary, left the two gradient
+   * The pilot finding: they set a pale cyan primary, left the two gradient
    * stops alone, and their login panel came out VIOLET — the stops still fell
    * back to Moov's. A brand that configures a primary has already said what its
    * gradient should be.

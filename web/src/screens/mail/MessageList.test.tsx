@@ -369,7 +369,7 @@ describe("the conversation's size in the row (B-09)", () => {
 });
 
 /**
- * Review §4.3 — the blue unread dot is gone (owner's decision).
+ * Review §4.3 — the blue unread dot is gone (maintainers' decision).
  *
  * It was an addition over Gmail, and B-07 made it redundant: an unread row is
  * already the bold one and the white one punching through the list's tint. The

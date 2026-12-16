@@ -62,7 +62,7 @@
  *
  * This used to be `mix-blend-mode: overlay` at 85% opacity over the gradient,
  * on the theory that blending the customer's photograph with their brand hue
- * would make an arbitrary stock image "belong". The first owner to actually
+ * would make an arbitrary stock image "belong". The first operator to actually
  * configure one proved it wrong in one screenshot: their photograph came out
  * violet — the gradient's colour, because the gradient stops still defaulted to
  * Moov's — and so washed out it was barely visible under the wash.
@@ -118,7 +118,7 @@
  * --- LEGIBILITY WITHOUT TOUCHING THE PICTURE ---
  *
  * The scrim used to be the panel's answer for text contrast, and with a
- * photograph behind it that was still a colour effect: the owner read the
+ * photograph behind it that was still a colour effect: the pilot user read the
  * bottom darkening as a tint on their own image, which is exactly what it is.
  * Removing the blend and keeping a scrim was half a fix.
  *

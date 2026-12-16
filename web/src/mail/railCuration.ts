@@ -3,7 +3,7 @@
  *
  * # The problem this module exists for
  *
- * A real account's IMAP folder list is not a rail. The owner's own account
+ * A real account's IMAP folder list is not a rail. The pilot's own account
  * dumps about twenty-five folders into the sidebar — Calendario, Diario,
  * Fuentes RSS, Problemas de sincronización with a badge of 26 on its
  * Conflictos child — none of which hold mail a person reads. Those folders are

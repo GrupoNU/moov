@@ -42,7 +42,7 @@ import styles from "../mail/SnoozeMenu.module.css";
  * control has to be able to vanish offline without taking Send with it.
  *
  * The side-by-side review (2026-09-08, item D-09) put that against Gmail, where
- * the schedule is a `▾` welded to the send button, and the owner decided for
+ * the schedule is a `▾` welded to the send button, and the maintainers decided for
  * Gmail's shape on 2026-09-09: paridad de memoria muscular beats a local
  * argument, however sound, when the local argument is what makes the product
  * feel like a different product.

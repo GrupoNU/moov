@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
  *
  * # What this exists to prevent
  *
- * The owner's Gmail screenshot (reading pane right, 2026-09-10) caught it: in
+ * The pilot's Gmail screenshot (reading pane right, 2026-09-10) caught it: in
  * Gmail the "Responder / Reenviar" row is a fixed strip at the FOOT of the
  * reading pane, with a hairline above it and the body scrolling behind. Ours
  * sat at the end of the content — in a twenty-message thread, the way to reply
@@ -81,7 +81,7 @@ describe("the pinned reply strip, ONE row for both readers", () => {
   const row = block(read("ReplyRow.module.css"), ".row");
 
   /*
-   * The fix the owner's SECOND screenshot forced. The conversation's row was
+   * The fix the SECOND pilot screenshot forced. The conversation's row was
    * `position: sticky; bottom: 0` inside the scrolling column, and it could
    * not reach the bottom: sticky pins against the scrollport's PADDING edge,
    * and that scrollport has a bottom padding, so the strip stopped short and

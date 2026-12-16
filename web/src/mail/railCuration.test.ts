@@ -17,7 +17,7 @@ import type { Mailbox, MailboxRole } from "./types";
 /**
  * The rail's curation policy (P0-5).
  *
- * The failure it prevents is not subtle: the owner's real account put about
+ * The failure it prevents is not subtle: the pilot's real account put about
  * twenty-five folders in the sidebar, including Calendario, Diario, Fuentes RSS
  * and "Problemas de sincronización" whose Conflictos child carried a badge of
  * 26 — a number demanding attention about a folder that holds no mail.

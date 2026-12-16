@@ -860,7 +860,7 @@ describe("the inline compose box", () => {
 });
 
 /**
- * Where the reply verbs LIVE — the owner's screenshot finding (2026-09-10).
+ * Where the reply verbs LIVE — the pilot screenshot finding (2026-09-10).
  *
  * Gmail pins them to the foot of the reading pane; ours had drifted to the
  * top, under the subject. The stylesheet half is pinned in

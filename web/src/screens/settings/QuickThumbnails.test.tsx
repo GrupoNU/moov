@@ -13,7 +13,7 @@ import {
  *
  * # What a test can assert about a picture
  *
- * Not that it looks right — that is the director's side-by-side gate. What it
+ * Not that it looks right — that is the side-by-side review gate. What it
  * CAN pin is the structural claim the review's finding was about: every theme
  * thumbnail draws the same list skeleton, and the dark one is not a solid
  * block. "Is it a block or a list?" is countable — the bars are `<rect>`s with

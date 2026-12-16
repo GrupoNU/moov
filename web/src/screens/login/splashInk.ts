@@ -4,7 +4,7 @@
  * # Why this exists
  *
  * The panel used to darken the photograph so white text would read on it. The
- * owner's finding killed that: a scrim over somebody's picture IS a tint, and
+ * pilot finding killed that: a scrim over somebody's picture IS a tint, and
  * they can see it. So the picture is now shown untouched — and the very next
  * image proved the other half of the problem, exactly as predicted: white text
  * on a LIGHT photograph is illegible, and there is no overlay left to fix it.

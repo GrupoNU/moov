@@ -28,7 +28,7 @@
  * VIRTUAL rows — Destacados, Pospuestos, Programados, Salida — have nothing to
  * link to, so they are `<button>`s, and a button carries user-agent chrome an
  * anchor does not: a border, a grey background, the platform's control font,
- * centred text and its own colour. The owner's screenshot showed exactly that
+ * centred text and its own colour. The pilot screenshot showed exactly that
  * — four grey boxes among the folder rows, in a rail that is supposed to read
  * as one list.
  *

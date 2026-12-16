@@ -8,7 +8,7 @@
  * three chrome elements still: the subject and the toolbar at the top, the
  * "Responder / Reenviar" row pinned to the bottom, and only the message
  * moving between them. Ours were reachable only after scrolling to the end of
- * a long thread, which is the defect the owner's screenshot caught.
+ * a long thread, which is the defect the pilot screenshot caught.
  *
  * So the scroll moved one level down, to `.bodyRegion`. Everything else here
  * is `flex: none` and therefore fixed by construction rather than by a

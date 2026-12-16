@@ -688,7 +688,7 @@ export function ReadingPane({
         <div className={styles.iconBar} role="toolbar" aria-label={t("action.more")}>
           {/*
             The back arrow, FIRST, and only when the reader replaced the list
-            (canon 07 §6; owner's decision, 2026-09-10).
+            (canon 07 §6; maintainers' decision, 2026-09-10).
 
             This used to be absent on the argument that the header ✕ already
             said "get out of here", and that a second control with the same
@@ -1126,7 +1126,7 @@ export function ReadingPane({
 
       {/*
         The reply verbs, PINNED to the bottom of the pane — ONE strip, for both
-        readers (owner's screenshots, 2026-09-10 and 2026-09-11).
+        readers (pilot screenshots, 2026-09-10 and 2026-09-11).
 
         Gmail keeps this row on screen: the message scrolls behind it and the
         verbs never move. Ours were reachable only after scrolling to the end
@@ -1138,7 +1138,7 @@ export function ReadingPane({
         conversation had. Sticky pins against the scrollport's padding edge,
         and that scrollport has a bottom padding, so the strip stopped short of
         the pane's bottom and the message scrolled through the gap beneath it.
-        The owner caught that in the pilot. As a real last child there is no
+        Pilot review caught that. As a real last child there is no
         `bottom` to get wrong and nothing below it to show through.
 
         Which message it acts on differs by mode and nothing else does:

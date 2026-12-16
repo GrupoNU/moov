@@ -481,7 +481,7 @@ describe("MailScreen — the shell's canary", () => {
   });
 
   /**
-   * "Destacados" end to end (owner's finding 3).
+   * "Destacados" end to end (pilot finding 3).
    *
    * The rail entry, the route, and — the part that would fail silently — the
    * FILTER that reaches the wire. A bare `{hasKeyword:"$flagged"}` is refused
@@ -518,7 +518,7 @@ describe("MailScreen — the shell's canary", () => {
   }, 20000);
 
   /**
-   * The star regression (owner's finding 4: "clicking the star errors").
+   * The star regression (pilot finding 4: "clicking the star errors").
    *
    * # The root cause, and why every test before this one missed it
    *
@@ -533,7 +533,7 @@ describe("MailScreen — the shell's canary", () => {
    * carried five. Server-side, the ids are real, but nothing guarantees the
    * shell can resolve them, and any the server declines come back in
    * `notUpdated`. `dispatchAction` then reads `result.failed.length > 0` and
-   * shows "Esa acción no se aplicó" — the error the owner saw — on a star that
+   * shows "Esa acción no se aplicó" — the error the pilot user saw — on a star that
    * had, in fact, partially worked.
    *
    * The fix scopes the row action to the messages the LIST actually holds:

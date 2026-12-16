@@ -36,7 +36,7 @@
  * rendered inside the scrolling column, and that could not reach the bottom:
  * sticky pins against the scrollport's PADDING edge, and this scrollport has a
  * bottom padding, so the strip stopped short and the message scrolled through
- * the gap underneath it. The owner saw it in the live pilot.
+ * the gap underneath it. The pilot user saw it in the live pilot.
  *
  * The row is now `ReplyRow` — a real `flex: none` last child of the PANE's
  * column, outside the scrollport, where "the bottom" is a fact of the layout

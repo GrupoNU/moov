@@ -532,7 +532,7 @@ function ColorGroup({
       {/*
         THE EFFECTIVE ACCENTS, beside the colour that was chosen.
 
-        The owner picked a pastel cyan with white text on it. Both were
+        The pilot user picked a pastel cyan with white text on it. Both were
         unusable as sent — white on #b8faff is 1.3:1 — so the palette darkened
         the accent and replaced the white, correctly. From the picker, though,
         that reads as the app ignoring them: they set a pale colour and got
@@ -779,8 +779,8 @@ function formatBytes(bytes: number): string {
  *
  * # Why an operator needs it at all
  *
- * A real splash image often already carries the brand. The pilot owner's
- * artwork has his logo AND his slogan painted into it, so the panel drew a
+ * A real splash image often already carries the brand. The pilot's
+ * artwork has its logo AND its slogan painted into it, so the panel drew a
  * second copy on top of the first — and that is not a contrast problem, so no
  * amount of choosing ink for the text fixes it. The text should not be there.
  *

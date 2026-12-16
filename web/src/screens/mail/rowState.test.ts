@@ -126,7 +126,7 @@ describe("the message row's state layer", () => {
 /**
  * The selected row's TONE (Gmail's tonal trio).
  *
- * The owner's finding, comparing side by side: Gmail's accent appears in three
+ * The pilot finding, comparing side by side: Gmail's accent appears in three
  * related tones — a very light tint on the selected row, a slightly stronger
  * one on the active folder pill, a tonal container on the compose button — and
  * ours came from `--color-accent-tint`, an alpha of the accent as INK. Two

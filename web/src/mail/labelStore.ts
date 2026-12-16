@@ -60,7 +60,7 @@ import { MAX_LABEL_PREFS, type LabelPrefs, type Prefs } from "./prefs";
 
 /**
  * Gmail's `labelListVisibility`, adopted verbatim (canon §2.6, API-confirmed
- * and director-verified live).
+ * and verified live by a reviewer).
  *
  * `showIfUnread` is the one worth having and the one most clients skip: a label
  * you only care about when something is waiting in it should not cost a

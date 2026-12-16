@@ -385,7 +385,7 @@ describe("the colour picker, and the preview that must not escape its box", () =
 
 describe("the gradient follows the primary until somebody chooses otherwise", () => {
   /**
-   * The owner's finding, panel side. The server now DERIVES the two gradient
+   * The pilot finding, panel side. The server now DERIVES the two gradient
    * stops from the primary when they are not configured, so the panel has to
    * say so: an unset field shows the derived value as a PLACEHOLDER, not as
    * text the operator appears to have typed and would have to delete.
@@ -487,7 +487,7 @@ describe("the gradient follows the primary until somebody chooses otherwise", ()
 
 describe("the effective accents, beside the colour that was chosen", () => {
   /**
-   * The owner set `#ffffff` on `#b8faff` — 1.3:1, unusable — and the palette
+   * The pilot user set `#ffffff` on `#b8faff` — 1.3:1, unusable — and the palette
    * correctly replaced both. From the picker that reads as the app ignoring
    * them, so the panel shows what the buttons will ACTUALLY use.
    */
@@ -584,7 +584,7 @@ describe("the effective accents, beside the colour that was chosen", () => {
 
 describe("the switch for artwork that already carries the brand", () => {
   /**
-   * The owner's image has his logo AND his slogan painted into it, so the login
+   * The pilot's image has its logo AND its slogan painted into it, so the login
    * panel drew a second copy on top of the first. That is not a contrast
    * problem, so choosing ink for the text cannot fix it — the text should not
    * be there, and this is the operator's switch for saying so.

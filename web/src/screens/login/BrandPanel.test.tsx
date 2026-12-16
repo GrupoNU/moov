@@ -8,7 +8,7 @@ import { BrandPanel } from "./BrandPanel";
 import type { Branding } from "../../branding/branding";
 
 /**
- * The login brand panel, tested for the rule an owner's first real splash
+ * The login brand panel, tested for the rule the first real splash
  * image broke: A CUSTOMER'S PHOTOGRAPH IS SHOWN AS THEY UPLOADED IT.
  *
  * The panel used to blend the image into the brand gradient — `mix-blend-mode:
@@ -124,7 +124,7 @@ describe("a customer's splash image", () => {
   it("paints NOTHING over the photograph — not even a scrim", () => {
     /*
      * The second half of the same finding. Removing the blend and keeping the
-     * scrim was half a fix: the owner read the bottom darkening as a tint on
+     * scrim was half a fix: the pilot user read the bottom darkening as a tint on
      * their own picture, which is exactly what it is. With an image the panel
      * paints nothing over it at all.
      */
@@ -273,7 +273,7 @@ describe("a real brand name, at the width the panel actually has", () => {
   /**
    * The live measurement that forced the stacked lockup: the content column is
    * 380px, and a square mark beside its name left the name a 176px box. The
-   * owner's own brand — 26 characters — needs three-plus lines in 176px at a
+   * pilot's own brand — 26 characters — needs three-plus lines in 176px at a
    * heading size, so it rendered "NU / Desarroll…".
    *
    * jsdom measures nothing (every box is 0x0), so none of this can be asserted
@@ -371,7 +371,7 @@ describe("a real brand name, at the width the panel actually has", () => {
 
 describe("the ink follows what is behind the text", () => {
   /**
-   * The other half of "no overlay", and the failure the owner hit: with the
+   * The other half of "no overlay", and the failure the pilot user hit: with the
    * scrim gone there is nothing left to darken a bright photograph, so white
    * text on one is illegible. The remaining lever is the text itself.
    *
@@ -442,7 +442,7 @@ describe("the ink follows what is behind the text", () => {
 
 describe("splashText: artwork that already carries the brand", () => {
   /**
-   * The owner's image has his logo and his slogan painted into it, so the panel
+   * The pilot's image has its logo and its slogan painted into it, so the panel
    * drew a second copy on top of the first. No ink choice fixes text that
    * should not be there at all — this is the operator's switch for it.
    */

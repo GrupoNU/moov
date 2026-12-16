@@ -32,7 +32,7 @@ function renderList(labels: readonly Label[], selectedKeyword?: string) {
 
 describe("rendering", () => {
   /**
-   * Canon 07 §2 and the owner's finding 2.
+   * Canon 07 §2 and the pilot finding 2.
    *
    * E8 rendered nothing until the first label existed. That made the section —
    * and with it the whole feature — undiscoverable from the rail on exactly the

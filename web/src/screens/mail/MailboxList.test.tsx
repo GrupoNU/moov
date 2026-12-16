@@ -190,7 +190,7 @@ describe("E4: the Snoozed folder and the Scheduled entry", () => {
 });
 
 /**
- * "Destacados" and "Pospuestos" — the two rail entries the owner found missing
+ * "Destacados" and "Pospuestos" — the two rail entries the pilot user found missing
  * (canon 07 §2, finding 3).
  *
  * What is worth pinning is not that they render, but WHEN and WHERE: both are
@@ -272,7 +272,7 @@ describe("the always-visible virtual entries", () => {
 /**
  * P0-5 — the rail is curated, not dumped (canon 07 §2).
  *
- * The state these tests prevent is the one in the owner's screenshot: about
+ * The state these tests prevent is the one in the pilot screenshot: about
  * twenty-five IMAP folders in the sidebar, Calendario and Diario and Fuentes
  * RSS among them, "Problemas de sincronización" whose Conflictos child carried
  * a badge of 26 demanding attention about a folder holding no mail, and — with
@@ -412,7 +412,7 @@ describe("P0-5: the curated rail", () => {
  * Four rail entries (Destacados, Pospuestos, Programados, Salida) have nothing
  * to link to, so they are `<button>`s among anchors — and a bare button brings
  * a border, a grey fill, the platform control font and centred text. The
- * owner's screenshot showed exactly that: grey boxes in a list of plain rows.
+ * pilot screenshot showed exactly that: grey boxes in a list of plain rows.
  *
  * Asserted against the STYLESHEET, because jsdom applies no UA stylesheet and
  * resolves no cascade: a render test would pass with the reset deleted.

@@ -453,7 +453,7 @@ export function SearchOptions({
             }}
           >
             {/*
-              E-15 (owner's decision 2, 2026-09-09): the DEFAULT is the whole
+              E-15 (maintainers' decision 2, 2026-09-09): the DEFAULT is the whole
               account, and the first option now says so.
 
               The wire never changed — an empty scope sends no `in:` at all and

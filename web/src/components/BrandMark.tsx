@@ -33,7 +33,7 @@ import styles from "./BrandMark.module.css";
  * duplicate then ellipsised, so a real pilot brand's panel read
  * "[LOGO] Área …".
  *
- * A SQUARE mark is the opposite case, and it is the one the first owner of the
+ * A SQUARE mark is the opposite case, and it is the one the first operator of the
  * brand panel actually uploaded. A square glyph names nothing: shown alone at
  * a wordmark's height it is a postage stamp with no text anywhere on the
  * screen saying whose product this is. Gmail's own bar is the reference — an

@@ -53,7 +53,7 @@ export function BrandPanel({
   /*
    * The panel draws its name, tagline and logo over the image unless the
    * operator turned that off — which they do when the artwork already carries
-   * the brand, as the pilot owner's does. Without an image the text is the
+   * the brand, as the pilot's does. Without an image the text is the
    * only thing on the panel, so the switch does not apply: a gradient with
    * nothing on it is not a brand panel, it is a coloured rectangle.
    */
@@ -143,7 +143,7 @@ export function BrandPanel({
       {/*
         The scrim belongs to the GRADIENT-ONLY case.
 
-        Over a photograph it is still a colour effect — the owner read the
+        Over a photograph it is still a colour effect — the pilot user read the
         bottom darkening as a tint on their own picture, which is what it is.
         With an image the panel paints nothing over it and legibility comes
         from a text-shadow on the content instead (BrandPanel.module.css).

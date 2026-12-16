@@ -9,11 +9,11 @@ import { I18nProvider } from "../../i18n/I18nProvider";
 import { ComposeButton } from "./ComposeButton";
 
 /**
- * The rail's "Redactar" pill (owner's finding 1, canon 07 §2).
+ * The rail's "Redactar" pill (pilot finding 1, canon 07 §2).
  *
  * Two things are worth pinning, and neither is the styling.
  *
- * The WORD: the owner's finding was that the button said "Escribir" where
+ * The WORD: the pilot finding was that the button said "Escribir" where
  * Gmail says "Redactar". A label that is a reasonable synonym is exactly the
  * kind of drift no type checker catches, so the string is asserted directly in
  * both locales rather than through a key.

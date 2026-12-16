@@ -64,8 +64,8 @@ export interface Branding {
    * Whether the login panel draws the name, the tagline and the logo OVER the
    * splash image. Defaults to true; only meaningful when `splashUrl` is set.
    *
-   * A real splash image often already carries the brand — the pilot owner's
-   * artwork has his logo and slogan painted into it, so the panel drew a second
+   * A real splash image often already carries the brand — the pilot's
+   * artwork has its logo and slogan painted into it, so the panel drew a second
    * copy on top of the first, and no amount of ink-choosing fixes text that
    * should not be there at all.
    *

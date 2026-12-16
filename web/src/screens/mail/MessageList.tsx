@@ -686,7 +686,7 @@ function MessageRow({
 
       <span role="gridcell" className={styles.sender}>
         {/*
-          The blue unread dot is GONE (review §4.3, owner's decision).
+          The blue unread dot is GONE (review §4.3, maintainers' decision).
 
           It was an addition over Gmail, and by the time B-07 landed it was
           saying the same thing twice over: an unread row is already the bold

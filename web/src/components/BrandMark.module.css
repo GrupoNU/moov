@@ -78,7 +78,7 @@
  *
  * `lg` (the login brand panel) is the opposite situation and overrides it
  * below: there the name is a HEADING with half a screen under it, and
- * ellipsising it produced "NU Desa…" on the owner's own panel — the product
+ * ellipsising it produced "NU Desa…" on the pilot's own panel — the product
  * introducing itself by an abbreviation nobody chose.
  */
 .name {
@@ -190,7 +190,7 @@
  *
  * A 28px wordmark reads fine: it is 28px tall and 100px wide, so there is a
  * legible amount of ink on the screen. A 28px SQUARE mark is a postage stamp
- * with a quarter of the area — and it is the shape the first owner of the
+ * with a quarter of the area — and it is the shape the first operator of the
  * brand panel actually uploaded. Equal heights do not produce equal presence,
  * so the square gets the taller box (canon 07 §1 measures Gmail's own bar mark
  * at ~40px) and the wordmark keeps the shorter one.

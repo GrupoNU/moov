@@ -83,7 +83,7 @@ describe("A-07/E-10: the search track's width", () => {
 });
 
 /**
- * The settings gear's geometry (owner: the old one "looks deformed",
+ * The settings gear's geometry (pilot review: the old one "looks deformed",
  * 2026-09-11).
  *
  * # What this exists to prevent

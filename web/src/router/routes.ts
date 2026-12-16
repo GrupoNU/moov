@@ -105,7 +105,7 @@ export type Route =
    */
   | { readonly kind: "outbox" }
   /**
-   * "Destacados" — the starred view (canon 07 §2, owner's finding 3).
+   * "Destacados" — the starred view (canon 07 §2, pilot finding 3).
    *
    * Gmail lists it second in the rail, right under Recibidos, and it is not a
    * folder: a star is the `$flagged` IMAP system flag on a message that stays
@@ -124,7 +124,7 @@ export type Route =
       readonly page?: PageNumber;
     }
   /**
-   * "Pospuestos" before the Snoozed folder exists (owner's finding 3).
+   * "Pospuestos" before the Snoozed folder exists (pilot finding 3).
    *
    * GC-10 makes snoozing a real IMAP move and the folder is created on demand,
    * so an account that has never snoozed anything has no mailbox to route to —

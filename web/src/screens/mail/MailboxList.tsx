@@ -70,7 +70,7 @@ export interface MailboxListProps {
     readonly onSelect: () => void;
   };
   /**
-   * "Destacados" — the starred view (canon 07 §2, owner's finding 3).
+   * "Destacados" — the starred view (canon 07 §2, pilot finding 3).
    *
    * ALWAYS drawn, unlike the Outbox and Scheduled rows below. Gmail lists it
    * second in the rail whether or not anything is starred, and that is the
@@ -112,7 +112,7 @@ export interface MailboxListProps {
    */
   readonly snoozedMailboxName?: string | undefined;
   /**
-   * "Pospuestos" when the Snoozed FOLDER does not exist yet (owner's finding 3).
+   * "Pospuestos" when the Snoozed FOLDER does not exist yet (pilot finding 3).
    *
    * GC-10 makes snoozing a real IMAP move, and `internal/sync/snooze.go`
    * creates the folder on demand — so until the user snoozes for the first
@@ -471,7 +471,7 @@ export function MailboxList({
         reveals nothing is a control that lies. With the rail COLLAPSED the
         section's contents stay closed regardless: canon 07 §2 collapses the
         rail to a handful of DISTINCT icons, and a dozen identical generic
-        folder glyphs is precisely the state the owner's screenshot showed.
+        folder glyphs is precisely the state the pilot screenshot showed.
       */}
       {more.length > 0 && (
         <>
@@ -572,7 +572,7 @@ function StarredRow({
 }
 
 /**
- * "Pospuestos" before the Snoozed folder exists (owner's finding 3).
+ * "Pospuestos" before the Snoozed folder exists (pilot finding 3).
  *
  * Visually identical to the real folder's row — same clock icon, same name — so
  * that the entry does not appear to CHANGE when the folder is finally created;

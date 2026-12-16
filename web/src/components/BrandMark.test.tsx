@@ -116,7 +116,7 @@ describe("a customer logo", () => {
 
   it("brings the text name BACK for a square mark", () => {
     /*
-     * The owner's finding, and the reason the rule is by shape rather than
+     * The pilot finding, and the reason the rule is by shape rather than
      * absolute: a square glyph names nothing. Shown alone it leaves the product
      * unnamed anywhere on the screen. Gmail's own bar is the reference — an "M"
      * glyph WITH the word "Gmail" beside it.

@@ -3,7 +3,7 @@
  *
  * # Why the shape decides anything
  *
- * The first owner to configure a brand uploaded a SQUARE mark, and the top bar
+ * The first operator to configure a brand uploaded a SQUARE mark, and the top bar
  * rendered it at a wordmark's height — 28px, which for a square is a postage
  * stamp with a quarter of a wordmark's ink. Equal heights do not produce equal
  * presence when one mark is four times wider than the other, so the height is

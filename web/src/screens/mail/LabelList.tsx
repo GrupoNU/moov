@@ -24,7 +24,7 @@ import styles from "./LabelList.module.css";
  *
  * E8 rendered nothing at all until the first label existed, reasoning that an
  * empty heading is a permanent reminder of an unused feature. Against the
- * benchmark that governs this epic that is the wrong trade, and the owner hit
+ * benchmark that governs this epic that is the wrong trade, and the pilot user hit
  * it directly: on an account with no labels the "Etiquetas" section was simply
  * missing, so there was no way to discover labels FROM the place labels live.
  * The feature was reachable only by already knowing it was in Settings.

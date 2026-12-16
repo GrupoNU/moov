@@ -1827,7 +1827,7 @@ export function MailScreen(): React.JSX.Element {
    * can be declined for reasons having nothing to do with the row the user
    * clicked. One refusal is enough: `dispatchAction` sees a non-empty `failed`
    * and shows "that action did not go through" over a star that visibly
-   * turned yellow — which is the error the owner hit.
+   * turned yellow — which is the error the pilot user hit.
    *
    * It is wrong at the client too: `planAction` builds its optimistic patch
    * only for ids present in the window and silently skips the rest, so the

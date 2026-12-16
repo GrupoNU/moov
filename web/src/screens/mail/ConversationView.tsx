@@ -114,7 +114,7 @@ export interface ConversationViewProps {
    * `position: sticky`. Sticky pins against the scrollport's PADDING edge, and
    * the scrollport has a bottom padding — so the strip stopped short of the
    * pane's bottom and the message scrolled through the gap beneath it. The
-   * owner caught it in the live pilot. A negative margin does not help: it
+   * pilot user caught it in the live pilot. A negative margin does not help: it
    * moves the box, not the position sticky pins to.
    *
    * The fix is the arrangement the single-message reader already has — the row

@@ -33,7 +33,7 @@ beforeEach(() => {
  * to change in one place and not the other.
  *
  * What is NOT tested here: that the thumbnails look like what they describe.
- * That is a screenshot's job, and the director's side-by-side gate is where it
+ * That is a screenshot's job, and the side-by-side review gate is where it
  * belongs.
  */
 

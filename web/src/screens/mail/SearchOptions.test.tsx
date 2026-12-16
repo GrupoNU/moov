@@ -267,7 +267,7 @@ describe("Crear filtro (E12/B7)", () => {
 });
 
 /**
- * E-15 — the default scope, named for what it actually is (owner's decision 2,
+ * E-15 — the default scope, named for what it actually is (maintainers' decision 2,
  * 2026-09-09).
  *
  * The WIRE never scoped a search to a folder: an empty `in:` sends no scope

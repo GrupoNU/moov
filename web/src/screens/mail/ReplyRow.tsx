@@ -4,7 +4,7 @@ import styles from "./ReplyRow.module.css";
 
 /**
  * The reader's reply verbs, as the strip pinned to the bottom of the pane
- * (canon 07 §6; owner's screenshots, 2026-09-10 and 2026-09-11).
+ * (canon 07 §6; pilot screenshots, 2026-09-10 and 2026-09-11).
  *
  * # Why this is its own component
  *
@@ -20,7 +20,7 @@ import styles from "./ReplyRow.module.css";
  * it still rendered inside the scrolling column. Sticky pins against the
  * scrollport's PADDING edge, and that scrollport has a bottom padding — so the
  * strip stopped short of the pane's bottom and the message scrolled through
- * the gap underneath it. The owner saw it in the live pilot. A negative margin
+ * the gap underneath it. The pilot user saw it in the live pilot. A negative margin
  * does not fix it: it moves the box, not the edge sticky pins to.
  *
  * So the row is a real `flex: none` last child of the pane's column, after the

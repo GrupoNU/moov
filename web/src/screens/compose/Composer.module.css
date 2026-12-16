@@ -379,7 +379,7 @@
 
 /*
  * D-09: the split send button — the pill and its schedule caret, welded
- * (owner's decision, 2026-09-09).
+ * (maintainers' decision, 2026-09-09).
  *
  * The two halves are separate <button>s inside one group rather than one
  * button with a nested control, because they do different things and each must

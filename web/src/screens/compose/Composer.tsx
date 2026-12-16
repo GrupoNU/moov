@@ -344,7 +344,7 @@ export function Composer({
   const [showFormatBar, setShowFormatBar] = useState(() => loadComposeFormatBar());
 
   /**
-   * D-09: whether the send pill carries its schedule caret (owner's decision,
+   * D-09: whether the send pill carries its schedule caret (maintainers' decision,
    * 2026-09-09).
    *
    * Two conditions, and neither is cosmetic. The server must ADVERTISE a
@@ -1611,7 +1611,7 @@ export function Composer({
           <div className={styles.footerLeft}>
             {/*
               D-09: Send is a SPLIT BUTTON — the pill, with the schedule caret
-              welded to its right edge (owner's decision, 2026-09-09).
+              welded to its right edge (maintainers' decision, 2026-09-09).
 
               The clock that used to float loose beside Send is gone. Its
               rationale was real and is recorded in `ScheduleMenu`'s header, so

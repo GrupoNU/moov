@@ -370,7 +370,7 @@ const CHROMA_DECAY = 0.75;
  *
  * The first cut gave all three tones one chroma ceiling and separated them by
  * lightness alone. Live on a pastel primary (#b8faff) that produced #afebef,
- * #b6f1f6 and #cffcff — and the owner, comparing with Gmail, saw ONE colour.
+ * #b6f1f6 and #cffcff — and the pilot user, comparing with Gmail, saw ONE colour.
  * He was right: a pastel's chroma is already under any shared cap, so the only
  * axis left was lightness, and 0.90/0.92/0.96 is not a visible step.
  *
@@ -535,7 +535,7 @@ function deriveTheme(
    *
    * The per-tone chroma ceilings do the work for a saturated brand, but a
    * brand can be pale enough that its chroma is under all three of them — and
-   * then only lightness separates the tones, which is the defect the owner saw
+   * then only lightness separates the tones, which is the defect the pilot user saw
    * live. So the result is MEASURED (OKLab ΔE) and, when a pair is too close,
    * the CONTAINER is pushed away in steps of 0.01 L.
    *

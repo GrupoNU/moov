@@ -174,13 +174,13 @@ export function TopBar({
           aria-expanded={quickSettingsOpen}
         >
           {/*
-            The gear, Material Symbols "settings" geometry (owner: the old one
+            The gear, Material Symbols "settings" geometry (pilot review: the old one
             "looks deformed", 2026-09-11).
 
             What was here was drawn by hand as one long relative path, and its
             teeth were genuinely uneven — different widths, different reaches,
             and the ring was not concentric with the hub. At 18px that reads as
-            a smudge rather than as a gear, which is what the owner saw.
+            a smudge rather than as a gear, which is what the pilot user saw.
 
             This one is GENERATED, not drawn: sixteen vertices, one every
             22.5°, alternating between an outer radius of 8 and an inner radius

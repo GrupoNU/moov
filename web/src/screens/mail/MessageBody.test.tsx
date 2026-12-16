@@ -214,7 +214,7 @@ describe("signing survives a re-render in flight", () => {
 });
 
 /**
- * The owner's second symptom — "there is nothing that lets me view them".
+ * The pilot's second symptom — "there is nothing that lets me view them".
  *
  * The offer was always rendered; what it did was nothing, because the signed
  * map never survived (see above). Clicking it hid the banner and left the
