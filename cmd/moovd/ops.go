@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -32,9 +33,12 @@ import (
 //     API's queueing rather than the process's health, which is exactly backwards
 //     for the thing an orchestrator restarts on.
 //
-// Neither endpoint is authenticated, because neither is reachable from outside
-// the Docker networks. That is a property of the deployment, stated here so it
-// is re-checked if this listener is ever published.
+// /healthz is never authenticated: the container healthcheck and any
+// orchestrator need it, and it carries nothing but the version. /metrics is
+// gated by a bearer token when MOOV_METRICS_TOKEN is set (security audit
+// 2026-12-15, INFRA-8): "not reachable from outside the Docker networks" is
+// true, but moovd joins Mailcow's network, and every container there could
+// read the series. Without a token, the listener address is the only fence.
 
 // opsComponents holds the operational server.
 type opsComponents struct {
@@ -84,7 +88,12 @@ func startOps(
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handleHealthz)
-	mux.HandleFunc("GET /metrics", handleMetrics(m))
+	mux.HandleFunc("GET /metrics", handleMetrics(m, cfg.MetricsToken))
+	if cfg.MetricsToken == "" {
+		logger.Warn("operational server: /metrics is unauthenticated",
+			"addr", cfg.HTTPAddr,
+			"fix", "set MOOV_METRICS_TOKEN (or _FILE) and scrape with that bearer token")
+	}
 
 	srv := &http.Server{
 		Handler:           mux,
@@ -132,9 +141,17 @@ func handleHealthz(w http.ResponseWriter, _ *http.Request) {
 	})
 }
 
-// handleMetrics serves the Prometheus exposition.
-func handleMetrics(m *metrics.Metrics) http.HandlerFunc {
+// handleMetrics serves the Prometheus exposition, behind `Authorization:
+// Bearer <token>` when token is non-empty (compared in constant time).
+func handleMetrics(m *metrics.Metrics, token string) http.HandlerFunc {
+	want := []byte("Bearer " + token)
 	return func(w http.ResponseWriter, r *http.Request) {
+		if token != "" && subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), want) != 1 {
+			w.Header().Set("WWW-Authenticate", `Bearer realm="moov-metrics"`)
+			w.Header().Set("Cache-Control", "no-store")
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
 		w.Header().Set("Content-Type", metrics.ContentType)
 		w.Header().Set("Cache-Control", "no-store")
 		if err := m.Registry().Write(w); err != nil {

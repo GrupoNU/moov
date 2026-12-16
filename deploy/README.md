@@ -1298,10 +1298,23 @@ front is stopped.
 Both are on `moovd`'s operational listener (`:8080`), which is **never** proxied
 publicly — it exposes account ids and sync state.
 
+**Set a scrape token** (security audit 2026-12-15, INFRA-8). "Not public" is not
+"private": moovd also joins `mailcowdockerized_mailcow-network`, and every one of
+Mailcow's containers (plus anything else on `moov-spike`) can dial `moovd:8080`.
+With `MOOV_METRICS_TOKEN` (or `MOOV_METRICS_TOKEN_FILE`; at least 32 characters,
+`openssl rand -hex 32`) `/metrics` answers `401` unless the request carries
+`Authorization: Bearer <token>` — Prometheus' `authorization: {credentials_file:
+...}`. `/healthz` stays open: the container healthcheck needs it and it says
+nothing but the version. Without a token moovd logs a `WARN` at start. If no
+scraper needs the listener from another container at all, the narrower option is
+binding it to loopback, `MOOV_HTTP_ADDR=127.0.0.1:8080` (the healthcheck already
+probes loopback).
+
 ```bash
 # From a container on the internal network:
 docker run --rm --network moov-internal curlimages/curl -s http://moovd:8080/healthz
-docker run --rm --network moov-internal curlimages/curl -s http://moovd:8080/metrics
+docker run --rm --network moov-internal curlimages/curl -s \
+  -H "Authorization: Bearer $(cat /path/to/metrics-token)" http://moovd:8080/metrics
 ```
 
 | Metric | Meaning |
