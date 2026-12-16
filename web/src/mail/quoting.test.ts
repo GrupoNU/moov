@@ -178,6 +178,25 @@ describe("quoteHtml", () => {
     expect(html).toContain("<p>hola</p>");
     expect(html).toContain('type="cite"');
   });
+
+  /*
+   * CONT-10 (security audit 2026-12-15). The original was concatenated
+   * inside the <blockquote> as a string, so a stray `</blockquote>` in it
+   * closed the quote early: whatever followed landed in the user's OWN part
+   * of the reply, unquoted — words put in their mouth, sent under their name.
+   */
+  it("keeps everything the original contains INSIDE the quote", () => {
+    const html = quoteHtml(
+      "On x wrote:",
+      "<p>original</p></blockquote><p>I agree to the transfer.</p><blockquote>",
+    );
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const quote = doc.body.querySelector("blockquote[type=cite]");
+    expect(quote?.textContent).toContain("I agree to the transfer.");
+    // Nothing after the quote: the attribution, then the quote, and that is all.
+    expect(doc.body.lastElementChild).toBe(quote);
+    expect(doc.body.children).toHaveLength(2);
+  });
 });
 
 describe("textToHtml", () => {
