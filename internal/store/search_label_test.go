@@ -98,9 +98,7 @@ func labelCorpus(t *testing.T, s *store.Store, n int) (acct store.Account, other
 	if _, err := s.InsertMessages(ctx, msgs); err != nil {
 		t.Fatalf("seeding the label corpus: %v", err)
 	}
-	if _, err := s.Pool().Exec(ctx, `ANALYZE messages; ANALYZE message_state`); err != nil {
-		t.Fatalf("ANALYZE: %v", err)
-	}
+	settleForThePlanner(t, s)
 	return acct, other, boxes
 }
 
@@ -277,7 +275,7 @@ func TestAccountListKeywordPagesWithTheCursor(t *testing.T) {
 // AccountListQuery.build documents: a builder that paraphrases the predicate
 // falls off its index while a test written against a paraphrase keeps passing.
 func TestAccountWideLabelViewProbesIndexOnly(t *testing.T) {
-	s := testStore(t)
+	s := freshStore(t) // see freshdb_test.go: a plan canary must not measure the suite's history
 	acct, _, _ := labelCorpus(t, s, 2000)
 
 	sql, args := store.BuildAccountListSQL(store.AccountListQuery{
@@ -353,7 +351,7 @@ func TestCollapsedLabelViewFiltersByKeyword(t *testing.T) {
 // The covering index is on message_state and the GIN is on messages, so they
 // should not compete — this is what proves it rather than assuming it.
 func TestCoveringIndexDoesNotDisturbTheTextSearchPlan(t *testing.T) {
-	s := testStore(t)
+	s := freshStore(t) // see freshdb_test.go: a plan canary must not measure the suite's history
 	acct, _, _ := labelCorpus(t, s, 2000)
 
 	// A RARE term. The corpus deliberately puts "proyecto" on every message, and
@@ -368,6 +366,35 @@ func TestCoveringIndexDoesNotDisturbTheTextSearchPlan(t *testing.T) {
 		t.Errorf("the text search no longer reaches the composite GIN — migration 0011's "+
 			"index is competing with it, which is the S3 §5.3 failure (1.6 ms -> 13,085 ms).\n"+
 			"Plan:\n%s", plan)
+	}
+}
+
+// settleForThePlanner brings freshly seeded tables to the state a production
+// store is in between writes, so a plan canary measures the indexes rather
+// than the seeding.
+//
+// ANALYZE alone is NOT enough, and that is what kept the two canaries above red
+// on every fresh database (CI included) from 2026-08-26 on:
+//
+//   - An Index Only Scan is only cheap when the visibility map says the heap
+//     pages are all-visible. ANALYZE never sets it; VACUUM does. With
+//     pg_class.relallvisible = 0 the planner costs every index-only probe as a
+//     heap fetch too, at which point the narrower message_state_pkey wins and
+//     message_state_cover looks useless — on a table nobody has vacuumed yet.
+//   - messages_acct_tsv_gin is a GIN index with fastupdate on, so rows inserted
+//     since the last VACUUM sit in its pending list, which the planner costs as
+//     an unindexed scan. On a just-seeded 4,000-row table that made a
+//     sequential scan look cheaper than the composite GIN.
+//
+// Whether autovacuum happened to reach the tables before EXPLAIN ran is what
+// made this look like load-dependent flakiness. In production both tables are
+// vacuumed continuously, so VACUUM here makes the fixture representative, not
+// favourable. It runs as its own statement because VACUUM cannot run inside the
+// implicit transaction of a multi-statement query.
+func settleForThePlanner(t *testing.T, s *store.Store) {
+	t.Helper()
+	if _, err := s.Pool().Exec(context.Background(), `VACUUM (ANALYZE) messages, message_state`); err != nil {
+		t.Fatalf("VACUUM (ANALYZE): %v", err)
 	}
 }
 
