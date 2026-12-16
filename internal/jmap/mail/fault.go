@@ -114,6 +114,15 @@ func serverFail(what string, err error) *jmap.MethodError {
 		return jmap.NewMethodError(jmap.CodeServerUnavailable).
 			WithDescription("%s: request canceled or timed out", what)
 	}
+	if errors.Is(err, ErrSieveCredentialRejected) {
+		// Classified, not a fault: ManageSieve refused the stored credential
+		// (an app password without sieve_access). §3.6.2 forbidden — "would
+		// violate an ACL or other permissions policy" — is literally what
+		// Mailcow's per-protocol grant is. The adapter already logged the
+		// operator's WARN.
+		return jmap.NewMethodError(jmap.CodeForbidden).
+			WithDescription("%s", sieveCredentialRejectedDescription)
+	}
 	return jmap.NewMethodError(jmap.CodeServerFail).
 		WithDescription("%s failed", what).
 		WithCause(err)

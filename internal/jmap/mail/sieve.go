@@ -432,6 +432,9 @@ func validateSieveName(name string) *setError {
 
 // sieveSetError maps the adapter vocabulary onto §2.4's SetError types.
 func sieveSetError(err error) *setError {
+	if se, ok := sieveCredentialSetError(err); ok {
+		return &se
+	}
 	var invalid *SieveInvalidError
 	if errors.As(err, &invalid) {
 		// §2.4 invalidSieve: "The SieveScript content violates the Sieve
