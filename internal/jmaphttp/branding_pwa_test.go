@@ -632,9 +632,17 @@ func TestBrandingIconRouteRefusesUnknownNames(t *testing.T) {
 	// A path that walks up out of the icon route reaches, at most, the mux's
 	// redirect to the cleaned path or the public asset it names — never a
 	// different file. The asset route's own traversal tests cover the rest.
+	//
+	// The redirect is 301 up to Go 1.26 and 307 from Go 1.27 (ServeMux now
+	// preserves the method); either way it must point at the cleaned path and
+	// nowhere else.
 	rec := getBranding(t, srv, brandingIconPrefix+"../assets/names.test/logo.png", "names.test", nil)
 	switch rec.Code {
-	case http.StatusNotFound, http.StatusMovedPermanently:
+	case http.StatusNotFound:
+	case http.StatusMovedPermanently, http.StatusTemporaryRedirect:
+		if loc, want := rec.Header().Get("Location"), "/branding/assets/names.test/logo.png"; loc != want {
+			t.Errorf("traversal through the icon route redirected to %q, want %q", loc, want)
+		}
 	case http.StatusOK:
 		if !bytes.Equal(rec.Body.Bytes(), redLogoPNG(t)) {
 			t.Errorf("traversal through the icon route served %d unexpected bytes", rec.Body.Len())
