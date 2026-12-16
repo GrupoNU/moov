@@ -76,7 +76,19 @@ export type AuthState =
    * A delegated link that cannot be used: expired, invalid, already spent, or
    * for an account that cannot sign in. NEVER the login form.
    */
-  | { readonly status: "link-dead"; readonly reason: DelegatedFailure };
+  | { readonly status: "link-dead"; readonly reason: DelegatedFailure }
+  /**
+   * A delegated link landed on a tab signed in to a DIFFERENT mailbox
+   * (AUTH-9). The link's session exists server-side but is not adopted, and
+   * the tab's own session is untouched in storage, until the user chooses.
+   */
+  | {
+      readonly status: "delegated-confirm";
+      /** The mailbox the link opens (verified: it comes from the exchange). */
+      readonly address: string;
+      /** The mailbox this tab is signed in to now. */
+      readonly current: string;
+    };
 
 /** What went wrong with a delegated link, in terms the screen renders. */
 export type DelegatedFailure =
@@ -109,6 +121,13 @@ interface AuthContextValue {
   readonly credential: AuthCredential | undefined;
   /** True when the account is in its read-only retention phase (§2.4). */
   readonly readOnly: boolean;
+  /** In `delegated-confirm`: open the link's mailbox, replacing the tab's. */
+  readonly confirmDelegated: () => void;
+  /**
+   * In `delegated-confirm`: keep the tab's mailbox. The link's session is
+   * revoked server-side (it was minted by the exchange) and dropped.
+   */
+  readonly declineDelegated: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -195,6 +214,11 @@ export function AuthProvider({
    */
   const bearerRef = useRef<StoredBearerSession | undefined>(undefined);
 
+  /** The two sessions a `delegated-confirm` is choosing between (AUTH-9). */
+  const pendingRef = useRef<
+    { readonly incoming: StoredBearerSession; readonly previous: PersistedSession } | undefined
+  >(undefined);
+
   const endSession = useCallback((next: AuthState): void => {
     bearerRef.current = undefined;
     clearSession(storageRef.current);
@@ -273,13 +297,34 @@ export function AuthProvider({
       }
 
       if (token !== undefined) {
+        /*
+         * AUTH-9: what the tab holds BEFORE the link, read now because
+         * adopting would overwrite it. A link carries a token for whatever
+         * mailbox its sender chose; replacing another mailbox's session
+         * without a word is login CSRF — someone with a fresh link to their
+         * own event mailbox could have another person write into it unaware.
+         */
+        const previous = loadSession(storageRef.current);
         const outcome = await exchangeDelegatedToken(token, fetchImpl, controller.signal);
         if (cancelled) return;
         if (outcome.kind !== "ok") {
           endSession({ status: "link-dead", reason: failureFor(outcome) });
           return;
         }
-        await adoptBearer(toStoredBearer(outcome.session), controller.signal);
+        const incoming = toStoredBearer(outcome.session);
+        if (
+          previous !== undefined &&
+          previous.username.toLowerCase() !== incoming.username.toLowerCase()
+        ) {
+          pendingRef.current = { incoming, previous };
+          setState({
+            status: "delegated-confirm",
+            address: incoming.username,
+            current: previous.username,
+          });
+          return;
+        }
+        await adoptBearer(incoming, controller.signal);
         return;
       }
 
@@ -474,6 +519,48 @@ export function AuthProvider({
     endSession({ status: "anonymous" });
   }, [endSession, fetchImpl]);
 
+  const confirmDelegated = useCallback((): void => {
+    const pending = pendingRef.current;
+    if (pending === undefined) return;
+    pendingRef.current = undefined;
+    setState({ status: "restoring" });
+    void adoptBearer(pending.incoming);
+  }, [adoptBearer]);
+
+  const declineDelegated = useCallback((): void => {
+    const pending = pendingRef.current;
+    if (pending === undefined) return;
+    pendingRef.current = undefined;
+    // The exchange already minted it; a session nobody will use must not
+    // stay alive server-side for twelve hours.
+    void logoutDelegatedSession(pending.incoming.token, fetchImpl);
+    if (typeof window !== "undefined") {
+      // Off the landing route, so a reload does not read as a dead link.
+      window.history.replaceState(window.history.state, "", "/");
+    }
+    setState({ status: "restoring" });
+
+    const { previous } = pending;
+    if (previous.kind === "bearer") {
+      void adoptBearer(previous);
+      return;
+    }
+    // The Basic restore, as at startup: revalidate, never trust.
+    void (async () => {
+      try {
+        const { session } = await authenticateImpl(previous);
+        setState({ status: "authenticated", session, username: previous.username });
+      } catch (error) {
+        const apiError = apiErrorFromThrown(error);
+        if (apiError.kind === "invalid-credentials" || apiError.kind === "not-provisioned") {
+          endSession({ status: "anonymous" });
+          return;
+        }
+        setState({ status: "anonymous" });
+      }
+    })();
+  }, [adoptBearer, authenticateImpl, endSession, fetchImpl]);
+
   const onUnauthorized = useCallback((): void => {
     const current = bearerRef.current;
     endSession(
@@ -500,8 +587,10 @@ export function AuthProvider({
       onUnauthorized,
       credential,
       readOnly: state.status === "authenticated" && state.delegated?.readOnly === true,
+      confirmDelegated,
+      declineDelegated,
     }),
-    [state, signIn, signOut, onUnauthorized, credential],
+    [state, signIn, signOut, onUnauthorized, credential, confirmDelegated, declineDelegated],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

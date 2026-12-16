@@ -8,6 +8,7 @@ import { PrefsProvider, usePrefs } from "./mail/PrefsProvider";
 import { prefsMigrationPatch, writePrefsMirrors } from "./mail/prefsMirrors";
 import { OfflineProvider } from "./offline/OfflineProvider";
 import { RouterProvider } from "./router/RouterProvider";
+import { DelegatedConfirmScreen } from "./screens/login/DelegatedConfirmScreen";
 import { DelegatedLinkScreen } from "./screens/login/DelegatedLinkScreen";
 import { LoginScreen } from "./screens/login/LoginScreen";
 import { MailScreen } from "./screens/mail/MailScreen";
@@ -68,6 +69,10 @@ function Router(): React.JSX.Element {
        * only screen that helps says "open the mail again from the portal".
        */
       return <DelegatedLinkScreen reason={state.reason} />;
+
+    case "delegated-confirm":
+      // AUTH-9: a link that would replace another mailbox's session asks first.
+      return <DelegatedConfirmScreen address={state.address} current={state.current} />;
 
     case "authenticated":
       return (
