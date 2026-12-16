@@ -1,14 +1,16 @@
 # Moov Mail — continuous integration.
 #
-# Four jobs, deliberately separate so a failure names its own cause:
+# Jobs, deliberately separate so a failure names its own cause:
 #   build        formatting, vet, lint, build, unit tests
 #   corpus       the MIME corpus matches its manifest and git is not rewriting it
 #   store        migrations apply and the mandated PostgreSQL settings are ACTIVE
 #   conformance  the JMAP server answers RFC 8620/8621 as specified
 #   web          the PWA typechecks, lints, tests and builds (L2-pwa epic P1)
 #
-# Every action is pinned to a released major/minor tag, and nothing here needs a
-# paid plan or a self-hosted runner.
+# Supply chain: every action is pinned to a full commit SHA, with the tag it was
+# resolved from in a comment (a tag can be moved; a SHA cannot).
+# Permissions are granted per job, and none of these jobs needs more than to
+# read the repository. Nothing here needs a paid plan or a self-hosted runner.
 
 name: CI
 
@@ -18,8 +20,8 @@ on:
   pull_request:
   workflow_dispatch:
 
-permissions:
-  contents: read
+# Nothing by default; each job asks for what it needs.
+permissions: {}
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -34,10 +36,12 @@ jobs:
   build:
     name: Build, vet, lint, test
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: true
@@ -65,7 +69,7 @@ jobs:
         run: go vet ./...
 
       - name: golangci-lint
-        uses: golangci/golangci-lint-action@v7
+        uses: golangci/golangci-lint-action@9fae48acfc02a90574d7c304a1758ef9895495fa # v7.0.1
         with:
           version: ${{ env.GOLANGCI_VERSION }}
           args: --timeout=5m
@@ -81,13 +85,15 @@ jobs:
   corpus:
     name: MIME corpus integrity
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     steps:
       # fetch-depth: 0 is not needed, but the checkout MUST leave a real git
       # work tree: corpuscheck asks git itself whether it considers the .eml
       # files text, and that question has no answer outside a repository.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: true
@@ -107,6 +113,8 @@ jobs:
   store:
     name: Store migrations against PostgreSQL 17
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
 
     services:
       postgres:
@@ -126,9 +134,9 @@ jobs:
           --health-retries 20
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: true
@@ -146,6 +154,8 @@ jobs:
   conformance:
     name: JMAP conformance (RFC 8620/8621)
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
 
     # WHY THIS IS NOT THE OFFICIAL jmapio SUITE
     #
@@ -187,9 +197,9 @@ jobs:
           --health-retries 20
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: true
@@ -205,6 +215,8 @@ jobs:
   web:
     name: PWA typecheck, lint, test, build
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
 
     # A job of its own rather than steps inside `build`, for the same reason
     # every other job here is separate: a failure must name its own cause. A
@@ -221,9 +233,9 @@ jobs:
         working-directory: web
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -252,3 +264,4 @@ jobs:
 
       - name: Build
         run: npm run build
+
