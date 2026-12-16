@@ -421,7 +421,13 @@ function responseFor(
     if (id !== clientId) continue;
     if (name === "error") {
       const err = isMethodError(args) ? args : undefined;
-      throw new MailApiError(`JMAP method error: ${err?.type ?? "unknown"}`, err);
+      // The server's description is preferred, as in mail/write.ts: for a
+      // refusal it can classify (e.g. an app password without Sieve) it
+      // names the fix, and the settings sections render this message.
+      throw new MailApiError(
+        err?.description ?? `JMAP method error: ${err?.type ?? "unknown"}`,
+        err,
+      );
     }
     return args;
   }

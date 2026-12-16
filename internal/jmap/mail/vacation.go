@@ -208,6 +208,10 @@ func (d *Deps) handleVacationSet(ctx context.Context, args json.RawMessage) (any
 						Description: invalid.Description})
 					continue
 				}
+				if se, ok := sieveCredentialSetError(err); ok {
+					setNotUpdated(resp, id, se)
+					continue
+				}
 				setNotUpdated(resp, id, setError{Type: setErrServerFail,
 					Description: "storing the vacation response failed"})
 				continue

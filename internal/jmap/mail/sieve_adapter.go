@@ -107,6 +107,15 @@ func (a *SieveAdapter) withClient(ctx context.Context, accountID int64, fn func(
 	}
 	c, err := a.connect(ctx, account)
 	if err != nil {
+		if errors.Is(err, sieve.ErrAuthFailed) {
+			// Classified, so the dispatcher will not log it as a fault: this
+			// WARN is the operator's line, and it names the fix.
+			a.log.Warn("managesieve refused the account's stored credential; if mail sync works "+
+				"for this account, its Mailcow app password lacks sieve_access — allow Sieve on it",
+				"account_id", accountID, "mailbox", account.Email)
+			return fmt.Errorf("connecting managesieve for account %d: %w: %w",
+				accountID, ErrSieveCredentialRejected, err)
+		}
 		return fmt.Errorf("connecting managesieve for account %d: %w", accountID, err)
 	}
 	defer func() {

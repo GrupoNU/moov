@@ -381,3 +381,45 @@ func mustHash(t *testing.T, s string) blob.Hash {
 	}
 	return h
 }
+
+// A ManageSieve AUTHENTICATE refusal is classified at the adapter: callers
+// see ErrSieveCredentialRejected (and still the underlying sieve error, for
+// the log), while a transport failure is NOT reclassified — only the one
+// condition with a known fix gets the explained answer.
+func TestSieveAdapterClassifiesRejectedCredential(t *testing.T) {
+	f := newFixture(t)
+	authFailed := fmt.Errorf("sieve: %w for %s", sieve.ErrAuthFailed, f.account.Email)
+	refused := errors.New("dial tcp 172.22.1.250:4190: connect: connection refused")
+
+	for _, tc := range []struct {
+		name         string
+		connectErr   error
+		wantRejected bool
+	}{
+		{"auth refused", authFailed, true},
+		{"transport failure", refused, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			adapter, err := mail.NewSieveAdapter(mail.SieveAdapterConfig{
+				Store: f.store,
+				Blobs: f.blobs,
+				Connect: func(context.Context, store.Account) (sieve.Client, error) {
+					return nil, tc.connectErr
+				},
+			})
+			if err != nil {
+				t.Fatalf("NewSieveAdapter: %v", err)
+			}
+			_, err = adapter.GetFilters(f.ctx, f.account.ID)
+			if err == nil {
+				t.Fatal("GetFilters succeeded with a failing connector")
+			}
+			if got := errors.Is(err, mail.ErrSieveCredentialRejected); got != tc.wantRejected {
+				t.Errorf("errors.Is(err, ErrSieveCredentialRejected) = %v, want %v (err: %v)", got, tc.wantRejected, err)
+			}
+			if !errors.Is(err, tc.connectErr) {
+				t.Errorf("the underlying cause was dropped from the chain: %v", err)
+			}
+		})
+	}
+}

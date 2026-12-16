@@ -1,0 +1,160 @@
+package provision
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/GrupoNU/moov/internal/sieve"
+)
+
+// The -app-password (pilot) path registers a credential an operator created
+// by hand in the Mailcow UI. It used to be proven by an IMAP LOGIN only, so a
+// credential created without sieve_access was accepted, stored, synced mail
+// perfectly — and failed every Settings → Filters / Forwarding / Vacation
+// call with serverFail for as long as it lived. In production that was 12 of
+// 14 accounts. These tests pin that the hole is closed at registration time,
+// while the operator is still at the terminal.
+
+// fakeSieveValidator records the ManageSieve configs it was asked to prove.
+type fakeSieveValidator struct {
+	mu    sync.Mutex
+	calls []sieve.Config
+	err   error
+}
+
+func (f *fakeSieveValidator) ValidateSieve(_ context.Context, cfg sieve.Config) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, cfg)
+	return f.err
+}
+
+func TestProvisionDirectModeProvesSieveAccess(t *testing.T) {
+	h := newHarness(t)
+	sv := &fakeSieveValidator{}
+	h.p.WithSieveValidator(sv)
+	const appPassword = "OPERATOR-SUPPLIED-APP-PASSWORD-42" // secret-guard:allow — test fixture
+
+	if _, err := h.p.Provision(context.Background(), Request{
+		Email: "user@example.com", AppPassword: appPassword,
+	}); err != nil {
+		t.Fatalf("Provision: %v", err)
+	}
+	if len(sv.calls) != 1 {
+		t.Fatalf("ManageSieve validations = %d, want exactly 1", len(sv.calls))
+	}
+	got := sv.calls[0]
+	if got.Username != "user@example.com" || got.Password != appPassword {
+		t.Error("the ManageSieve proof did not use the supplied app password for the mailbox")
+	}
+	if got.Host != "dovecot" || got.Port != sieve.DefaultPort {
+		t.Errorf("ManageSieve endpoint = %s:%d, want dovecot:%d (the IMAP host, RFC 5804 port)",
+			got.Host, got.Port, sieve.DefaultPort)
+	}
+	if got.TLSServerName != "mail.example.com" {
+		t.Errorf("TLSServerName = %q, want the IMAP certificate name", got.TLSServerName)
+	}
+}
+
+func TestProvisionDirectModeRefusesAnAppPasswordWithoutSieve(t *testing.T) {
+	h := newHarness(t)
+	h.p.WithSieveValidator(&fakeSieveValidator{err: ErrSieveAccessMissing})
+
+	_, err := h.p.Provision(context.Background(), Request{
+		Email: "user@example.com", AppPassword: "IMAP-ONLY-APP-PASSWORD", // secret-guard:allow — test fixture
+	})
+	if !errors.Is(err, ErrSieveAccessMissing) {
+		t.Fatalf("got %v, want ErrSieveAccessMissing", err)
+	}
+	// The message must tell the operator what to do, in Mailcow's own terms.
+	if !strings.Contains(err.Error(), "Sieve") {
+		t.Errorf("error %q does not name the missing protocol", err)
+	}
+	if len(h.store.writes) != 0 {
+		t.Error("a credential without Sieve access reached the store")
+	}
+}
+
+func TestProvisionDirectModeFailsLoudlyWhenSieveIsUnreachable(t *testing.T) {
+	h := newHarness(t)
+	h.p.WithSieveValidator(&fakeSieveValidator{err: errors.New("dial tcp: connection refused")})
+
+	_, err := h.p.Provision(context.Background(), Request{
+		Email: "user@example.com", AppPassword: "SOME-APP-PASSWORD", // secret-guard:allow — test fixture
+	})
+	if err == nil {
+		t.Fatal("registration succeeded without proving ManageSieve")
+	}
+	if errors.Is(err, ErrSieveAccessMissing) {
+		t.Error("a transport failure was reported as a missing permission")
+	}
+	if len(h.store.writes) != 0 {
+		t.Error("an unproven credential reached the store")
+	}
+}
+
+// Minting through the API grants MoovScopes() by construction and the user's
+// password is what step 1 proved — there is no app password to probe yet, so
+// the ManageSieve proof is specific to the direct path.
+func TestProvisionMintedModeDoesNotProbeSieve(t *testing.T) {
+	h := newHarness(t)
+	sv := &fakeSieveValidator{}
+	h.p.WithSieveValidator(sv)
+
+	if _, err := h.p.Provision(context.Background(), Request{
+		Email: "user@example.com", Password: userPassword,
+	}); err != nil {
+		t.Fatalf("Provision: %v", err)
+	}
+	if len(sv.calls) != 0 {
+		t.Errorf("minted mode probed ManageSieve %d times", len(sv.calls))
+	}
+}
+
+// --- the production validator ------------------------------------------------
+
+type stubSieveClient struct {
+	sieve.Client
+	connectErr error
+	closes     int
+}
+
+func (s *stubSieveClient) Connect(context.Context, sieve.Config) error { return s.connectErr }
+func (s *stubSieveClient) Close() error                                { s.closes++; return nil }
+
+func TestSieveValidatorClassifiesTheRefusal(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		connectErr  error
+		wantMissing bool
+		wantErr     bool
+	}{
+		{"accepted", nil, false, false},
+		{"auth refused", fmt.Errorf("sieve: %w for u@example.com", sieve.ErrAuthFailed), true, true},
+		{"no STARTTLS", sieve.ErrNoSTARTTLS, false, true},
+		{"transport", errors.New("dial tcp: connection refused"), false, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			stub := &stubSieveClient{connectErr: tc.connectErr}
+			v := &sieveValidator{
+				log:  slog.New(slog.DiscardHandler),
+				dial: func(*slog.Logger) sieve.Client { return stub },
+			}
+			err := v.ValidateSieve(context.Background(), sieve.Config{Host: "dovecot"})
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("err = %v, wantErr %v", err, tc.wantErr)
+			}
+			if errors.Is(err, ErrSieveAccessMissing) != tc.wantMissing {
+				t.Errorf("errors.Is(err, ErrSieveAccessMissing) = %v, want %v", !tc.wantMissing, tc.wantMissing)
+			}
+			if tc.connectErr == nil && stub.closes != 1 {
+				t.Error("a successful probe did not close its connection")
+			}
+		})
+	}
+}

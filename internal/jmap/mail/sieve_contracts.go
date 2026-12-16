@@ -35,7 +35,33 @@ var (
 	// wrong, expired or foreign — indistinguishable on purpose, the same
 	// no-oracle rule the HTTP tokens follow.
 	ErrTokenInvalid = errors.New("mail: invalid or expired verification token")
+
+	// ErrSieveCredentialRejected means ManageSieve refused AUTHENTICATE with
+	// the account's stored credential. When mail sync works for the same
+	// account — the usual case — the app password authenticates but does not
+	// grant the sieve service: Mailcow denies a right password for a protocol
+	// its app_passwd row does not allow (sieve_access = 0). It is answered as
+	// forbidden with sieveCredentialRejectedDescription, never serverFail: the
+	// condition is known, and it has one fix, on the operator's side.
+	ErrSieveCredentialRejected = errors.New("mail: managesieve rejected the account's stored credential")
 )
+
+// sieveCredentialRejectedDescription is the wire text for
+// ErrSieveCredentialRejected. It names the fix in Mailcow's own vocabulary
+// and carries nothing from the error chain (no address, no account id, no
+// server text).
+const sieveCredentialRejectedDescription = "the mail server refused this account's credential for " +
+	"filters, forwarding and vacation replies (ManageSieve); reading and sending mail are not affected. " +
+	"An administrator must allow Sieve on the account's Mailcow app password"
+
+// sieveCredentialSetError returns the forbidden SetError for a rejected
+// ManageSieve credential, or false when err is something else.
+func sieveCredentialSetError(err error) (setError, bool) {
+	if !errors.Is(err, ErrSieveCredentialRejected) {
+		return setError{}, false
+	}
+	return setError{Type: setErrForbidden, Description: sieveCredentialRejectedDescription}, true
+}
 
 // SieveInvalidError carries the server's diagnostic for content that failed
 // Sieve validation — the text RFC 9661's invalidSieve SetError shows the

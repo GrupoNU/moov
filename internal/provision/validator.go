@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/GrupoNU/moov/internal/imap"
+	"github.com/GrupoNU/moov/internal/sieve"
 )
 
 // imapValidator is the production IMAPValidator: it opens a real connection to
@@ -91,4 +92,37 @@ func isAuthFailure(err error) bool {
 		}
 	}
 	return false
+}
+
+// sieveValidator is the production SieveValidator: STARTTLS + AUTHENTICATE
+// against ManageSieve, then close.
+type sieveValidator struct {
+	log *slog.Logger
+	// dial is indirected so the validator can be tested without a server.
+	dial func(logger *slog.Logger) sieve.Client
+}
+
+// NewSieveValidator returns a SieveValidator backed by internal/sieve.
+func NewSieveValidator(logger *slog.Logger) SieveValidator {
+	if logger == nil {
+		logger = slog.Default()
+	}
+	return &sieveValidator{log: logger, dial: sieve.New}
+}
+
+// ValidateSieve implements SieveValidator.
+func (v *sieveValidator) ValidateSieve(ctx context.Context, cfg sieve.Config) error {
+	client := v.dial(v.log)
+	if err := client.Connect(ctx, cfg); err != nil {
+		if errors.Is(err, sieve.ErrAuthFailed) {
+			// The caller has already proven this credential over IMAP, so a
+			// refusal here is the per-protocol grant, not a wrong password.
+			return ErrSieveAccessMissing
+		}
+		return fmt.Errorf("connecting to ManageSieve: %w", err)
+	}
+	if err := client.Close(); err != nil {
+		v.log.Warn("closing the ManageSieve validation connection", "error", err)
+	}
+	return nil
 }

@@ -490,6 +490,10 @@ func (d *Deps) handleForwardingSet(ctx context.Context, args json.RawMessage) (a
 						Description: invalid.Description})
 					continue
 				}
+				if se, ok := sieveCredentialSetError(err); ok {
+					setNotUpdated(resp, id, se)
+					continue
+				}
 				setNotUpdated(resp, id, setError{Type: setErrServerFail,
 					Description: "storing the forwarding configuration failed"})
 				continue
@@ -707,6 +711,10 @@ func (d *Deps) handleForwardingAddressSet(ctx context.Context, args json.RawMess
 				fail(setError{Type: "alreadyExists",
 					Description: "that address is already registered; destroy it to resend the verification"})
 			default:
+				if se, ok := sieveCredentialSetError(err); ok {
+					fail(se)
+					continue
+				}
 				fail(setError{Type: setErrServerFail, Description: err.Error()})
 			}
 			continue
@@ -745,6 +753,10 @@ func (d *Deps) handleForwardingAddressSet(ctx context.Context, args json.RawMess
 			case errors.Is(err, ErrNotFound):
 				fail(setError{Type: setErrNotFound, Description: "no such forwarding address"})
 			default:
+				if se, ok := sieveCredentialSetError(err); ok {
+					fail(se)
+					continue
+				}
 				fail(setError{Type: setErrServerFail, Description: "destroying the address failed"})
 			}
 			continue
