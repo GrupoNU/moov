@@ -318,3 +318,37 @@ func TestIMAPConfigFromEnv(t *testing.T) {
 		t.Error("a non-numeric port was accepted")
 	}
 }
+
+func TestSieveConfigFromEnv(t *testing.T) {
+	t.Setenv(envIMAPHost, "")
+	t.Setenv(envSieveHost, "")
+	t.Setenv(envSievePort, "")
+
+	cfg, err := imapConfigFromEnv()
+	if err != nil {
+		t.Fatalf("imapConfigFromEnv: %v", err)
+	}
+	// Unset means "use provision's defaults" (the IMAP host, port 4190) —
+	// the same defaults moovd applies.
+	norm, err := cfg.Normalize()
+	if err != nil {
+		t.Fatalf("Normalize: %v", err)
+	}
+	if norm.SieveHost != defaultIMAPHost || norm.SievePort != 4190 {
+		t.Errorf("ManageSieve = %s:%d, want %s:4190", norm.SieveHost, norm.SievePort, defaultIMAPHost)
+	}
+
+	t.Setenv(envSieveHost, "sieve.example.com")
+	t.Setenv(envSievePort, "14190")
+	if cfg, err = imapConfigFromEnv(); err != nil {
+		t.Fatalf("imapConfigFromEnv: %v", err)
+	}
+	if cfg.SieveHost != "sieve.example.com" || cfg.SievePort != 14190 {
+		t.Errorf("environment overrides did not apply: %+v", cfg)
+	}
+
+	t.Setenv(envSievePort, "not-a-port")
+	if _, err := imapConfigFromEnv(); err == nil {
+		t.Error("a non-numeric ManageSieve port was accepted")
+	}
+}

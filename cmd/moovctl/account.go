@@ -9,6 +9,7 @@ import (
 	"strings"
 	"text/tabwriter"
 
+	"github.com/GrupoNU/moov/internal/config"
 	"github.com/GrupoNU/moov/internal/crypto"
 	"github.com/GrupoNU/moov/internal/imap"
 	"github.com/GrupoNU/moov/internal/mailcow"
@@ -22,6 +23,13 @@ const (
 	envIMAPHost       = "MOOV_IMAP_HOST"
 	envIMAPPort       = "MOOV_IMAP_PORT"
 	envIMAPServerName = "MOOV_IMAP_SERVER_NAME"
+
+	// The ManageSieve endpoint, under the same names and defaults moovd uses
+	// (internal/config): host = the IMAP host, port 4190, and the whole
+	// Sieve proof skipped when the deployment turns Sieve off.
+	envSieveHost    = "MOOV_SIEVE_HOST"
+	envSievePort    = "MOOV_SIEVE_PORT"
+	envSieveEnabled = "MOOV_SIEVE_ENABLED"
 
 	// envAccountPassword names the variable a non-interactive run reads the
 	// mailbox password from. The value below is the variable's NAME; no
@@ -129,6 +137,20 @@ func accountAdd(ctx context.Context, e *env, args []string) error {
 	p, err := provision.New(imapCfg, provision.NewIMAPValidator(e.logger), api, keyring, st, e.logger)
 	if err != nil {
 		return err
+	}
+
+	// A hand-made app password is proven against ManageSieve too: an
+	// operator can create one in the Mailcow UI without ticking Sieve, and
+	// such a credential syncs mail while Filters, Forwarding and Vacation
+	// fail on every call. Minted credentials carry Sieve by construction.
+	if *appPassword {
+		sieveEnabled, err := config.ParseBool(envSieveEnabled, true)
+		if err != nil {
+			return err
+		}
+		if sieveEnabled {
+			p.WithSieveValidator(provision.NewSieveValidator(e.logger))
+		}
 	}
 
 	req := provision.Request{Email: email}
@@ -305,6 +327,14 @@ func imapConfigFromEnv() (provision.Config, error) {
 	}
 	if cfg.IMAPPort == 0 {
 		cfg.IMAPPort = imap.DefaultPort
+	}
+	cfg.SieveHost = os.Getenv(envSieveHost)
+	if v := os.Getenv(envSievePort); v != "" {
+		var port int
+		if _, err := fmt.Sscanf(v, "%d", &port); err != nil || port < 1 || port > 65535 {
+			return provision.Config{}, fmt.Errorf("%s: %q is not a port number", envSievePort, v)
+		}
+		cfg.SievePort = port
 	}
 	return cfg, nil
 }

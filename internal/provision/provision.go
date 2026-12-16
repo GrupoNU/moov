@@ -9,6 +9,7 @@ import (
 	"github.com/GrupoNU/moov/internal/crypto"
 	"github.com/GrupoNU/moov/internal/imap"
 	"github.com/GrupoNU/moov/internal/mailcow"
+	"github.com/GrupoNU/moov/internal/sieve"
 	"github.com/GrupoNU/moov/internal/store"
 )
 
@@ -33,7 +34,23 @@ var (
 	// ErrInvalidRequest is returned for a request this package will not act
 	// on, such as an empty password.
 	ErrInvalidRequest = errors.New("provision: invalid request")
+
+	// ErrSieveAccessMissing is returned when a pre-existing app password
+	// (Request.AppPassword) opens IMAP but ManageSieve refuses it: the
+	// credential was created without the Sieve protocol. Registering it would
+	// give an account whose mail syncs while Filters, Forwarding and Vacation
+	// fail on every call — which is what 12 of 14 pilot accounts did.
+	ErrSieveAccessMissing = errors.New("provision: the app password does not allow Sieve " +
+		"(Mailcow sieve_access); edit it in Mailcow and tick Sieve next to IMAP and SMTP, then register it again")
 )
+
+// SieveValidator proves a credential opens ManageSieve.
+//
+// It returns ErrSieveAccessMissing when the server refuses the credential,
+// and any other error for a problem that is not about the credential.
+type SieveValidator interface {
+	ValidateSieve(ctx context.Context, cfg sieve.Config) error
+}
 
 // IMAPValidator performs step 1 of the flow: proving a password works by
 // logging in with it.
@@ -89,6 +106,14 @@ type Config struct {
 	// IMAPInsecureSkipVerify disables certificate verification for the
 	// validation login. DEVELOPMENT ONLY; see imap.Config.
 	IMAPInsecureSkipVerify bool
+
+	// SieveHost and SievePort locate ManageSieve for the Sieve proof of a
+	// pre-existing app password. They default to IMAPHost and
+	// sieve.DefaultPort (4190), the same defaults moovd uses; the
+	// certificate name and the verification setting are the IMAP ones,
+	// because it is the same Dovecot.
+	SieveHost string
+	SievePort int
 }
 
 // Normalize fills in defaults and validates.
@@ -98,6 +123,12 @@ func (c Config) Normalize() (Config, error) {
 	}
 	if c.IMAPPort == 0 {
 		c.IMAPPort = imap.DefaultPort
+	}
+	if c.SieveHost == "" {
+		c.SieveHost = c.IMAPHost
+	}
+	if c.SievePort == 0 {
+		c.SievePort = sieve.DefaultPort
 	}
 	return c, nil
 }
@@ -110,6 +141,21 @@ type Provisioner struct {
 	sealer   Sealer
 	accounts AccountStore
 	log      *slog.Logger
+
+	// sieve, when set, proves a pre-existing app password opens ManageSieve
+	// before it is registered. See WithSieveValidator.
+	sieve SieveValidator
+}
+
+// WithSieveValidator makes direct-mode provisioning (Request.AppPassword)
+// prove the credential against ManageSieve as well as IMAP, and refuse it
+// with ErrSieveAccessMissing when Sieve is not granted. It returns p.
+//
+// Minted credentials are not probed: they carry mailcow.MoovScopes() by
+// construction, and step 1 proved the USER's password, not an app password.
+func (p *Provisioner) WithSieveValidator(v SieveValidator) *Provisioner {
+	p.sieve = v
+	return p
 }
 
 // New builds a Provisioner. Every dependency is required; logger may be nil,
@@ -226,6 +272,27 @@ func (p *Provisioner) Provision(ctx context.Context, req Request) (Result, error
 		return Result{}, fmt.Errorf("validating the mailbox credential: %w", err)
 	}
 	log.Info("credential validated against dovecot", "direct_app_password", direct)
+
+	// --- Step 1b: a hand-made app password must also open ManageSieve -----
+	//
+	// IMAP proving the credential says nothing about its other protocols:
+	// Mailcow grants them per app password, and an operator creating one in
+	// the UI can leave Sieve unticked. Such a credential syncs mail perfectly
+	// and fails every Filters / Forwarding / Vacation call, so it is refused
+	// here, while the operator is still at the terminal.
+	if direct && p.sieve != nil {
+		if err := p.sieve.ValidateSieve(ctx, sieve.Config{
+			Host:               p.cfg.SieveHost,
+			Port:               p.cfg.SievePort,
+			Username:           req.Email,
+			Password:           credential,
+			TLSServerName:      p.cfg.IMAPServerName,
+			InsecureSkipVerify: p.cfg.IMAPInsecureSkipVerify,
+		}); err != nil {
+			return Result{}, fmt.Errorf("validating the app password against ManageSieve: %w", err)
+		}
+		log.Info("credential validated against managesieve")
+	}
 
 	// --- Step 2: mint a scoped app password -------------------------------
 	appPassword := credential
