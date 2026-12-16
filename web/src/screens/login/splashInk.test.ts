@@ -119,11 +119,13 @@ describe("sampleContentLuminance fails safely", () => {
 
   it("answers undefined rather than throwing when there is no 2D context", () => {
     /*
-     * jsdom has no canvas implementation, so `getContext("2d")` returns null
-     * (or throws, depending on the build). Either way this must come back
-     * undefined — the same answer a hardened browser or a privacy extension
-     * that blocks canvas readback produces.
+     * `getContext("2d")` answers null — what a hardened browser or a privacy
+     * extension that blocks canvas readback produces. Stubbed explicitly
+     * rather than left to jsdom's own canvas gap: that gap answers null too,
+     * but only after printing a "Not implemented" error with a stack trace
+     * into every CI log, which read as a failure to anyone scanning it.
      */
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     const image = document.createElement("img");
     Object.defineProperty(image, "naturalWidth", { value: 800, configurable: true });
     Object.defineProperty(image, "naturalHeight", { value: 600, configurable: true });
