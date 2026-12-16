@@ -240,3 +240,52 @@ describe("the split invariant", () => {
     expect(Date.now() - started).toBeLessThan(1000);
   });
 });
+
+/**
+ * CONT-5 (security audit 2026-12-15): the cut must never land inside a tag.
+ *
+ * The patterns are matched against serialized markup, attribute values
+ * included. A browser that serializes `<`/`>` raw inside an attribute (every
+ * engine before Chrome 138 / Firefox 140 / Safari 26) hands back a sanitized
+ * `title="On x wrote: <meta …>"`; cutting there and wrapping the tail in
+ * `<div class="moov-quoted">` turns the rest of the attribute value into
+ * MARKUP — a `<meta http-equiv=refresh>` DOMPurify never saw as a tag.
+ */
+describe("the cut is always at a token boundary", () => {
+  const prefix = "<p>texto visible de más de veinticuatro caracteres</p>";
+
+  it("does not cut inside an attribute value (the audit's payload)", () => {
+    const html =
+      prefix +
+      '<span title="On x wrote: <meta http-equiv=refresh content=0;url=https://evil.example/t>">.</span>';
+    const split = splitQuotedTail(html);
+    expect(split.quoted).toBe("");
+    expect(split.visible).toBe(html);
+  });
+
+  it("skips a match inside an attribute and finds the real attribution after it", () => {
+    const html =
+      prefix +
+      '<span title="On x wrote: decoy">.</span>' +
+      "<div>On Mon, Aug 4, 2026, Ana &lt;ana@example.test&gt; wrote:</div>" +
+      "<blockquote><p>the original</p></blockquote>";
+    const split = splitQuotedTail(html);
+    expect(split.quoted.startsWith("<div>On Mon")).toBe(true);
+    expect(split.visible + split.quoted).toBe(html);
+  });
+
+  it("does not cut inside a tag for the Outlook and separator patterns either", () => {
+    for (const inner of [
+      '<a title="<hr>From: a Sent: b" href="https://x.example/">x</a>',
+      '<a title="-----Original Message----- <meta>" href="https://x.example/">x</a>',
+    ]) {
+      const html = prefix + inner;
+      expect(splitQuotedTail(html).quoted).toBe("");
+    }
+  });
+
+  it("does not cut inside a comment", () => {
+    const html = prefix + "<!-- On x wrote: <meta http-equiv=refresh> -->";
+    expect(splitQuotedTail(html).quoted).toBe("");
+  });
+});

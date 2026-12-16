@@ -143,7 +143,10 @@ const ORIGINAL_MESSAGE_PATTERN =
  * already sanitized markup where those tags are well-formed by construction
  * (DOMPurify serializes a real tree).
  */
-function trailingBlockquoteStart(html: string): number | undefined {
+function trailingBlockquoteStart(
+  html: string,
+  isBoundary: (offset: number) => boolean,
+): number | undefined {
   const token = /<\/?blockquote\b[^>]*>/gi;
   const opens: number[] = [];
   let depth = 0;
@@ -153,6 +156,8 @@ function trailingBlockquoteStart(html: string): number | undefined {
   for (const match of html.matchAll(token)) {
     const at = match.index;
     if (at === undefined) continue;
+    // A "<blockquote" spelled inside an attribute value is text, not a tag.
+    if (!isBoundary(at)) continue;
     const isClose = match[0].startsWith("</");
     if (isClose) {
       depth -= 1;
@@ -249,6 +254,87 @@ function backUpToTagStart(html: string, offset: number): number {
 }
 
 /**
+ * Where the markup's tags and comments are, as a predicate: is `offset` a
+ * token boundary — NOT strictly inside a `<…>` tag or a `<!-- … -->` comment?
+ *
+ * CONT-5 (security audit 2026-12-15). The patterns run over serialized
+ * markup, attribute values included, and an engine that serializes `<`/`>`
+ * raw inside an attribute (all before Chrome 138 / Firefox 140 / Safari 26)
+ * returns `title="On x wrote: <meta …>"` from DOMPurify. A cut there, wrapped
+ * by `buildSrcDoc` in `<div class="moov-quoted">`, would close the attribute
+ * and turn the rest of its value into a tag the sanitizer never saw. A cut
+ * at a token boundary cannot: every tag on either side is one the serializer
+ * wrote, and the policy allows no raw-text element (`style`, `textarea`,
+ * `title`…) inside which a boundary could itself be text.
+ *
+ * Tokenizing serializer output is simple by construction: text never holds a
+ * raw `<` (it is `&lt;`), and attribute values are always double-quoted with
+ * `"` escaped, so inside a tag a `>` ends it unless a `"` is open.
+ */
+function tokenBoundaries(html: string): (offset: number) => boolean {
+  const spans: (readonly [number, number])[] = [];
+  let i = 0;
+  while (i < html.length) {
+    if (html[i] !== "<") {
+      i += 1;
+      continue;
+    }
+    if (html.startsWith("<!--", i)) {
+      const close = html.indexOf("-->", i + 4);
+      const end = close < 0 ? html.length : close + 3;
+      spans.push([i, end]);
+      i = end;
+      continue;
+    }
+    if (!/[A-Za-z/!?]/.test(html[i + 1] ?? "")) {
+      i += 1;
+      continue;
+    }
+    let j = i + 1;
+    let quoted = false;
+    while (j < html.length) {
+      const c = html[j];
+      if (c === '"') quoted = !quoted;
+      else if (c === ">" && !quoted) break;
+      j += 1;
+    }
+    const end = j < html.length ? j + 1 : html.length;
+    spans.push([i, end]);
+    i = end;
+  }
+  return (offset: number): boolean => {
+    // The last span starting strictly before `offset`, by binary search.
+    let lo = 0;
+    let hi = spans.length - 1;
+    let found: readonly [number, number] | undefined;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const span = spans[mid];
+      if (span !== undefined && span[0] < offset) {
+        found = span;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return found === undefined || offset >= found[1];
+  };
+}
+
+/** The first match of `pattern` that starts at a token boundary. */
+function firstAtBoundary(
+  html: string,
+  pattern: RegExp,
+  isBoundary: (offset: number) => boolean,
+): number | undefined {
+  const flags = pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`;
+  for (const match of html.matchAll(new RegExp(pattern.source, flags))) {
+    if (match.index !== undefined && isBoundary(match.index)) return match.index;
+  }
+  return undefined;
+}
+
+/**
  * Finds the offset where the quoted tail starts, or undefined for no quote.
  *
  * The candidates are gathered from every rule and the EARLIEST wins: a message
@@ -257,26 +343,27 @@ function backUpToTagStart(html: string, offset: number): number {
  * or the attribution would be left dangling above a collapsed block.
  */
 export function findQuotedTailOffset(html: string): number | undefined {
+  const isBoundary = tokenBoundaries(html);
   const candidates: number[] = [];
 
   for (const pattern of ATTRIBUTION_PATTERNS) {
-    const match = pattern.exec(html);
-    if (match?.index !== undefined) candidates.push(backUpToTagStart(html, match.index));
+    const at = firstAtBoundary(html, pattern, isBoundary);
+    if (at !== undefined) candidates.push(backUpToTagStart(html, at));
   }
 
-  const outlook = OUTLOOK_HEADER_PATTERN.exec(html);
-  if (outlook?.index !== undefined) {
+  const outlook = firstAtBoundary(html, OUTLOOK_HEADER_PATTERN, isBoundary);
+  if (outlook !== undefined) {
     // The pattern may begin AT the divider tag it anchors on, in which case
     // that offset is already an element boundary.
-    candidates.push(backUpToTagStart(html, outlook.index));
+    candidates.push(backUpToTagStart(html, outlook));
   }
 
-  const original = ORIGINAL_MESSAGE_PATTERN.exec(html);
-  if (original?.index !== undefined) {
-    candidates.push(backUpToTagStart(html, original.index));
+  const original = firstAtBoundary(html, ORIGINAL_MESSAGE_PATTERN, isBoundary);
+  if (original !== undefined) {
+    candidates.push(backUpToTagStart(html, original));
   }
 
-  const blockquote = trailingBlockquoteStart(html);
+  const blockquote = trailingBlockquoteStart(html, isBoundary);
   if (blockquote !== undefined) candidates.push(blockquote);
 
   if (candidates.length === 0) return undefined;
@@ -285,6 +372,9 @@ export function findQuotedTailOffset(html: string): number | undefined {
 
   // Nothing to hide, or nothing left to show.
   if (offset <= 0) return undefined;
+  // CONT-5's invariant, checked on the final answer whatever produced it:
+  // never a cut inside a tag or a comment.
+  if (!isBoundary(offset)) return undefined;
   const visible = html.slice(0, offset);
   const quoted = html.slice(offset);
   if (isInsubstantial(quoted)) return undefined;
