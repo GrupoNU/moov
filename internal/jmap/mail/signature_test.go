@@ -17,7 +17,7 @@ import (
 
 func TestSanitizeHTMLSignatureKeepsLegitimateMarkup(t *testing.T) {
 	cases := map[string]string{
-		"plain text":   "Ana Rivera",
+		"plain text":   "Diego Rivera",
 		"bold":         "<b>Diego</b>",
 		"line break":   "Diego<br>Example Org",
 		"link":         `<a href="https://example.com">site</a>`,
