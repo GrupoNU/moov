@@ -127,18 +127,6 @@ them.
   retirement and refusal against a real Mailcow, with a dedicated test mailbox.
   Run after deploying and after every Mailcow upgrade.
 
-## `reports/` — the audits
-
-A specification that is never checked is a wish. Each program closes with an
-independent audit, by a reviewer who implemented none of the work, verdict by
-verdict against a file and line or a test name.
-
-- **[Final gate — Gmail-class](reports/gate-final-gmail-class.md)** *(Spanish)*
-  — The audit that closed the L3 program. It is published with its findings
-  intact, including two critical ones, because an audit that lists only
-  successes is not an audit. It also contains a hands-on test script,
-  which doubles as a walkthrough of what the product does.
-
 ## `spikes/` — what was tested before it was trusted
 
 Before any product code was written, the four assumptions that would have been
@@ -180,8 +168,7 @@ they can be upstreamed rather than kept.
 [00-sintesis](research/00-sintesis-fase0.md) §4.
 
 **"I want to know what the product does and how good it is."**
-[The Gmail canon](research/06-gmail-canon.md) §2 → the
-[final gate report](reports/gate-final-gmail-class.md) → §6 of the
+[The Gmail canon](research/06-gmail-canon.md) §2 → §6 of the
 [L3 plan](specs/L3-gmail-class-plan.md) for what it deliberately does not do.
 
 **"I am about to change code in `internal/X`."**

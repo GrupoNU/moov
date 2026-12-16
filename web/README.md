@@ -13,14 +13,13 @@ composer, drafts, attachments, send-with-undo and the identity signature.
 > ([`docs/specs/L3-gmail-class-plan.md`][l3]) has since shipped on top of it —
 > conversation view, the full triage set including snooze and mute, the search
 > operator language, the settings surface, labels, offline and the installable
-> PWA. Those epics are specified in the L3 plan and audited in the
-> [final gate report][gate]; this document was not extended to cover them, so
+> PWA. Those epics are specified in the L3 plan and were closed by an
+> independent final gate audit; this document was not extended to cover them, so
 > read it as the foundation's rationale rather than as the current feature
 > inventory.
 
 [spec]: ../docs/specs/L2-pwa.md
 [l3]: ../docs/specs/L3-gmail-class-plan.md
-[gate]: ../docs/reports/gate-final-gmail-class.md
 
 ```
 npm install
@@ -547,7 +546,7 @@ themes**, tightest 5.37:1.
 
 ## Server and deployment gaps found
 
-Recorded for the director to schedule. The standing playbook applies: closed
+Recorded for the maintainers to schedule. The standing playbook applies: closed
 server-side with a test, never worked around with a client hack.
 
 1. **`Email/query` cannot page past 200 rows — the folder view is capped.** The
@@ -910,8 +909,8 @@ the composer's own wiring — including that a double-click sends once and that
 
 **The live send/undo against the pilot was NOT performed.** The credentials for
 the dedicated test mailbox are supplied through `MOOV_TEST_USER` /
-`MOOV_TEST_PASSWORD`, and **neither variable was present in this agent's
-environment** (verified in both shells). Per the standing rule, no credentials
+`MOOV_TEST_PASSWORD`, and **neither variable was present in the
+verification environment** (verified in both shells). Per the standing rule, no credentials
 file was opened. The pilot was confirmed reachable and correctly challenging
 (`401` on `/.well-known/jmap`), but nothing was signed into and **nothing was
 deployed**.
@@ -936,9 +935,9 @@ Console is free of errors from this app; the only two are the pre-existing
 
 Screenshots: `docs/evidence/P3/`.
 
-**The director should schedule the live pilot run** — send to `moov-test`
+**The maintainers should schedule the live pilot run** — send to `moov-test`
 itself, prove undo cancels within the window, prove a completed send lands in
-Sent exactly once — with credentials supplied and with the owner's approval.
+Sent exactly once — with credentials supplied and with the mailbox holder's approval.
 Every server contract that run would exercise is pinned by a unit test against
 the exact wire shape, so the residual risk is in the environment, not in the
 shapes.

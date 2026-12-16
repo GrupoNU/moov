@@ -155,9 +155,8 @@ webmails that *fail* the filter are recorded with the reason they failed.
 **Every feature was gate-audited.** The program closed with an independent
 audit — by a reviewer who implemented none of it — checking the canon row by row
 against the code, with a file-and-line citation or a test name for each verdict,
-and re-running every quality check. It found real gaps and they are published
-in full, including two critical ones:
-[the final gate report](docs/reports/gate-final-gmail-class.md).
+and re-running every quality check. It found real gaps, including two critical
+ones.
 
 **Deferred means named.** Nothing leaves the plan by omission. What is not built
 is listed with its size, the reason, and the risk, in
@@ -340,10 +339,6 @@ would, plus its own credentials:
 - **JMAP gaps** are listed as explicit skips in the conformance suite, each with
   its reason.
 
-The [gate report](docs/reports/gate-final-gmail-class.md) is published with its
-findings intact rather than summarized away, because a report that only lists
-successes is not an audit.
-
 Quality checks at release: **3,096 web tests** across 160 files, a Go suite
 that is `-race` clean, `golangci-lint` at zero issues, CodeQL, govulncheck and
 `npm audit` on every change and weekly, and the CI jobs for the build, the MIME
@@ -403,7 +398,7 @@ internal/branding/  Per-domain branding: validation and the single writer
 internal/metrics/   Prometheus exporter, no third-party dependency
 web/                The PWA — React + TypeScript (see web/README.md)
 deploy/             Deployment: compose stack, Caddy edge (see deploy/README.md)
-docs/               ADR, specifications, research, gate reports, spikes (see docs/README.md)
+docs/               ADR, specifications, research, spikes (see docs/README.md)
 tools/              corpuscheck (a CI guard), migrate
 testdata/           The pathological MIME corpus: 110 cases plus a manifest
 spikes/             Validation spikes, separate Go modules, kept for the record
@@ -422,7 +417,6 @@ why it exists. The short version:
 | [ADR-001 — Architecture](docs/adr/ADR-001-arquitectura.md) | The accepted architecture decision |
 | [The Gmail canon](docs/research/06-gmail-canon.md) | What "Gmail-class" means, cited to Google's own documentation |
 | [L3 — Gmail-class plan](docs/specs/L3-gmail-class-plan.md) | The eleven-epic program, its arbitrations, and what was deferred |
-| [Final gate report](docs/reports/gate-final-gmail-class.md) | The independent audit that closed the program |
 | [Phase 0 synthesis](docs/research/00-sintesis-fase0.md) | Audited research synthesis and arbitrations |
 | [Spike reports S1–S4](docs/spikes/) | What was tested, and what was found |
 | [CHANGELOG](CHANGELOG.md) | What each release contains |
