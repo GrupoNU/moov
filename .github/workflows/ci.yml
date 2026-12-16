@@ -26,8 +26,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  GO_VERSION: "1.24"
-  GOLANGCI_VERSION: "v2.1.6" # keep in step with the Makefile
+  GO_VERSION: "1.27.5" # keep in step with the Dockerfile builder image
+  GOLANGCI_VERSION: "v2.16.0" # keep in step with the Makefile
   NODE_VERSION: "22" # the PWA's toolchain (web/package.json requires >=20.19)
 
 jobs:

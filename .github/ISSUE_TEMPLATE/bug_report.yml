@@ -93,7 +93,7 @@ body:
         Dovecot / Mailcow version if the issue involves a server.
       placeholder: |
         OS:         Debian 12
-        Go:         1.24.2
+        Go:         1.27.5
         PostgreSQL: 17.4
         Mailcow:    2026-03
       render: text

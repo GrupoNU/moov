@@ -1,16 +1,13 @@
 module github.com/GrupoNU/moov
 
-// go 1.24.3 rather than 1.24: enmime/v2 v2.3.0 and its html2text dependency both
-// declare `go 1.24.3` as their minimum, so the module directive has to meet it.
-// Still the 1.24 series, so the go-internal pin below and the Go 1.24 toolchain
-// this project targets are unaffected. The `toolchain` line `go mod tidy` also
-// wants to add is deliberately omitted — it pins a specific patch release of the
-// compiler, which is CI's business rather than the module's. Verified building
-// and testing without it under -mod=readonly.
-//
-// Raising this further is a project-wide decision, not a per-epic one: enmime
-// v2.4.x requires go >= 1.25, which is why E4 pins v2.3.0.
-go 1.24.3
+// The module targets the newest supported Go release (1.27; Go supports the
+// two latest minors, so 1.25 and older get no security fixes). The directive
+// is the language/stdlib floor; the patch release of the compiler is pinned
+// where the binary is actually built (Dockerfile, CI's GO_VERSION), so the
+// `toolchain` line `go mod tidy` sometimes wants to add is deliberately
+// omitted. Raising this is a project-wide decision: bump go.mod, the Dockerfile
+// builder image, CI's GO_VERSION and the docs together.
+go 1.27.0
 
 require (
 	// go-imap is pinned BY COMMIT to the tip of upstream's v2 branch and

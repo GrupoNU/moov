@@ -14,8 +14,10 @@
 # ---------------------------------------------------------------------------
 # Build stage
 # ---------------------------------------------------------------------------
-# Pinned to the same Go series CI builds with (.github/workflows/ci.yml).
-FROM golang:1.24-bookworm AS build
+# Pinned to the exact Go release CI builds with (GO_VERSION in
+# .github/workflows/ci.yml): a patch pin keeps rebuilds reproducible, and
+# both move together when Go ships a security release.
+FROM golang:1.27.5-bookworm AS build
 
 WORKDIR /src
 

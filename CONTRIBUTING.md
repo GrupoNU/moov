@@ -55,7 +55,7 @@ imported from `internal/imap`.** It is checked by `depguard` in lint and by
 
 ## Development setup
 
-You need **Go 1.24+**, **Docker** (for the development database), **Node 20+**
+You need **Go 1.27+**, **Docker** (for the development database), **Node 20+**
 (for the PWA) and **git**.
 
 ```sh
