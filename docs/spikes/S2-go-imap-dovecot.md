@@ -52,7 +52,7 @@ Alternativas descartadas: esperar releases upstream (sin señales de v2.0.0; reg
 
 ## Entorno y reproducción
 
-- Mailcow productivo, Dovecot 2.3.21.1, red `mailcowdockerized_mailcow-network`, buzón `moov-test@example.com` (credenciales en `credentials/` de VPS_Mail, git-ignored; password solo por env var `IMAP_PASSWORD`).
+- Mailcow productivo, Dovecot 2.3.21.1, red `mailcowdockerized_mailcow-network`, buzón de prueba dedicado (credenciales fuera del repositorio; password solo por env var `IMAP_PASSWORD`).
 - `mailbox_list_index = yes` confirmado (default de Dovecot 2.3, sin overrides de Mailcow) — requisito de NOTIFY.
 - Código del spike y instrucciones: `spikes/s2-goimap/` (runner Docker en el VPS mail; copias de referencia en `/root/moov-s2*`).
 

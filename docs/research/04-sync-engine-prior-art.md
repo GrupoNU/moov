@@ -390,7 +390,7 @@ nosotros:**
 ### 3.3 PostgreSQL + tsvector — **recomendado para MVP**
 
 **A favor:**
-- Ya está en el stack del grupo (Supabase self-hosted, PostgreSQL 17.6 en VPS_atmosfera). Cero
+- Ya está en el stack del grupo (Supabase self-hosted, PostgreSQL 17.6 en nuestra infraestructura). Cero
   tecnología nueva que operar, backupear y monitorear.
 - `tsvector` + índice GIN cubre búsqueda por palabras con stemming y ranking. `pg_trgm` cubre
   búsqueda por substring/fuzzy en nombres y direcciones (el caso "escribo 'gonz' y quiero encontrar

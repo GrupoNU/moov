@@ -75,7 +75,7 @@ three layers:
    only make the app worse.
 
 The payoff is that four values restyle the entire application, in both themes,
-with no JavaScript computing a palette. That is what the Client-A screenshot
+with no JavaScript computing a palette. That is what a customer's branded screenshot
 demonstrates: one document, and the gradient, the button, the focus ring, the
 selection colour and the browser tab all move together.
 
@@ -282,7 +282,7 @@ labels, autocomplete tokens, keyboard order, the toggle, validation, focus
 management, and every error state reaching the DOM with the right words.
 
 What a jsdom test cannot honestly verify is verified with Playwright against
-the **live pilot**: a real sign-in with `moov-test@example.com`, session
+the **live pilot**: a real sign-in with a dedicated test mailbox, session
 persistence across reload, sign-out clearing the credential, real 401 copy from
 a real wrong password, computed contrast, keyboard operation with a painted
 focus ring, and the responsive fold check that caught the landscape bug.
@@ -474,7 +474,7 @@ exist.
 
 ## Measured against the live pilot
 
-`moov-test@example.com` only. The mailbox holds 11 messages, too few to
+The dedicated test mailbox only. It holds 11 messages, too few to
 prove virtualization, so it was seeded over IMAP with **620 synthetic messages
 (626 in INBOX, 92 threads, threads up to 14 messages)** and **purged afterwards
 — INBOX is back to its original 6, Trash to 0**, verified over IMAP.
@@ -602,7 +602,7 @@ refused with `unsupportedFilter`; `canCalculateChanges` is always `false`.
 Worth recording because both argue for the Playwright step existing at all.
 
 **The Session's absolute URLs broke CORS.** `apiUrl` is
-`https://moov.example.com/jmap/api`, and using it verbatim works in
+`https://moov.example.test/jmap/api`, and using it verbatim works in
 production — where the app is served from that origin — and fails everywhere
 else. It presented as a *half*-working app: the message list loaded (its request
 went out before the Session resolved) and opening a message did not. The client
@@ -633,7 +633,7 @@ and the two browser-caught bugs above.
 
 ## Notes for the next epics
 
-### For the HTML-renderer epic (Fable)
+### For the HTML-renderer epic
 
 - The seam is `src/screens/mail/MessageBody.tsx`; the contract is above and in
   the file's header comment. `HtmlBodyPlaceholder` is the only symbol to delete.
@@ -897,7 +897,7 @@ the composer's own wiring — including that a double-click sends once and that
 ### Live verification, and its honest limit
 
 **The live send/undo against the pilot was NOT performed.** The credentials for
-`moov-test@example.com` are supplied through `MOOV_TEST_USER` /
+the dedicated test mailbox are supplied through `MOOV_TEST_USER` /
 `MOOV_TEST_PASSWORD`, and **neither variable was present in this agent's
 environment** (verified in both shells). Per the standing rule, no credentials
 file was opened. The pilot was confirmed reachable and correctly challenging

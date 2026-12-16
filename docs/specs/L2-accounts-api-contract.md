@@ -2,7 +2,7 @@
 
 > Status: **PUBLISHED FOR CONSUMERS 2026-09-15, ahead of the implementation.** This is the
 > wire contract for epics M1 (service accounts + accounts API) and M2 (delegated sign-in) of
-> `docs/briefs/2026-09-14-portal-event-mailboxes.md`, frozen so an external portal can be
+> the accounts-API program, frozen so an external portal can be
 > built against a mock while Moov builds the real thing. The machine-readable half is
 > `docs/specs/openapi-accounts-and-delegated.yaml` (OpenAPI 3.1, with response examples for
 > every status). Where the two disagree, THIS document wins and the YAML has a bug.

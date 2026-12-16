@@ -526,7 +526,7 @@ Priorización por **(impacto en la percepción de calidad) ÷ (costo dado que te
 | 22 | **API JMAP formal (RFC 8620/8621)** como interfaz pública | Habilita clientes de terceros y apps móviles. Evaluar si es MVP o P2 (§2.5) |
 | 23 | **Convivencia / eventual reemplazo de CalDAV+CardDAV** | **No romper SOGo antes de resolver esto.** Es el ancla real de SOGo |
 | 24 | **Split inbox / vistas por tipo de remitente** | Estilo Superhuman/Hey |
-| 25 | **Búsqueda en lenguaje natural con IA** | Tenemos infra LangGraph/pgvector en VPS_atmosfera. Diferencial fuerte y aprovecha capacidades existentes del grupo |
+| 25 | **Búsqueda en lenguaje natural con IA** | Tenemos infra LangGraph/pgvector propia. Diferencial fuerte y aprovecha capacidades existentes del grupo |
 | 26 | **Branding / theming por dominio** | Bulwark ya lo hace. Directamente útil para nuestro modelo multi-cliente |
 | 27 | **S/MIME y PGP** | SnappyMail y Bulwark los tienen; es tabla estándar a mediano plazo |
 | 28 | **ActiveSync (EAS)** | El más caro. Solo si hay que apagar SOGo del todo |

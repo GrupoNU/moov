@@ -37,7 +37,7 @@ curl -sL https://patch-diff.githubusercontent.com/raw/emersion/go-imap/pull/757.
 docker run --rm --network mailcowdockerized_mailcow-network \
   -v "$PWD":/app -w /app \
   -e IMAP_HOST=dovecot -e IMAP_PORT=143 \
-  -e IMAP_USER=moov-test@example.com -e IMAP_PASSWORD=<secret> \
+  -e IMAP_USER=moov-test@example.test -e IMAP_PASSWORD=<secret> \
   golang:1.24-bookworm go run .
 ```
 

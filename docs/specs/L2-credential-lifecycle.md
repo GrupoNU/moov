@@ -1,6 +1,6 @@
 # L2 — Credential lifecycle
 
-Status: **v2, phase A for sign-off** (2026-12-16) · Owner: director
+Status: **v2, phase A for sign-off** (2026-12-16) · Owner: maintainers
 v1 (2026-12-15) was reviewed by three independent reviewers (security, Mailcow operations, product).
 They found two blocking defects and several blind spots; v2 splits the work into three phases and
 incorporates every accepted finding. §8 records what changed and why.
@@ -13,7 +13,7 @@ Pigeonhole (ManageSieve). Today:
 - accounts are created by hand, and `moovctl account add -app-password` stores **any app password an
   operator typed into Mailcow**. On the pilot, 11 of 13 lacked `sieve_access`, so Filters, Forwarding
   and Vacation failed for months;
-- nothing records **which** Mailcow app password an account runs on. `user@example.org` had two,
+- nothing records **which** Mailcow app password an account runs on. One account had two,
   and the in-use one was almost deleted as "unused";
 - the PWA signs people in with whatever password they type, which in practice was an app password,
   and keeps it in `sessionStorage` (audit AUTH-7).
@@ -102,7 +102,7 @@ semantics) and leaves the account on its old credential.
   lower case everywhere, so `User@x` and `user@x` can no longer be two accounts.
 
 ### 4.5 Compatibility
-- Portal and the accounts API: M1 create and read-only reissue move onto §4.2 (same wire, same
+- The accounts API: M1 create and read-only reissue move onto §4.2 (same wire, same
   behaviour). `api_managed` (AUTHZ-6) is untouched.
 - Sign-in is unchanged in phase A. People keep signing in as today; the stored credential is
   decoupled from what they type. Retiring an operator app password that a person types to sign in
@@ -111,7 +111,7 @@ semantics) and leaves the account on its old credential.
 ## 5. Phase A — rollout on the pilot
 1. Deploy. Backfill.
 2. `migrate-credentials` dry-run; owner reviews.
-3. `-apply` per account: first `moov-test@example.com`, then `user@example.org`, then the rest.
+3. `-apply` per account: first the dedicated test mailbox, then the maintainers' own account, then the rest.
    Verify sync, Sieve and send per account.
 4. Before deactivating anything, **each person confirms how they sign in to Moov.** If they type an
    app password, they switch to their mailbox password first (reset in Mailcow if unknown).
@@ -134,7 +134,7 @@ semantics) and leaves the account on its old credential.
    on both doubles).
 8. `list` shows source, id, scopes and verified time for every account.
 9. Addresses are normalized: adding `User@x` after `user@x` is refused as a duplicate.
-10. **Live check against the pilot's Mailcow with `moov-test@example.com`**: rotate, prove IMAP,
+10. **Live check against the pilot's Mailcow with a dedicated test mailbox**: rotate, prove IMAP,
     SMTP and Sieve, deactivate the old one, observe `Login denied`, reactivate, delete. The script
     goes in `docs/` and runs again on every Mailcow upgrade. **Done:**
     [docs/runbooks/credential-live-check.md](../runbooks/credential-live-check.md), first run
@@ -146,11 +146,11 @@ semantics) and leaves the account on its old credential.
 ## 7. Phase C — requirements already collected (for the next spec)
 From the v1 review; none of this is built in phase A.
 - **Credential precedence:** an explicit `Authorization` header beats a cookie; a request carrying
-  two identities is refused (otherwise a Portal tab could act as the cookie's mailbox).
+  two identities is refused (otherwise a delegated portal tab could act as the cookie's mailbox).
 - **Cookie hardening:**
   - `__Host-`, `HttpOnly`, `Secure`, `SameSite=Strict`;
   - a custom header on **every** POST, plus `Sec-Fetch-Site`/`Origin` checks, because SameSite
-    does not separate `*.example.com` siblings;
+    does not separate sibling subdomains (`*.example.com`);
   - never accept the cookie on a CORS request.
 - **"Keep me signed in" is opt-in.** The default is a browser session of about 12 h, so kiosks and
   shared PCs are safe and offline caching follows the choice. The opted-in session is longer,

@@ -142,7 +142,7 @@ directory is the state, the log is the history.
 |---|---|---|---|
 | BA-0 | **Spike (1 day):** confirm on our Mailcow the domain-admin API shape, RO key support and IP allowlist, and the username↔mailbox convention (§2b). Deliverable: `docs/spikes/S5-mailcow-domain-admins.md`. | S | gates BA-1 |
 | BA-1 | **Built 2026-09-10.** Server: `BrandAdminSource` + composite, provider 1 = operator-granted list (`moovctl branding grant/revoke`), admin API (no `{host}` in the URL) with atomic writes through the shared `internal/branding` writer, cache invalidation, audit log, per-actor budget, per-host mutex, `MOOV_BRANDING_ADMIN` kill switch; tests for the whole AC list. **Not built:** the Mailcow provider (BA-0 spike + `adminDomains` binding), which slots into `Config.BrandAdminSources`. | M | Fable (security boundary) |
-| BA-2 | Web: Marca tab, live preview reusing `palette.ts`, uploads, warnings, unset; tests; live gate on the pilot with Client-A's admin | M | Opus |
+| BA-2 | Web: Marca tab, live preview reusing `palette.ts`, uploads, warnings, unset; tests; live gate on the pilot with a customer domain's admin | M | Opus |
 | BA-3 | Docs: operator guide (bind, key scope), admin guide (what the panel does), SECURITY.md note on the new key | S | Opus |
 
 ## 7. Decisions requested from the owner (answered)

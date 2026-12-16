@@ -152,7 +152,7 @@ Todo CORE del canon §2 tiene épica: conversación (E1) · archivo/spam/star/re
 | Reglas de corte de presentación GC-3 (split por cambio de asunto / >100 mensajes) | S | El almacenamiento (grafo References) es correcto; el corte es solo presentación; el hilo real más grande del corpus tiene 24 mensajes | Se nota recién en hilos extremos; entra en el primer ciclo post-deploy |
 | RFC 8058 one-click unsubscribe (lado servidor) | S-M | El parsing + mailto + link http shippearon (E2); el POST one-click requiere proxy server-side (CORS) | El botón funciona por mailto/link; one-click es mejora |
 | Suite e2e Playwright en repo | M | El gate en navegador corre contra el piloto desplegado (smoke de deploy + guion del dueño); infra e2e en repo exige dep nueva y job CI con browser | Cobertura de interacción sostenida por 2046 tests + smoke |
-| Check CI "Bulwark ignora la capability vendor" | S | No ejecutable en CI sin desplegar Bulwark; se verifica en cada deploy contra bulwark.example.com (smoke) | Riesgo 7 lo mantiene a la vista |
+| Check CI "Bulwark ignora la capability vendor" | S | No ejecutable en CI sin desplegar Bulwark; se verifica en cada deploy contra el Bulwark del piloto (smoke) | Riesgo 7 lo mantiene a la vista |
 
 ## 7. Riesgos
 

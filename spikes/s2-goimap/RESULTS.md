@@ -17,7 +17,7 @@ actually target — the four IMAP extensions the engine depends on.
 | Server | Mailcow container `mailcowdockerized-dovecot-mailcow-1` |
 | Dovecot | **2.3.21.1 (d492236fa0)** |
 | Reached as | `dovecot:143` (STARTTLS) from `mailcowdockerized_mailcow-network` |
-| Test account | `moov-test@example.com` (dedicated spike mailbox, no real data) |
+| Test account | `moov-test@example.test` (dedicated spike mailbox, no real data) |
 | Runner | `docker run --rm --network mailcowdockerized_mailcow-network … golang:1.24-bookworm` |
 | Spike code on VPS | `/root/moov-s2` (left in place as reference) |
 | PR #757 probe on VPS | `/root/moov-s2-pr757` (patched go-imap checkout, left in place) |
@@ -485,14 +485,14 @@ correctness.
 
 ```bash
 # from the repo, sync to the VPS:
-tar czf - . | ssh root@203.0.113.10 'tar xzf - -C /root/moov-s2'
+tar czf - . | ssh root@<mail-host> 'tar xzf - -C /root/moov-s2'
 
 # run any test (never put the password in a file):
-ssh root@203.0.113.10 'docker run --rm \
+ssh root@<mail-host> 'docker run --rm \
   --network mailcowdockerized_mailcow-network \
   -v /root/moov-s2:/app -v /root/gomodcache:/go/pkg/mod -w /app \
   -e IMAP_HOST=dovecot -e IMAP_PORT=143 \
-  -e IMAP_USER=moov-test@example.com -e IMAP_PASSWORD=<secret> \
+  -e IMAP_USER=moov-test@example.test -e IMAP_PASSWORD=<secret> \
   golang:1.24-bookworm go run . <t1-qresync|caps|condstore|idle|notify|notify-raw|qresync-lib>'
 ```
 

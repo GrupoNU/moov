@@ -23,7 +23,7 @@ práctica. Esto lo mide.
 | Servidor | Mailcow `mailcowdockerized-dovecot-mailcow-1` |
 | Dovecot | 2.3.21.1 |
 | Acceso | `dovecot:143` STARTTLS desde `mailcowdockerized_mailcow-network` |
-| Cuenta | `moov-test@example.com` (buzón dedicado, sin datos reales) |
+| Cuenta | `moov-test@example.test` (buzón dedicado, sin datos reales) |
 | `mail_location` | `maildir:~/` — **Maildir real**, no mdbox |
 | `imap_metadata` | **`no` global**, `yes` dentro de `protocol imap` |
 | `mail_attribute_dict` | `file:%h/dovecot-attributes` |
@@ -214,7 +214,7 @@ corte limpio en 26, no una corrupción progresiva.
 ```bash
 MOOV_IMAP_V1_PROBE=1 \
 MOOV_IMAP_TEST_HOST=dovecot MOOV_IMAP_TEST_PORT=143 \
-MOOV_IMAP_TEST_USER=moov-test@example.com \
+MOOV_IMAP_TEST_USER=moov-test@example.test \
 MOOV_IMAP_TEST_PASSWORD=<secreto> MOOV_IMAP_TEST_INSECURE=1 \
   go test -count=1 -v -run TestV1 ./internal/imap/
 ```
@@ -222,7 +222,7 @@ MOOV_IMAP_TEST_PASSWORD=<secreto> MOOV_IMAP_TEST_INSECURE=1 \
 Para V1.5 hay que además inspeccionar el disco, que es donde está el hallazgo:
 
 ```bash
-doveadm force-resync -u moov-test@example.com <carpeta>
+doveadm force-resync -u moov-test@example.test <carpeta>
 cat /var/vmail/<dominio>/<usuario>/Maildir/.<carpeta>/dovecot-keywords | wc -l
 ls /var/vmail/<dominio>/<usuario>/Maildir/.<carpeta>/cur/
 ```

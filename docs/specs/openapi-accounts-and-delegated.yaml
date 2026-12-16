@@ -6,8 +6,7 @@ info:
   description: |
     This file is the wire contract consumed by an external portal that manages
     mailboxes on a Moov installation and opens Moov for its users without a
-    password. It is published BEFORE the implementation (epics M1/M2 of
-    `docs/briefs/2026-09-14-portal-event-mailboxes.md`) so consumers can build
+    password. It is published BEFORE the implementation (epics M1/M2) so consumers can build
     against a mock. The prose companion — semantics, state machine, security
     rules, mock instructions — is `docs/specs/L2-accounts-api-contract.md`.
     Where the two disagree, the prose wins and this file has a bug.

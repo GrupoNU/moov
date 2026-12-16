@@ -14,15 +14,15 @@
 | Workstream | Method | Confidence |
 |---|---|---|
 | Bulwark source | **Full clone of `github.com/bulwarkmail/webmail`** (v1.9.2, `5dcef71`), read exhaustively: `lib/jmap/client.ts` (320 KB / 8,042 lines), `stores/email-store.ts` (210 KB / 4,690 lines), all 33 `components/settings/*.tsx`, `stores/settings-store.ts` (63 KB), `lib/sieve/{generator,parser}.ts`, all hooks, `public/sw.js`, `locales/`, `e2e/`, `integration/`, `CHANGELOG.md`, `FEATURES.md` | **High** — direct source |
-| Bulwark runtime | Playwright against `https://bulwark.example.com` + `curl` of `/api/config` | **Partial** — see 0.2 |
+| Bulwark runtime | Playwright against the pilot's Bulwark instance + `curl` of `/api/config` | **Partial** — see 0.2 |
 | Gmail | Google's own help documentation (`support.google.com/mail`), fetched live | **High** where cited; gaps marked |
 | Moov PWA | Full read of `web/src` (90 TS/TSX files, 20,377 lines incl. tests; 14,015 non-test) | **High** — direct source |
 | Moov server | `internal/jmap/**`, `internal/jmaphttp/**`, `internal/store/migrations`, `docs/specs/L2-*.md` | **High** — direct source |
 
 ### 0.2 What could NOT be verified, and why — stated plainly
 
-1. **I could not log into Bulwark's authenticated UI.** The brief said credentials would be in `MOOV_TEST_USER` / `MOOV_TEST_PASSWORD`. **They are absent from the environment** (verified: `env | grep -i moov` returns nothing; 86 env vars, none matching). Per the brief's own instruction I did **not** read any credentials file and did **not** touch the three real accounts (`user@example.org`, `comercial@client-a.example`, `info@client-a.example`).
-   - **Consequence:** every Bulwark settings screenshot of an *authenticated* screen is missing. `https://bulwark.example.com/es/settings` **redirects to `/es/login`** when unauthenticated (verified).
+1. **I could not log into Bulwark's authenticated UI.** The brief said credentials would be in `MOOV_TEST_USER` / `MOOV_TEST_PASSWORD`. **They are absent from the environment** (verified: `env | grep -i moov` returns nothing; 86 env vars, none matching). Per the brief's own instruction I did **not** read any credentials file and did **not** touch the three real accounts (one of the maintainers' and two of a customer's).
+   - **Consequence:** every Bulwark settings screenshot of an *authenticated* screen is missing. Bulwark's `/es/settings` **redirects to `/es/login`** when unauthenticated (verified).
    - **Demo mode is off** — `GET /api/config` returns `"demoMode":false`, so the fixture-data path that would have rendered the UI without a server is unavailable.
    - **Mitigation:** the entire settings inventory in §1 is derived from **source code**, which is strictly more complete than a UI walk (it includes conditionally-gated tabs a walk would never reveal). What is genuinely lost is *visual* evidence and *observed network traffic*. Network traffic was recovered analytically by reading the JMAP client's call sites.
 2. **The deployed Bulwark is v1.8.1; the source I read is v1.9.2.** The login page self-reports `Version: 1.8.1 · Build: a066108 · Latest: 1.9.2` and displays a **"Security update available"** banner for **GHSA-24w9-8r42-8jwm** (a DNS-rebinding SSRF in `/api/fetch-ical`, fixed in 1.9.2). Deltas 1.8.1→1.9.2 that affect this inventory are noted inline. *(Operational note, not part of the brief: our pilot is running a Bulwark with a published advisory.)*
@@ -533,7 +533,7 @@ Proprietary but **not** AI (platform lock-in): Confidential mode, Drive large-fi
 
 Absent: signature editor, display name, reply-to, vacation, filters, forwarding, aliases/identities, notifications, language picker, density, reading-pane position, conversation toggle, image policy, undo-send window, default compose mode, shortcuts on/off, timezone/date format, password change, quota, blocked senders, labels, import/export, sessions.
 
-**It is not a PWA.** No service worker, no `manifest.webmanifest`, no workbox, no `vite-plugin-pwa`, no IndexedDB, no Cache API, no Notification API. `web/public/` contains one file (`favicon.svg`). Verified empirically too: `https://moov.example.com/manifest.webmanifest` and `/sw.js` both return **the SPA's `index.html`** (a 200 that is not a manifest). **Epic P4 of `L2-pwa.md` — "Service worker, IndexedDB con los últimos N mensajes, instalable, funciona sin red" — is entirely unstarted** (git history: P1, P2, P2b, P3 shipped; no P4 commit).
+**It is not a PWA.** No service worker, no `manifest.webmanifest`, no workbox, no `vite-plugin-pwa`, no IndexedDB, no Cache API, no Notification API. `web/public/` contains one file (`favicon.svg`). Verified empirically too: the pilot's `/manifest.webmanifest` and `/sw.js` both return **the SPA's `index.html`** (a 200 that is not a manifest). **Epic P4 of `L2-pwa.md` — "Service worker, IndexedDB con los últimos N mensajes, instalable, funciona sin red" — is entirely unstarted** (git history: P1, P2, P2b, P3 shipped; no P4 commit).
 
 **Accessibility is genuinely strong:** skip link, `role="grid"` with true row indices, ARIA `tree` sidebar, native `<dialog>`+`showModal()` with focus restoration, APG menu-button, `role="toolbar"`, live regions, `eslint-plugin-jsx-a11y` at `--max-warnings 0`. Gaps: no reduced-motion handling, no focus-visible audit.
 
@@ -726,5 +726,5 @@ Three of the gaps in §4 are places where **nobody in this comparison is strong*
 
 - Bulwark source: `github.com/bulwarkmail/webmail` @ `5dcef71`, `VERSION` = 1.9.2, AGPL-3.0-only. Cloned to a scratch dir, not vendored.
 - Deployed Bulwark: **v1.8.1**, build `a066108`, with an unpatched **GHSA-24w9-8r42-8jwm** advisory shown on its own login page.
-- Bulwark runtime config observed: `jmapServerUrl: https://moov.example.com`, `stalwartFeaturesEnabled: true`, `settingsSyncEnabled: false`, `demoMode: false`, `oauthEnabled: false`.
+- Bulwark runtime config observed: `jmapServerUrl: <the pilot's Moov URL>`, `stalwartFeaturesEnabled: true`, `settingsSyncEnabled: false`, `demoMode: false`, `oauthEnabled: false`.
 - Moov PWA/server facts are from the working tree at `542250c`; no files were modified.
