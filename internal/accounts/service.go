@@ -40,6 +40,7 @@ type Store interface {
 
 	SetAccountFacts(ctx context.Context, accountID int64, f store.AccountFacts) error
 	SetAccountAppPasswordID(ctx context.Context, accountID int64, id int64) error
+	SetAccountAPIManaged(ctx context.Context, accountID int64, managed bool) error
 	SetAccountCredentials(ctx context.Context, accountID int64, username string, appPassword []byte) error
 	SetAccountSuspended(ctx context.Context, accountID int64, suspended bool, at time.Time) error
 	SetAccountReadOnly(ctx context.Context, accountID int64, at time.Time) error
@@ -226,9 +227,15 @@ type Call struct {
 // foreign address against a Mailcow fake that fails the test if it is called
 // at all.
 //
+// The domain is necessary and NOT sufficient (security audit 2026-12-15,
+// AUTHZ-6): the account must also be one the API manages - created by it, or
+// handed to it by an operator (`moovctl account manage`). A domain can host
+// people's mailboxes next to a portal's, and a key for that domain must not be
+// able to export, suspend or delete them.
+//
 // Everything it refuses is ErrNotFound, and the HTTP layer renders one body
-// for all of it - a caller cannot tell "not your domain" from "no such
-// mailbox" (§2.1).
+// for all of it - a caller cannot tell "not your domain", "not managed" and
+// "no such mailbox" apart (§2.1).
 func (s *Service) resolve(ctx context.Context, actor Actor, address string) (store.Account, error) {
 	if !inDomain(actor, address) {
 		return store.Account{}, ErrNotFound
@@ -239,6 +246,9 @@ func (s *Service) resolve(ctx context.Context, actor Actor, address string) (sto
 			return store.Account{}, ErrNotFound
 		}
 		return store.Account{}, fmt.Errorf("reading account %q: %w", address, err)
+	}
+	if !a.APIManaged {
+		return store.Account{}, ErrNotFound
 	}
 	return a, nil
 }

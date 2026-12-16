@@ -75,6 +75,12 @@ func (s *Service) Create(ctx context.Context, c Call, req CreateRequest) (acct A
 	// no Mailcow call, no provisioning, no writes.
 	existing, lookupErr := s.store.GetAccountByEmail(ctx, req.Address)
 	switch {
+	case lookupErr == nil && !existing.APIManaged:
+		// AUTHZ-6: an account of this domain the API does not manage - a
+		// person's mailbox. It answers like a foreign one: 404, no Mailcow
+		// call, no audit row naming it, and certainly no "idempotent"
+		// resource describing it.
+		return Account{}, false, ErrNotFound
 	case lookupErr == nil && existing.DeletingSince != nil:
 		// §2.7: the address exists but is being purged. It cannot be
 		// recreated until the purge finishes, and saying so is not an oracle
@@ -210,6 +216,11 @@ func (s *Service) finishCreate(ctx context.Context, c Call, req CreateRequest, q
 	}
 	if err := s.store.SetAccountFacts(ctx, res.Account.ID, facts); err != nil {
 		return rollback(fmt.Errorf("recording the account facts: %w", err))
+	}
+	// What the API creates, it manages (AUTHZ-6). Before the read-back, so
+	// the resource returned describes a mailbox the next call can reach.
+	if err := s.store.SetAccountAPIManaged(ctx, res.Account.ID, true); err != nil {
+		return rollback(fmt.Errorf("marking the account as API-managed: %w", err))
 	}
 
 	fresh, err := s.store.GetAccountByEmail(ctx, req.Address)

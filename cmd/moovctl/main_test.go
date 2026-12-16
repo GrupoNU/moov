@@ -38,6 +38,8 @@ func TestUsageErrors(t *testing.T) {
 		{"account add without an email", []string{"account", "add"}},
 		{"account add with two emails", []string{"account", "add", "a@b.c", "d@e.f"}},
 		{"account disable without an email", []string{"account", "disable"}},
+		{"account manage without an email", []string{"account", "manage"}},
+		{"account manage with two emails", []string{"account", "manage", "a@b.c", "d@e.f"}},
 		{"account list with an argument", []string{"account", "list", "extra"}},
 		{"key generate with an argument", []string{"key", "generate", "extra"}},
 	}
@@ -56,7 +58,7 @@ func TestHelpAndVersion(t *testing.T) {
 	if code != exitOK {
 		t.Fatalf("help exited %d", code)
 	}
-	for _, want := range []string{"account add", "account list", "account disable", "key generate"} {
+	for _, want := range []string{"account add", "account list", "account disable", "account manage", "key generate"} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("help does not document %q", want)
 		}
@@ -174,6 +176,7 @@ func TestCommandsRefuseToRunWithoutADatabase(t *testing.T) {
 	for _, args := range [][]string{
 		{"account", "list"},
 		{"account", "disable", "user@example.com"},
+		{"account", "manage", "user@example.com"},
 		{"key", "rotate"},
 	} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {

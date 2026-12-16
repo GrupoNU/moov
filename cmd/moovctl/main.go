@@ -164,6 +164,7 @@ Commands:
   account add <email>     provision an account (ADR-001 §4)
   account list            list the provisioned accounts
   account disable <email> stop syncing an account, keeping its data
+  account manage <email>  let the accounts API act on an account it did not create (-release: take it back)
   key generate            generate a master key for MOOV_MASTER_KEY
   key rotate              re-seal every stored credential under the primary key
   branding set            set a host's logo, splash image, name and colors

@@ -156,8 +156,22 @@ docker compose exec moovd /usr/local/bin/moovctl service-account list
 docker compose exec moovd /usr/local/bin/moovctl service-account revoke -id sa_...
 ```
 
-`-domain` is required and is the whole of the key's authority: **one key, one
-domain**, and there is no flag to widen it. `-scopes` takes a comma-separated
+`-domain` is required: **one key, one domain**, and there is no flag to widen
+it. **The domain is not the whole of the key's authority** (since 2026-12-15,
+audit item AUTHZ-6): inside it, the key reaches only the mailboxes the API
+created itself. A mailbox of the same domain provisioned by `moovctl account
+add` — a person's — answers the key exactly like a foreign one (404), so a
+portal key cannot export, suspend or delete it. To hand an existing account to
+the API on purpose, and to take it back:
+
+```bash
+docker compose exec moovd /usr/local/bin/moovctl account manage expo@events.example.test
+docker compose exec moovd /usr/local/bin/moovctl account manage -release expo@events.example.test
+```
+
+Migration 0014 marks as managed every account that already has a successful
+`create` line in the accounts-API audit, so mailboxes a consumer created before
+the upgrade keep working without this step. `-scopes` takes a comma-separated
 list of `accounts:read` and `accounts:write` (write implies read) and defaults
 to `accounts:write`. `-name` is a label that appears in every audit line the key
 produces, so give it the consumer's name rather than leaving it blank.

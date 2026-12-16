@@ -246,6 +246,14 @@ type Account struct {
 	// read-only transition can delete it after re-issuing one. nil when Moov
 	// did not mint it (moovctl account add -app-password).
 	MailcowAppPasswordID *int64
+
+	// APIManaged says the accounts API may act on this account at all
+	// (migration 0014, security audit 2026-12-15 AUTHZ-6): true for a
+	// mailbox the API created, or one an operator handed to it with
+	// `moovctl account manage`. A service-account key's domain is not
+	// enough on its own - a domain can also host people's mailboxes, and
+	// those must not be exportable, suspendable or deletable by a portal.
+	APIManaged bool
 }
 
 // IsDeleting reports whether the account's purge has started.

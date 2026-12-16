@@ -113,7 +113,7 @@ func (s *apiStore) seed(email string) store.Account {
 	defer s.mu.Unlock()
 	a := store.Account{
 		ID: s.nextID, Email: email, State: store.AccountActive,
-		DisplayName: "Seeded", QuotaMB: 2048,
+		DisplayName: "Seeded", QuotaMB: 2048, APIManaged: true,
 		CreatedAt: time.Unix(1700000000, 0).UTC(),
 		UpdatedAt: time.Unix(1700000001, 0).UTC(),
 	}
@@ -156,6 +156,10 @@ func (s *apiStore) SetAccountFacts(_ context.Context, id int64, f store.AccountF
 		a.DisplayName, a.QuotaMB = f.DisplayName, f.QuotaMB
 		a.SendPerDay, a.RecipientsPerMessage, a.AttachmentMB = f.SendPerDay, f.RecipientsPerMessage, f.AttachmentMB
 	})
+}
+
+func (s *apiStore) SetAccountAPIManaged(_ context.Context, id int64, managed bool) error {
+	return s.mutate(id, func(a *store.Account) { a.APIManaged = managed })
 }
 
 func (s *apiStore) SetAccountAppPasswordID(_ context.Context, id int64, appID int64) error {

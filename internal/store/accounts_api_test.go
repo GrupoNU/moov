@@ -459,3 +459,37 @@ func TestForEachAccountMessageOrdersByMailboxThenUID(t *testing.T) {
 		t.Errorf("AccountBlobHashes = %d, %v", len(hashes), err)
 	}
 }
+
+// AUTHZ-6 (security audit 2026-12-15): which accounts the accounts API may
+// act on at all. Migration 0014 adds the fact; an account provisioned by
+// `moovctl account add` - a human mailbox - must read as NOT managed, and
+// only the API's own create (or an operator's explicit grant) flips it.
+func TestAccountAPIManagedFact(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	acct := newAccount(t, s)
+
+	if acct.APIManaged {
+		t.Fatal("a freshly provisioned account reads as managed by the accounts API")
+	}
+	if err := s.SetAccountAPIManaged(ctx, acct.ID, true); err != nil {
+		t.Fatalf("SetAccountAPIManaged(true): %v", err)
+	}
+	got, err := s.GetAccountByEmail(ctx, acct.Email)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.APIManaged {
+		t.Error("the managed fact did not round-trip")
+	}
+	if err := s.SetAccountAPIManaged(ctx, acct.ID, false); err != nil {
+		t.Fatalf("SetAccountAPIManaged(false): %v", err)
+	}
+	got, _ = s.GetAccount(ctx, acct.ID)
+	if got.APIManaged {
+		t.Error("releasing the account did not clear the fact")
+	}
+	if err := s.SetAccountAPIManaged(ctx, acct.ID+100000, true); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("SetAccountAPIManaged on a missing account = %v, want ErrNotFound", err)
+	}
+}
