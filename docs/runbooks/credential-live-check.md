@@ -6,18 +6,19 @@ run this against a real Mailcow after deploying Moov, and again after every
 API, the protocol flags Dovecot and Postfix actually honor, and the
 `Login denied` line Mailcow writes for a deactivated app password.
 
-First run: 2026-12-16 on the pilot, against Mailcow 2026-03+, all steps passed.
-
 **Use a dedicated test mailbox.** Never run it on a person's mailbox: step 4
 switches off an app password, and step 7 deletes one.
 
 ## Prerequisites
 
-- Moov deployed, the test mailbox added as a Moov account, moovd running.
-- `MOOV_MAILCOW_WRITE_KEY` set for moovd. `moovctl` inside the moovd container
-  uses it when it has no key of its own.
-- A shell on the Docker host, in the directory of Moov's `docker-compose.yml`,
-  and Mailcow's compose project at `/opt/mailcow-dockerized` (adjust `MC`).
+- Moov deployed as in the [operator guide](../../deploy/README.md), the test
+  mailbox added as a Moov account, moovd running.
+- The Mailcow write key enabled for moovd (`docker-compose.accounts.yml`,
+  guide section 4.3). `moovctl` inside the moovd container uses it when it has
+  no key of its own.
+- A shell on the Docker host, in Moov's deployment directory (the one holding
+  `docker-compose.yml` and `.env`, `/srv/moov/deploy` in the guide), and
+  Mailcow's compose project at `/opt/mailcow-dockerized` (adjust `MC`).
 
 ## The script
 
@@ -95,6 +96,6 @@ app password's state refused it).
 | Step fails | Likely cause |
 |---|---|
 | 1, "the app password does not allow SMTP/Sieve" | Mailcow changed how app-password protocol flags are stored or enforced: compare `app_passwd` columns with `internal/mailcow` |
-| 1, "APIKey is required" | `MOOV_MAILCOW_WRITE_KEY` not set for moovd |
+| 1, "BaseURL is required" or "APIKey is required" | The write-key overlay is not enabled: `COMPOSE_FILE` in `.env` must list `docker-compose.accounts.yml`, and `secrets/mailcow_write_key` must exist |
 | 2 | Dovecot caches a negative auth result for up to 60 s (`auth_cache_negative_ttl`); re-run once before investigating |
 | 6 | A real bug in `retire-app-password`: stop and do not use the command |

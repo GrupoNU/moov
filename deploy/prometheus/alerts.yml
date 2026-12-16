@@ -1,0 +1,75 @@
+# Moov Mail — example Prometheus alert rules (deploy/README.md, section 4.7).
+#
+# Every rule below is a condition the metric catalogue describes as worth an
+# alert; the thresholds are the documented ones and are starting points, not
+# laws. Validate after editing:
+#
+#   docker run --rm -v "$PWD:/p:ro" --entrypoint promtool prom/prometheus check rules /p/alerts.yml
+#
+# The job label assumes the scrape job is named "moov" (prometheus.yml).
+
+groups:
+  - name: moov
+    rules:
+      - alert: MoovDown
+        expr: up{job="moov"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus cannot scrape moovd ({{ $labels.instance }})"
+          description: "moovd is down, unreachable on the monitoring network, or refusing the metrics token."
+
+      # The push watcher probes its own session every heartbeat (2 min by
+      # default) of silence, so a healthy one never stays idle much longer.
+      # Three heartbeats without any observable activity is a stalled watcher.
+      - alert: MoovWatcherStalled
+        expr: max by (account) (moov_sync_watcher_idle_seconds) > 360
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Push stalled for account {{ $labels.account }}"
+          description: "The account's watcher has seen nothing for {{ $value | humanizeDuration }}. New mail may not be appearing. Look for 'watcher heartbeat' lines in moovd's log."
+
+      # Present only while an account the engine owns has never finished its
+      # initial sync; it disappears the moment that sync completes.
+      - alert: MoovAccountNeverSynced
+        expr: max by (account) (moov_sync_unsynced_seconds) > 300
+        labels:
+          severity: warning
+        annotations:
+          summary: "Account {{ $labels.account }} has not completed its initial sync"
+          description: "Owned by the sync engine for {{ $value | humanizeDuration }} without a completed initial sync. moovd's log says why ('initial sync failed; will retry')."
+
+      # A handful of increments is normal and self-healing; a count that keeps
+      # rising is a mailbox no repair in the engine can close.
+      - alert: MoovStuckDivergence
+        expr: sum by (account) (increase(moov_sync_stuck_divergences_total[1h])) > 10
+        labels:
+          severity: warning
+        annotations:
+          summary: "Unrepairable divergence on account {{ $labels.account }}"
+          description: "The reconciler keeps finding a divergence it cannot repair. The WARN line 'reconciler could not repair a divergence' names the mailbox."
+
+      # Each of these states is an operator action (needs the Mailcow write
+      # key: without it no diagnosis runs and the series stays at zero).
+      - alert: MoovCredentialNeedsAction
+        expr: sum by (state) (moov_account_credential_state{state=~"revoked|needs-scope|mailbox-inactive"}) > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} account(s) with credential state {{ $labels.state }}"
+          description: "Mailcow refuses the stored credential of these accounts. moovd's log names each account and the command that fixes it."
+
+      # Exports are minutes of work, so a brief non-zero value is normal. A
+      # queue that does not drain for an hour means the runner is stuck.
+      - alert: MoovExportQueueStuck
+        expr: moov_pending_exports > 0
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Mailbox exports have been pending for over an hour"
+          description: "{{ $value }} export job(s) pending or running. Each one is a copy of a mailbox on disk."

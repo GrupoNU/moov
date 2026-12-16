@@ -251,21 +251,30 @@ RFCs and cited clause by clause, with every skip carrying an explicit reason.
 
 ## Running it
 
-> A complete installation guide for the 1.0 release images lands with the
-> release. Until then, the document below is the reference.
+Moov runs as three containers on the same host as an existing Mailcow, joined
+to its Docker network, with its own public address for the web front. The
+**[operator guide](deploy/README.md)** covers requirements, installation,
+optional features, backups, upgrades and troubleshooting; read it completely
+first — this is software touching your mail. In short, as root on the Mailcow
+host:
 
-Deployment is documented in **[deploy/README.md](deploy/README.md)**: the compose
-stack, the master-key handling, account provisioning, the fronting proxy, and
-the operational metrics.
+```bash
+git clone --depth 1 --branch v1.0.0 https://github.com/GrupoNU/moov.git /srv/moov
+cd /srv/moov/deploy
+cp env.example .env && chmod 600 .env && $EDITOR .env   # version, hostnames, Mailcow's certificate name
+umask 077                                               # secrets: see deploy/secrets/README.md
+openssl rand -hex 32 > secrets/postgres_password
+openssl rand -hex 32 > secrets/metrics_token
+docker run --rm --entrypoint /usr/local/bin/moovctl ghcr.io/gruponu/moov:1.0.0 key generate 2>/dev/null > secrets/master_key
+chown root:65532 secrets/postgres_password secrets/metrics_token secrets/master_key
+chmod 0440 secrets/postgres_password secrets/metrics_token secrets/master_key
+docker compose up -d && docker compose ps
+```
 
-Be aware of what that document targets. It describes **one pattern** — Moov
-colocated on the same host as an existing Mailcow, joined to its Docker network,
-reached over a VPN or through a second public IP. It is the pattern that runs in
-production, and it is the only one that has been run at all. There is no Helm
-chart and no one-line installer.
-
-If you are running Mailcow and want to try this, read that file completely
-first: this is software touching your mail.
+Then back up `secrets/master_key`, add the first account with `moovctl` and sign
+in ([guide, section 3](deploy/README.md#3-installing)). Verify the images'
+signatures first ([guide, section 3.2](deploy/README.md#32-verify-the-images)).
+There is no Helm chart and no one-line installer.
 
 ## Status, honestly
 
