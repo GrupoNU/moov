@@ -50,7 +50,7 @@ type jmapComponents struct {
 // engine's: the two components have independent lifecycles (either may be
 // disabled) and independent pool needs. Two pgx pools against one PostgreSQL
 // are cheap; consolidating them is a J4 (deploy) decision, with numbers.
-func startJMAP(ctx context.Context, cfg config.Config, logger *slog.Logger, m *metrics.Metrics, broker *syncengine.Broker, nudger accounts.SyncNudger, fatal func(error)) (*jmapComponents, error) {
+func startJMAP(ctx context.Context, cfg config.Config, logger *slog.Logger, m *metrics.Metrics, broker *syncengine.Broker, nudger accounts.SyncNudger, fatal func(error), hub *credentialHub) (*jmapComponents, error) {
 	if !cfg.JMAP.Enabled {
 		logger.Info("jmap server disabled", "hint", "MOOV_JMAP_ENABLED=1 enables it")
 		return nil, nil //nolint:nilnil // "disabled" is a valid, non-error outcome
@@ -108,7 +108,7 @@ func startJMAP(ctx context.Context, cfg config.Config, logger *slog.Logger, m *m
 		st.Close()
 		return nil, fmt.Errorf("loading the master keyring for jmap writes: %w", err)
 	}
-	dialer := &accountDialer{keyring: keyring, serverName: cfg.JMAP.IMAPServerName, logger: logger}
+	dialer := &accountDialer{keyring: keyring, serverName: cfg.JMAP.IMAPServerName, logger: logger, cred: hub}
 	writer, err := syncengine.NewWriteExecutor(st, syncengine.ConnectorFunc(dialer.connect),
 		// Blobs enables the append path (W3): Email/set create and the
 		// outbox's \Sent copy store what they append.
@@ -244,6 +244,16 @@ func startJMAP(ctx context.Context, cfg config.Config, logger *slog.Logger, m *m
 	// and not a flag, is what turns it on. nil is the ordinary configuration
 	// and makes every /admin/accounts route answer the generic 404.
 	revoker, bindRevokerServer := newServerRevoker(auth, st)
+
+	// The credential diagnosis (L2 credential lifecycle §4.3) is completed
+	// here because this is where the session revoker exists: a revoked
+	// credential ends the account's sessions through the SAME seam suspend
+	// uses. Off without a Mailcow key; the Gate works either way.
+	if err := hub.bind(st, credentialRegistry{credentials: st}, revoker, cfg.Accounts.CredentialCheckInterval); err != nil {
+		writer.Close()
+		st.Close()
+		return nil, err
+	}
 	accountsCfg, accountsComp, err := buildAccountsAPI(cfg, st, blobs, keyring, revoker, nudger, m, logger)
 	if err != nil {
 		writer.Close()

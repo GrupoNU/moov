@@ -123,6 +123,12 @@ func serverFail(what string, err error) *jmap.MethodError {
 		return jmap.NewMethodError(jmap.CodeForbidden).
 			WithDescription("%s", sieveCredentialRejectedDescription)
 	}
+	if me, ok := credentialMethodError(err); ok {
+		// Classified the same way, for every protocol: a refused or revoked
+		// stored credential (credential_fault.go). The diagnosis logs the
+		// operator's line.
+		return me
+	}
 	return jmap.NewMethodError(jmap.CodeServerFail).
 		WithDescription("%s failed", what).
 		WithCause(err)

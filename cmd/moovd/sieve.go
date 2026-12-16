@@ -14,6 +14,7 @@ import (
 
 	"github.com/GrupoNU/moov/internal/blob"
 	"github.com/GrupoNU/moov/internal/config"
+	"github.com/GrupoNU/moov/internal/credcheck"
 	"github.com/GrupoNU/moov/internal/crypto"
 	"github.com/GrupoNU/moov/internal/jmap/mail"
 	"github.com/GrupoNU/moov/internal/jmaphttp"
@@ -39,6 +40,9 @@ type sieveDialer struct {
 
 // connect implements mail.SieveConnector.
 func (d *sieveDialer) connect(ctx context.Context, account store.Account) (sieve.Client, error) {
+	if err := d.inner.cred.check(ctx, account.ID, credcheck.ProtocolSieve); err != nil {
+		return nil, fmt.Errorf("account %d: %w", account.ID, err)
+	}
 	password, err := d.inner.password(account)
 	if err != nil {
 		return nil, fmt.Errorf("account %d: %w", account.ID, err)
@@ -56,6 +60,7 @@ func (d *sieveDialer) connect(ctx context.Context, account store.Account) (sieve
 		TLSServerName: serverName,
 	})
 	if err != nil {
+		d.inner.cred.report(account.ID, credcheck.ProtocolSieve, err)
 		return nil, err
 	}
 	return c, nil

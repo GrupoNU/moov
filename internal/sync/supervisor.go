@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/GrupoNU/moov/internal/credcheck"
 	"github.com/GrupoNU/moov/internal/imap"
 	"github.com/GrupoNU/moov/internal/store"
 )
@@ -539,6 +540,20 @@ func (s *Supervisor) loadPhase(ctx context.Context, accountID int64) (Phase, err
 	return tmp.loadAccountPhase(ctx, accountID)
 }
 
+// syncableCredential reports whether an account in this credential state may
+// be adopted by the engine.
+//
+// active, obviously. And needs-scope (credential lifecycle L2 §4.3): the
+// diagnosis found the registered app password lacking SOME protocol, and the
+// usual missing one is Sieve or SMTP — refusing to sync over that would turn
+// a broken filters page into a dead inbox. When it is IMAP that is missing,
+// the dialer's credcheck.Gate refuses the login, so the engine still does not
+// feed fail2ban. revoked and mailbox-inactive are never adopted: Mailcow
+// would refuse every login, and the account stopping is the point.
+func syncableCredential(s store.CredentialState) bool {
+	return s == store.CredentialActive || s == credcheck.StateNeedsScope
+}
+
 // eligibleAccounts returns the accounts the engine should sync: active, with
 // usable credentials.
 //
@@ -556,7 +571,7 @@ func (s *Supervisor) eligibleAccounts(ctx context.Context) ([]store.Account, err
 		if a.State != store.AccountActive {
 			continue
 		}
-		if a.CredentialState != store.CredentialActive {
+		if !syncableCredential(a.CredentialState) {
 			s.log.Debug("skipping account without active credentials",
 				"account_id", a.ID, "credential_state", a.CredentialState)
 			continue

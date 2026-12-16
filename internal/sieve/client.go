@@ -183,7 +183,13 @@ func (cl *client) Connect(ctx context.Context, cfg Config) error {
 	if !auth.isOK() {
 		// Deliberately not carrying the server's text: redaction rule of
 		// errors.go. The username is safe and useful.
-		return fmt.Errorf("sieve: %w for %s", ErrAuthFailed, cfg.Username)
+		if authRejected(auth) {
+			return fmt.Errorf("sieve: %w for %s", ErrAuthFailed, cfg.Username)
+		}
+		// The response code IS carried (it is a fixed atom, never an echo),
+		// so the operator can tell a TRYLATER from a BYE.
+		return fmt.Errorf("sieve: %w for %s: %w", ErrAuthUnavailable, cfg.Username,
+			&ServerError{Code: auth.code, Message: strings.ToLower(auth.status)})
 	}
 
 	ok = true
@@ -402,6 +408,25 @@ func commandError(verb string, resp *response) error {
 }
 
 // respError renders any refused response as a ServerError.
+// authRejected reports whether a refused AUTHENTICATE is a verdict on the
+// credential (credential lifecycle L2 §4.3).
+//
+// Pigeonhole's managesieve-login answers a refused credential with a plain NO
+// and no response code — and Mailcow's passdb answers an app password that
+// lacks sieve_access the same way. Everything else is not a verdict:
+//
+//   - NO (TRYLATER) is Dovecot's tempfail, sent when the passdb could not be
+//     consulted (RFC 5804 §1.3: "try again later");
+//   - UNAVAILABLE and BYE mean the service or the connection is going away;
+//   - ENCRYPT-NEEDED, TRANSITION-NEEDED and AUTH-TOO-WEAK name a negotiation
+//     problem this client would have to fix, not the password.
+//
+// Until 2026-12-16 every non-OK was ErrAuthFailed, so a Mailcow restart made
+// every account's Sieve look like a credential rejection (review R7).
+func authRejected(resp *response) bool {
+	return resp.status == "NO" && resp.code == ""
+}
+
 func respError(resp *response) error {
 	return &ServerError{Code: resp.code, Message: resp.message}
 }

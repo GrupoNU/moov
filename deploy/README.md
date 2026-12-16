@@ -348,6 +348,28 @@ On start the daemon logs `accounts api enabled` with the redacted Mailcow config
 or `accounts api disabled` naming the variable that would enable it. That line is
 the fastest answer to "is it on".
 
+#### When Mailcow refuses a stored credential
+
+The same key turns on the credential diagnosis (`credential diagnosis enabled`
+at start). When IMAP, SMTP or ManageSieve refuses an account's stored app
+password, moovd asks the Mailcow API why and records the answer in
+`accounts.credential_state`; it never re-mints on its own:
+
+| State | Cause | What happens / what fixes it |
+|---|---|---|
+| `revoked` | the app password Moov uses was deleted or deactivated in Mailcow | sync stops, sessions end. Reactivate it in Mailcow, or `moovctl account rotate-credential <email>` |
+| `needs-scope` | the app password lacks IMAP, SMTP or Sieve | only that protocol is refused. `moovctl account rotate-credential <email>` |
+| `mailbox-inactive` | the mailbox is disabled or gone | sync stops; resumes on its own when the mailbox is active again |
+| (unchanged) | API unreachable (`unknown`), or the API says all is fine | nothing changes; asked again after the interval |
+
+At most one diagnosis per account per `MOOV_CREDENTIAL_CHECK_INTERVAL` (default
+`15m`). Watch `moov_account_credential_state{state}` (any non-zero `revoked`,
+`needs-scope` or `mailbox-inactive` names an operator action) and
+`moov_credential_check_total{result}` (a burst of `healthy` means Mailcow's
+passdb is refusing logins it should accept; a rising `unknown` means moovd
+cannot reach the API). The log line of each diagnosis names the mailbox and
+the exact command.
+
 #### The no-oracle 404, and why debugging it is annoying
 
 **Six different causes return the same 404, byte for byte, as a route that does

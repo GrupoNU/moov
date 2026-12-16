@@ -252,6 +252,15 @@ var (
 	// succeeded or after Close.
 	ErrNotConnected = errors.New("imap: not connected")
 
+	// ErrAuthRejected means LOGIN was refused with a verdict on the
+	// credential (AUTHENTICATIONFAILED and kin). See loginError for why a
+	// caller must still not conclude the credential is bad from it alone.
+	ErrAuthRejected = errors.New("imap: the server rejected the credential")
+
+	// ErrAuthUnavailable means LOGIN was refused without a verdict on the
+	// credential: Dovecot's [UNAVAILABLE] tempfail, a BYE, a SERVERBUG.
+	ErrAuthUnavailable = errors.New("imap: the server could not complete authentication")
+
 	// ErrNoMailboxSelected is returned by a method that needs a selected
 	// mailbox when none is.
 	ErrNoMailboxSelected = errors.New("imap: no mailbox selected")

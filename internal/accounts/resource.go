@@ -125,13 +125,24 @@ func syncStateOf(a store.Account, sum store.AccountSyncSummary) SyncState {
 	switch {
 	case a.DeletingSince != nil, a.Suspended:
 		return SyncPaused
-	case a.CredentialState == store.CredentialInvalid, sum.BreakerOpen:
+	case credentialBroken(a.CredentialState), sum.BreakerOpen:
 		return SyncError
 	case !sum.EverSynced:
 		return SyncInitial
 	default:
 		return SyncReady
 	}
+}
+
+// credentialBroken reports whether the account's credential is in any state
+// other than working or not yet provisioned: invalid, or one of the states
+// the credential diagnosis writes (revoked, needs-scope, mailbox-inactive).
+// It is written as "not one of the two good states" so a state added later is
+// an error by default rather than silently "ready".
+func credentialBroken(s store.CredentialState) bool {
+	// "" never comes from the database (the column defaults to 'pending'); it
+	// is the zero value of hand-built rows and means "not known", not broken.
+	return s != "" && s != store.CredentialActive && s != store.CredentialPending
 }
 
 // buildResource assembles the published resource from the three sources it

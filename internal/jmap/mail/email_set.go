@@ -419,6 +419,9 @@ func (d *Deps) writeSetError(ctx context.Context, err error, what string, record
 	case isClientGone(err):
 		return &setError{Type: setErrServerUnavailable,
 			Description: "applying " + what + ": request canceled or timed out; retry"}
+	case isCredentialFailure(err):
+		se, _ := credentialSetError(err)
+		return &se
 	default:
 		// THE branch this whole file's logging exists for. The client is told
 		// only that "applying <what> failed"; the operator is told why.

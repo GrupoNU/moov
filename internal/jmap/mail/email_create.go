@@ -146,6 +146,9 @@ func createSetError(err error) *setError {
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 		return &setError{Type: setErrServerUnavailable,
 			Description: "creating the message: request canceled or timed out; retry"}
+	case isCredentialFailure(err):
+		se, _ := credentialSetError(err)
+		return &se
 	default:
 		return &setError{Type: setErrServerFail, Description: "creating the message failed"}
 	}

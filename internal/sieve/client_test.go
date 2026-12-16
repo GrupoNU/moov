@@ -80,6 +80,64 @@ func TestConnectAuthFailure(t *testing.T) {
 	}
 }
 
+// connectWithAuthReply runs Connect against a fake that refuses AUTHENTICATE
+// with reply, and returns Connect's error.
+func connectWithAuthReply(t *testing.T, reply string) error {
+	t.Helper()
+	f := startFakeAuth(t, false, reply, nil)
+	host, port, _ := strings.Cut(f.addr(), ":")
+	var portN int
+	if _, err := fmtSscan(port, &portN); err != nil {
+		t.Fatalf("port: %v", err)
+	}
+	err := New(testLogger(t)).Connect(testCtx(t), Config{
+		Host: host, Port: portN,
+		Username: "moov-test@example.test", Password: "app-password", // secret-guard:allow — test fixture against a fake server
+		TLSRootCAsPEM: f.caPEM,
+	})
+	if ferr := f.wait(); ferr != nil {
+		t.Fatalf("fake: %v", ferr)
+	}
+	return err
+}
+
+// Only a verdict on the credential is ErrAuthFailed (credential lifecycle
+// L2 §4.3, review R7). Dovecot answers a passdb it cannot reach — Mailcow's
+// PHP/Redis backend restarting — with NO (TRYLATER); counting that as a
+// rejection would make every account look revoked during a maintenance
+// window. The plain NO, which is what a wrong password AND an app password
+// without sieve_access both produce, stays a rejection.
+func TestConnectAuthRefusalsAreClassified(t *testing.T) {
+	cases := []struct {
+		name     string
+		reply    string
+		rejected bool
+	}{
+		{"plain NO is a rejection", "NO \"Authentication failed.\"\r\n", true},
+		{"TRYLATER is transient", "NO (TRYLATER) \"Temporary authentication failure. [host:1]\"\r\n", false},
+		{"UNAVAILABLE is transient", "NO (UNAVAILABLE) \"Service unavailable\"\r\n", false},
+		{"BYE is transient", "BYE \"Server shutting down.\"\r\n", false},
+		{"ENCRYPT-NEEDED is not a verdict on the credential", "NO (ENCRYPT-NEEDED) \"Encryption required\"\r\n", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			err := connectWithAuthReply(t, tc.reply)
+			if err == nil {
+				t.Fatal("Connect succeeded against a refusing server")
+			}
+			if got := errors.Is(err, ErrAuthFailed); got != tc.rejected {
+				t.Fatalf("errors.Is(err, ErrAuthFailed) = %v, want %v (err: %v)", got, tc.rejected, err)
+			}
+			if got := errors.Is(err, ErrAuthUnavailable); got == tc.rejected {
+				t.Fatalf("errors.Is(err, ErrAuthUnavailable) = %v, want %v (err: %v)", got, !tc.rejected, err)
+			}
+			if strings.Contains(err.Error(), "app-password") || strings.Contains(err.Error(), "host:1") {
+				t.Fatalf("the error carries server or credential text: %v", err)
+			}
+		})
+	}
+}
+
 // ListScripts: quoted and literal names, the ACTIVE marker, and the §2.7
 // single-active guarantee enforced.
 func TestListScripts(t *testing.T) {

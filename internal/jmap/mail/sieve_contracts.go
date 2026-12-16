@@ -56,11 +56,16 @@ const sieveCredentialRejectedDescription = "the mail server refused this account
 
 // sieveCredentialSetError returns the forbidden SetError for a rejected
 // ManageSieve credential, or false when err is something else.
+//
+// The Sieve-specific text wins when it applies (it names the exact fix);
+// otherwise any other credential failure — the account revoked, a ManageSieve
+// TRYLATER while Mailcow's passdb restarts — is mapped by credentialSetError
+// rather than falling through to serverFail.
 func sieveCredentialSetError(err error) (setError, bool) {
-	if !errors.Is(err, ErrSieveCredentialRejected) {
-		return setError{}, false
+	if errors.Is(err, ErrSieveCredentialRejected) {
+		return setError{Type: setErrForbidden, Description: sieveCredentialRejectedDescription}, true
 	}
-	return setError{Type: setErrForbidden, Description: sieveCredentialRejectedDescription}, true
+	return credentialSetError(err)
 }
 
 // SieveInvalidError carries the server's diagnostic for content that failed

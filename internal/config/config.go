@@ -87,6 +87,13 @@ type AccountsConfig struct {
 	// (10240). A create or update above it is a 400, never a silent clamp:
 	// a portal that asked for 50 GB and got 10 must be told.
 	MaxQuotaMB int
+
+	// CredentialCheckInterval is the minimum time between two diagnoses of
+	// one account's refused credential, and the period of the sweep that
+	// re-checks diagnosed accounts (MOOV_CREDENTIAL_CHECK_INTERVAL, L2
+	// credential lifecycle §4.3). Zero means credcheck.DefaultInterval (15m).
+	// The diagnosis runs when the Mailcow key is configured, like the API.
+	CredentialCheckInterval time.Duration
 }
 
 // SyncConfig is everything the sync supervisor, its initial-sync pipeline and
@@ -253,7 +260,11 @@ func loadAccounts() (AccountsConfig, error) {
 	if err != nil {
 		return AccountsConfig{}, err
 	}
-	return AccountsConfig{MaxQuotaMB: maxQuota}, nil
+	interval, err := envDuration("MOOV_CREDENTIAL_CHECK_INTERVAL")
+	if err != nil {
+		return AccountsConfig{}, err
+	}
+	return AccountsConfig{MaxQuotaMB: maxQuota, CredentialCheckInterval: interval}, nil
 }
 
 // loadSync reads the sync engine's settings.

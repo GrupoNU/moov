@@ -386,3 +386,32 @@ func bucketValue(t *testing.T, exposition, name, le string) uint64 {
 	t.Fatalf("no bucket le=%s for %s in:\n%s", le, name, exposition)
 	return 0
 }
+
+// The credential diagnosis metrics (L2 credential lifecycle §4.3): one
+// counter family by result and one gauge family by state.
+func TestCredentialMetrics(t *testing.T) {
+	m := metrics.New()
+	m.IncCredentialCheck("revoked")
+	m.IncCredentialCheck("unknown")
+	m.IncCredentialCheck("unknown")
+	m.CredentialStates.SetCollector(func() []metrics.Sample {
+		return []metrics.Sample{
+			{Labels: metrics.Labels{"state": "active"}, Value: 3},
+			{Labels: metrics.Labels{"state": "needs-scope"}, Value: 1},
+		}
+	})
+
+	got := render(t, m.Registry())
+	for _, want := range []string{
+		"# TYPE moov_credential_check_total counter",
+		`moov_credential_check_total{result="revoked"} 1`,
+		`moov_credential_check_total{result="unknown"} 2`,
+		"# TYPE moov_account_credential_state gauge",
+		`moov_account_credential_state{state="active"} 3`,
+		`moov_account_credential_state{state="needs-scope"} 1`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("exposition is missing %q\ngot:\n%s", want, got)
+		}
+	}
+}

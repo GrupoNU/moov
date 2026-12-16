@@ -60,12 +60,24 @@ type fakeServer struct {
 	caPEM []byte
 	steps []fakeStep
 	errc  chan error
+
+	// authReply, when set, replaces the canned answer to a refused
+	// AUTHENTICATE, so a test can play Dovecot's other refusals (a TRYLATER
+	// tempfail, a BYE) instead of the plain credential rejection.
+	authReply string
 }
 
 // startFake starts the fake. Steps are what follows a successful connect
 // (greeting, STARTTLS, upgrade, recap and AUTHENTICATE are handled by the
 // fake itself; authOK controls the AUTHENTICATE answer).
 func startFake(t *testing.T, authOK bool, steps []fakeStep) *fakeServer {
+	t.Helper()
+	return startFakeAuth(t, authOK, "", steps)
+}
+
+// startFakeAuth is startFake with an explicit answer to a refused
+// AUTHENTICATE (raw bytes, CRLF included). Empty keeps the plain rejection.
+func startFakeAuth(t *testing.T, authOK bool, authReply string, steps []fakeStep) *fakeServer {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -77,7 +89,7 @@ func startFake(t *testing.T, authOK bool, steps []fakeStep) *fakeServer {
 		t.Fatalf("keypair: %v", err)
 	}
 
-	f := &fakeServer{t: t, ln: ln, caPEM: certPEM, steps: steps, errc: make(chan error, 1)}
+	f := &fakeServer{t: t, ln: ln, caPEM: certPEM, steps: steps, errc: make(chan error, 1), authReply: authReply}
 	go func() {
 		f.errc <- f.serve(cert, authOK)
 	}()
@@ -128,7 +140,11 @@ func (f *fakeServer) serve(cert tls.Certificate, authOK bool) error {
 		return fmt.Errorf("AUTHENTICATE mismatch:\n got  %q\n want %q", authLine, fakeAuthLine)
 	}
 	if !authOK {
-		_, err := io.WriteString(tconn, "NO \"Authentication failed.\"\r\n")
+		reply := f.authReply
+		if reply == "" {
+			reply = "NO \"Authentication failed.\"\r\n"
+		}
+		_, err := io.WriteString(tconn, reply)
 		return err
 	}
 	if _, err := io.WriteString(tconn, "OK \"Logged in.\"\r\n"); err != nil {

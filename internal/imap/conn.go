@@ -111,7 +111,7 @@ func (cl *client) Connect(ctx context.Context, cfg Config) error {
 	}()
 
 	if err := gc.Login(cfg.Username, cfg.Password).Wait(); err != nil {
-		return fmt.Errorf("imap: login failed for %s: %w", cfg.Username, redactErr(err))
+		return fmt.Errorf("imap: login failed for %s: %w", cfg.Username, loginError(err))
 	}
 
 	// Capabilities MUST be read after login: Dovecot does not advertise
@@ -291,6 +291,44 @@ func (cl *client) requireCap(name string) error {
 		return &MissingCapabilityError{Missing: []string{name}}
 	}
 	return nil
+}
+
+// loginError classifies a failed LOGIN and redacts it (credential lifecycle
+// L2 §4.3).
+//
+// The answer is one of three things, and the credential diagnosis acts on
+// only the first:
+//
+//   - ErrAuthRejected: a verdict on the credential — AUTHENTICATIONFAILED,
+//     AUTHORIZATIONFAILED, EXPIRED (RFC 5530), or a bare NO from a server
+//     that predates response codes;
+//   - ErrAuthUnavailable: the server answered but could not decide —
+//     UNAVAILABLE is Dovecot's "Temporary authentication failure" when its
+//     passdb is unreachable; SERVERBUG, a BYE, or any other code says nothing
+//     about the password either;
+//   - anything else (a transport error) is returned as is, so errors.As for
+//     net.Error keeps working.
+//
+// A rejection is still not proof that the credential is bad: Mailcow's Lua
+// passdb turns several backend failures into "password mismatch". That is
+// why a rejection only ever triggers a diagnosis through the Mailcow API
+// (internal/credcheck), never a decision on its own.
+func loginError(err error) error {
+	var imapErr *goimap.Error
+	if !errors.As(err, &imapErr) {
+		return err
+	}
+	sentinel := ErrAuthUnavailable
+	if imapErr.Type == goimap.StatusResponseTypeNo {
+		switch imapErr.Code {
+		case "", goimap.ResponseCodeAuthenticationFailed,
+			goimap.ResponseCodeAuthorizationFailed, goimap.ResponseCodeExpired:
+			sentinel = ErrAuthRejected
+		default:
+			// Any other code says something other than "wrong credential".
+		}
+	}
+	return fmt.Errorf("%w: %w", sentinel, redactErr(err))
 }
 
 // redactErr strips anything that might carry credentials out of an error.
