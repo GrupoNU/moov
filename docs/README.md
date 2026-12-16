@@ -5,6 +5,18 @@ want to *run* Moov, go to [`deploy/README.md`](../deploy/README.md); if you want
 to work on the PWA, [`web/README.md`](../web/README.md); if you want to
 contribute, [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
+The project documents at the root of the repository:
+
+| Document | Content |
+|---|---|
+| [`README.md`](../README.md) | What Moov is, what it does, and its status |
+| [`CHANGELOG.md`](../CHANGELOG.md) | What each release contains, and its known limitations |
+| [`SECURITY.md`](../SECURITY.md) | Supported versions, how to report a vulnerability, how to verify the release images, and the security invariants |
+| [`CONTRIBUTING.md`](../CONTRIBUTING.md) | Development setup, testing policy, commit conventions |
+| [`GOVERNANCE.md`](../GOVERNANCE.md) | Who maintains Moov, how decisions are made, how to become a maintainer |
+| [`CODE_OF_CONDUCT.md`](../CODE_OF_CONDUCT.md) | The Contributor Covenant 2.1, and how to report a violation |
+| [`LICENSE`](../LICENSE) | AGPL-3.0 |
+
 What lives here is the record of **why the software is shaped the way it is** —
 the decisions, the evidence they rest on, the specifications derived from them,
 and the audits that checked whether the code actually did what was specified.
@@ -12,9 +24,10 @@ It is kept in the repository rather than in a wiki because a decision that
 cannot be traced from the code is a decision nobody can safely revisit.
 
 > **A note on language.** Most documents in this directory are written in
-> **Spanish**, the working language between the project's author and its owner.
+> **Spanish**, the working language of the team that started the project.
 > Code, comments, commits, issues and every public-facing document (the root
-> README, CONTRIBUTING, SECURITY, and the deploy and web guides) are in
+> README, CHANGELOG, CONTRIBUTING, SECURITY, GOVERNANCE, the code of conduct,
+> and the deploy and web guides) are in
 > **English**. The Gmail canon (`research/06`) is in English because it quotes
 > English-language sources throughout. You do not need Spanish to contribute:
 > each package's `doc.go` restates its contract in English, and the
@@ -96,10 +109,15 @@ them.
   retirement, and diagnosis of a refused credential without healing it. Phase A
   is built; phases B (Mailcow OAuth2) and C (sign-in redesign) are specified as
   requirements only. Its live check is a runbook, below.
+- **[L2 — Brand administration](specs/L2-brand-admin.md)** — The Settings
+  panel through which a domain's own administrator edits their host's brand:
+  the role sources (an operator-granted list today; Mailcow domain admins
+  designed, not built), the authenticated `/branding/admin` API, and its
+  no-oracle and audit rules.
 - **[L3 — The Gmail-class plan](specs/L3-gmail-class-plan.md)** *(Spanish)* —
   The eleven-epic program (E0–E11) that took Moov from "a working webmail" to
-  "measured against Gmail". It carries the ten director arbitrations
-  (GC-1…GC-10), the eight decisions the owner signed (D-1…D-8), and — §6 —
+  "measured against Gmail". It carries the ten technical arbitrations
+  (GC-1…GC-10), the eight product decisions signed off (D-1…D-8), and — §6 —
   everything deliberately **not** built, each item with its size, its reason and
   its risk. Read §6 if you want to know what Moov does not do.
 
@@ -112,13 +130,13 @@ them.
 ## `reports/` — the audits
 
 A specification that is never checked is a wish. Each program closes with an
-independent audit, run by an agent that implemented none of the work, verdict by
+independent audit, by a reviewer who implemented none of the work, verdict by
 verdict against a file and line or a test name.
 
 - **[Final gate — Gmail-class](reports/gate-final-gmail-class.md)** *(Spanish)*
   — The audit that closed the L3 program. It is published with its findings
   intact, including two critical ones, because an audit that lists only
-  successes is not an audit. It also contains the owner's hands-on test script,
+  successes is not an audit. It also contains a hands-on test script,
   which doubles as a walkthrough of what the product does.
 
 ## `spikes/` — what was tested before it was trusted
