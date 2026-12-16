@@ -1,0 +1,266 @@
+# Moov Mail — release.
+#
+# Triggered by pushing a tag vX.Y.Z (semver; pre-releases such as v1.1.0-rc.1
+# included). It:
+#
+#   1. checks the tag is semver and that CHANGELOG.md has a `## [X.Y.Z]`
+#      section (the release notes; Keep a Changelog format);
+#   2. builds both images for linux/amd64 and linux/arm64 and pushes them to
+#      GHCR, each with an SBOM and a max-mode SLSA provenance attestation:
+#        ghcr.io/<owner>/moov      moovd + moovctl   (Dockerfile)
+#        ghcr.io/<owner>/moov-web  PWA + TLS edge    (web/Dockerfile)
+#   3. signs each pushed image BY DIGEST with cosign, keyless (Sigstore,
+#      GitHub OIDC identity of this workflow), and verifies the signature;
+#   4. creates a DRAFT GitHub Release with those notes. A human publishes it.
+#
+# workflow_dispatch is a dry run: the same multi-arch build with nothing
+# pushed, signed or released. Give it a version to also check the changelog
+# section exists.
+#
+# Verifying a release image (also printed in the release notes):
+#
+#   cosign verify ghcr.io/<owner>/moov:X.Y.Z \
+#     --certificate-identity-regexp '^https://github.com/<owner>/<repo>/\.github/workflows/release\.yml@refs/tags/v' \
+#     --certificate-oidc-issuer https://token.actions.githubusercontent.com
+#
+# Supply chain: every action pinned to a full commit SHA with its tag in a
+# comment (Dependabot bumps them); permissions are granted per job, only
+# what each needs; no checkout keeps the token in .git/config.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Optional X.Y.Z whose CHANGELOG.md section must exist (dry run; nothing is pushed)"
+        required: false
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  # Never cancel a release half-way: a pushed-but-unsigned image is worse
+  # than a queued run.
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Version and release notes
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      image-prefix: ${{ steps.version.outputs.image-prefix }}
+      build-date: ${{ steps.version.outputs.build-date }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Resolve the version
+        id: version
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          # semver.org 2.0.0, without leading zeros in the numeric fields.
+          semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
+          if [ "$EVENT" = "push" ]; then
+            version="${REF_NAME#v}"
+            publish=true
+            if ! printf '%s' "$version" | grep -Eq "$semver"; then
+              echo "::error::tag '$REF_NAME' is not v + a semantic version (e.g. v1.0.0, v1.1.0-rc.1)"
+              exit 1
+            fi
+          else
+            version="$INPUT_VERSION"
+            publish=false
+            if [ -n "$version" ] && ! printf '%s' "$version" | grep -Eq "$semver"; then
+              echo "::error::'$version' is not a semantic version (X.Y.Z)"
+              exit 1
+            fi
+          fi
+          case "$version" in *-*) prerelease=true ;; *) prerelease=false ;; esac
+          {
+            echo "version=${version:-dev}"
+            echo "publish=$publish"
+            echo "prerelease=$prerelease"
+            # GHCR names must be lowercase; the owner usually is not.
+            echo "image-prefix=ghcr.io/$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')"
+            # The commit's own date, not "now": the same commit stamps the
+            # same date however often it is rebuilt.
+            echo "build-date=$(git log -1 --format=%cI)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Release notes exist in CHANGELOG.md
+        if: steps.version.outputs.version != 'dev'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          sh .github/scripts/changelog-section.test.sh
+          sh .github/scripts/changelog-section.sh "$VERSION" CHANGELOG.md
+
+  image:
+    name: Image ${{ matrix.image }}
+    needs: prepare
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write # push to GHCR
+      id-token: write # cosign keyless signing (Sigstore OIDC)
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - image: moov
+            dockerfile: Dockerfile
+            description: "Moov Mail: moovd (sync engine and JMAP server) and moovctl"
+          - image: moov-web
+            dockerfile: web/Dockerfile
+            description: "Moov Mail: the PWA and the TLS edge (Caddy) in front of moovd"
+    env:
+      IMAGE: ${{ needs.prepare.outputs.image-prefix }}/${{ matrix.image }}
+      PUBLISH: ${{ needs.prepare.outputs.publish }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # Emulation is needed only for the few RUN steps of a non-native
+      # runtime stage (the web image's user setup): both build stages run on
+      # the runner's own platform and cross-compile.
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+          image: docker.io/tonistiigi/binfmt:latest@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Tags: X.Y.Z always; X.Y, X and `latest` only for a final release
+      # (metadata-action skips them for pre-releases). Labels and annotations
+      # carry the OCI source/revision/version/licenses keys.
+      - name: Image metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}},enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }}
+          labels: |
+            org.opencontainers.image.title=${{ matrix.image }}
+            org.opencontainers.image.description=${{ matrix.description }}
+            org.opencontainers.image.licenses=AGPL-3.0-or-later
+          annotations: |
+            org.opencontainers.image.title=${{ matrix.image }}
+            org.opencontainers.image.description=${{ matrix.description }}
+            org.opencontainers.image.licenses=AGPL-3.0-or-later
+
+      - name: Build${{ env.PUBLISH == 'true' && ' and push' || '' }}
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64,linux/arm64
+          push: ${{ env.PUBLISH == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+          provenance: mode=max
+          sbom: true
+          # MOOV_SOURCE_URL is this repository, so a fork's release offers
+          # the fork's source in the app footer (AGPL-3.0 §13) with no edit.
+          build-args: |
+            VERSION=${{ needs.prepare.outputs.version }}
+            COMMIT=${{ github.sha }}
+            BUILD_DATE=${{ needs.prepare.outputs.build-date }}
+            MOOV_SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
+
+      - name: Install cosign
+        if: env.PUBLISH == 'true'
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      # By DIGEST, never by tag: a tag can be moved after signing, and the
+      # signature must name the exact bytes that were built here. One digest
+      # (the multi-arch index) covers both platforms.
+      - name: Sign and verify
+        if: env.PUBLISH == 'true'
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          IDENTITY: ${{ github.server_url }}/${{ github.repository }}/.github/workflows/release.yml@${{ github.ref }}
+        run: |
+          cosign sign --yes "${IMAGE}@${DIGEST}"
+          cosign verify "${IMAGE}@${DIGEST}" \
+            --certificate-identity "$IDENTITY" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            > /dev/null
+          echo "### ${IMAGE}@${DIGEST}: signed and verified" >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Draft GitHub Release
+    needs: [prepare, image]
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # create the (draft) release
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+          PREFIX: ${{ needs.prepare.outputs.image-prefix }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          {
+            sh .github/scripts/changelog-section.sh "$VERSION" CHANGELOG.md
+            echo
+            echo "## Container images"
+            echo
+            echo "Multi-arch (linux/amd64, linux/arm64), with SBOM and SLSA provenance attestations, signed with cosign (keyless):"
+            echo
+            echo '```'
+            echo "${PREFIX}/moov:${VERSION}"
+            echo "${PREFIX}/moov-web:${VERSION}"
+            echo '```'
+            echo
+            echo "Verify a signature:"
+            echo
+            echo '```sh'
+            echo "cosign verify ${PREFIX}/moov:${VERSION} \\"
+            echo "  --certificate-identity ${REPO_URL}/.github/workflows/release.yml@refs/tags/${TAG} \\"
+            echo "  --certificate-oidc-issuer https://token.actions.githubusercontent.com"
+            echo '```'
+          } > release-notes.md
+
+          flags="--draft --verify-tag"
+          if [ "$PRERELEASE" = "true" ]; then flags="$flags --prerelease"; fi
+          # shellcheck disable=SC2086 # $flags is a list of fixed options
+          gh release create "$TAG" $flags \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Moov $VERSION" \
+            --notes-file release-notes.md
