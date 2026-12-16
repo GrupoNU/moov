@@ -175,6 +175,9 @@ func (o *credentialOps) rotate(ctx context.Context, email string) error {
 	}
 	before := "none"
 	if prev, err := o.st.ActiveCredential(ctx, account.ID); err == nil {
+		if prev.MailcowAppPasswordID == nil {
+			prev = o.resolveOperatorCredential(ctx, account, prev)
+		}
 		before = describeCredential(prev)
 	} else if !errors.Is(err, store.ErrNotFound) {
 		return err
@@ -193,6 +196,35 @@ func (o *credentialOps) rotate(ctx context.Context, email string) error {
 	return nil
 }
 
+// resolveOperatorCredential identifies, by Mailcow's hashes, which app
+// password an operator-made credential of unknown id is, and records the id on
+// the active registry row BEFORE that row is superseded - the same step
+// migrate-credentials takes - so the output can name it and
+// retire-app-password recognizes it later.
+//
+// It is a report, not a precondition: if Mailcow cannot be read or nothing
+// matches, the rotation goes on and the old credential stays "unknown id".
+func (o *credentialOps) resolveOperatorCredential(ctx context.Context, a store.Account, prev store.CredentialRecord) store.CredentialRecord {
+	if o.mc == nil {
+		return prev
+	}
+	list, err := o.mc.ListAppPasswords(ctx, provision.NormalizeAddress(a.Email))
+	if err != nil {
+		return prev
+	}
+	inUse, _ := o.identify(a, list)
+	if inUse == nil {
+		return prev
+	}
+	scopes := provision.ScopeNames(inUse.Protocols())
+	if err := o.st.ResolveActiveCredential(ctx, a.ID, inUse.ID, inUse.Name, scopes); err != nil {
+		return prev
+	}
+	id := inUse.ID
+	prev.MailcowAppPasswordID, prev.Name, prev.Scopes = &id, inUse.Name, scopes
+	return prev
+}
+
 // reportSuperseded says what became of the credential that was replaced.
 func (o *credentialOps) reportSuperseded(email string, res provision.Result) {
 	prev := res.Superseded
@@ -207,6 +239,8 @@ func (o *credentialOps) reportSuperseded(email string, res provision.Result) {
 	case prev.MailcowAppPasswordID != nil:
 		outf(o.out, "  The previous app password (id %d) was made by an operator and was left in Mailcow.\n",
 			*prev.MailcowAppPasswordID)
+		outf(o.out, "  Once nobody signs in with it, start its retirement:\n")
+		outf(o.out, "    moovctl account retire-app-password %s %d -deactivate\n", email, *prev.MailcowAppPasswordID)
 	default:
 		outf(o.out, "  The previous app password was made by an operator and was left in Mailcow.\n")
 	}

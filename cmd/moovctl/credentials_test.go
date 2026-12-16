@@ -534,6 +534,72 @@ func TestRotatePrintsOldAndNew(t *testing.T) {
 	}
 }
 
+// Rotating an account that runs on an operator-made app password Moov has not
+// identified yet names it, the way migrate-credentials does: the id is matched
+// against Mailcow's hashes and recorded BEFORE the swap, so the output says
+// which app password was replaced and the superseded registry row carries the
+// id. On the pilot (2026-12-16) the output said "an app password of unknown
+// id" for a credential the dry run had identified as id 10.
+func TestRotateNamesTheOperatorCredentialItReplaces(t *testing.T) {
+	ops, st, mc, minter, out := pilotFixture(t)
+	if err := ops.rotate(context.Background(), diego); err != nil {
+		t.Fatalf("rotate: %v", err)
+	}
+	if len(minter.calls) != 1 || minter.calls[0] != diego {
+		t.Fatalf("minted for %v, want exactly diego", minter.calls)
+	}
+	if len(st.writes) != 1 || st.writes[0] != "ResolveActiveCredential(2,11)" {
+		t.Errorf("store writes = %v, want the in-use id resolved to 11 before the swap", st.writes)
+	}
+	if len(mc.writes) != 0 {
+		t.Errorf("rotate wrote to Mailcow beyond minting: %v", mc.writes)
+	}
+	report := out.String()
+	if !strings.Contains(report, "Mailcow app password 11, made by an operator -> Mailcow app password 101") {
+		t.Errorf("the output does not name the replaced app password:\n%s", report)
+	}
+	if strings.Contains(report, "unknown id") {
+		t.Errorf("the output still calls an identified credential unknown:\n%s", report)
+	}
+	for _, secret := range []string{inUse, "$2a$", "BLF-CRYPT"} {
+		if strings.Contains(report, secret) {
+			t.Errorf("the output leaks %q", secret)
+		}
+	}
+}
+
+// When the id cannot be identified, rotation still happens: naming the old
+// credential is a report, not a precondition.
+func TestRotateGoesOnWhenTheOldIDCannotBeIdentified(t *testing.T) {
+	ops, st, mc, minter, out := pilotFixture(t)
+	mc.lists[diego] = []mailcow.AppPassword{appPassword(t, 12, "phone", diego, otherPhone, true)}
+	if err := ops.rotate(context.Background(), diego); err != nil {
+		t.Fatalf("rotate: %v", err)
+	}
+	if len(minter.calls) != 1 {
+		t.Fatalf("minted for %v, want one rotation", minter.calls)
+	}
+	if len(st.writes) != 0 {
+		t.Errorf("recorded an id that was not identified: %v", st.writes)
+	}
+	if !strings.Contains(out.String(), "unknown id") {
+		t.Errorf("the output does not say the old id is unknown:\n%s", out)
+	}
+}
+
+func TestReportSupersededGivesTheRetireCommandForAnOperatorCredential(t *testing.T) {
+	ops, _, _, _, out := pilotFixture(t)
+	id := int64(11)
+	ops.reportSuperseded(diego, provision.Result{Superseded: &store.CredentialRecord{
+		MailcowAppPasswordID: &id, Source: store.CredentialSourceOperator,
+	}})
+	for _, want := range []string{"id 11", "left in Mailcow", "retire-app-password diego@example.com 11 -deactivate"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("the output does not contain %q:\n%s", want, out)
+		}
+	}
+}
+
 // --- CA 8 ---------------------------------------------------------------------
 
 func TestCA8_ListShowsSourceIDScopesAndVerified(t *testing.T) {
