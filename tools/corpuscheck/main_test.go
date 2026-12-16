@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -198,8 +199,20 @@ func TestRealCorpusIsConsistent(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.Chdir(cwd) })
 
+	// The EOL half asks git how it treats the .eml files, a question with no
+	// answer outside a work tree (a release tarball, a `git archive` export).
+	// There the manifest half still runs, and the omission is said out loud
+	// rather than turned into a failure that says nothing about the corpus.
+	// CI's corpus job runs `go run ./tools/corpuscheck` in a real checkout, so
+	// the EOL half is never skipped where it can be answered.
+	skipEOL := !insideGitWorkTree()
+	if skipEOL {
+		t.Log("not inside a git work tree: checking the manifest only; the EOL " +
+			"attribute check needs git and runs in CI's corpus job")
+	}
+
 	problems, err := check(filepath.Join("testdata", "mime-corpus"),
-		filepath.Join("testdata", "mime-corpus", "manifest.yaml"), false)
+		filepath.Join("testdata", "mime-corpus", "manifest.yaml"), skipEOL)
 	if err != nil {
 		t.Fatalf("check: %v", err)
 	}
@@ -226,7 +239,7 @@ func repoRoot(t *testing.T) string {
 	}
 	for {
 		data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
-		if err == nil && strings.Contains(string(data), "module github.com/GrupoNU/moov\n") {
+		if err == nil && declaresMainModule(data) {
 			return dir
 		}
 		parent := filepath.Dir(dir)
@@ -235,4 +248,41 @@ func repoRoot(t *testing.T) string {
 		}
 		dir = parent
 	}
+}
+
+// See the same test in internal/imap/architecture_test.go: a CRLF go.mod (a
+// Windows checkout or worktree, or a `git archive` taken there) must still be
+// recognised as the main module's.
+func TestDeclaresMainModuleToleratesLineEndings(t *testing.T) {
+	cases := map[string]bool{
+		"module github.com/GrupoNU/moov\n\ngo 1.24\n":       true,
+		"module github.com/GrupoNU/moov\r\n\r\ngo 1.24\r\n": true,
+		"module github.com/GrupoNU/moov":                    true,
+		"module github.com/GrupoNU/moovx\n":                 false,
+	}
+	for in, want := range cases {
+		if got := declaresMainModule([]byte(in)); got != want {
+			t.Errorf("declaresMainModule(%q) = %v, want %v", in, got, want)
+		}
+	}
+}
+
+// declaresMainModule reports whether data is the go.mod of this repository's
+// main module, whatever line endings git wrote it with.
+func declaresMainModule(data []byte) bool {
+	for _, line := range strings.Split(string(data), "\n") {
+		f := strings.Fields(line)
+		if len(f) == 2 && f[0] == "module" && f[1] == "github.com/GrupoNU/moov" {
+			return true
+		}
+	}
+	return false
+}
+
+// insideGitWorkTree reports whether the current directory is inside a git work
+// tree. A linked worktree (where .git is a file, not a directory) counts: git
+// itself resolves it, which is why this asks git rather than stat'ing ".git".
+func insideGitWorkTree() bool {
+	out, err := exec.Command("git", "rev-parse", "--is-inside-work-tree").Output()
+	return err == nil && strings.TrimSpace(string(out)) == "true"
 }
