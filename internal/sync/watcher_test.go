@@ -80,7 +80,10 @@ func startWatcher(t *testing.T, env *syncedEnv, tune func(*WatcherOptions)) *wat
 	t.Cleanup(func() {
 		cancel()
 		select {
-		case <-h.done:
+		case err := <-h.done:
+			if !errors.Is(err, context.Canceled) {
+				t.Errorf("Watch = %v after cancellation, want context.Canceled", err)
+			}
 		case <-time.After(10 * time.Second):
 			t.Error("the watcher did not stop within 10s of cancellation")
 		}
@@ -343,7 +346,10 @@ func TestWatcherOpensTheBreakerAfterRepeatedFailures(t *testing.T) {
 
 	cancel()
 	select {
-	case <-h.done:
+	case err := <-h.done:
+		if !errors.Is(err, context.Canceled) {
+			t.Errorf("Watch = %v after cancellation, want context.Canceled", err)
+		}
 	case <-time.After(10 * time.Second):
 		t.Error("the watcher did not stop after cancellation")
 	}
@@ -401,7 +407,10 @@ func TestWatcherRecoversWhenTheBreakerHalfOpens(t *testing.T) {
 
 	cancel()
 	select {
-	case <-h.done:
+	case err := <-h.done:
+		if !errors.Is(err, context.Canceled) {
+			t.Errorf("Watch = %v after cancellation, want context.Canceled", err)
+		}
 	case <-time.After(10 * time.Second):
 		t.Error("the watcher did not stop after cancellation")
 	}

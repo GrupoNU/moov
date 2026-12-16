@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -118,7 +119,7 @@ func stty(args ...string) (string, error) {
 	}
 	defer func() { _ = tty.Close() }()
 
-	cmd := exec.Command("stty", args...) // #nosec G204 -- args are package constants and stty's own saved-state token.
+	cmd := exec.CommandContext(context.Background(), "stty", args...) // #nosec G204 -- args are package constants and stty's own saved-state token.
 	cmd.Stdin = tty
 	out, err := cmd.Output()
 	if err != nil {

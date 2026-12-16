@@ -2,6 +2,7 @@ package sync
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -460,7 +461,10 @@ func TestIntegrationE6NotifyLatency(t *testing.T) {
 
 	stopWatch()
 	select {
-	case <-done:
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Errorf("Watch = %v after cancellation, want context.Canceled", err)
+		}
 	case <-time.After(30 * time.Second):
 		t.Error("the watcher did not stop after cancellation")
 	}

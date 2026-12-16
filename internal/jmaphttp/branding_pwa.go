@@ -303,6 +303,8 @@ func (s *Server) handleBrandingIcon(w http.ResponseWriter, r *http.Request) {
 	h.Set("Content-Type", "image/png")
 	h.Set("Content-Length", strconv.Itoa(len(body)))
 	w.WriteHeader(http.StatusOK)
+	// #nosec G705 -- body is a PNG this package rendered itself, served as
+	// image/png with nosniff and a `default-src 'none'; sandbox` CSP above.
 	_, _ = w.Write(body)
 }
 

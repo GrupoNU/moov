@@ -100,7 +100,7 @@ function land(hash: string): void {
 function capturing(seen: AuthCredential[]): never {
   const impl = (credential: AuthCredential): Promise<unknown> => {
     seen.push(credential);
-    return Promise.resolve({ client: {} as JmapClient, session: FAKE_SESSION });
+    return Promise.resolve({ client: {} as unknown as JmapClient, session: FAKE_SESSION });
   };
   return impl as never;
 }
@@ -108,7 +108,7 @@ function capturing(seen: AuthCredential[]): never {
 /** An `authenticate` that always succeeds. */
 function succeeding(): never {
   return (() =>
-    Promise.resolve({ client: {} as JmapClient, session: FAKE_SESSION })) as never;
+    Promise.resolve({ client: {} as unknown as JmapClient, session: FAKE_SESSION })) as never;
 }
 
 describe("the delegated landing route", () => {

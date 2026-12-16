@@ -56,7 +56,7 @@ func LoadKeyring() (*Keyring, error) {
 		}
 		return kr, nil
 	case path != "":
-		raw, err := os.ReadFile(path) // #nosec G304 -- the path is operator-supplied configuration, which is the point of the variable.
+		raw, err := os.ReadFile(path) // #nosec G304 G703 -- the path is operator-supplied configuration, which is the point of the variable.
 		if err != nil {
 			return nil, fmt.Errorf("%s: reading %s: %w", EnvMasterKeyFile, path, err)
 		}

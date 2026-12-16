@@ -6,8 +6,6 @@
 CI](https://github.com/pressly/goose/actions/workflows/ci.yaml/badge.svg)](https://github.com/pressly/goose/actions/workflows/ci.yaml)
 [![Go
 Reference](https://pkg.go.dev/badge/github.com/pressly/goose/v3.svg)](https://pkg.go.dev/github.com/pressly/goose/v3)
-[![Go Report
-Card](https://goreportcard.com/badge/github.com/pressly/goose/v3)](https://goreportcard.com/report/github.com/pressly/goose/v3)
 
 Goose is a database migration tool. Both a CLI and a library.
 
@@ -16,8 +14,8 @@ Manage your **database schema** by creating incremental SQL changes or Go functi
 #### Features
 
 - Works against multiple databases:
-  - Postgres, MySQL, SQLite, YDB, ClickHouse, MSSQL, Vertica, and
-    more.
+  - Postgres, MySQL, MariaDB, Spanner, SQLite,
+    YDB, ClickHouse, MSSQL, Vertica, and more.
 - Supports Go migrations written as plain functions.
 - Supports [embedded](https://pkg.go.dev/embed/) migrations.
 - Out-of-order migrations.
@@ -39,8 +37,11 @@ Binary too big? Build a lite version by excluding the drivers you don't need:
 go build -tags='no_postgres no_mysql no_sqlite3 no_ydb' -o goose ./cmd/goose
 
 # Available build tags:
-#   no_clickhouse  no_libsql   no_mssql    no_mysql
-#   no_postgres    no_sqlite3  no_vertica  no_ydb
+#   no_azuresql    no_clickhouse  no_libsql   no_mssql
+#   no_mysql       no_postgres    no_sqlite3  no_vertica
+#   no_ydb
+#
+# Note: no_mssql also excludes the azuresql driver.
 ```
 
 For macOS users `goose` is available as a [Homebrew
@@ -48,6 +49,22 @@ Formulae](https://formulae.brew.sh/formula/goose#default):
 
 ```shell
 brew install goose
+```
+
+A container image is available for `linux/amd64` and `linux/arm64`. It has no shell and supports `.sql` migrations only. The working directory is `/migrations`.
+
+```shell
+docker run --rm \
+  -v "$PWD/migrations:/migrations" \
+  -e GOOSE_DRIVER=postgres \
+  -e GOOSE_DBSTRING="postgres://user:password@host:5432/dbname" \
+  ghcr.io/pressly/goose:latest up
+```
+
+Tags: `vX.Y.Z`, `vX.Y`, `vX`, and `latest`. To copy the binary into your own image:
+
+```dockerfile
+COPY --from=ghcr.io/pressly/goose:v3.30.2 /usr/local/bin/goose /usr/local/bin/goose
 ```
 
 See [installation documentation](https://pressly.github.io/goose/installation/) for more details.
@@ -58,7 +75,7 @@ See [installation documentation](https://pressly.github.io/goose/installation/) 
 <summary>Click to show <code>goose help</code> output</summary>
 
 ```
-Usage: goose [OPTIONS] DRIVER DBSTRING COMMAND
+Usage: goose DRIVER DBSTRING [OPTIONS] COMMAND
 
 or
 
@@ -73,13 +90,15 @@ Drivers:
     postgres
     mysql
     sqlite3
+    spanner
     mssql
+    azuresql
     redshift
     tidb
     clickhouse
-    vertica
     ydb
     starrocks
+    turso
 
 Examples:
     goose sqlite3 ./foo.db status
@@ -90,11 +109,12 @@ Examples:
 
     goose postgres "user=postgres dbname=postgres sslmode=disable" status
     goose mysql "user:password@/dbname?parseTime=true" status
+    goose spanner "projects/project/instances/instance/databases/database" status
     goose redshift "postgres://user:password@qwerty.us-east-1.redshift.amazonaws.com:5439/db" status
     goose tidb "user:password@/dbname?parseTime=true" status
     goose mssql "sqlserver://user:password@hostname:1433?database=master" status
+    goose azuresql "sqlserver://myserver.database.windows.net?database=mydb&fedauth=ActiveDirectoryDefault" status
     goose clickhouse "tcp://127.0.0.1:9000" status
-    goose vertica "vertica://user:password@localhost:5433/dbname?connection_load_balance=1" status
     goose ydb "grpcs://localhost:2135/local?go_query_mode=scripting&go_fake_tx=scripting&go_query_bind=declare,numeric" status
     goose starrocks "user:password@/dbname?parseTime=true&interpolateParams=true" status
 
@@ -113,6 +133,8 @@ Options:
         file path to root CA's certificates in pem format (only support on mysql)
   -dir string
         directory with migration files (default ".", can be set via the GOOSE_MIGRATION_DIR env variable).
+  -env string
+        load environment variables from file (default .env)
   -h    print help
   -no-color
         disable color output (NO_COLOR env variable supported)
@@ -124,7 +146,7 @@ Options:
   -ssl-key string
         file path to SSL key in pem format (only support on mysql)
   -table string
-        migrations table name (default "goose_db_version")
+        migrations table name (default "goose_db_version"). If you use a schema that is not `public`, you should set `schemaname.goose_db_version` when running commands.
   -timeout duration
         maximum allowed duration for queries to run; e.g., 1h13m
   -v    enable verbose mode
@@ -142,11 +164,14 @@ Commands:
     status               Dump the migration status for the current DB
     version              Print the current version of the database
     create NAME [sql|go] Creates new migration file with the current timestamp
+    env                  Print the current Goose environment configuration
     fix                  Apply sequential ordering to migrations
     validate             Check migration files without running them
 ```
 
 </details>
+
+See [drivers](#drivers) for driver-specific details.
 
 Commonly used commands:
 
@@ -222,9 +247,9 @@ Print the status of all migrations:
     $   Sun Jan  6 11:25:03 2013 -- 002_next.sql
     $   Pending                  -- 003_and_again.go
 
-Note: for MySQL [parseTime flag](https://github.com/go-sql-driver/mysql#parsetime) must be enabled.
+Note: for MySQL and MariaDB (use the `mysql` driver) [parseTime flag](https://github.com/go-sql-driver/mysql#parsetime) must be enabled.
 
-Note: for MySQL
+Note: for MySQL and MariaDB
 [`multiStatements`](https://github.com/go-sql-driver/mysql?tab=readme-ov-file#multistatements) must
 be enabled. This is required when writing multiple queries separated by ';' characters in a single
 sql file.
@@ -247,6 +272,7 @@ arguments, you can set the following environment variables:
 export GOOSE_DRIVER=DRIVER
 export GOOSE_DBSTRING=DBSTRING
 export GOOSE_MIGRATION_DIR=MIGRATION_DIR
+export GOOSE_TABLE=TABLENAME
 ```
 
 **2. Via `.env` files with corresponding variables. `.env` file example**:
@@ -255,6 +281,7 @@ export GOOSE_MIGRATION_DIR=MIGRATION_DIR
 GOOSE_DRIVER=postgres
 GOOSE_DBSTRING=postgres://admin:admin@localhost:5432/admin_db
 GOOSE_MIGRATION_DIR=./migrations
+GOOSE_TABLE=custom.goose_migrations
 ```
 
 Loading from `.env` files is enabled by default. To disable this feature, set the `-env=none` flag.
@@ -300,6 +327,9 @@ Both Up and Down migrations within this file will be run without transactions.
 By default, SQL statements are delimited by semicolons - in fact, query statements must end with a
 semicolon to be properly recognized by goose.
 
+By default, all migrations are run on the public schema. If you want to use a different schema,
+specify the schema name using the table option like `-table='schemaname.goose_db_version`.
+
 More complex statements (PL/pgSQL) that have semicolons within them must be annotated with `--
 +goose StatementBegin` and `-- +goose StatementEnd` to be properly recognized. For example:
 
@@ -337,7 +367,7 @@ You can use these annotations multiple times within a file.
 This feature is disabled by default for backward compatibility with existing scripts.
 
 For `PL/pgSQL` functions or other statements where substitution is not desired, wrap the annotations
-explicitly around the relevant parts. For example, to exclude escaping the `**` characters:
+explicitly around the relevant parts. For example, to exclude escaping the `$$` characters:
 
 ```sql
 -- +goose StatementBegin
@@ -355,15 +385,18 @@ $$ LANGUAGE plpgsql;
 <details>
 <summary>Supported expansions (click here to expand):</summary>
 
-- `${VAR}` or $VAR - expands to the value of the environment variable `VAR`
-- `${VAR:-default}` - expands to the value of the environment variable `VAR`, or `default` if `VAR`
-  is unset or null
-- `${VAR-default}` - expands to the value of the environment variable `VAR`, or `default` if `VAR`
-  is unset
-- `${VAR?err_msg}` - expands to the value of the environment variable `VAR`, or prints `err_msg` and
-  error if `VAR` unset
-- ~~`${VAR:?err_msg}` - expands to the value of the environment variable `VAR`, or prints `err_msg`
-  and error if `VAR` unset or null.~~ **THIS IS NOT SUPPORTED**
+- `${VAR}` or `$VAR` - the value of `VAR`, or an empty string if `VAR` is unset
+- `${VAR:-default}` - `default` if `VAR` is unset or empty
+- `${VAR-default}` - `default` if `VAR` is unset
+- `${VAR:?err_msg}` - an error with `err_msg` if `VAR` is unset or empty
+- `${VAR?err_msg}` - an error with `err_msg` if `VAR` is unset
+- `${VAR:+word}` - `word` if `VAR` is set and not empty, otherwise an empty string
+- `${VAR+word}` - `word` if `VAR` is set, otherwise an empty string
+- `${#VAR}` - the length of the value in characters
+- `${VAR:offset}` or `${VAR:offset:length}` - a substring of the value
+
+Write `$$` or `\$` for a literal `$`. A `$` that does not start a variable name, such as `$1`, is
+kept as-is.
 
 See
 [mfridman/interpolate](https://github.com/mfridman/interpolate?tab=readme-ov-file#supported-expansions)
@@ -424,7 +457,8 @@ structure.
 1. Create your own goose binary, see [example](./examples/go-migrations)
 2. Import `github.com/pressly/goose`
 3. Register your migration functions
-4. Run goose command, ie. `goose.Up(db *sql.DB, dir string)`
+4. Include your `migrations` package into Go build: in `main.go`, `import _ "github.com/me/myapp/migrations"`
+5. Run goose command, ie. `goose.Up(db *sql.DB, dir string)`
 
 A [sample Go migration 00002_users_add_email.go file](./examples/go-migrations/00002_rename_root.go)
 looks like:
@@ -481,6 +515,15 @@ When you're ready to deploy your migrations in a production environment, we also
 `fix` command to convert your migrations into sequential order, while preserving the timestamp
 ordering. We recommend running `fix` in the CI pipeline, and only when the migrations are ready for
 production.
+
+# Drivers
+
+Some drivers have specific requirements or special behaviour. Make sure to read the documentation
+for your database's driver before adopting and deploying Goose.
+
+* [ClickHouse](doc/dialect-clickhouse.md) only fully supports some clickhouse
+  deployment modes and requires careful configuration or work-arounds for
+  others.
 
 ## Credit
 

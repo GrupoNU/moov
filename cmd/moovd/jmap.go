@@ -349,7 +349,7 @@ func startJMAP(ctx context.Context, cfg config.Config, logger *slog.Logger, m *m
 		IdleTimeout:       jmaphttp.IdleTimeout,
 	}
 
-	ln, err := net.Listen("tcp", cfg.JMAP.Addr)
+	ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", cfg.JMAP.Addr)
 	if err != nil {
 		accountsComp.shutdown(context.Background())
 		writer.Close()

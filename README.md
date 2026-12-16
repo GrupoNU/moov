@@ -288,7 +288,7 @@ The spikes remain the reason the architecture was more than a hope:
 
 ## Development
 
-You need **Go 1.24+**, **Docker**, **Node 20+** and **git**.
+You need **Go 1.27+**, **Docker**, **Node 20+** and **git**.
 
 ```sh
 git clone https://github.com/GrupoNU/moov.git

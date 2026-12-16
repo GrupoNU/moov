@@ -16,7 +16,11 @@ if (typeof globalThis.matchMedia !== "function") {
         matches: false,
         media: query,
         onchange: null,
+        // The MediaQueryList type still declares the legacy listener API, so
+        // the stub has to carry it even though nothing here should call it.
+        // eslint-disable-next-line @typescript-eslint/no-deprecated
         addListener: () => undefined,
+        // eslint-disable-next-line @typescript-eslint/no-deprecated
         removeListener: () => undefined,
         addEventListener: () => undefined,
         removeEventListener: () => undefined,

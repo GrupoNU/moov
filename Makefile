@@ -101,7 +101,7 @@ lint: ## Run golangci-lint
 	$(GOLANGCI) run ./...
 
 # Keep this version in step with .github/workflows/ci.yml.
-GOLANGCI_VERSION ?= v2.1.6
+GOLANGCI_VERSION ?= v2.16.0
 
 lint-install: ## Install golangci-lint locally (same version as CI)
 	$(GO) install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_VERSION)

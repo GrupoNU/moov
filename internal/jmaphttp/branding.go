@@ -462,7 +462,7 @@ func (b *brandingStore) invalidate(host string) {
 func (b *brandingStore) load(host string) brandingEntry {
 	fallback := brandingEntry{doc: DefaultBranding()}
 
-	// #nosec G304 -- `host` is not caller-controlled input at this point: every
+	// #nosec G304 G703 -- `host` is not caller-controlled input at this point: every
 	// path into this function runs it through resolveBrandingHost, which admits
 	// only [a-z0-9.-], rejects "..", separators and percent escapes, and returns
 	// "" for anything else (resolve() then short-circuits before reaching here).
@@ -735,7 +735,7 @@ func (b *brandingStore) openAsset(host, name string) ([]byte, string, error) {
 
 	full := filepath.Join(b.dir, host, clean)
 
-	f, err := os.Open(full) // #nosec G304 -- host and clean are validated above to be single path components from a fixed alphabet.
+	f, err := os.Open(full) // #nosec G304 G703 -- host and clean are validated above to be single path components from a fixed alphabet.
 	if err != nil {
 		return nil, "", errBrandingAsset
 	}
