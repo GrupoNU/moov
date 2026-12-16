@@ -49,7 +49,7 @@ func TestMuteEscapeHatches(t *testing.T) {
 	// The account's own addresses: the mailbox plus one alias identity, which
 	// is how an alias reaches the same mailbox (migration 0006's Identity rows).
 	own := map[string]bool{
-		"me@example.test": true,
+		"me@example.test":  true,
 		"ventas@shop.test": true,
 	}
 
