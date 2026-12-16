@@ -37,6 +37,18 @@ against the same *same-origin* topology it ships in — the production Caddy
 fronts the built assets and the API together, and CORS rules that only appear
 in one of the two environments are a class of bug worth designing out.
 
+### Build settings of the source offer (AGPL-3.0 §13)
+
+The legal footer links the source of the running build. Two environment
+variables, read by `vite.config.ts` at build time (`src/build/buildInfo.ts`):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `MOOV_SOURCE_URL` | `https://github.com/GrupoNU/moov` | The repository the footer offers as the source. **A fork that runs modified code must set it to its own repository.** https only, no query or fragment; an invalid value fails the build. |
+| `MOOV_COMMIT` | `git rev-parse --short HEAD`, else `dev` | The commit the footer links (`<source>/tree/<commit>`). Set by container builds, which have no `.git`. |
+
+The "Powered by Moov" attribution always points at upstream Moov.
+
 ---
 
 ## What P1 contains
