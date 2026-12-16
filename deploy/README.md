@@ -425,6 +425,8 @@ docker compose ps
 
 # moovd's log is JSON, one object per line. Nothing at ERROR level:
 docker compose logs moovd | grep '"level":"ERROR"'
+# (A "managesieve capability probe failed" ERROR means moovd could not reach
+# Dovecot's ManageSieve at start: section 7.)
 
 # The version actually running:
 docker compose exec moovd moovd -version
@@ -839,8 +841,9 @@ not among them.
 
    ```bash
    cd /srv/moov/deploy
-   install -m 0440 -o root -g 65532 /dev/null secrets/mailcow_write_key
+   install -m 0600 /dev/null secrets/mailcow_write_key
    $EDITOR secrets/mailcow_write_key      # paste the key, save
+   chown root:65532 secrets/mailcow_write_key && chmod 0440 secrets/mailcow_write_key
    ```
 
 3. Add to `.env`:
@@ -1169,7 +1172,7 @@ docker run --rm --network moov-monitoring curlimages/curl -s -o /dev/null -w '%{
   http://moovd:8080/metrics                                   # 401: the token is enforced
 docker run --rm --network moov-monitoring curlimages/curl -s \
   -H "Authorization: Bearer $(cat secrets/metrics_token)" \
-  http://moovd:8080/metrics | grep -c '^moov_'                # a few dozen series
+  http://moovd:8080/metrics | grep -c '^moov_'                # non-zero; more once accounts sync
 ```
 
 #### Scraping
@@ -1185,6 +1188,10 @@ scrape_configs:
     static_configs:
       - targets: ["moovd:8080"]
 ```
+
+The copy of the token must be readable by the user Prometheus runs as (the
+official image runs as `nobody`, uid 65534), which the `0440 root:65532`
+original is not.
 
 #### Alert rules
 
@@ -1300,6 +1307,7 @@ consistent.
 
 ```bash
 cd /srv/moov/deploy
+umask 077                                   # the dump holds sealed credentials
 B=/var/backups/moov/$(date +%F); mkdir -p "$B"
 
 # 1. The database (custom format, compressed). Runs as the server's own user
@@ -1647,6 +1655,13 @@ fetch, an engine bug — please report it.
 
 **Filters or vacation fail with `forbidden`.** The account's app password lacks
 Sieve (section 4.4).
+
+**Filters, vacation and quota are missing for everyone, and moovd logged
+`managesieve capability probe failed; the sieve/vacation/filter/quota
+capabilities will NOT be served this run`.** moovd probes Dovecot's
+ManageSieve once, at start; if Dovecot was unreachable then (Mailcow
+restarting, a wrong `MOOV_MAILCOW_NETWORK`), those features stay off until
+moovd restarts. Fix the cause, then `docker compose restart moovd`.
 
 **The edge answers 502.** moovd is not reachable on the `front` network: `docker
 compose ps` and `docker compose logs moovd`. `docker compose up -d` re-creates
