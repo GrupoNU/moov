@@ -18,6 +18,8 @@ SOGo, el webmail de Mailcow, es arquitectónicamente incapaz de dar experiencia 
 
 Un backend que sincroniza los buzones Dovecot (IMAP) a una base propia con índice full-text, y sirve una API moderna a una PWA. Se instala como stack Docker independiente **al lado** de Mailcow, sin modificarlo. Somos **cache, no fuente de verdad**: Dovecot gana siempre; cualquier dato local es reconstruible.
 
+> **Precisión (2026-12-16):** lo reconstruible es el **correo** (mensajes, flags, buzones, índice): todo eso se vuelve a sincronizar desde Dovecot. El store también guarda estado que **solo existe en Moov** y no se reconstruye: cuentas y credenciales cifradas, preferencias, envíos programados y la cola de salida, service accounts, sesiones delegadas y la auditoría. Por eso la guía de operación (`deploy/README.md`) trata la base como dato a respaldar, junto con la master key. La regla "Dovecot gana" sigue vigente para todo lo que existe en ambos lados.
+
 **Descartado — IMAP-directo** (Roundcube/SnappyMail-style): techo arquitectónico; imposible instant search, push, offline, undo send.
 **Descartado — migrar a Stalwart**: destruye la razón de ser (servir al parque instalado de Mailcow) y nuestra operación productiva. Al exponer JMAP estándar, el webmail igualmente funcionará contra Stalwart — opcionalidad sin migración.
 
