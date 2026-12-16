@@ -43,7 +43,7 @@
  * # The app's CSP applies here too
  *
  * A srcdoc document INHERITS its creator's policy, so the shell's own CSP
- * (deploy/Caddyfile.public) is enforced in this frame on top of the meta one
+ * (deploy/pilot/Caddyfile.public) is enforced in this frame on top of the meta one
  * — a resource must pass both. That is why the shell's `style-src` keeps
  * 'unsafe-inline' and its `img-src` allows `'self'` and `data:`: tightening
  * either would strip every message's inline styles or images. The coupling

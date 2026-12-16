@@ -56,6 +56,9 @@ const ENTRY_POINTS = [
   "main.tsx",
   // Loaded by name from vite.config.ts (`setupFiles`), not by an import.
   "test/setup.ts",
+  // Imported by vite.config.ts, in Node, at build time: the source-offer
+  // settings (MOOV_SOURCE_URL, MOOV_COMMIT) it inlines with `define`.
+  "build/buildInfo.ts",
 ];
 
 /**

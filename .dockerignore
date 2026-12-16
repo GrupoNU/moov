@@ -23,11 +23,13 @@ deploy/*.env
 .gitignore
 .gitattributes
 
-# Build outputs and caches
+# Build outputs and caches. `**/` because .dockerignore patterns are anchored
+# at the context root: a bare `dist/` would not match web/dist.
 bin/
-dist/
+**/dist/
 coverage.out
 *.exe
+**/*.tsbuildinfo
 
 # Test fixtures and spike material: several megabytes that no production build
 # reads. The MIME corpus is a test asset (S4), exercised by `go test`, never by
@@ -37,8 +39,16 @@ spikes/
 docs/
 patches/
 
-# Node
-node_modules/
+# Node. web/node_modules in particular: the web image installs its own with
+# `npm ci` from the lockfile, and a developer's host-built tree (other OS,
+# other native binaries) must never leak into it.
+**/node_modules/
+
+# Agent worktrees are full checkouts nested inside the repository; without
+# this every build context would carry N copies of the tree. Playwright
+# captures contain real mail.
+.claude/
+**/.playwright-mcp/
 
 # Editor / OS
 .idea/

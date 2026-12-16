@@ -8,7 +8,10 @@ import { describe, expect, it } from "vitest";
 
 /**
  * The app shell's Content-Security-Policy (audit 2026-12-15, CONT-1 /
- * INFRA-4), pinned where it is actually defined: `deploy/Caddyfile.public`.
+ * INFRA-4), pinned where it is actually defined: the Caddyfiles. Both of
+ * them — the generic `deploy/Caddyfile` baked into the moov-web release image
+ * and the pilot's `deploy/pilot/Caddyfile.public` — must carry the same policy, so
+ * every assertion below runs against each.
  *
  * Why a test over a config file. The CSP is the containment layer for any
  * script injection in the app's origin — the origin whose sessionStorage
@@ -23,14 +26,15 @@ const here = dirname(fileURLToPath(import.meta.url));
 const webRoot = resolve(here, "../..");
 const read = (path: string): string => readFileSync(resolve(webRoot, path), "utf8");
 
-const caddyfile = read("../deploy/pilot/Caddyfile.public");
+/** The Caddyfiles that serve the shell: generic (release image) and pilot. */
+const CADDYFILES = ["../deploy/Caddyfile", "../deploy/pilot/Caddyfile.public"] as const;
 /** Every HTML document Caddy serves as part of the shell, with inline script. */
 const SHELL_DOCUMENTS = ["index.html", "public/offline.html"] as const;
 
 /** The policy the PWA's `handle` block sets on the shell's responses. */
-function shellPolicy(): string {
+function shellPolicy(caddyfile: string, path: string): string {
   const matches = [...caddyfile.matchAll(/^\s*header Content-Security-Policy "([^"]+)"/gm)];
-  expect(matches, "exactly one shell CSP in Caddyfile.public").toHaveLength(1);
+  expect(matches, `exactly one shell CSP in ${path}`).toHaveLength(1);
   return matches[0]?.[1] ?? "";
 }
 
@@ -56,8 +60,13 @@ function inlineScripts(html: string): string[] {
 const sha256 = (text: string): string =>
   `'sha256-${createHash("sha256").update(text, "utf8").digest("base64")}'`;
 
-describe("the shell CSP", () => {
-  const policy = directives(shellPolicy());
+it("the generic and the pilot Caddyfile carry the same shell CSP", () => {
+  const [generic, pilot] = CADDYFILES.map((path) => shellPolicy(read(path), path));
+  expect(generic).toBe(pilot);
+});
+
+describe.each(CADDYFILES)("the shell CSP in %s", (path) => {
+  const policy = directives(shellPolicy(read(path), path));
 
   it("is a fetch-restricting policy, not just frame-ancestors", () => {
     expect(policy.get("default-src")).toEqual(["'self'"]);

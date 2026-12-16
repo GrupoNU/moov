@@ -1,0 +1,39 @@
+Moov Mail
+Copyright (C) NU Desarrollos Conscientes and the Moov contributors.
+
+Moov is free software, licensed under the GNU Affero General Public License,
+version 3 (see LICENSE). Section 13 applies to anyone who runs a modified
+Moov for users over a network: offer those users the corresponding source.
+The web app's footer links it; a fork sets MOOV_SOURCE_URL at build time to
+point that link at its own repository (web/README.md).
+
+Third-party software
+--------------------
+
+Moov's release images redistribute third-party code. Each image ships the
+license texts of exactly what it contains under /usr/share/doc/moov/:
+
+  ghcr.io/gruponu/moov (moovd, moovctl)
+    /usr/share/doc/moov/LICENSE, NOTICE
+    /usr/share/doc/moov/third_party/go/MODULES.txt
+        every Go module linked into the binaries, with its version, and
+        one directory per module holding its license files; the Go
+        standard library under golang.org/go/. Collected at build time
+        from vendor/ by tools/thirdpartylicenses.
+
+  ghcr.io/gruponu/moov-web (the PWA served by Caddy)
+    /usr/share/doc/moov/LICENSE, NOTICE
+    /usr/share/doc/moov/third_party/npm/PACKAGES.txt
+        every npm package bundled into the PWA (the production dependency
+        tree), with its version and declared license, and one directory per
+        package holding its license files. Collected at build time by
+        web/tools/third-party-licenses.mjs.
+    The Caddy web server binary of that image comes unmodified from the
+    official Caddy image (Apache License 2.0, https://github.com/caddyserver/caddy);
+    its own notices are those of that upstream image.
+
+The base images (Google distroless, Alpine Linux) carry their own package
+notices in their usual locations.
+
+The vendored copy of github.com/emersion/go-imap/v2 (MIT) carries Moov's own
+patch set, documented in patches/README.md.

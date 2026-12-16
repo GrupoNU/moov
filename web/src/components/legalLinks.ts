@@ -7,11 +7,19 @@
  * tested without rendering anything.
  */
 
-/** Where Moov's source lives. */
+/** Upstream Moov: where the "Powered by Moov" attribution points. */
 export const MOOV_REPO_URL = "https://github.com/GrupoNU/moov";
 
-/** The license text, in the repository. */
-export const MOOV_LICENSE_URL = `${MOOV_REPO_URL}/blob/main/LICENSE`;
+/**
+ * The repository this bundle offers as its source: MOOV_SOURCE_URL at build
+ * time (vite.config.ts, validated by `resolveSourceUrl`), upstream by default.
+ * A fork's operator sets it to their own repository — §13 obliges them to
+ * offer the source of what THEY run, which upstream is not.
+ */
+export const MOOV_SOURCE_URL: string = __MOOV_SOURCE_URL__;
+
+/** The license text, in the offered repository. */
+export const MOOV_LICENSE_URL = `${MOOV_SOURCE_URL}/blob/main/LICENSE`;
 
 /**
  * The repository at the revision that produced THIS bundle.
@@ -23,11 +31,11 @@ export const MOOV_LICENSE_URL = `${MOOV_REPO_URL}/blob/main/LICENSE`;
  * would 404 — so that case falls back to the repository root, which is a
  * better offer than a dead page.
  */
-export function sourceUrlForCommit(commit: string): string {
+export function sourceUrlForCommit(commit: string, base: string = MOOV_SOURCE_URL): string {
   const trimmed = commit.trim();
   // Only a plausible git object name may be pasted into a URL path; anything
   // else (an empty string, "dev", a value someone injected into the build
   // environment) falls back to the repository root.
-  if (!/^[0-9a-f]{7,40}$/i.test(trimmed)) return MOOV_REPO_URL;
-  return `${MOOV_REPO_URL}/tree/${trimmed}`;
+  if (!/^[0-9a-f]{7,40}$/i.test(trimmed)) return base;
+  return `${base}/tree/${trimmed}`;
 }

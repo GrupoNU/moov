@@ -53,3 +53,9 @@ declare module "*?raw" {
  * file deliberately does not load `vite/client` — see the note at the top.
  */
 declare const __MOOV_COMMIT__: string;
+
+/**
+ * The repository the legal footer offers as the source (AGPL-3.0 §13),
+ * inlined by Vite's `define` from MOOV_SOURCE_URL; upstream by default.
+ */
+declare const __MOOV_SOURCE_URL__: string;

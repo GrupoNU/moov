@@ -4,6 +4,8 @@ import { execFileSync } from "node:child_process";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 
+import { resolveCommit, resolveSourceUrl } from "./src/build/buildInfo";
+
 /**
  * The commit this bundle was built from.
  *
@@ -15,18 +17,18 @@ import react from "@vitejs/plugin-react";
  * runtime fetch of a version endpoint) would put a network request on the
  * critical path of the login screen to render one line of grey text.
  *
- * "dev" when git is absent or the tree is not a checkout — a source tarball
- * built by a downstream packager is exactly that case, and it must build.
+ * MOOV_COMMIT overrides git: a container build has no .git in its context, so
+ * the image build passes the commit in (Dockerfile build argument COMMIT).
+ * "dev" when neither is available — a source tarball built by a downstream
+ * packager is exactly that case, and it must build.
  */
-function buildCommit(): string {
-  try {
-    return execFileSync("git", ["rev-parse", "--short", "HEAD"], {
+function buildCommit(envValue: string | undefined): string {
+  return resolveCommit(envValue, () =>
+    execFileSync("git", ["rev-parse", "--short", "HEAD"], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
-    }).trim() || "dev";
-  } catch {
-    return "dev";
-  }
+    }),
+  );
 }
 
 /**
@@ -76,7 +78,11 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     define: {
-      __MOOV_COMMIT__: JSON.stringify(buildCommit()),
+      __MOOV_COMMIT__: JSON.stringify(buildCommit(env.MOOV_COMMIT)),
+      // The repository the footer offers as the source. A fork's operator
+      // sets MOOV_SOURCE_URL to their own; an invalid value fails the build
+      // (see resolveSourceUrl) rather than shipping a broken offer.
+      __MOOV_SOURCE_URL__: JSON.stringify(resolveSourceUrl(env.MOOV_SOURCE_URL)),
     },
     server: {
       port: 5173,

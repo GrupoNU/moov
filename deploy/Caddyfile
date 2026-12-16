@@ -1,0 +1,258 @@
+# Moov Mail — the generic edge, baked into the moov-web release image
+# (built from web/Dockerfile).
+#
+# One container is the whole public front of an installation: it terminates
+# TLS (automatic HTTPS, Let's Encrypt or ZeroSSL), serves the PWA, and proxies
+# the API routes to moovd. It is configured ONLY through the environment:
+#
+#   MOOV_DOMAINS      required. The site address(es) this front answers for,
+#                     separated by spaces and/or commas: "mail.example.org"
+#                     or "mail.example.org mail.example.net". A certificate is
+#                     obtained for each, and every one serves the same app (the
+#                     brand is chosen per Host by moovd).
+#   MOOV_ACME_EMAIL   required. The ACME account contact.
+#   MOOV_UPSTREAM     optional, default "moovd:8620". moovd's JMAP listener as
+#                     seen from this container.
+#
+# The image's entrypoint checks the two required variables and refuses to
+# start without them (web/docker/entrypoint.sh), so a typo is an explicit error
+# rather than a half-configured edge.
+#
+# This file is derived from the application site block of the reference
+# deployment's Caddyfile (deploy/Caddyfile.public) and must stay equivalent on
+# everything that is security or routing: web/src/security/caddyfile.test.ts,
+# web/src/security/csp.test.ts and internal/jmaphttp/caddy_log_test.go pin the
+# two files against each other and against the code.
+#
+# # TLS and :80
+#
+# Caddy's automatic HTTPS answers the HTTP-01 challenge on :80 and redirects
+# everything else there to HTTPS. No application traffic is served in
+# plaintext. Both :80 and :443 must therefore be reachable from the internet
+# on the address the domains' A/AAAA records point at. (The reference
+# deployment needs explicit per-address listeners because it shares a host
+# with Mailcow's own web server; inside this container's network namespace
+# there is no such address to avoid, so the automatic behaviour is correct.)
+#
+# # Health
+#
+# A second, plain-HTTP listener on 127.0.0.1:8081 answers /healthz for the
+# image's HEALTHCHECK. It is bound to the container's loopback, so it is
+# unreachable from any other container or host even if the port were
+# published; it proves Caddy is up and serving, nothing more.
+#
+# # Changing this configuration
+#
+# There is no admin API (see below), so a changed Caddyfile is applied by
+# recreating the container. To customize, mount your own file over
+# /etc/caddy/Caddyfile — but keep the invariants the tests above describe.
+{
+	# The ACME account address.
+	email {$MOOV_ACME_EMAIL}
+
+	# No admin API. It is unauthenticated-by-design on localhost and this
+	# container has no need for it; leaving it off removes the endpoint entirely
+	# rather than trusting that nothing can reach it.
+	admin off
+
+	servers {
+		# Do not trust any X-Forwarded-* the client sends: this front is the
+		# FIRST hop from the internet, so an inbound X-Forwarded-For is
+		# necessarily forged. Caddy sets its own from the real peer.
+		trusted_proxies static
+	}
+}
+
+{$MOOV_DOMAINS} {
+	# --- Security headers ---
+	#
+	# Applied to every response: everything that is safe to assert
+	# generically. The strict Content-Security-Policy of the PWA shell is NOT
+	# here — it is set in the PWA's own `handle` below, because it describes
+	# what that client loads and must not land on moovd's responses, which
+	# carry their own (see the `?` note on the CSP line).
+	header {
+		# HSTS: two years, subdomains included. No `preload` directive: preload
+		# is a one-way submission that binds every subdomain of the registrable
+		# domain — including hosts this deployment may not own — to HTTPS-only,
+		# and it is effectively irreversible. That is the domain owner's
+		# decision to make, not this file's.
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+
+		# Clickjacking: a webmail inside someone else's frame is a phishing
+		# surface. Both headers, because the CSP form is the modern one and the
+		# legacy header still matters to older clients.
+		#
+		# The CSP is a DEFAULT (`?`: set only if the response has none), and
+		# that prefix is load-bearing. The `-Server` deletion below makes this
+		# whole block deferred — applied as the response is written, AFTER
+		# moovd's headers are copied in — so a plain set here would REPLACE the
+		# `default-src 'none'; sandbox` moovd puts on attachment downloads, the
+		# image proxy and branding assets (audit 2026-12-15, CONT-2): an inline
+		# PDF would then render in the app's origin without its sandbox. With
+		# `?`, moovd's policy survives, the PWA's own handle sets the shell
+		# policy below, and this line only covers what neither one answers.
+		X-Frame-Options "DENY"
+		?Content-Security-Policy "frame-ancestors 'none'"
+
+		# Never let a browser second-guess a declared Content-Type. Mail carries
+		# attacker-supplied attachments; MIME sniffing on those is how a text/plain
+		# response becomes executable script.
+		X-Content-Type-Options "nosniff"
+
+		# Do not leak the mailbox URL (which can carry ids) to third-party hosts
+		# that a message's remote content might reference.
+		Referrer-Policy "strict-origin-when-cross-origin"
+
+		# Deny device access the webmail does not use.
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+
+		# Do not advertise the server software.
+		-Server
+	}
+
+	# --- API routes -> moovd ---
+	#
+	# Byte-for-byte the reference deployment's path set, which is also the
+	# set web/vite.config.ts's dev proxy covers: dev and production must route
+	# identically, or a bug reproduces on one path and not the other.
+	#
+	#   /jmap*, /.well-known/jmap*, /session*, /raw/*, /upload/*, /eventsource*
+	#       the JMAP API (RFC 8620), blob download/upload and SSE push, in both
+	#       route vocabularies clients may request.
+	#   /branding*
+	#       the per-Host brand document, assets, PWA manifest and icons. They
+	#       are moovd's, not the static PWA's: without this entry the SPA shell
+	#       answers those URLs with index.html and every host installs as Moov.
+	#   /admin/*, /auth/delegated/*
+	#       the accounts API and delegated sign-in. The TRAILING SLASH of the
+	#       second one is load-bearing: moovd owns /auth/delegated/exchange,
+	#       /renew, /logout and /revoke, while /auth/delegated itself (no
+	#       slash) is a PWA ROUTE — the screen that reads the token out of the
+	#       fragment. A `/auth/delegated*` matcher would hand that screen to
+	#       moovd, which answers 404. Without these entries Caddy would treat
+	#       the paths as static files and answer 405, which is louder than the
+	#       contract's indistinguishable 404.
+	@jmap path /jmap* /.well-known/jmap* /session* /raw/* /upload/* /eventsource* /branding* /admin/* /auth/delegated/*
+	handle @jmap {
+		reverse_proxy {$MOOV_UPSTREAM:moovd:8620} {
+			# SSE (/jmap/eventsource) is a long-lived stream that must not be
+			# buffered or the push feels broken; and it must not be cut by a
+			# proxy read timeout while it is legitimately idle between events.
+			flush_interval -1
+			transport http {
+				read_timeout 0
+			}
+		}
+	}
+
+	# --- Everything else -> the PWA ---
+	#
+	# try_files with the index fallback is what makes a client-side route
+	# like /mail/inbox survive a reload: the file does not exist, so the SPA
+	# shell is served and the router resolves the path.
+	handle {
+		root * /srv/moov-pwa
+		try_files {path} /index.html
+
+		# --- The shell's Content-Security-Policy (audit 2026-12-15, CONT-1) ---
+		#
+		# The containment layer for any script injection in the app's origin,
+		# which is where the session credential lives (sessionStorage).
+		# Set as a header here, not as a <meta> in index.html: a meta cannot
+		# carry frame-ancestors, and it would not cover sw.js or offline.html.
+		# Directive by directive:
+		#
+		#   default-src 'self'       anything not named below: same origin only.
+		#   script-src 'self' 'sha256-…'
+		#                            the bundle, plus ONE inline script by hash:
+		#                            the pre-paint theme script, byte-identical
+		#                            in index.html and offline.html. No
+		#                            'unsafe-inline', no 'unsafe-eval'. Editing
+		#                            that script means updating this hash;
+		#                            web/src/security/csp.test.ts recomputes it.
+		#   style-src 'self' 'unsafe-inline'
+		#                            NOT tightenable, by design: the reading
+		#                            pane's <iframe srcdoc> INHERITS this policy
+		#                            on top of its own, and mail HTML lives on
+		#                            <style> blocks and style="" attributes —
+		#                            without this every newsletter renders
+		#                            unstyled. The composer seeds quoted mail
+		#                            into the app DOM with the same attributes.
+		#                            CSS cannot run script; the sanitizer and
+		#                            the frame's own CSP bound what it can load.
+		#   img-src 'self' data: blob:
+		#                            own assets and branding, the same-origin
+		#                            image proxy (the only way a remote image
+		#                            is ever shown), data: for inline cid parts
+		#                            and blob: for attachment thumbnails.
+		#   connect-src 'self'       JMAP, SSE, uploads: all same origin.
+		#   frame-src / child-src 'self'
+		#                            the reading pane (srcdoc, no fetch) — no
+		#                            third-party frames.
+		#   worker-src 'self'        sw.js.
+		#   manifest-src 'self'      /branding/manifest.webmanifest.
+		#   object-src 'none'        no plugins.
+		#   base-uri 'none'          a smuggled <base> cannot rebase the bundle.
+		#   form-action 'self'       the login form posts nowhere else.
+		#   frame-ancestors 'none'   clickjacking (with X-Frame-Options above).
+		header Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-FCCXZpfMSRPgwBbkHLJJPvnk7MTQYQCy6qDf01RLLUE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-src 'self'; child-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+
+		# Cache policy. With no Cache-Control a browser applies heuristic
+		# freshness to index.html and keeps a tab on the previous build for
+		# hours after an upgrade (the service worker then serves the old hashed
+		# assets cache-first, faithfully). Two classes:
+		#
+		#   /assets/*  Vite content-hashed: the URL IS the version, so a year
+		#              of `immutable` is exactly right and never stale.
+		#   the rest   the SPA shell, sw.js, manifest, offline page: revalidate
+		#              on every load (`no-cache` is not "don't cache" — it is
+		#              "ask the origin first", which an ETag makes a 304).
+		@immutable path /assets/*
+		header @immutable Cache-Control "public, max-age=31536000, immutable"
+		@shell not path /assets/*
+		header @shell Cache-Control "no-cache"
+
+		file_server
+	}
+
+	# Access log, so exposure can be audited: who reached which route, from
+	# which address, with which user agent. Written to STDOUT (collect it with
+	# the container runtime's log driver): the image runs with a read-only root
+	# filesystem and has no log directory to write to.
+	#
+	# Every query parameter that IS a capability is REDACTED, never logged:
+	# whoever holds the value holds the access, and a value written to a log
+	# outlives its TTL in whatever backup copies the log.
+	#   access_token, t  SSE and blob tokens (EventSource and <img> cannot
+	#                    send a header), 10-minute TTL
+	#   sig              the signed mailbox-export URL,
+	#                    /admin/exports/{id}?exp=&sig= - a zip of the WHOLE
+	#                    mailbox to anyone holding it, for 24 h, no login
+	#                    (security audit 2026-12-15, AUTH-5)
+	#   token            the forwarding-verification token
+	# `exp` stays visible on purpose: it is not secret and it dates the link.
+	# A new capability in a query string must be added here in the same change
+	# (internal/jmaphttp/caddy_log_test.go enforces it).
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>uri query {
+					replace access_token REDACTED
+					replace t REDACTED
+					replace sig REDACTED
+					replace token REDACTED
+				}
+			}
+		}
+	}
+}
+
+# --- Health (image HEALTHCHECK only; loopback, never published) ---
+http://127.0.0.1:8081 {
+	bind 127.0.0.1
+	respond /healthz "ok" 200
+	respond 404
+}

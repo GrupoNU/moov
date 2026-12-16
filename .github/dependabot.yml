@@ -81,11 +81,14 @@ updates:
         patterns: ["*"]
 
   # ---------------------------------------------------------------------------
-  # Container images: the build and runtime bases in the Dockerfile, and the
+  # Container images: the build and runtime bases of both release images
+  # (Dockerfile: moov; web/Dockerfile: moov-web), pinned as tag@digest, and the
   # services in the dev and deploy compose files.
   # ---------------------------------------------------------------------------
   - package-ecosystem: docker
-    directory: /
+    directories:
+      - /
+      - /web
     schedule:
       interval: weekly
       day: monday
