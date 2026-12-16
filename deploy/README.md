@@ -108,6 +108,19 @@ one through the API — the pilot mode. The credential is still validated by a
 real IMAP login and still encrypted before storage; Moov simply cannot revoke
 it later, so remove it in the Mailcow UI when the account is deleted.
 
+**Tick IMAP, SMTP and Sieve when creating that app password.** Mailcow grants
+protocols per app password, and one without Sieve syncs mail perfectly while
+Settings → Filters, Forwarding and Vacation fail on every call. `account add
+-app-password` now proves the credential against ManageSieve too (port 4190 on
+the IMAP host; `MOOV_SIEVE_HOST`/`MOOV_SIEVE_PORT` override it, and
+`MOOV_SIEVE_ENABLED=false` skips the proof) and refuses it with "the app
+password does not allow Sieve" if Sieve is not ticked. For an account that is
+already registered, moovd answers those Settings calls with `forbidden` and logs
+a WARN "managesieve refused the account's stored credential". The fix is in
+Mailcow, not in Moov: edit the account's app password and tick Sieve. The
+password does not change, so nothing has to be re-registered. Dovecot caches
+the refusal for up to 60 s (`auth_cache_negative_ttl`).
+
 The supervisor picks up new accounts on start, so restart `moovd` after adding
 the first one:
 
