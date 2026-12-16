@@ -903,8 +903,11 @@ docker run --rm --user 65532:65532 -v /etc/moov/branding:/etc/moov/branding \
 `branding.json` — creating the file, with nothing but that list in it, when the
 host has no brand yet (the host keeps serving Moov's brand until someone
 configures one). `show` prints the list as `BRAND ADMINS`, `list` has a column
-for it. The running server honours a grant or a revoke **within a minute**, no
-restart. The public `GET /branding` **never** carries the list.
+for it. The running server honours a grant or a revoke **on the next request**,
+no restart: the admin decision reads `branding.json` itself rather than the 60 s
+document cache, because a revoked admin must not keep writing for a minute
+(security audit 2026-12-15, AUTHZ-7). The public `GET /branding` **never**
+carries the list.
 
 What the API enforces, so you do not have to: the admin edits **the host they
 are logged in on** (there is no host in the URL — the `Host` header decides,

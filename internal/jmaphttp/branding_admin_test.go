@@ -741,3 +741,38 @@ func TestBrandingStoreInvalidateIsPerHost(t *testing.T) {
 		}
 	}
 }
+
+// TestBrandAdminRevocationIsImmediate is AUTHZ-7 (security audit
+// 2026-12-15). `moovctl branding revoke` runs in ANOTHER process: it rewrites
+// branding.json and cannot invalidate moovd's cache. The admin list used to
+// ride the document's 60 s cache, so a revoked admin kept writing the brand
+// for up to a minute. The authorization decision now reads the file itself.
+func TestBrandAdminRevocationIsImmediate(t *testing.T) {
+	s, root, _ := brandAdminServer(t, true, nil)
+	// Warm the cache with the grant in it.
+	if w := adminReq(s, http.MethodGet, PathBrandingAdmin, nil, "", true); w.Code != http.StatusOK {
+		t.Fatalf("probe before revoke = %d", w.Code)
+	}
+
+	// What `moovctl branding revoke` does, from outside the process.
+	d, err := branding.HostDir(root, brandHost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := d.Read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.Revoke("user@example.com"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Write(f); err != nil {
+		t.Fatal(err)
+	}
+
+	assertGeneric404(t, adminReq(s, http.MethodPut, PathBrandingAdminBrand, []byte(`{"name":"After"}`), "application/json", true),
+		"PUT right after an out-of-process revoke")
+	if got := publicBrand(t, s); got.Name == "After" {
+		t.Fatal("a revoked admin changed the brand")
+	}
+}

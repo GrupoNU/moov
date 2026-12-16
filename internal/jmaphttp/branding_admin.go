@@ -110,16 +110,35 @@ type BrandAdminSource interface {
 }
 
 // fileBrandAdmins is provider 1: the brandAdmins list in the host's own
-// branding.json, read through the branding store so it rides the same 60 s
-// cache as the document and is invalidated with it by every write.
+// branding.json.
+//
+// It reads the FILE on every decision, not the branding store's 60 s cache
+// (security audit 2026-12-15, AUTHZ-7). `moovctl branding revoke` runs in
+// another process and cannot invalidate this one's cache, so a cached list
+// kept a revoked admin writing the brand for up to a minute. One small file
+// read per admin request is nothing next to that; the public document keeps
+// its cache.
+//
+// An unreadable or malformed file is an error, which the caller treats as a
+// denial: "could not decide" never grants.
 type fileBrandAdmins struct {
 	store *brandingStore
 }
 
 func (f fileBrandAdmins) IsBrandAdmin(_ context.Context, host, mailbox string) (bool, error) {
-	e := f.store.resolveEntry(host)
-	for _, a := range e.admins {
-		if a == mailbox {
+	if f.store == nil || f.store.dir == "" || host == "" {
+		return false, nil
+	}
+	d, err := branding.HostDir(f.store.dir, host)
+	if err != nil {
+		return false, nil
+	}
+	file, err := d.Read()
+	if err != nil {
+		return false, fmt.Errorf("reading the brand admins of %s: %w", host, err)
+	}
+	for _, a := range file.BrandAdmins {
+		if m, ok := branding.NormalizeMailbox(a); ok && m == mailbox {
 			return true, nil
 		}
 	}
