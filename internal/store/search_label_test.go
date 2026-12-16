@@ -389,7 +389,7 @@ func TestCoveringIndexDoesNotDisturbTheTextSearchPlan(t *testing.T) {
 // Whether autovacuum happened to reach the tables before EXPLAIN ran is what
 // made this look like load-dependent flakiness. In production both tables are
 // vacuumed continuously, so VACUUM here makes the fixture representative, not
-// favourable. It runs as its own statement because VACUUM cannot run inside the
+// favorable. It runs as its own statement because VACUUM cannot run inside the
 // implicit transaction of a multi-statement query.
 func settleForThePlanner(t *testing.T, s *store.Store) {
 	t.Helper()

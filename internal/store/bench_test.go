@@ -24,7 +24,7 @@ import (
 // What this IS: a tripwire for gross latency collapse. It loads a small
 // synthetic corpus through the store's OWN batch API and checks that no
 // interactive shape has become pathologically slow — a query rewritten into a
-// cross join, a lost LIMIT, a shape that started materialising the whole
+// cross join, a lost LIMIT, a shape that started materializing the whole
 // account.
 //
 // What it CANNOT see, measured on 2026-12-15: a dropped composite GIN. At 20k

@@ -179,7 +179,7 @@ func repoRoot(t *testing.T) string {
 	}
 }
 
-// repoRoot must recognise the main module's go.mod however git wrote it. A
+// repoRoot must recognize the main module's go.mod however git wrote it. A
 // Windows checkout (core.autocrlf=true, which is how worktrees of this repo are
 // made) and a `git archive` taken there both carry CRLF, and matching the
 // module line with a literal "\n" made this test fail with "could not locate

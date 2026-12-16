@@ -252,7 +252,7 @@ func repoRoot(t *testing.T) string {
 
 // See the same test in internal/imap/architecture_test.go: a CRLF go.mod (a
 // Windows checkout or worktree, or a `git archive` taken there) must still be
-// recognised as the main module's.
+// recognized as the main module's.
 func TestDeclaresMainModuleToleratesLineEndings(t *testing.T) {
 	cases := map[string]bool{
 		"module github.com/GrupoNU/moov\n\ngo 1.24\n":       true,

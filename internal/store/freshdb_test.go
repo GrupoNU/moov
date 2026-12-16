@@ -18,7 +18,7 @@ import (
 // the whole database rather than the rows of one account.
 //
 // Every other store test shares MOOV_TEST_DATABASE_URL and scopes itself to an
-// account it creates and deletes. That is the right discipline for behaviour,
+// account it creates and deletes. That is the right discipline for behavior,
 // and the wrong one for two kinds of test:
 //
 //   - PLAN CANARIES. The planner costs an index by its size in pages, and the
@@ -29,7 +29,7 @@ import (
 //     full package run — larger than the primary key and the heap together, so
 //     the planner rightly stopped choosing it. A canary on the shared tables is
 //     measuring the suite's history, which is why it passed or failed by order.
-//   - FIRST-INSTALL BEHAVIOUR. Migration 0001 creates extensions, and whether
+//   - FIRST-INSTALL BEHAVIOR. Migration 0001 creates extensions, and whether
 //     it does so correctly is only observable where they do not exist yet.
 //
 // CREATE DATABASE needs the CREATEDB privilege. The CI service container and
