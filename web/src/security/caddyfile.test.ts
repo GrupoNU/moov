@@ -139,10 +139,19 @@ describe("the generic Caddyfile (moov-web release image)", () => {
       .split("\n")
       .filter((line) => !line.trim().startsWith("#"))
       .join("\n");
-    // Comments are checked too, for the specific operators this file came from.
-    for (const name of ["atmosfera", "gruponu", "client-a", "client-b", "portal"]) {
-      expect(generic.toLowerCase(), `mentions ${name}`).not.toContain(name);
-    }
+    // Comments are checked too: any domain name, anywhere in the file, must be
+    // a reserved example domain (RFC 2606), never a real deployment's.
+    // File names (index.html, csp.test.ts…) share the shape, so a token whose
+    // last label is a file extension is not a host.
+    const fileExtension = /\.(html|js|ts|sh|json|md|ya?ml|css|png|svg|ico|webmanifest|public|log)$/i;
+    const domains = generic.match(/\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b/gi) ?? [];
+    const real = domains.filter(
+      (d) =>
+        !fileExtension.test(d) &&
+        !/(^|\.)example\.(com|net|org)$/i.test(d) &&
+        !/\.(test|example|invalid|localhost)$/i.test(d),
+    );
+    expect(real, "a real domain name").toEqual([]);
     // Loopback (the health listener) is not anyone's deployment.
     expect(generic.replaceAll("127.0.0.1", ""), "an IPv4 literal").not.toMatch(
       /\b\d{1,3}(\.\d{1,3}){3}\b/,
