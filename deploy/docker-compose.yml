@@ -337,7 +337,7 @@ services:
       # Each gets an automatic Let's Encrypt certificate, so each must already
       # resolve to the address published below.
       MOOV_DOMAINS: ${MOOV_DOMAINS:?set MOOV_DOMAINS in .env (the hostnames the browser uses)}
-      MOOV_ACME_EMAIL: ${MOOV_ACME_EMAIL:-}
+      MOOV_ACME_EMAIL: ${MOOV_ACME_EMAIL:?set MOOV_ACME_EMAIL in .env (the ACME account contact)}
       MOOV_UPSTREAM: moovd:8620
 
     ports:
