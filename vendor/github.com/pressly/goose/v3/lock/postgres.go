@@ -7,8 +7,55 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/sethvargo/go-retry"
+	"github.com/pressly/goose/v3/internal/retry"
+	"github.com/pressly/goose/v3/lock/internal/store"
+	"github.com/pressly/goose/v3/lock/internal/table"
 )
+
+// NewPostgresTableLocker returns a Locker that uses PostgreSQL table-based locking. It manages a
+// single lock row and keeps the lock alive automatically.
+//
+// Default behavior:
+//
+//   - Lease (30s): How long the lock is valid if heartbeat stops
+//   - Heartbeat (5s): How often the lock gets refreshed to keep it alive
+//   - If the process dies, others can take the lock after lease expires
+//
+// Defaults:
+//
+//	Table: "goose_lock"
+//	Lock ID: 4097083626 (crc64 of "goose")
+//	Lock retry: 5s intervals, 5min timeout
+//	Unlock retry: 2s intervals, 1min timeout
+//
+// Lock and Unlock both retry on failure. Lock stays alive automatically until released. All
+// defaults can be overridden with options.
+func NewPostgresTableLocker(options ...TableLockerOption) (Locker, error) {
+	config := table.Config{
+		TableName:         DefaultLockTableName,
+		LockID:            DefaultLockID,
+		LeaseDuration:     30 * time.Second,
+		HeartbeatInterval: 5 * time.Second,
+		LockTimeout: table.ProbeConfig{
+			IntervalDuration: 5 * time.Second,
+			FailureThreshold: 60, // 5 minutes total
+		},
+		UnlockTimeout: table.ProbeConfig{
+			IntervalDuration: 2 * time.Second,
+			FailureThreshold: 30, // 1 minute total
+		},
+	}
+	for _, opt := range options {
+		if err := opt.apply(&config); err != nil {
+			return nil, err
+		}
+	}
+	lockStore, err := store.NewPostgres(config.TableName)
+	if err != nil {
+		return nil, fmt.Errorf("create lock store: %w", err)
+	}
+	return table.New(lockStore, config), nil
+}
 
 // NewPostgresSessionLocker returns a SessionLocker that utilizes PostgreSQL's exclusive
 // session-level advisory lock mechanism.
@@ -24,13 +71,13 @@ import (
 func NewPostgresSessionLocker(opts ...SessionLockerOption) (SessionLocker, error) {
 	cfg := sessionLockerConfig{
 		lockID: DefaultLockID,
-		lockProbe: probe{
-			periodSeconds:    5 * time.Second,
-			failureThreshold: 60,
+		lockPolicy: retry.Policy{
+			Interval:   5 * time.Second,
+			MaxRetries: 60,
 		},
-		unlockProbe: probe{
-			periodSeconds:    2 * time.Second,
-			failureThreshold: 30,
+		unlockPolicy: retry.Policy{
+			Interval:   2 * time.Second,
+			MaxRetries: 30,
 		},
 	}
 	for _, opt := range opts {
@@ -39,28 +86,22 @@ func NewPostgresSessionLocker(opts ...SessionLockerOption) (SessionLocker, error
 		}
 	}
 	return &postgresSessionLocker{
-		lockID: cfg.lockID,
-		retryLock: retry.WithMaxRetries(
-			cfg.lockProbe.failureThreshold,
-			retry.NewConstant(cfg.lockProbe.periodSeconds),
-		),
-		retryUnlock: retry.WithMaxRetries(
-			cfg.unlockProbe.failureThreshold,
-			retry.NewConstant(cfg.unlockProbe.periodSeconds),
-		),
+		lockID:       cfg.lockID,
+		lockPolicy:   cfg.lockPolicy,
+		unlockPolicy: cfg.unlockPolicy,
 	}, nil
 }
 
 type postgresSessionLocker struct {
-	lockID      int64
-	retryLock   retry.Backoff
-	retryUnlock retry.Backoff
+	lockID       int64
+	lockPolicy   retry.Policy
+	unlockPolicy retry.Policy
 }
 
 var _ SessionLocker = (*postgresSessionLocker)(nil)
 
 func (l *postgresSessionLocker) SessionLock(ctx context.Context, conn *sql.Conn) error {
-	return retry.Do(ctx, l.retryLock, func(ctx context.Context) error {
+	return retry.Do(ctx, l.lockPolicy, func(ctx context.Context) error {
 		row := conn.QueryRowContext(ctx, "SELECT pg_try_advisory_lock($1)", l.lockID)
 		var locked bool
 		if err := row.Scan(&locked); err != nil {
@@ -78,7 +119,7 @@ func (l *postgresSessionLocker) SessionLock(ctx context.Context, conn *sql.Conn)
 }
 
 func (l *postgresSessionLocker) SessionUnlock(ctx context.Context, conn *sql.Conn) error {
-	return retry.Do(ctx, l.retryUnlock, func(ctx context.Context) error {
+	return retry.Do(ctx, l.unlockPolicy, func(ctx context.Context) error {
 		var unlocked bool
 		row := conn.QueryRowContext(ctx, "SELECT pg_advisory_unlock($1)", l.lockID)
 		if err := row.Scan(&unlocked); err != nil {
@@ -98,12 +139,12 @@ func (l *postgresSessionLocker) SessionUnlock(ctx context.Context, conn *sql.Con
 
 			Here is output from a session that has a lock held:
 
-			SELECT pid,granted,((classid::bigint<<32)|objid::bigint)AS goose_lock_id FROM pg_locks
-			WHERE locktype='advisory';
+			SELECT pid, granted, ((classid::bigint << 32) | objid::bigint) AS goose_lock_id FROM
+			pg_locks WHERE locktype = 'advisory';
 
 			| pid | granted | goose_lock_id       |
 			|-----|---------|---------------------|
-			| 191 | t       | 5887940537704921958 |
+			| 191 | t       | 4097083626          |
 
 			A forceful way to unlock the session is to terminate the backend with SIGTERM:
 

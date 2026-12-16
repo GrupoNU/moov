@@ -7,6 +7,154 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [v3.30.2] - 2026-11-25
+
+### Changed
+
+- Remove the `github.com/sethvargo/go-retry` dependency
+
+## [v3.30.1] - 2026-11-12
+
+### Changed
+
+- `+goose ENVSUB ON`: support more shell expansions, such as `${VAR:?message}`, `${VAR:+word}`,
+  and `${#VAR}`. A `$` that does not start a variable name, such as `$1`, is now kept as-is
+  instead of an error (#1174)
+
+### Fixed
+
+- Build failure when `github.com/mfridman/interpolate` is upgraded to v0.2.0, for example with
+  `go get -u` (#1176)
+- Lock: fix an edge case where a long-lived locker could stop waiting for a held lock and fail
+  immediately. Programs that migrate once at startup were not affected (#1173)
+
+## [v3.30.0] - 2026-11-10
+
+### Added
+
+- Container image at `ghcr.io/pressly/goose` for `linux/amd64` and `linux/arm64`, published on
+  each release. The image is based on distroless static, runs as a nonroot user, and supports
+  `.sql` migrations only (#1093)
+
+### Changed
+
+- Various dependency upgrades
+- SQL parser: reduce memory use when parsing migration files, and make parsing much faster when
+  the race detector is on (#1155, #1156)
+
+### Fixed
+
+- CLI: `goose validate` failed on Go migrations that register an inlined function (#1110)
+- Provider: SQL-only migrations with unpadded versions (`1_`, `2_`, `10_`) were sorted by
+  filename instead of version. This affected `ListSources` and `GetVersions`, as well as `Up`
+  when versioning was disabled (#1124)
+
+## [v3.29.0] - 2026-10-11
+
+### Added
+
+- Support [environ credentials](https://github.com/ydb-platform/ydb-go-sdk-auth-environ#auth-environment-variables)
+  for YDB using connection string parameter `use_env_credentials`.
+
+### Changed
+
+- Various dependency upgrades
+
+## [v3.28.0] - 2026-09-02
+
+### Added
+
+- CLI: `azuresql` driver for Azure SQL with Microsoft Entra ID (Azure AD) authentication via
+  `fedauth` connection string parameters, e.g.
+  `goose azuresql "sqlserver://host?database=mydb&fedauth=ActiveDirectoryDefault" status`.
+  Excluded when building with the `no_mssql` or `no_azuresql` tags (#1109)
+- MySQL/MariaDB table-based `Locker` via `lock.NewMySQLTableLocker`, the MySQL counterpart to the
+  Postgres table locker from #993, accepting the same `TableLockerOption` set (#1075)
+
+### Changed
+
+- **Minimum Go version is now 1.26**
+- ClickHouse: new `goose_db_version` tables are created with `ORDER BY (version_id)` instead of
+  `ORDER BY (date)`. Existing tables are unchanged (#1085)
+- MySQL/TiDB: the `tstamp` column is now `DATETIME` instead of `TIMESTAMP`, which is capped at
+  2038-01-19 (#1053). Only newly created tables are affected; existing tables can be updated with:
+
+  ```sql
+  ALTER TABLE goose_db_version MODIFY tstamp datetime NULL DEFAULT CURRENT_TIMESTAMP;
+  ```
+
+- Various dependency upgrades
+
+### Fixed
+
+- `goose create` returns a clear "file exists" error, including the path, instead of `%!w(<nil>)`
+  when the migration file already exists (#1104)
+
+## [v3.27.3] - 2026-07-22
+
+### Changed
+
+- Various dependency upgrades
+
+## [v3.27.2] - 2026-06-30
+
+### Changed
+
+- Upgrade `golang.org/x/crypto` and `golang.org/x/net` to address security advisories (CVE fixes)
+- Various dependency upgrades
+
+## [v3.27.1] - 2026-04-24
+
+### Changed
+
+- Bump minimum Go version to 1.25.7
+- Various dependency upgrades
+
+## [v3.27.0] - 2026-02-22
+
+### Added
+
+- Preliminary Spanner dialect support (#966)
+
+### Changed
+
+- **Minimum Go version is now 1.25**
+- SQL migration templates no longer include `StatementBegin` and `StatementEnd` annotations. These
+  are only needed for complex statements containing semicolons (e.g., stored procedures). See
+  [docs](https://pressly.github.io/goose/documentation/annotations/#complex-statements) for details.
+- Various dependency upgrades
+
+## [v3.26.0] - 2025-10-03
+
+- Add `*slog.Logger` support to goose provider via option `WithSlog` (#989)
+- Add convenience `WithTableName` provider option (#985)
+- Minor bug fixes and dependency upgrades
+- Add general purpose `Locker` interface to support DB locking with a table-based Postgres
+  implementation via `lock.NewPostgresTableLocker` (#993 for more details)
+  - Unlike `SessionLocker`, this uses the `*sql.DB` connection pool
+  - Add `WithLocker` option to goose provider
+
+## [v3.25.0] - 2025-08-24
+
+- Upgrade go deps (#976)
+- Remove references/tests for vertica and add deprecation warnings (#978)
+- Add Aurora DSQL as a new database dialect to goose `Provider` (#971)
+- Add DDL isolation support for Aurora DSQL compatibility (#970)
+- Update Apply to respect no versioning option (#950)
+- Expose dialect `Querier` (#939)
+
+## [v3.24.3]
+
+- Add `GOOSE_TABLE` environment variable -- lower priority than `-table` flag, but higher than the
+  default table name. (#932)
+- Dependency updates
+
+## [v3.24.2]
+
+- Add `TableExists` table existence check for the mysql dialect (#895)
+- Upgrade **minimum Go version to 1.23**
+- Various dependency updates
+
 ## [v3.24.1]
 
 - Fix regression (`v3.23.1` and `v3.24.0`) in postgres migration table existence check for
@@ -222,7 +370,7 @@ Here's a quick summary:
 
 - Fix `sqlparser` to avoid skipping the last statement when it's not terminated with a semicolon
   within a StatementBegin/End block. (#580)
-- Add `go1.21` to the CI matrix.
+- Add `**go1.21**` to the CI matrix.
 - Bump minimum version of module in go.mod to `go1.19`.
 - Fix version output when installing pre-built binaries (#585).
 
@@ -260,7 +408,20 @@ Here's a quick summary:
 - Add new `context.Context`-aware functions and methods, for both sql and go migrations.
 - Return error when no migration files found or dir is not a directory.
 
-[Unreleased]: https://github.com/pressly/goose/compare/v3.24.1...HEAD
+[Unreleased]: https://github.com/pressly/goose/compare/v3.30.2...HEAD
+[v3.30.2]: https://github.com/pressly/goose/compare/v3.30.1...v3.30.2
+[v3.30.1]: https://github.com/pressly/goose/compare/v3.30.0...v3.30.1
+[v3.30.0]: https://github.com/pressly/goose/compare/v3.29.0...v3.30.0
+[v3.29.0]: https://github.com/pressly/goose/compare/v3.28.0...v3.29.0
+[v3.28.0]: https://github.com/pressly/goose/compare/v3.27.3...v3.28.0
+[v3.27.3]: https://github.com/pressly/goose/compare/v3.27.2...v3.27.3
+[v3.27.2]: https://github.com/pressly/goose/compare/v3.27.1...v3.27.2
+[v3.27.1]: https://github.com/pressly/goose/compare/v3.27.0...v3.27.1
+[v3.27.0]: https://github.com/pressly/goose/compare/v3.26.0...v3.27.0
+[v3.26.0]: https://github.com/pressly/goose/compare/v3.25.0...v3.26.0
+[v3.25.0]: https://github.com/pressly/goose/compare/v3.24.3...v3.25.0
+[v3.24.3]: https://github.com/pressly/goose/compare/v3.24.2...v3.24.3
+[v3.24.2]: https://github.com/pressly/goose/compare/v3.24.1...v3.24.2
 [v3.24.1]: https://github.com/pressly/goose/compare/v3.24.0...v3.24.1
 [v3.24.0]: https://github.com/pressly/goose/compare/v3.23.1...v3.24.0
 [v3.23.1]: https://github.com/pressly/goose/compare/v3.23.0...v3.23.1
