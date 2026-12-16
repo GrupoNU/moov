@@ -3,6 +3,11 @@
 # Default: let git normalize text files to LF in the repository.
 * text=auto
 
+# Shell scripts run inside Linux containers and CI (the moov-web entrypoint is
+# COPIED into the image): a CRLF checkout on Windows would ship a script whose
+# shebang line ends in a carriage return and that does not start. Always LF in the work tree.
+*.sh    text eol=lf
+
 # MIME test vectors are BYTE-EXACT. CRLF vs LF is semantically significant in
 # RFC 5322 / RFC 2045: a corpus case that tests "LF-only message" or "CR-only
 # message" stops testing anything the moment git normalizes its line endings.
