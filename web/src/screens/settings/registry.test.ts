@@ -241,8 +241,8 @@ describe("the strings exist in BOTH locales", () => {
   it("has a section title in both locales", () => {
     for (const id of SECTION_IDS) {
       const key = SECTION_TITLES[id];
-      expect(rendered(en as unknown as Record<string, unknown>, key)).not.toBe("");
-      expect(rendered(es as unknown as Record<string, unknown>, key)).not.toBe("");
+      expect(rendered(en, key)).not.toBe("");
+      expect(rendered(es, key)).not.toBe("");
     }
   });
 

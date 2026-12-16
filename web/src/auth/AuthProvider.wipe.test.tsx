@@ -65,7 +65,7 @@ function bearerStored(overrides: Record<string, unknown> = {}): SessionStorageLi
 
 function succeeding(): never {
   return (() =>
-    Promise.resolve({ client: {} as JmapClient, session: FAKE_SESSION })) as never;
+    Promise.resolve({ client: {} as unknown as JmapClient, session: FAKE_SESSION })) as never;
 }
 
 function refusing(): never {

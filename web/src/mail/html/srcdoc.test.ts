@@ -35,9 +35,7 @@ describe("the message sandbox", () => {
 
 describe("the CSP", () => {
   const cspOf = (doc: string): string => {
-    const match = /content="([^"]*Content-Security[^"]*)?"/i.exec(doc);
     const meta = /http-equiv="Content-Security-Policy" content="([^"]*)"/i.exec(doc);
-    void match;
     return meta?.[1] ?? "";
   };
 
