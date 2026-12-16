@@ -1,0 +1,422 @@
+# Moov Mail — the deployment stack for a Mailcow host (ADR-001 §4).
+#
+# Three services: PostgreSQL (the store), moovd (sync engine + JMAP server)
+# and web (the TLS edge that serves the PWA and proxies the API to moovd).
+# Every unusual thing in this file comes from one of the architecture's hard
+# rules, or from the security audit of 2026-12-15 (INFRA-5/7/19):
+#
+#   * Mailcow is NEVER touched. This stack joins Mailcow's Docker network as an
+#     EXTERNAL network and talks to it only over IMAP/SMTP/Sieve/HTTP API.
+#     Mailcow's own ./update.sh does not know this stack exists.
+#   * NO vmail filesystem is mounted. Not here, not anywhere. Dovecot runs with
+#     maildir_very_dirty_syncs, and a second writer on those files is guaranteed
+#     corruption. Every byte of mail arrives over IMAP.
+#   * PostgreSQL sits on an INTERNAL network that only moovd joins: no route to
+#     Mailcow, to the edge, or to the internet.
+#   * Only `web` publishes ports. moovd's API is reached through it, and moovd's
+#     operational listener (/healthz, /metrics) is never published at all.
+#   * No secret travels in an environment variable (INFRA-5). Every secret is a
+#     file under ./secrets/, mounted read-only through compose `secrets:` and
+#     read through a *_FILE variable — so it never shows up in `docker
+#     inspect`, in /proc/<pid>/environ, or in a crash dump of the environment.
+#   * Every container runs unprivileged, read-only, with no Linux capabilities
+#     and with memory/pids ceilings (INFRA-7). Third-party images are pinned by
+#     digest (INFRA-19).
+#
+# Usage, from this directory:
+#
+#   cp env.example .env && $EDITOR .env      # non-secret settings
+#   # create the three secret files: see secrets/README.md
+#   docker compose up -d
+#   docker compose logs -f moovd
+#
+# Optional features stay OFF in this file and are switched on without editing
+# it: the per-domain accounts API with docker-compose.accounts.yml (it needs a
+# Mailcow WRITE key, a credential you hand over deliberately), delegated
+# sign-in with MOOV_DELEGATED_ISSUERS in .env. See env.example.
+
+name: moov
+
+# One anchor for the log rotation every service shares: without it the
+# json-file driver grows without bound and a chatty failure fills the disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+services:
+  # ---------------------------------------------------------------------------
+  # PostgreSQL 17 — the Moov store.
+  #
+  # The version is not a free choice: spike S3 validated the search repertoire
+  # at 5M messages on PostgreSQL 17, and two of the server settings below are
+  # part of what makes a search 9 ms instead of a 6,600x regression.
+  # ---------------------------------------------------------------------------
+  postgres:
+    # postgres:17.12-bookworm (multi-arch index digest, resolved 2026-12-16).
+    # Pinned by digest so a re-tagged upstream image cannot change what runs
+    # here without a commit; bump tag and digest together.
+    image: postgres@sha256:d37cf83f425854e3332fe14def56d7f1562ee512fe7b7888b9754e3b62d32a85
+    restart: unless-stopped
+
+    # The image's own `postgres` user (uid/gid 999), from the FIRST start.
+    #
+    # The official entrypoint, started as root, chowns the data directory and
+    # re-executes itself through gosu — which needs CHOWN, DAC_OVERRIDE,
+    # FOWNER, SETUID and SETGID. Started directly as 999 it needs none of them
+    # (the image documents this mode, "Arbitrary --user"): the named volume
+    # below is created from the image's /var/lib/postgresql/data, which is
+    # already owned by 999, so initdb has nothing to chown. That is what lets
+    # this container drop EVERY capability.
+    user: "999:999"
+    # Membership of the secrets group (65532, see ./secrets/README.md) so the
+    # server can read the shared password file, which is 0440 root:65532.
+    group_add:
+      - "65532"
+
+    networks:
+      - internal
+    # No `ports:` — deliberately. The store is reachable from moovd over the
+    # internal network and from nowhere else.
+
+    secrets:
+      - postgres_password
+    environment:
+      POSTGRES_USER: ${MOOV_PG_USER:-moov}
+      POSTGRES_DB: ${MOOV_PG_DATABASE:-moov}
+      # The SAME file moovd reads through MOOV_DATABASE_PASSWORD_FILE: one
+      # secret, two readers, no copy to drift.
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      # Deterministic collation: index behavior and sort order must not depend
+      # on the host locale. C.UTF-8 is what S3 measured under.
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
+
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+    # Read-only root filesystem: the data volume is the only thing the server
+    # writes durably. The socket directory and /tmp are tmpfs. The socket
+    # directory is created owned by 999 because the entrypoint chmods it on
+    # every start (a root-owned tmpfs makes that log "Operation not
+    # permitted"); /tmp is world-writable-sticky.
+    read_only: true
+    tmpfs:
+      - /var/run/postgresql:size=1m,mode=0775,uid=999,gid=999
+      - /tmp:size=64m,mode=1777,noexec,nosuid,nodev
+    # Docker's default /dev/shm is 64 MB, and PostgreSQL's parallel workers
+    # allocate dynamic shared memory there: a parallel scan larger than that
+    # fails with "could not resize shared memory segment".
+    shm_size: 256m
+
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: ${MOOV_PG_MEM_LIMIT:-2g}
+    # One process per connection plus the background workers.
+    pids_limit: ${MOOV_PG_PIDS_LIMIT:-512}
+
+    command:
+      - postgres
+      # --- Memory. Defaults for a small-to-medium host; raise them with the
+      # mem_limit above (shared_buffers ~25% of it, effective_cache_size ~75%).
+      - -c
+      - shared_buffers=${MOOV_PG_SHARED_BUFFERS:-512MB}
+      - -c
+      - effective_cache_size=${MOOV_PG_EFFECTIVE_CACHE_SIZE:-1536MB}
+      - -c
+      - work_mem=32MB               # per sort/hash node; FTS ranking wants headroom
+      - -c
+      - maintenance_work_mem=256MB  # GIN index builds (migration 0002)
+
+      # --- The S3-mandated settings.
+      #
+      # plan_cache_mode=force_custom_plan and the btree_gin/unaccent extensions
+      # are set at DATABASE level by migration 0001, because every environment
+      # must have them and a test verifies them. They are NOT repeated here:
+      # one authority per setting. These two are server-level:
+      - -c
+      - gin_pending_list_limit=8MB
+      - -c
+      - random_page_cost=1.1        # SSD cost model; the default pushes the
+                                    # planner off the index scans S3 depends on
+
+      # --- Observability. Production-quiet: log only genuinely slow queries.
+      - -c
+      - log_min_duration_statement=1000
+      - -c
+      - log_line_prefix=%m [%p] %q%u@%d
+      - -c
+      - track_io_timing=on
+
+    healthcheck:
+      # Against the real user and database, not just the port: the server
+      # accepts connections briefly before initdb has finished.
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+    stop_grace_period: 30s
+    logging: *logging
+
+  # ---------------------------------------------------------------------------
+  # moovd — the sync engine and the JMAP server, one daemon.
+  # ---------------------------------------------------------------------------
+  moovd:
+    image: ${MOOV_IMAGE:-ghcr.io/gruponu/moov}:${MOOV_VERSION:?set MOOV_VERSION in .env (e.g. 1.0.0)}
+    restart: unless-stopped
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    # THREE networks, and this is the whole integration story:
+    #   internal — reaches PostgreSQL, and nothing else reaches PostgreSQL.
+    #   mailcow  — reaches Dovecot (IMAP 143, ManageSieve 4190), Postfix
+    #              (submission 587) and the Mailcow API, by container name. We
+    #              dial in; nothing in Mailcow dials us. It is also moovd's way
+    #              out to the internet (remote-image proxy, delegated sign-in
+    #              key sets), because `internal` has none.
+    #   front    — the edge dials moovd:8620 here. Inbound only.
+    networks:
+      - internal
+      - mailcow
+      - front
+
+    secrets:
+      - postgres_password
+      - master_key
+      - metrics_token
+
+    environment:
+      # --- Store. The DSN (libpq keyword form) carries NO password: moovd inserts the one from the
+      # file (MOOV_DATABASE_PASSWORD_FILE), the same file PostgreSQL reads.
+      # sslmode=disable is correct HERE and only here: the connection never
+      # leaves an internal Docker network that only these two containers join.
+      MOOV_DATABASE_URL: "host=postgres port=5432 user=${MOOV_PG_USER:-moov} dbname=${MOOV_PG_DATABASE:-moov} sslmode=disable"
+      MOOV_DATABASE_PASSWORD_FILE: /run/secrets/postgres_password
+      # The daemon applies its own embedded migrations before serving. This is
+      # a single-writer deployment, which is the precondition that makes it safe.
+      MOOV_MIGRATE_ON_START: "1"
+
+      # --- The master key that seals every stored app password. Without it
+      # the daemon refuses to start rather than running blind.
+      MOOV_MASTER_KEY_FILE: /run/secrets/master_key
+
+      # --- Mailcow, by container name on Mailcow's network.
+      #
+      # Dovecot's and Postfix's certificates carry the PUBLIC mail hostname
+      # while we dial the container name. Verifying against the name dialed
+      # would fail; MOOV_IMAP_SERVER_NAME names what the certificate actually
+      # says, so the connections stay VERIFIED instead of "trust anything".
+      # Submission and ManageSieve verify against the same name.
+      MOOV_IMAP_SERVER_NAME: ${MOOV_IMAP_SERVER_NAME:?set MOOV_IMAP_SERVER_NAME in .env (the hostname on Mailcow's certificate)}
+      MOOV_JMAP_IMAP_HOST: ${MOOV_DOVECOT_HOST:-dovecot-mailcow}
+      MOOV_JMAP_IMAP_PORT: "143"
+      MOOV_SMTP_HOST: ${MOOV_POSTFIX_HOST:-postfix-mailcow}
+      MOOV_SMTP_PORT: "587"
+      # moovctl, run inside this container (`docker compose exec moovd moovctl
+      # account add …`), records this host on the account it provisions; the
+      # sync engine then dials it. Same name as above, or the two diverge.
+      MOOV_IMAP_HOST: ${MOOV_DOVECOT_HOST:-dovecot-mailcow}
+
+      # --- Sync engine. Push (the watcher) is the product, not an extra.
+      MOOV_SYNC_ENABLED: "1"
+      MOOV_SYNC_WATCHER: "${MOOV_SYNC_WATCHER:-1}"
+      MOOV_BLOB_ROOT: /var/lib/moov/blobs
+
+      # --- JMAP server.
+      MOOV_JMAP_ENABLED: "1"
+      MOOV_JMAP_ADDR: ":8620"
+      # The absolute URL the session object advertises. It MUST be the address
+      # the BROWSER reaches — the edge — not moovd's own listener.
+      MOOV_JMAP_EXTERNAL_URL: ${MOOV_JMAP_EXTERNAL_URL:?set MOOV_JMAP_EXTERNAL_URL in .env (e.g. https://mail.example.com)}
+      # Same origin through the edge needs no CORS; set only for a client
+      # served from elsewhere.
+      MOOV_JMAP_CORS_ORIGINS: ${MOOV_JMAP_CORS_ORIGINS:-}
+      # Believe X-Forwarded-For only from the front network, which is pinned
+      # below so this value is known without inspecting anything: the per-IP
+      # rate limiters then key on the real client instead of the edge (AUTH-2).
+      MOOV_TRUSTED_PROXIES: ${MOOV_FRONT_SUBNET:-172.31.253.0/24}
+      # This host's own public addresses, which the remote-image proxy must
+      # never fetch from (CONT-8); private ranges are always refused anyway.
+      MOOV_IMGPROXY_DENY: ${MOOV_IMGPROXY_DENY:-}
+
+      # --- Branding: per-host brand, PWA manifest and icons. An empty
+      # directory is a complete configuration (every host gets Moov's brand).
+      MOOV_BRANDING_DIR: /etc/moov/branding
+
+      # --- Delegated sign-in (portal hand-off). OFF unless set: unset, every
+      # /auth/delegated/* route answers the generic 404. A JSON array; a
+      # malformed value stops the daemon rather than starting without it. Not
+      # a secret (issuers and JWKS URLs are public), so a plain variable.
+      MOOV_DELEGATED_ISSUERS: ${MOOV_DELEGATED_ISSUERS:-}
+      MOOV_DELEGATED_SESSION_MAX: ${MOOV_DELEGATED_SESSION_MAX:-168h}
+
+      # --- Operational HTTP: /healthz and /metrics, on their own listener.
+      # /metrics demands this bearer token (INFRA-8): moovd also sits on
+      # Mailcow's network, and every container there could otherwise read
+      # account ids and sync state. /healthz stays open for the healthcheck.
+      MOOV_HTTP_ADDR: ":8080"
+      MOOV_METRICS_TOKEN_FILE: /run/secrets/metrics_token
+
+      MOOV_LOG_LEVEL: ${MOOV_LOG_LEVEL:-info}
+      MOOV_LOG_FORMAT: json
+
+    volumes:
+      # Content-addressed message blobs (and the accounts API's export zips).
+      # Moov's own data: Dovecot never sees it.
+      - blobs:/var/lib/moov/blobs
+      # Per-host branding, written by the Settings -> Brand panel and by
+      # `moovctl branding set`, both as uid 65532. Nothing here is secret:
+      # every byte is served to anonymous callers. A new named volume takes
+      # the owner of the image's directory, and the image ships
+      # /etc/moov/branding owned by 65532 — that is what makes the volume
+      # writable without a chown step (an image without that directory gives
+      # a root-owned volume: reads work, every write is "permission denied").
+      - branding:/etc/moov/branding
+
+    # No `ports:` — deliberately. 8620 is reached through `web`; 8080
+    # (/healthz, /metrics) is reached by nothing outside these networks.
+
+    # --- Hardening (INFRA-7). The image runs as distroless nonroot (65532)
+    # and writes only to the two volumes above, so the root filesystem can be
+    # read-only and no capability is needed: moovd binds unprivileged ports.
+    user: "65532:65532"
+    read_only: true
+    tmpfs:
+      # Go's net/http spills large multipart bodies to os.TempDir().
+      - /tmp:size=64m,mode=1777,noexec,nosuid,nodev
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: ${MOOV_MEM_LIMIT:-1g}
+    pids_limit: ${MOOV_PIDS_LIMIT:-512}
+
+    healthcheck:
+      # distroless has no shell and no curl: the binary dials its own /healthz
+      # and exits non-zero if the daemon is not serving.
+      test: ["CMD", "/usr/local/bin/moovd", "-health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      # Migrations run before the daemon serves, and on a populated store they
+      # can take tens of seconds (deploy notes: 0004 took ~30 s on 27k mails).
+      start_period: 120s
+
+    # Enough for an in-flight sync pass to finish; the daemon's own
+    # MOOV_SHUTDOWN_TIMEOUT (30 s) fires first.
+    stop_grace_period: 45s
+    logging: *logging
+
+  # ---------------------------------------------------------------------------
+  # web — the TLS edge: certificates, the PWA, and the API routes to moovd.
+  #
+  # The image carries the PWA build and a generic Caddyfile; this file only
+  # tells it which hostnames to serve.
+  # ---------------------------------------------------------------------------
+  web:
+    image: ${MOOV_WEB_IMAGE:-ghcr.io/gruponu/moov-web}:${MOOV_VERSION:?set MOOV_VERSION in .env (e.g. 1.0.0)}
+    restart: unless-stopped
+
+    depends_on:
+      moovd:
+        condition: service_healthy
+
+    # ONLY the front network: never `internal`, so PostgreSQL is unreachable
+    # from the process that terminates hostile traffic. moovd's :8080 IS
+    # dialable from here; what keeps it off the internet is that the edge's
+    # Caddyfile routes only to :8620 — and the metrics token behind it.
+    networks:
+      - front
+
+    environment:
+      # Space- or comma-separated site addresses, e.g. "mail.example.com".
+      # Each gets an automatic Let's Encrypt certificate, so each must already
+      # resolve to the address published below.
+      MOOV_DOMAINS: ${MOOV_DOMAINS:?set MOOV_DOMAINS in .env (the hostnames the browser uses)}
+      MOOV_ACME_EMAIL: ${MOOV_ACME_EMAIL:-}
+      MOOV_UPSTREAM: moovd:8620
+
+    ports:
+      # On a Mailcow host, :80 and :443 of the main address belong to Mailcow's
+      # nginx. Publish on a SECOND address (MOOV_PUBLISH_ADDRESS) — an explicit
+      # address, never "everything", is what makes stealing Mailcow's
+      # listeners impossible rather than merely unlikely. :80 carries the ACME
+      # HTTP-01 challenge and the redirect to HTTPS; 443/udp is HTTP/3.
+      - "${MOOV_PUBLISH_ADDRESS:-0.0.0.0}:${MOOV_HTTP_PORT:-80}:80/tcp"
+      - "${MOOV_PUBLISH_ADDRESS:-0.0.0.0}:${MOOV_HTTPS_PORT:-443}:443/tcp"
+      - "${MOOV_PUBLISH_ADDRESS:-0.0.0.0}:${MOOV_HTTPS_PORT:-443}:443/udp"
+
+    volumes:
+      # Certificates and the ACME account key. Named volumes, so recreating
+      # the container does not re-issue certificates and burn Let's Encrypt's
+      # weekly rate limit.
+      - web_data:/data
+      - web_config:/config
+
+    # --- Hardening (INFRA-7). No capability at all, not even
+    # NET_BIND_SERVICE: binding :80/:443 is allowed by lowering the
+    # unprivileged-port floor INSIDE this container's network namespace
+    # (namespaced, so the host is unaffected). The capability route does not
+    # work for a non-root process under no-new-privileges — the kernel
+    # ignores file capabilities (setcap) when that flag is set — while the
+    # sysctl works for any uid, with every privilege dropped.
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 0
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777,noexec,nosuid,nodev
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: ${MOOV_WEB_MEM_LIMIT:-256m}
+    pids_limit: ${MOOV_WEB_PIDS_LIMIT:-256}
+
+    stop_grace_period: 15s
+    logging: *logging
+
+secrets:
+  # Created by the operator; see ./secrets/README.md for how and with which
+  # owner and mode. A missing file makes `docker compose up` fail before any
+  # container starts, which is the right failure for a missing secret.
+  postgres_password:
+    file: ./secrets/postgres_password
+  master_key:
+    file: ./secrets/master_key
+  metrics_token:
+    file: ./secrets/metrics_token
+
+networks:
+  # PostgreSQL and moovd, nothing else. `internal: true` removes the route to
+  # the outside world: the store cannot call out even if compromised.
+  internal:
+    internal: true
+
+  # The edge and moovd. Pinned subnet so MOOV_TRUSTED_PROXIES (above) is a
+  # known value; change MOOV_FRONT_SUBNET if it overlaps a network on the host
+  # (`docker compose up` then fails loudly with "Pool overlaps").
+  front:
+    ipam:
+      config:
+        - subnet: ${MOOV_FRONT_SUBNET:-172.31.253.0/24}
+
+  # Mailcow's network, joined as EXTERNAL: this stack never creates, renames or
+  # deletes it. A wrong name fails `up`, which is correct: a moovd that cannot
+  # reach Dovecot has nothing to sync.
+  mailcow:
+    name: ${MOOV_MAILCOW_NETWORK:-mailcowdockerized_mailcow-network}
+    external: true
+
+# Project-scoped names (moov_pgdata, ...). Back up pgdata and blobs together:
+# the database references blobs by hash, and branding holds per-host assets.
+# The master key is NOT in any volume — back up ./secrets/master_key separately,
+# or every stored credential is unrecoverable.
+volumes:
+  pgdata:
+  blobs:
+  branding:
+  web_data:
+  web_config:

@@ -1,0 +1,56 @@
+# Moov Mail — OPTIONAL overlay: the per-domain accounts API.
+#
+# The accounts API lets an external system (a portal) create, suspend and
+# delete mailboxes through Moov (docs/specs/L2-accounts-api-contract.md). Its
+# only switch is a Mailcow API key with WRITE access, handed to moovd — and
+# that key is a new trust boundary: MAILCOW DOES NOT SCOPE API KEYS BY DOMAIN,
+# so it can create and delete every mailbox on the server, and the only
+# boundary between one consumer and another's mail is Moov's own per-domain
+# check. Restrict the key by source IP in Mailcow (it honours that strictly),
+# and treat the file like the master key.
+#
+# The same key also lets moovd DIAGNOSE a credential Mailcow refuses (revoked,
+# missing scope, inactive mailbox) instead of only reporting it as failing.
+#
+# It lives in its own file, not in docker-compose.yml, so the feature is off
+# unless the operator turns it on — and so a missing key file cannot break
+# `docker compose up` for everyone who never wanted it (compose refuses to
+# start when a declared secret's file does not exist).
+#
+# Turn it on, without editing the base file:
+#
+#   1. Create ./secrets/mailcow_write_key (see secrets/README.md).
+#   2. Add to .env:
+#        COMPOSE_FILE=docker-compose.yml:docker-compose.accounts.yml
+#        MOOV_MAILCOW_HOST_HEADER=mail.example.com
+#   3. docker compose up -d
+#
+# Turn it off: remove the COMPOSE_FILE line and `docker compose up -d`. Without
+# the key every /admin/accounts route answers the same generic 404 an unknown
+# route answers.
+
+services:
+  moovd:
+    secrets:
+      - mailcow_write_key
+    environment:
+      MOOV_MAILCOW_WRITE_KEY_FILE: /run/secrets/mailcow_write_key
+      # The API as reached from INSIDE Mailcow's network: the nginx container
+      # by NAME, never by IP (Mailcow renumbers its containers).
+      MOOV_MAILCOW_BASE_URL: ${MOOV_MAILCOW_BASE_URL:-https://nginx-mailcow/api/v1}
+      # Mailcow's nginx routes by the PUBLIC hostname, and its certificate
+      # names that hostname: the request carries it as Host, and the TLS check
+      # is made against it, so the hop stays VERIFIED (INFRA-6) — this key can
+      # create and delete every mailbox.
+      MOOV_MAILCOW_HOST_HEADER: ${MOOV_MAILCOW_HOST_HEADER:?set MOOV_MAILCOW_HOST_HEADER in .env (Mailcow's public hostname)}
+      # Only when the certificate's name differs from the Host header.
+      MOOV_MAILCOW_TLS_SERVER_NAME: ${MOOV_MAILCOW_TLS_SERVER_NAME:-}
+      # The installation's ceiling for a mailbox quota, in MB.
+      MOOV_ACCOUNTS_MAX_QUOTA_MB: ${MOOV_ACCOUNTS_MAX_QUOTA_MB:-10240}
+      # Minimum time between two diagnoses of one account's refused
+      # credential, and the period of the re-check sweep.
+      MOOV_CREDENTIAL_CHECK_INTERVAL: ${MOOV_CREDENTIAL_CHECK_INTERVAL:-15m}
+
+secrets:
+  mailcow_write_key:
+    file: ./secrets/mailcow_write_key
