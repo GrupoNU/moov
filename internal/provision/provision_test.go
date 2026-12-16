@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -49,13 +50,18 @@ func (f *fakeValidator) lastConfig(t *testing.T) imap.Config {
 	return f.calls[len(f.calls)-1]
 }
 
-// fakeMailcowAPI stands in for the Mailcow admin API and records the app
-// passwords it was asked to create and delete.
+// fakeMailcowAPI stands in for the Mailcow admin API. It keeps the app
+// passwords that are LIVE on the mailbox, which is what lets a test assert
+// "no orphan was left in Mailcow" rather than only "delete was called".
 type fakeMailcowAPI struct {
 	mu sync.Mutex
 
 	mailbox    mailcow.Mailbox
 	mailboxErr error
+	domain     mailcow.Domain
+	domainErr  error
+	policy     mailcow.PasswordPolicy
+	policyErr  error
 
 	created    []mailcow.CreateAppPasswordRequest
 	createErr  error
@@ -63,15 +69,29 @@ type fakeMailcowAPI struct {
 	deleted    []int64
 	deleteErr  error
 	deleteCall int
+
+	// live maps the id of every app password currently on the mailbox to the
+	// mailbox that owns it.
+	live map[int64]string
+
+	// calls is every API call in order, for the ordering assertions.
+	calls []string
+
+	// onCreate, when set, runs inside CreateAppPassword before it returns:
+	// the barrier of the concurrency test.
+	onCreate func()
 }
 
 func newFakeMailcowAPI() *fakeMailcowAPI {
-	f := &fakeMailcowAPI{nextID: 100}
+	f := &fakeMailcowAPI{nextID: 100, live: map[int64]string{}}
 	f.mailbox = mailcow.Mailbox{Username: "user@example.com", Domain: "example.com"}
 	// Reproduce an active mailbox granting imap+smtp+sieve by decoding the
 	// real JSON shape, so the fake cannot drift from what Mailcow sends.
 	if err := decodeInto(&f.mailbox, `{"username":"user@example.com","domain":"example.com",
 		"active":1,"attributes":{"imap_access":"1","smtp_access":"1","sieve_access":"1"}}`); err != nil {
+		panic(err)
+	}
+	if err := decodeInto(&f.domain, `{"domain_name":"example.com","active":"1"}`); err != nil {
 		panic(err)
 	}
 	return f
@@ -80,35 +100,78 @@ func newFakeMailcowAPI() *fakeMailcowAPI {
 func (f *fakeMailcowAPI) GetMailbox(_ context.Context, _ string) (mailcow.Mailbox, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.calls = append(f.calls, "GetMailbox")
 	if f.mailboxErr != nil {
 		return mailcow.Mailbox{}, f.mailboxErr
 	}
 	return f.mailbox, nil
 }
 
-func (f *fakeMailcowAPI) CreateAppPassword(_ context.Context, req mailcow.CreateAppPasswordRequest) (mailcow.AppPassword, error) {
+func (f *fakeMailcowAPI) GetDomain(_ context.Context, _ string) (mailcow.Domain, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.calls = append(f.calls, "GetDomain")
+	if f.domainErr != nil {
+		return mailcow.Domain{}, f.domainErr
+	}
+	return f.domain, nil
+}
+
+func (f *fakeMailcowAPI) GetPasswordPolicy(_ context.Context) (mailcow.PasswordPolicy, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, "GetPasswordPolicy")
+	return f.policy, f.policyErr
+}
+
+func (f *fakeMailcowAPI) CreateAppPassword(_ context.Context, req mailcow.CreateAppPasswordRequest) (mailcow.AppPassword, error) {
+	f.mu.Lock()
+	f.calls = append(f.calls, "CreateAppPassword")
 	f.created = append(f.created, req)
 	if f.createErr != nil {
+		f.mu.Unlock()
 		return mailcow.AppPassword{}, f.createErr
 	}
 	id := f.nextID
 	f.nextID++
+	f.live[id] = req.Mailbox
+	hook := f.onCreate
+	f.mu.Unlock()
+	if hook != nil {
+		hook()
+	}
 	return mailcow.AppPassword{
 		ID: id, Name: "moov-webmail-test", Mailbox: req.Mailbox,
 	}, nil
 }
 
-func (f *fakeMailcowAPI) DeleteAppPassword(_ context.Context, id int64) error {
+// DeleteAppPassword enforces what the real client enforces (A-5): an id that
+// is not the named mailbox's is refused without deleting anything.
+func (f *fakeMailcowAPI) DeleteAppPassword(_ context.Context, mailbox string, id int64) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.calls = append(f.calls, fmt.Sprintf("DeleteAppPassword(%d)", id))
 	f.deleteCall++
 	if f.deleteErr != nil {
 		return f.deleteErr
 	}
+	if owner, ok := f.live[id]; !ok || owner != mailbox {
+		return fmt.Errorf("%w: id %d, mailbox %s", mailcow.ErrAppPasswordNotOfMailbox, id, mailbox)
+	}
+	delete(f.live, id)
 	f.deleted = append(f.deleted, id)
 	return nil
+}
+
+func (f *fakeMailcowAPI) liveIDs() []int64 {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	ids := make([]int64, 0, len(f.live))
+	for id := range f.live {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	return ids
 }
 
 func (f *fakeMailcowAPI) lastCreated(t *testing.T) mailcow.CreateAppPasswordRequest {
@@ -128,33 +191,45 @@ type storeWrite struct {
 	Bytes  []byte
 }
 
-// fakeStore records every byte handed to it.
+// fakeStore records every byte handed to it, and keeps a registry and a
+// minting lock that behave as internal/store's do (whose own tests, against a
+// real PostgreSQL, are what prove the SQL).
 type fakeStore struct {
 	mu       sync.Mutex
 	accounts map[string]store.Account
 	nextID   int64
 	writes   []storeWrite
 
+	// registry holds every credential row, oldest first.
+	registry []store.CredentialRecord
+	locked   map[int64]bool
+
 	createErr error
-	setErr    error
+	setErr    error // fails SwapCredential
 	getErr    error
+	lockErr   error
+	stateErr  error // fails SetCredentialState
+
+	// calls is every store call in order, for the ordering assertions.
+	calls []string
 }
 
 func newFakeStore() *fakeStore {
-	return &fakeStore{accounts: map[string]store.Account{}, nextID: 1}
+	return &fakeStore{accounts: map[string]store.Account{}, nextID: 1, locked: map[int64]bool{}}
 }
 
-func (f *fakeStore) GetAccountByEmail(_ context.Context, email string) (store.Account, error) {
+func (f *fakeStore) GetAccountByEmailFold(_ context.Context, email string) (store.Account, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.getErr != nil {
 		return store.Account{}, f.getErr
 	}
-	a, ok := f.accounts[email]
-	if !ok {
-		return store.Account{}, fmt.Errorf("account %q: %w", email, store.ErrNotFound)
+	for stored, a := range f.accounts {
+		if strings.EqualFold(stored, email) {
+			return a, nil
+		}
 	}
-	return a, nil
+	return store.Account{}, fmt.Errorf("account %q: %w", email, store.ErrNotFound)
 }
 
 func (f *fakeStore) CreateAccount(_ context.Context, a store.Account) (store.Account, error) {
@@ -177,23 +252,147 @@ func (f *fakeStore) CreateAccount(_ context.Context, a store.Account) (store.Acc
 	return a, nil
 }
 
-func (f *fakeStore) SetAccountCredentials(_ context.Context, accountID int64, username string, appPassword []byte) error {
+func (f *fakeStore) DeleteAccount(_ context.Context, accountID int64) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	rec := append([]byte(fmt.Sprintf("%d|%s|", accountID, username)), appPassword...)
-	f.writes = append(f.writes, storeWrite{Method: "SetAccountCredentials", Bytes: rec})
-	if f.setErr != nil {
-		return f.setErr
-	}
 	for email, a := range f.accounts {
 		if a.ID == accountID {
-			a.IMAPUsername = username
-			a.IMAPAppPassword = appPassword
-			a.CredentialState = store.CredentialActive
-			f.accounts[email] = a
+			delete(f.accounts, email)
+			return nil
 		}
 	}
-	return nil
+	return store.ErrNotFound
+}
+
+func (f *fakeStore) TryLockCredentialMint(_ context.Context, accountID int64) (func(), error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, "TryLockCredentialMint")
+	if f.lockErr != nil {
+		return nil, f.lockErr
+	}
+	if f.locked[accountID] {
+		return nil, fmt.Errorf("account %d: %w", accountID, store.ErrCredentialMintBusy)
+	}
+	f.locked[accountID] = true
+	return func() {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		delete(f.locked, accountID)
+	}, nil
+}
+
+// SwapCredential mirrors the store's transaction: all of it or none of it,
+// with the same state check under the same "lock".
+func (f *fakeStore) SwapCredential(_ context.Context, p store.SwapCredentialParams) (*store.CredentialRecord, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, "SwapCredential")
+	rec := append([]byte(fmt.Sprintf("%d|%s|%v|", p.AccountID, p.Username, p.Record)), p.Sealed...)
+	f.writes = append(f.writes, storeWrite{Method: "SwapCredential", Bytes: rec})
+	if f.setErr != nil {
+		return nil, f.setErr
+	}
+	var email string
+	var acct store.Account
+	for e, a := range f.accounts {
+		if a.ID == p.AccountID {
+			email, acct = e, a
+		}
+	}
+	if email == "" {
+		return nil, store.ErrNotFound
+	}
+	switch {
+	case acct.DeletingSince != nil, acct.Suspended, acct.State == store.AccountDisabled:
+		return nil, store.ErrCredentialRefused
+	case acct.ReadOnly && slices.Contains(p.Record.Scopes, store.ScopeSMTP):
+		return nil, store.ErrCredentialRefused
+	}
+
+	var previous *store.CredentialRecord
+	for i := range f.registry {
+		if f.registry[i].AccountID == p.AccountID && f.registry[i].State == store.CredentialRowActive {
+			f.registry[i].State = store.CredentialRowSuperseded
+			prev := f.registry[i]
+			previous = &prev
+		}
+	}
+	row := p.Record
+	row.AccountID = p.AccountID
+	row.State = store.CredentialRowActive
+	f.registry = append(f.registry, row)
+
+	acct.IMAPUsername = p.Username
+	acct.IMAPAppPassword = p.Sealed
+	acct.CredentialState = store.CredentialActive
+	acct.MailcowAppPasswordID = nil
+	if row.Source == store.CredentialSourceMoov {
+		acct.MailcowAppPasswordID = row.MailcowAppPasswordID
+	}
+	f.accounts[email] = acct
+	return previous, nil
+}
+
+func (f *fakeStore) SetCredentialState(_ context.Context, accountID, appPasswordID int64, state string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, "SetCredentialState")
+	if f.stateErr != nil {
+		return f.stateErr
+	}
+	for i := range f.registry {
+		r := &f.registry[i]
+		if r.AccountID == accountID && r.MailcowAppPasswordID != nil && *r.MailcowAppPasswordID == appPasswordID &&
+			r.State != store.CredentialRowActive && r.State != store.CredentialRowRetired {
+			r.State = state
+			return nil
+		}
+	}
+	return store.ErrNotFound
+}
+
+// active returns the account's active registry rows - there must never be
+// more than one.
+func (f *fakeStore) active(accountID int64) []store.CredentialRecord {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var out []store.CredentialRecord
+	for _, r := range f.registry {
+		if r.AccountID == accountID && r.State == store.CredentialRowActive {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+func (f *fakeStore) rows(accountID int64) []store.CredentialRecord {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var out []store.CredentialRecord
+	for _, r := range f.registry {
+		if r.AccountID == accountID {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+func (f *fakeStore) account(email string) (store.Account, bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	a, ok := f.accounts[email]
+	return a, ok
+}
+
+// mutate changes an account in place, for the tests that move it between
+// states.
+func (f *fakeStore) mutate(email string, fn func(*store.Account)) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	a := f.accounts[email]
+	fn(&a)
+	f.accounts[email] = a
 }
 
 // allWrittenBytes concatenates everything ever handed to the store.
@@ -400,7 +599,12 @@ func TestProvisionValidatesWithARealLogin(t *testing.T) {
 		t.Fatalf("Provision: %v", err)
 	}
 
-	cfg := h.validator.lastConfig(t)
+	// The FIRST login is the human proof, with the user's own password; the
+	// second proves the minted secret (see mint_test.go).
+	if len(h.validator.calls) == 0 {
+		t.Fatal("no IMAP validation was attempted")
+	}
+	cfg := h.validator.calls[0]
 	if cfg.Username != "user@example.com" {
 		t.Errorf("logged in as %q", cfg.Username)
 	}
@@ -473,22 +677,22 @@ func TestProvisionRejectsBadCredentials(t *testing.T) {
 }
 
 func TestProvisionRefusesUnusableMailbox(t *testing.T) {
-	cases := map[string]string{
-		"disabled mailbox": `{"username":"user@example.com","active":0,
-			"attributes":{"imap_access":"1","smtp_access":"1","sieve_access":"1"}}`,
-		"imap denied": `{"username":"user@example.com","active":1,
-			"attributes":{"imap_access":"0","smtp_access":"1","sieve_access":"1"}}`,
-		"sieve denied": `{"username":"user@example.com","active":1,
-			"attributes":{"imap_access":"1","smtp_access":"1","sieve_access":"0"}}`,
+	cases := map[string]func(*fakeMailcowAPI){
+		"disabled mailbox": func(api *fakeMailcowAPI) {
+			mustDecode(t, &api.mailbox, `{"username":"user@example.com","domain":"example.com","active":0,
+				"attributes":{"imap_access":"1","smtp_access":"1","sieve_access":"1"}}`)
+		},
+		"mailbox not in Mailcow": func(api *fakeMailcowAPI) {
+			api.mailboxErr = fmt.Errorf("%w: mailbox", mailcow.ErrNotFound)
+		},
+		"disabled domain": func(api *fakeMailcowAPI) {
+			mustDecode(t, &api.domain, `{"domain_name":"example.com","active":0}`)
+		},
 	}
-	for name, mbJSON := range cases {
+	for name, arrange := range cases {
 		t.Run(name, func(t *testing.T) {
 			h := newHarness(t)
-			var mb mailcow.Mailbox
-			if err := decodeInto(&mb, mbJSON); err != nil {
-				t.Fatalf("decoding the fixture: %v", err)
-			}
-			h.api.mailbox = mb
+			arrange(h.api)
 
 			_, err := h.p.Provision(context.Background(), Request{
 				Email: "user@example.com", Password: userPassword,
@@ -496,11 +700,64 @@ func TestProvisionRefusesUnusableMailbox(t *testing.T) {
 			if !errors.Is(err, ErrMailboxUnusable) {
 				t.Fatalf("got %v, want ErrMailboxUnusable", err)
 			}
-			// Nothing may be minted for a mailbox that cannot use it.
 			if len(h.api.created) != 0 {
 				t.Error("an app password was minted for an unusable mailbox")
 			}
+			if _, left := h.store.account("user@example.com"); left {
+				t.Error("a pending account row was left behind by a failed provisioning")
+			}
 		})
+	}
+}
+
+// TestMailboxProtocolSwitchesDoNotGateMinting is decision A-6.
+//
+// Until Mailcow 2026-11a a mailbox's own protocol switches limited its app
+// passwords, and provisioning refused to mint for a mailbox with one off.
+// Mailcow commit 6a83b9e0 removed that rule, so the refusal rejected mailboxes
+// that work. What decides now is the proof.
+func TestMailboxProtocolSwitchesDoNotGateMinting(t *testing.T) {
+	const sieveOff = `{"username":"user@example.com","domain":"example.com","active":1,
+		"attributes":{"imap_access":"1","smtp_access":"1","sieve_access":"0"}}`
+
+	t.Run("the proof passes: Mailcow 2026-11a and newer", func(t *testing.T) {
+		h := newHarness(t)
+		h.p.WithSieveValidator(&fakeSieveValidator{})
+		mustDecode(t, &h.api.mailbox, sieveOff)
+
+		res, err := h.p.Provision(context.Background(), Request{Email: "user@example.com", Password: userPassword})
+		if err != nil {
+			t.Fatalf("a mailbox with sieve_access off was refused although the credential works: %v", err)
+		}
+		if res.AppPasswordID == 0 {
+			t.Fatal("nothing was minted")
+		}
+	})
+
+	t.Run("the proof is refused: an older Mailcow", func(t *testing.T) {
+		h := newHarness(t)
+		h.p.WithSieveValidator(&fakeSieveValidator{err: ErrSieveAccessMissing})
+		mustDecode(t, &h.api.mailbox, sieveOff)
+
+		_, err := h.p.Provision(context.Background(), Request{Email: "user@example.com", Password: userPassword})
+		if !errors.Is(err, ErrMailboxUnusable) {
+			t.Fatalf("got %v, want ErrMailboxUnusable naming the mailbox switch", err)
+		}
+		for _, want := range []string{"sieve", "2026-11a"} {
+			if !strings.Contains(err.Error(), want) {
+				t.Errorf("the error does not mention %q: %v", want, err)
+			}
+		}
+		if live := h.api.liveIDs(); len(live) != 0 {
+			t.Errorf("the refused credential was left in Mailcow: %v", live)
+		}
+	})
+}
+
+func mustDecode(t *testing.T, v any, jsonText string) {
+	t.Helper()
+	if err := decodeInto(v, jsonText); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -524,6 +781,9 @@ func TestProvisionNoAppPasswordMeansNoAccount(t *testing.T) {
 		if a.CredentialState == store.CredentialActive {
 			t.Error("an account was left with active credentials after a failed provisioning")
 		}
+	}
+	if len(h.store.accounts) != 0 {
+		t.Error("a pending account row was left behind by a failed provisioning")
 	}
 }
 

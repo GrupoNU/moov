@@ -108,8 +108,8 @@ func TestIntegrationGetMailbox(t *testing.T) {
 	if !mb.IsActive() {
 		t.Error("the test mailbox is not active")
 	}
-	if !mb.AllowsMoovScopes() {
-		t.Error("the test mailbox does not grant imap+smtp+sieve")
+	if denied := mb.DeniedProtocols(MoovScopes()); len(denied) != 0 {
+		t.Errorf("the test mailbox switches off %v", denied)
 	}
 	t.Logf("mailbox %s: domain=%s quota=%d messages=%d imap=%d smtp=%d sieve=%d",
 		mb.Username, mb.Domain, mb.Quota, mb.Messages,
@@ -171,7 +171,7 @@ func TestIntegrationAppPasswordLifecycle(t *testing.T) {
 		}
 		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cleanupCancel()
-		if err := c.DeleteAppPassword(cleanupCtx, created.ID); err != nil {
+		if err := c.DeleteAppPassword(cleanupCtx, mailbox, created.ID); err != nil {
 			// Loud: this leaves a live credential on a real mail server.
 			t.Errorf("CLEANUP FAILED: app password id %d (%q) on %s must be deleted by hand: %v",
 				created.ID, created.Name, mailbox, err)
@@ -228,7 +228,7 @@ func TestIntegrationAppPasswordLifecycle(t *testing.T) {
 	// Delete explicitly here rather than leaving it to the cleanup, so that
 	// the delete path is what is under test rather than only a teardown side
 	// effect. Recording it disarms the cleanup's safety net.
-	if err := c.DeleteAppPassword(ctx, created.ID); err != nil {
+	if err := c.DeleteAppPassword(ctx, mailbox, created.ID); err != nil {
 		t.Fatalf("DeleteAppPassword: %v", err)
 	}
 	deleted = true

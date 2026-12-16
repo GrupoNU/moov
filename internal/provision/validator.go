@@ -9,6 +9,7 @@ import (
 
 	"github.com/GrupoNU/moov/internal/imap"
 	"github.com/GrupoNU/moov/internal/sieve"
+	"github.com/GrupoNU/moov/internal/submit"
 )
 
 // imapValidator is the production IMAPValidator: it opens a real connection to
@@ -123,6 +124,31 @@ func (v *sieveValidator) ValidateSieve(ctx context.Context, cfg sieve.Config) er
 	}
 	if err := client.Close(); err != nil {
 		v.log.Warn("closing the ManageSieve validation connection", "error", err)
+	}
+	return nil
+}
+
+// smtpValidator is the production SMTPValidator: STARTTLS + AUTH PLAIN against
+// submission, then QUIT. Nothing is sent.
+type smtpValidator struct {
+	// probe is indirected so the validator can be tested without a server.
+	probe func(ctx context.Context, cfg submit.Config) error
+}
+
+// NewSMTPValidator returns an SMTPValidator backed by internal/submit.
+func NewSMTPValidator() SMTPValidator {
+	return &smtpValidator{probe: submit.Probe}
+}
+
+// ValidateSMTP implements SMTPValidator.
+func (v *smtpValidator) ValidateSMTP(ctx context.Context, cfg submit.Config) error {
+	if err := v.probe(ctx, cfg); err != nil {
+		if submit.IsAuthRefused(err) {
+			// A permanent refusal at AUTH: the credential does not carry SMTP.
+			// The server's text is dropped for the reason isAuthFailure gives.
+			return ErrSMTPAccessMissing
+		}
+		return fmt.Errorf("connecting to submission: %w", err)
 	}
 	return nil
 }

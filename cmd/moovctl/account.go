@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"strings"
-	"text/tabwriter"
 
 	"github.com/GrupoNU/moov/internal/config"
 	"github.com/GrupoNU/moov/internal/crypto"
@@ -44,8 +43,9 @@ const (
 )
 
 func accountCommand(ctx context.Context, e *env, args []string) error {
+	const subcommands = "add, list, disable, manage, rotate-credential, migrate-credentials, retire-app-password"
 	if len(args) == 0 {
-		return usageErrorf("account needs a subcommand (add, list, disable, manage)")
+		return usageErrorf("account needs a subcommand (%s)", subcommands)
 	}
 	switch args[0] {
 	case "add":
@@ -56,8 +56,14 @@ func accountCommand(ctx context.Context, e *env, args []string) error {
 		return accountDisable(ctx, e, args[1:])
 	case "manage":
 		return accountManage(ctx, e, args[1:])
+	case "rotate-credential":
+		return accountRotateCredential(ctx, e, args[1:])
+	case "migrate-credentials":
+		return accountMigrateCredentials(ctx, e, args[1:])
+	case "retire-app-password":
+		return accountRetireAppPassword(ctx, e, args[1:])
 	default:
-		return usageErrorf("unknown account subcommand %q (want add, list, disable or manage)", args[0])
+		return usageErrorf("unknown account subcommand %q (want one of: %s)", args[0], subcommands)
 	}
 }
 
@@ -66,11 +72,14 @@ func accountAdd(ctx context.Context, e *env, args []string) error {
 	fs := flag.NewFlagSet("account add", flag.ContinueOnError)
 	fs.SetOutput(e.stderr)
 	appPassword := fs.Bool("app-password", false,
-		"register an existing app password instead of minting one through the Mailcow API "+
-			"(pilot mode: the value is prompted for, still validated by a real IMAP login, "+
-			"and still encrypted before storage)")
+		"manual mode: register an app password an operator created in Mailcow instead of minting "+
+			"one through the Mailcow API (the value is prompted for, proven on IMAP, ManageSieve and "+
+			"SMTP, and encrypted before storage; Moov records it as operator-made and cannot retire it)")
+	replace := fs.Bool("replace", false,
+		"replace the credential of an account that is already provisioned "+
+			"(without it, adding an existing address is refused as a duplicate)")
 	fs.Usage = func() {
-		out(e.stderr, "Usage: moovctl account add [-app-password] <email>\n\n")
+		out(e.stderr, "Usage: moovctl account add [-app-password] [-replace] <email>\n\n")
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(args); err != nil {
@@ -80,15 +89,35 @@ func accountAdd(ctx context.Context, e *env, args []string) error {
 		fs.Usage()
 		return usageErrorf("account add needs exactly one email address")
 	}
-	email := strings.TrimSpace(fs.Arg(0))
+	// One spelling per mailbox: lower case, as Mailcow stores it. `User@x`
+	// and `user@x` are the same account from here on.
+	email := provision.NormalizeAddress(fs.Arg(0))
 	if email == "" || !strings.Contains(email, "@") {
 		return usageErrorf("%q is not an email address", email)
 	}
 
+	// The master key first: without it nothing can be stored, and saying so
+	// before a database connection is opened is the cheaper failure.
+	keyring, err := crypto.LoadKeyring()
+	if err != nil {
+		return err
+	}
+
+	st, err := openStore(ctx)
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+
+	// Before the password is asked for: a duplicate is refused without making
+	// the operator type a secret for nothing.
+	if err := refuseDuplicate(ctx, st, email, *replace); err != nil {
+		return err
+	}
+
 	// --- the credential ---------------------------------------------------
 	//
-	// Read before anything is opened, so a typo does not cost a database
-	// connection, and never from a command-line argument.
+	// Never from a command-line argument.
 	prompt := fmt.Sprintf("Mailbox password for %s: ", email)
 	if *appPassword {
 		prompt = fmt.Sprintf("Existing Mailcow app password for %s: ", email)
@@ -102,57 +131,27 @@ func accountAdd(ctx context.Context, e *env, args []string) error {
 	}
 
 	// --- dependencies -----------------------------------------------------
-	keyring, err := crypto.LoadKeyring()
-	if err != nil {
-		return err
-	}
-
-	st, err := openStore(ctx)
-	if err != nil {
-		return err
-	}
-	defer st.Close()
-
-	imapCfg, err := imapConfigFromEnv()
-	if err != nil {
-		return err
-	}
-
+	//
 	// In -app-password mode the Mailcow API is not used at all, so its
 	// configuration is not required. Demanding an admin API key to register a
 	// credential an operator already created by hand would be gratuitous —
 	// and would put the broadest secret on the host for no reason.
 	var api provision.MailcowAPI = unavailableMailcowAPI{}
 	if !*appPassword {
-		mcCfg, err := mailcow.LoadConfig()
+		client, err := mailcowClient(ctx, e)
 		if err != nil {
 			return err
 		}
-		client, err := mailcow.New(mcCfg)
-		if err != nil {
-			return err
-		}
-		e.logger.Debug("mailcow client configured", "config", mcCfg.String())
 		api = client
 	}
 
-	p, err := provision.New(imapCfg, provision.NewIMAPValidator(e.logger), api, keyring, st, e.logger)
+	// Every credential is proven on every protocol it carries before it is
+	// stored, minted or hand-made: an app password can open IMAP and be
+	// refused by ManageSieve or by submission, and such an account syncs mail
+	// while Filters or sending fail on every call.
+	p, err := newProvisioner(e, api, keyring, st)
 	if err != nil {
 		return err
-	}
-
-	// A hand-made app password is proven against ManageSieve too: an
-	// operator can create one in the Mailcow UI without ticking Sieve, and
-	// such a credential syncs mail while Filters, Forwarding and Vacation
-	// fail on every call. Minted credentials carry Sieve by construction.
-	if *appPassword {
-		sieveEnabled, err := config.ParseBool(envSieveEnabled, true)
-		if err != nil {
-			return err
-		}
-		if sieveEnabled {
-			p.WithSieveValidator(provision.NewSieveValidator(e.logger))
-		}
 	}
 
 	req := provision.Request{Email: email}
@@ -164,21 +163,58 @@ func accountAdd(ctx context.Context, e *env, args []string) error {
 
 	res, err := p.Provision(ctx, req)
 	if err != nil {
-		return err
+		return explainMintError(email, err)
 	}
 
 	// stdout carries the result; nothing here is a secret.
 	outf(e.stdout, "Provisioned %s (account %d).\n", res.Account.Email, res.Account.ID)
 	if res.AppPasswordID != 0 {
-		outf(e.stdout, "  Mailcow app password: %s (id %d), scoped imap+smtp+sieve.\n",
-			res.AppPasswordName, res.AppPasswordID)
+		outf(e.stdout, "  Mailcow app password: %s (id %d), %s, minted by Moov.\n",
+			res.AppPasswordName, res.AppPasswordID, scopeList(res.Scopes))
 	} else {
-		outf(e.stdout,
-			"  Registered an existing app password. Moov cannot revoke it: "+
-				"remove it in the Mailcow UI when this account is deleted.\n")
+		outf(e.stdout, "  Registered an operator-made app password, proven on %s.\n",
+			strings.Join(provision.ScopeNames(res.Scopes), "+"))
+		outf(e.stdout, "  Moov did not mint it and will never delete it: "+
+			"remove it in the Mailcow UI when this account is deleted.\n")
 	}
+	(&credentialOps{out: e.stdout}).reportSuperseded(res.Account.Email, res)
 	outf(e.stdout, "  The mailbox password was not stored.\n")
 	return nil
+}
+
+// errDuplicateAccount is returned when `account add` names an address that is
+// already provisioned.
+var errDuplicateAccount = errors.New("the account already exists")
+
+// accountLookup is the one store method refuseDuplicate needs.
+type accountLookup interface {
+	GetAccountByEmailFold(ctx context.Context, email string) (store.Account, error)
+}
+
+// refuseDuplicate makes `account add` an ADD: an address that already has an
+// account is refused (acceptance criterion 9), whatever case it was typed in.
+//
+// Re-provisioning used to be what `add` silently did on a second run, which is
+// how a typo in the case of an address could create a second account, and how
+// re-running a command replaced a working credential without saying so.
+// Replacing is still possible and is now a decision: -replace, or
+// `rotate-credential` when Moov holds a Mailcow write key.
+//
+// An account row that never received a credential (a provisioning that was
+// interrupted) is not a duplicate: finishing it is what `add` is for.
+func refuseDuplicate(ctx context.Context, st accountLookup, email string, replace bool) error {
+	existing, err := st.GetAccountByEmailFold(ctx, email)
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		return nil
+	case err != nil:
+		return err
+	case replace, len(existing.IMAPAppPassword) == 0:
+		return nil
+	}
+	return fmt.Errorf("%w: %s is already provisioned as %s (account %d). "+
+		"To replace its credential use `moovctl account rotate-credential %s`, or `account add -replace`",
+		errDuplicateAccount, email, existing.Email, existing.ID, email)
 }
 
 // accountList prints the provisioned accounts.
@@ -206,26 +242,11 @@ func accountList(ctx context.Context, e *env, args []string) error {
 		outln(e.stdout, "No accounts are provisioned.")
 		return nil
 	}
-
-	w := tabwriter.NewWriter(e.stdout, 0, 0, 2, ' ', 0)
-	outln(w, "ID\tEMAIL\tSTATE\tCREDENTIAL\tKEY\tIMAP\tCREATED")
-	for _, a := range accounts {
-		// The KEY column is the credential's master key id, read from the
-		// envelope header WITHOUT decrypting. It is what tells an operator
-		// whether a rotation still has rows to re-seal.
-		key := "-"
-		if len(a.IMAPAppPassword) > 0 {
-			if id, err := crypto.EnvelopeKeyID(a.IMAPAppPassword); err == nil {
-				key = fmt.Sprintf("%d", id)
-			} else {
-				key = "invalid"
-			}
-		}
-		outf(w, "%d\t%s\t%s\t%s\t%s\t%s:%d\t%s\n",
-			a.ID, a.Email, a.State, a.CredentialState, key,
-			a.IMAPHost, a.IMAPPort, a.CreatedAt.UTC().Format("2006-01-02"))
+	creds, err := st.ActiveCredentials(ctx)
+	if err != nil {
+		return err
 	}
-	return w.Flush()
+	return writeAccountList(e.stdout, accounts, creds)
 }
 
 // accountDisable stops the engine from syncing an account without deleting
@@ -245,7 +266,7 @@ func accountDisable(ctx context.Context, e *env, args []string) error {
 		fs.Usage()
 		return usageErrorf("account disable needs exactly one email address")
 	}
-	email := strings.TrimSpace(fs.Arg(0))
+	email := provision.NormalizeAddress(fs.Arg(0))
 
 	st, err := openStore(ctx)
 	if err != nil {
@@ -253,7 +274,7 @@ func accountDisable(ctx context.Context, e *env, args []string) error {
 	}
 	defer st.Close()
 
-	account, err := st.GetAccountByEmail(ctx, email)
+	account, err := st.GetAccountByEmailFold(ctx, email)
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			return fmt.Errorf("no account for %s", email)
@@ -303,7 +324,7 @@ func accountManage(ctx context.Context, e *env, args []string) error {
 		fs.Usage()
 		return usageErrorf("account manage needs exactly one email address")
 	}
-	email := strings.ToLower(strings.TrimSpace(fs.Arg(0)))
+	email := provision.NormalizeAddress(fs.Arg(0))
 
 	st, err := openStore(ctx)
 	if err != nil {
@@ -311,7 +332,7 @@ func accountManage(ctx context.Context, e *env, args []string) error {
 	}
 	defer st.Close()
 
-	account, err := st.GetAccountByEmail(ctx, email)
+	account, err := st.GetAccountByEmailFold(ctx, email)
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			return fmt.Errorf("no account for %s", email)
@@ -358,7 +379,15 @@ func (unavailableMailcowAPI) CreateAppPassword(context.Context, mailcow.CreateAp
 	return mailcow.AppPassword{}, errMailcowNotConfigured
 }
 
-func (unavailableMailcowAPI) DeleteAppPassword(context.Context, int64) error {
+func (unavailableMailcowAPI) GetDomain(context.Context, string) (mailcow.Domain, error) {
+	return mailcow.Domain{}, errMailcowNotConfigured
+}
+
+func (unavailableMailcowAPI) GetPasswordPolicy(context.Context) (mailcow.PasswordPolicy, error) {
+	return mailcow.PasswordPolicy{}, errMailcowNotConfigured
+}
+
+func (unavailableMailcowAPI) DeleteAppPassword(context.Context, string, int64) error {
 	return errMailcowNotConfigured
 }
 
@@ -390,6 +419,15 @@ func imapConfigFromEnv() (provision.Config, error) {
 	}
 	if cfg.IMAPPort == 0 {
 		cfg.IMAPPort = imap.DefaultPort
+	}
+	cfg.SMTPHost = envOr(envSMTPHost, config.DefaultSMTPHost)
+	cfg.SMTPServerName = os.Getenv(envSMTPServerName)
+	if v := os.Getenv(envSMTPPort); v != "" {
+		var port int
+		if _, err := fmt.Sscanf(v, "%d", &port); err != nil || port < 1 || port > 65535 {
+			return provision.Config{}, fmt.Errorf("%s: %q is not a port number", envSMTPPort, v)
+		}
+		cfg.SMTPPort = port
 	}
 	cfg.SieveHost = os.Getenv(envSieveHost)
 	if v := os.Getenv(envSievePort); v != "" {

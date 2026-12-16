@@ -132,9 +132,26 @@ func buildAccountsAPI(
 		IMAPHost:       cfg.JMAP.IMAPHost,
 		IMAPPort:       cfg.JMAP.IMAPPort,
 		IMAPServerName: cfg.JMAP.IMAPServerName,
+		SieveHost:      cfg.JMAP.SieveHost,
+		SievePort:      cfg.JMAP.SievePort,
+		SMTPHost:       cfg.Submit.SMTPHost,
+		SMTPPort:       cfg.Submit.SMTPPort,
+		SMTPServerName: cfg.Submit.SMTPServerName,
 	}, provision.NewIMAPValidator(logger), api, keyring, st, logger)
 	if err != nil {
 		return nil, nil, fmt.Errorf("building the provisioner for the accounts api: %w", err)
+	}
+	// A minted credential is proven on every protocol it carries before it
+	// replaces anything (L2-credential-lifecycle §4.2 step 5). Sieve only when
+	// this deployment runs Sieve at all; submission always, because a mailbox
+	// that cannot send is found out here rather than at the user's first send.
+	if cfg.JMAP.SieveEnabled {
+		prov.WithSieveValidator(provision.NewSieveValidator(logger))
+	}
+	prov.WithSMTPValidator(provision.NewSMTPValidator())
+	if nudger != nil {
+		// Step 8: the same nudge a freshly created mailbox gets.
+		prov.WithNudger(nudger)
 	}
 
 	// The export runner. Its signing key is DERIVED from the master key with

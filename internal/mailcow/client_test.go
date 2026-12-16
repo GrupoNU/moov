@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -321,12 +322,31 @@ func TestCreateAppPasswordValidatesInput(t *testing.T) {
 
 // --- DeleteAppPassword ------------------------------------------------------
 
+// listOf is the list response for a mailbox holding the given app password
+// ids, in the shape Mailcow returns (string-typed flags, the hash included).
+func listOf(mailbox string, ids ...int64) string {
+	// Not a hash of anything: the shape Mailcow returns, so the decoder is
+	// exercised with the field present.
+	const fixtureHash = "{BLF-CRYPT}$2y$10$TEST-NOT-A-REAL-HASH" // secret-guard:allow — test fixture
+	rows := make([]string, 0, len(ids))
+	for _, id := range ids {
+		rows = append(rows, fmt.Sprintf(`{"id":%d,"name":"moov-webmail-%d","mailbox":%q,"domain":"example.com",
+			"password":%q,"created":"2026-12-01 10:00:00","modified":null,
+			"imap_access":1,"smtp_access":1,"sieve_access":1,"active":1}`, id, id, mailbox, fixtureHash))
+	}
+	if len(rows) == 0 {
+		return `{}`
+	}
+	return "[" + strings.Join(rows, ",") + "]"
+}
+
 func TestDeleteAppPasswordRequestShape(t *testing.T) {
 	f := newFakeMailcow(t)
+	f.onJSON("GET /api/v1/get/app-passwd/all/user@example.com", listOf("user@example.com", 7))
 	f.onJSON("POST /api/v1/delete/app-passwd",
 		`[{"type":"success","log":["app_passwd","delete",{"id":["7"]}],"msg":["app_passwd_removed","7"]}]`)
 
-	if err := f.client(t).DeleteAppPassword(context.Background(), 7); err != nil {
+	if err := f.client(t).DeleteAppPassword(context.Background(), "user@example.com", 7); err != nil {
 		t.Fatalf("DeleteAppPassword: %v", err)
 	}
 
@@ -351,26 +371,120 @@ func TestDeleteAppPasswordRequestShape(t *testing.T) {
 	}
 }
 
-func TestDeleteAppPasswordRejectsBadID(t *testing.T) {
+// TestDeleteAppPasswordRefusesAnIDOfAnotherMailbox is decision A-5.
+//
+// Mailcow's delete takes a bare id and, with an admin key, deletes it from
+// whichever mailbox owns it. The client therefore refuses, WITHOUT writing,
+// any id the named mailbox's own list does not contain - a typo, or an id
+// Mailcow handed to someone else after a restore.
+func TestDeleteAppPasswordRefusesAnIDOfAnotherMailbox(t *testing.T) {
+	cases := map[string]string{
+		"the mailbox holds other ids":  listOf("user@example.com", 7, 8),
+		"the mailbox holds none":       `{}`,
+		"the list names another owner": listOf("someone-else@example.com", 99),
+	}
+	for name, list := range cases {
+		t.Run(name, func(t *testing.T) {
+			f := newFakeMailcow(t)
+			f.onJSON("GET /api/v1/get/app-passwd/all/user@example.com", list)
+			// No delete handler is registered: reaching it fails the test in
+			// the fake, which is the assertion that nothing was written.
+
+			err := f.client(t).DeleteAppPassword(context.Background(), "user@example.com", 99)
+			if !errors.Is(err, ErrAppPasswordNotOfMailbox) {
+				t.Fatalf("got %v, want ErrAppPasswordNotOfMailbox", err)
+			}
+			for _, r := range f.requests {
+				if r.Method == http.MethodPost {
+					t.Fatalf("a write reached Mailcow for an id that is not the mailbox's: %s", r.Path)
+				}
+			}
+		})
+	}
+}
+
+func TestDeleteAppPasswordRejectsBadInput(t *testing.T) {
 	f := newFakeMailcow(t)
 	for _, id := range []int64{0, -1} {
-		if err := f.client(t).DeleteAppPassword(context.Background(), id); !errors.Is(err, ErrInvalidConfig) {
+		if err := f.client(t).DeleteAppPassword(context.Background(), "user@example.com", id); !errors.Is(err, ErrInvalidConfig) {
 			t.Errorf("id %d: got %v, want ErrInvalidConfig", id, err)
 		}
 	}
+	if err := f.client(t).DeleteAppPassword(context.Background(), "", 7); !errors.Is(err, ErrInvalidConfig) {
+		t.Errorf("empty mailbox: got %v, want ErrInvalidConfig", err)
+	}
 	if len(f.requests) != 0 {
-		t.Fatalf("an invalid id reached the network")
+		t.Fatalf("invalid input reached the network")
 	}
 }
 
 func TestDeleteAppPasswordSurfacesFailure(t *testing.T) {
 	f := newFakeMailcow(t)
+	f.onJSON("GET /api/v1/get/app-passwd/all/user@example.com", listOf("user@example.com", 99))
 	f.onJSON("POST /api/v1/delete/app-passwd",
 		`[{"type":"danger","msg":"app_passwd_id_invalid"}]`)
 
-	err := f.client(t).DeleteAppPassword(context.Background(), 99)
+	err := f.client(t).DeleteAppPassword(context.Background(), "user@example.com", 99)
 	if !errors.Is(err, ErrAPI) {
 		t.Fatalf("got %v, want ErrAPI", err)
+	}
+}
+
+// --- SetAppPasswordActive ---------------------------------------------------
+
+// TestSetAppPasswordActiveRequestShape pins the two things that make the
+// reversible half of a retirement safe: the ownership check, and that
+// attr.username is ALWAYS sent. Mailcow's edit rewrites the row's mailbox to
+// the acting user when it is absent - with an API key, the admin - which
+// would silently move the credential to another owner.
+func TestSetAppPasswordActiveRequestShape(t *testing.T) {
+	f := newFakeMailcow(t)
+	f.onJSON("GET /api/v1/get/app-passwd/all/user@example.com", listOf("user@example.com", 7))
+	f.onJSON("POST /api/v1/edit/app-passwd",
+		`[{"type":"success","log":["app_passwd","edit",{"id":["7"]}],"msg":["object_modified","7"]}]`)
+
+	if err := f.client(t).SetAppPasswordActive(context.Background(), "user@example.com", 7, false); err != nil {
+		t.Fatalf("SetAppPasswordActive: %v", err)
+	}
+
+	var body struct {
+		Items []string       `json:"items"`
+		Attr  map[string]any `json:"attr"`
+	}
+	if err := json.Unmarshal(f.last().Body, &body); err != nil {
+		t.Fatalf("decoding the edit body %s: %v", f.last().Body, err)
+	}
+	if len(body.Items) != 1 || body.Items[0] != "7" {
+		t.Errorf("items = %v, want [\"7\"]", body.Items)
+	}
+	if body.Attr["username"] != "user@example.com" {
+		t.Errorf("attr.username = %v; without it Mailcow reassigns the app password to the API's own user",
+			body.Attr["username"])
+	}
+	if body.Attr["active"] != "0" {
+		t.Errorf("attr.active = %v, want \"0\"", body.Attr["active"])
+	}
+	// Name and protocols are left out so the row keeps its own: sending
+	// protocols would rewrite the credential's scopes as a side effect.
+	for _, k := range []string{"protocols", "app_name", "app_passwd"} {
+		if _, sent := body.Attr[k]; sent {
+			t.Errorf("attr.%s was sent; a deactivation must change nothing but active", k)
+		}
+	}
+}
+
+func TestSetAppPasswordActiveRefusesAnIDOfAnotherMailbox(t *testing.T) {
+	f := newFakeMailcow(t)
+	f.onJSON("GET /api/v1/get/app-passwd/all/user@example.com", listOf("user@example.com", 7))
+
+	err := f.client(t).SetAppPasswordActive(context.Background(), "user@example.com", 99, false)
+	if !errors.Is(err, ErrAppPasswordNotOfMailbox) {
+		t.Fatalf("got %v, want ErrAppPasswordNotOfMailbox", err)
+	}
+	for _, r := range f.requests {
+		if r.Method == http.MethodPost {
+			t.Fatalf("an edit reached Mailcow for an id that is not the mailbox's")
+		}
 	}
 }
 
@@ -430,8 +544,8 @@ func TestGetMailbox(t *testing.T) {
 	}
 	// The attributes are string-typed booleans in the real response; flexInt
 	// is what makes them decode.
-	if !mb.AllowsMoovScopes() {
-		t.Error("AllowsMoovScopes() = false for a mailbox granting imap+smtp+sieve")
+	if denied := mb.DeniedProtocols(MoovScopes()); len(denied) != 0 {
+		t.Errorf("DeniedProtocols = %v for a mailbox granting imap+smtp+sieve", denied)
 	}
 }
 
@@ -445,8 +559,42 @@ func TestGetMailboxDeniedScopes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetMailbox: %v", err)
 	}
-	if mb.AllowsMoovScopes() {
-		t.Error("AllowsMoovScopes() = true for a mailbox with imap_access 0")
+	// Since Mailcow 2026-11a these switches no longer limit app passwords
+	// (commit 6a83b9e0), so they are reported, not enforced: DeniedProtocols
+	// is what explains a failed proof on an older Mailcow.
+	denied := mb.DeniedProtocols(MoovScopes())
+	if len(denied) != 1 || denied[0] != ProtocolIMAP {
+		t.Errorf("DeniedProtocols = %v, want [imap_access]", denied)
+	}
+	if got := mb.DeniedProtocols([]Protocol{ProtocolSMTP, ProtocolSieve}); len(got) != 0 {
+		t.Errorf("DeniedProtocols for scopes without IMAP = %v, want none", got)
+	}
+}
+
+// --- GetDomain --------------------------------------------------------------
+
+func TestGetDomain(t *testing.T) {
+	f := newFakeMailcow(t)
+	f.onJSON("GET /api/v1/get/domain/example.com", `{"domain_name":"example.com","active":"1","active_int":1}`)
+	f.onJSON("GET /api/v1/get/domain/off.example.com", `{"domain_name":"off.example.com","active":0}`)
+	f.onJSON("GET /api/v1/get/domain/ghost.example.com", `{}`)
+	c := f.validatedClient(t)
+
+	d, err := c.GetDomain(context.Background(), "example.com")
+	if err != nil || !d.IsActive() {
+		t.Fatalf("active domain: %+v, %v", d, err)
+	}
+	d, err = c.GetDomain(context.Background(), "off.example.com")
+	if err != nil || d.IsActive() {
+		t.Fatalf("inactive domain: %+v, %v", d, err)
+	}
+	if _, err := c.GetDomain(context.Background(), "ghost.example.com"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("absent domain: got %v, want ErrNotFound", err)
+	}
+	for _, bad := range []string{"", "nodot", "a/b.com", "user@example.com"} {
+		if _, err := c.GetDomain(context.Background(), bad); !errors.Is(err, ErrInvalidConfig) {
+			t.Errorf("GetDomain(%q) = %v, want ErrInvalidConfig", bad, err)
+		}
 	}
 }
 
@@ -562,7 +710,8 @@ func TestReadOnlyKeyIsDistinguishable(t *testing.T) {
 	f.on("POST /api/v1/delete/app-passwd", func(w http.ResponseWriter, _ []byte) {
 		w.WriteHeader(http.StatusForbidden)
 	})
-	if err := f.client(t).DeleteAppPassword(context.Background(), 1); !errors.Is(err, ErrForbidden) {
+	f.onJSON("GET /api/v1/get/app-passwd/all/user@example.com", listOf("user@example.com", 1))
+	if err := f.client(t).DeleteAppPassword(context.Background(), "user@example.com", 1); !errors.Is(err, ErrForbidden) {
 		t.Fatalf("got %v, want ErrForbidden", err)
 	}
 }
@@ -612,7 +761,8 @@ func TestGarbageResponseIsNotSuccess(t *testing.T) {
 	f.on("POST /api/v1/delete/app-passwd", func(w http.ResponseWriter, _ []byte) {
 		_, _ = io.WriteString(w, "<html><body>502 Bad Gateway</body></html>")
 	})
-	if err := f.client(t).DeleteAppPassword(context.Background(), 1); !errors.Is(err, ErrUnexpectedResponse) {
+	f.onJSON("GET /api/v1/get/app-passwd/all/user@example.com", listOf("user@example.com", 1))
+	if err := f.client(t).DeleteAppPassword(context.Background(), "user@example.com", 1); !errors.Is(err, ErrUnexpectedResponse) {
 		t.Fatalf("got %v, want ErrUnexpectedResponse", err)
 	}
 }
@@ -717,5 +867,62 @@ func TestGeneratePassword(t *testing.T) {
 				t.Fatalf("password contains %q, which is outside the alphabet", r)
 			}
 		}
+	}
+}
+
+// TestGeneratedPasswordSatisfiesEveryPolicy: Mailcow applies its password
+// policy to app passwords too. The previous generator had no special
+// character (every mint failed with special_chars on) and could draw 32
+// characters with no digit (about 1 mint in 127 failed with numbers on). A
+// generated password now passes the strictest policy on every draw.
+func TestGeneratedPasswordSatisfiesEveryPolicy(t *testing.T) {
+	strictest := PasswordPolicy{Length: 48, Chars: true, LowerUpper: true, Numbers: true, SpecialChars: true}
+	for i := 0; i < 2000; i++ {
+		pw, err := GeneratePasswordFor(strictest)
+		if err != nil {
+			t.Fatalf("GeneratePasswordFor: %v", err)
+		}
+		if len(pw) != 48 {
+			t.Fatalf("length = %d, want the policy's 48", len(pw))
+		}
+		if !strictest.Satisfies(pw) {
+			t.Fatalf("draw %d does not satisfy the strictest policy", i)
+		}
+	}
+	// The default draw too: a policy this client could not read is still met.
+	for i := 0; i < 2000; i++ {
+		pw, err := GeneratePassword()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !(PasswordPolicy{Length: 32, Chars: true, LowerUpper: true, Numbers: true, SpecialChars: true}).Satisfies(pw) {
+			t.Fatalf("default draw %d would fail a policy with every rule on", i)
+		}
+	}
+	if _, err := GeneratePasswordFor(PasswordPolicy{Length: 100000}); !errors.Is(err, ErrInvalidConfig) {
+		t.Fatalf("an absurd policy length: got %v, want ErrInvalidConfig", err)
+	}
+}
+
+func TestGetPasswordPolicy(t *testing.T) {
+	f := newFakeMailcow(t)
+	// Redis stores the policy as strings; PHP serializes an unset field as
+	// false.
+	f.onJSON("GET /api/v1/get/passwordpolicy",
+		`{"length":"12","chars":"1","special_chars":"1","lowerupper":"0","numbers":false}`)
+
+	p, err := f.client(t).GetPasswordPolicy(context.Background())
+	if err != nil {
+		t.Fatalf("GetPasswordPolicy: %v", err)
+	}
+	want := PasswordPolicy{Length: 12, Chars: true, SpecialChars: true}
+	if p != want {
+		t.Errorf("policy = %+v, want %+v", p, want)
+	}
+	if p.Satisfies("abcdefghijkl") {
+		t.Error("a password without a special character satisfied special_chars")
+	}
+	if !p.Satisfies("abcdefghijk-") {
+		t.Error("a 12-character password with a special character was refused")
 	}
 }

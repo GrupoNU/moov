@@ -90,7 +90,10 @@ func startSync(ctx context.Context, cfg config.Config, logger *slog.Logger, m *m
 		Broker: broker,
 	}
 
-	dialer := &accountDialer{keyring: keyring, serverName: cfg.Sync.IMAPServerName, logger: logger}
+	dialer := &accountDialer{
+		keyring: keyring, serverName: cfg.Sync.IMAPServerName, logger: logger,
+		fresh: st.GetAccount,
+	}
 	connector := syncengine.ConnectorFunc(dialer.connect)
 
 	// The engine's own write executor (L3 epic E4). It is SEPARATE from the
@@ -387,6 +390,15 @@ type accountDialer struct {
 
 	logger *slog.Logger
 
+	// fresh re-reads an account row. The supervisor hands connect the row as
+	// it was when the account was ADOPTED, which may be days old; a credential
+	// rotated since - by the accounts API, or by `moovctl` in another process,
+	// which cannot signal this one - is only in the database. Reading it at
+	// connect time is what makes a rotation take effect at the engine's next
+	// connection without a restart (L2-credential-lifecycle §4.2 step 8).
+	// nil disables the re-read, which is what the unit tests run with.
+	fresh func(ctx context.Context, accountID int64) (store.Account, error)
+
 	// mu guards nothing but is the seam where a future connection budget across
 	// accounts would live; it exists so that the dialer is safe to share across
 	// the supervisor's per-account goroutines today, which it is by being
@@ -396,6 +408,7 @@ type accountDialer struct {
 
 // connect opens n IMAP connections for one account.
 func (d *accountDialer) connect(ctx context.Context, account store.Account, n int) ([]imap.Client, error) {
+	account = d.current(ctx, account)
 	password, err := d.password(account)
 	if err != nil {
 		return nil, fmt.Errorf("account %d: %w", account.ID, err)
@@ -426,6 +439,32 @@ func (d *accountDialer) connect(ctx context.Context, account store.Account, n in
 		clients = append(clients, c)
 	}
 	return clients, nil
+}
+
+// current returns the account with the credential it holds NOW.
+//
+// Only the credential fields are taken from the fresh row: the login and the
+// sealed secret. Everything else stays as the supervisor decided it. When the
+// re-read fails the snapshot is used - a database blip must not stop a
+// reconnect that the snapshot's credential would have served - and when the
+// fresh row has no secret at all the snapshot is kept too, so this can only
+// ever replace a credential with a newer one, never with nothing.
+func (d *accountDialer) current(ctx context.Context, account store.Account) store.Account {
+	if d.fresh == nil {
+		return account
+	}
+	now, err := d.fresh(ctx, account.ID)
+	if err != nil {
+		d.logger.Warn("could not re-read the account's credential; using the one read at adoption",
+			"account_id", account.ID, "error", err)
+		return account
+	}
+	if len(now.IMAPAppPassword) == 0 {
+		return account
+	}
+	account.IMAPUsername = now.IMAPUsername
+	account.IMAPAppPassword = now.IMAPAppPassword
+	return account
 }
 
 // password decrypts an account's stored app password.

@@ -284,8 +284,14 @@ func TestUnavailableMailcowAPIFailsLoudly(t *testing.T) {
 	if _, err := api.CreateAppPassword(t.Context(), mailcowCreateRequestForTest()); err == nil {
 		t.Error("CreateAppPassword succeeded")
 	}
-	if err := api.DeleteAppPassword(t.Context(), 1); err == nil {
+	if err := api.DeleteAppPassword(t.Context(), "user@example.com", 1); err == nil {
 		t.Error("DeleteAppPassword succeeded")
+	}
+	if _, err := api.GetDomain(t.Context(), "example.com"); err == nil {
+		t.Error("GetDomain succeeded")
+	}
+	if _, err := api.GetPasswordPolicy(t.Context()); err == nil {
+		t.Error("GetPasswordPolicy succeeded")
 	}
 }
 

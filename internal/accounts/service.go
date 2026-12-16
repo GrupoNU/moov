@@ -27,9 +27,6 @@ type MailcowAPI interface {
 	DeleteMailbox(ctx context.Context, mailbox string) error
 	GetMailboxRateLimit(ctx context.Context, mailbox string) (mailcow.RateLimit, error)
 	SetMailboxRateLimit(ctx context.Context, mailbox string, rl mailcow.RateLimit) error
-	ListAppPasswords(ctx context.Context, mailbox string) ([]mailcow.AppPassword, error)
-	CreateAppPassword(ctx context.Context, req mailcow.CreateAppPasswordRequest) (mailcow.AppPassword, error)
-	DeleteAppPassword(ctx context.Context, id int64) error
 }
 
 // Store is the slice of internal/store this service uses.
@@ -39,9 +36,7 @@ type Store interface {
 	AccountSyncSummary(ctx context.Context, accountID int64) (store.AccountSyncSummary, error)
 
 	SetAccountFacts(ctx context.Context, accountID int64, f store.AccountFacts) error
-	SetAccountAppPasswordID(ctx context.Context, accountID int64, id int64) error
 	SetAccountAPIManaged(ctx context.Context, accountID int64, managed bool) error
-	SetAccountCredentials(ctx context.Context, accountID int64, username string, appPassword []byte) error
 	SetAccountSuspended(ctx context.Context, accountID int64, suspended bool, at time.Time) error
 	SetAccountReadOnly(ctx context.Context, accountID int64, at time.Time) error
 	MarkAccountDeleting(ctx context.Context, accountID int64, at time.Time) error
@@ -62,10 +57,12 @@ type Store interface {
 type Provisioner interface {
 	Provision(ctx context.Context, req provision.Request) (provision.Result, error)
 
-	// Reissue replaces the stored credential with one carrying a narrower
-	// protocol set - the enforcing half of the read-only transition (§2.4,
-	// F0 answer P3).
-	Reissue(ctx context.Context, email string, scopes []mailcow.Protocol) (provision.Result, error)
+	// Reissue replaces the stored credential through the one minting path.
+	// With WithoutSMTP it is the enforcing half of the read-only transition
+	// (§2.4, F0 answer P3). The scopes are derived from the account's state,
+	// never passed in: this interface cannot ask for SMTP on a read-only
+	// account.
+	Reissue(ctx context.Context, email string, opts provision.ReissueOptions) (provision.Result, error)
 }
 
 // SessionRevoker ends every live session of one account.

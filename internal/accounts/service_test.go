@@ -56,7 +56,6 @@ type fakeMailcow struct {
 
 	mailboxes map[string]mailcow.Mailbox
 	rl        map[string]mailcow.RateLimit
-	appPasswd map[int64]mailcow.AppPassword
 
 	// failOn makes the named method fail with err, for the rollback paths.
 	failOn map[string]error
@@ -70,7 +69,6 @@ func newFakeMailcow() *fakeMailcow {
 	return &fakeMailcow{
 		mailboxes: map[string]mailcow.Mailbox{},
 		rl:        map[string]mailcow.RateLimit{},
-		appPasswd: map[int64]mailcow.AppPassword{},
 		failOn:    map[string]error{},
 	}
 }
@@ -179,41 +177,6 @@ func (f *fakeMailcow) SetMailboxRateLimit(_ context.Context, mailbox string, rl 
 	return nil
 }
 
-func (f *fakeMailcow) ListAppPasswords(_ context.Context, _ string) ([]mailcow.AppPassword, error) {
-	if err := f.record("ListAppPasswords"); err != nil {
-		return nil, err
-	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	out := make([]mailcow.AppPassword, 0, len(f.appPasswd))
-	for _, ap := range f.appPasswd {
-		out = append(out, ap)
-	}
-	return out, nil
-}
-
-func (f *fakeMailcow) CreateAppPassword(_ context.Context, req mailcow.CreateAppPasswordRequest) (mailcow.AppPassword, error) {
-	if err := f.record("CreateAppPassword"); err != nil {
-		return mailcow.AppPassword{}, err
-	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	id := int64(len(f.appPasswd) + 100)
-	ap := mailcow.AppPassword{ID: id, Mailbox: req.Mailbox}
-	f.appPasswd[id] = ap
-	return ap, nil
-}
-
-func (f *fakeMailcow) DeleteAppPassword(_ context.Context, id int64) error {
-	if err := f.record("DeleteAppPassword"); err != nil {
-		return err
-	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	delete(f.appPasswd, id)
-	return nil
-}
-
 // fakeStore is the account, audit and export store.
 type fakeStore struct {
 	mu       sync.Mutex
@@ -304,17 +267,6 @@ func (s *fakeStore) SetAccountFacts(_ context.Context, id int64, f store.Account
 
 func (s *fakeStore) SetAccountAPIManaged(_ context.Context, id int64, managed bool) error {
 	return s.mutate(id, func(a *store.Account) { a.APIManaged = managed })
-}
-
-func (s *fakeStore) SetAccountAppPasswordID(_ context.Context, id int64, appID int64) error {
-	return s.mutate(id, func(a *store.Account) { a.MailcowAppPasswordID = &appID })
-}
-
-func (s *fakeStore) SetAccountCredentials(_ context.Context, id int64, username string, pw []byte) error {
-	return s.mutate(id, func(a *store.Account) {
-		a.IMAPUsername = username
-		a.IMAPAppPassword = pw
-	})
 }
 
 func (s *fakeStore) SetAccountSuspended(_ context.Context, id int64, suspended bool, at time.Time) error {
@@ -422,9 +374,9 @@ type fakeProvisioner struct {
 	provisionErr error
 	reissueErr   error
 
-	mu            sync.Mutex
-	reissueScopes []mailcow.Protocol
-	calls         []string
+	mu          sync.Mutex
+	reissueOpts []provision.ReissueOptions
+	calls       []string
 }
 
 func (p *fakeProvisioner) Provision(_ context.Context, req provision.Request) (provision.Result, error) {
@@ -441,10 +393,10 @@ func (p *fakeProvisioner) Provision(_ context.Context, req provision.Request) (p
 	return provision.Result{Account: a, AppPasswordID: 100}, nil
 }
 
-func (p *fakeProvisioner) Reissue(_ context.Context, email string, scopes []mailcow.Protocol) (provision.Result, error) {
+func (p *fakeProvisioner) Reissue(_ context.Context, email string, opts provision.ReissueOptions) (provision.Result, error) {
 	p.mu.Lock()
 	p.calls = append(p.calls, "Reissue")
-	p.reissueScopes = append([]mailcow.Protocol(nil), scopes...)
+	p.reissueOpts = append(p.reissueOpts, opts)
 	p.mu.Unlock()
 	if p.reissueErr != nil {
 		return provision.Result{}, p.reissueErr
@@ -938,25 +890,19 @@ func TestM1e_ReadOnlyReissuesTheCredentialWithoutSMTP(t *testing.T) {
 		t.Errorf("state = %q readOnly = %t, want readonly/true", acct.State, acct.ReadOnly)
 	}
 
+	// The service asks for the credential WITHOUT SMTP. It no longer names
+	// scopes at all: they are derived from the account's state inside the one
+	// minting path, and the end-to-end proof that the minted credential lacks
+	// SMTP and the old one is deleted after the swap is
+	// TestM1e_ReadOnlyThroughTheRealMintingPath (readonly_mint_test.go).
 	h.prov.mu.Lock()
-	scopes := h.prov.reissueScopes
+	opts := h.prov.reissueOpts
 	h.prov.mu.Unlock()
-	if len(scopes) == 0 {
-		t.Fatal("the credential was never re-issued; smtp_access:0 alone does not stop submission (F0)")
+	if len(opts) != 1 {
+		t.Fatalf("the credential was re-issued %d times, want 1; smtp_access:0 alone does not stop submission (F0)", len(opts))
 	}
-	for _, s := range scopes {
-		if s == mailcow.ProtocolSMTP {
-			t.Errorf("the re-issued credential still carries SMTP: %v", scopes)
-		}
-	}
-
-	// The old app password is gone, or the over-scoped credential would still
-	// work for anyone holding it.
-	h.mailcow.mu.Lock()
-	_, oldStillThere := h.mailcow.appPasswd[100]
-	h.mailcow.mu.Unlock()
-	if oldStillThere {
-		t.Error("the old, SMTP-capable app password was not deleted")
+	if !opts[0].WithoutSMTP {
+		t.Error("the read-only transition did not ask for a credential without SMTP")
 	}
 }
 

@@ -303,7 +303,7 @@ func (p *apiProvisioner) Provision(_ context.Context, req provision.Request) (pr
 	return provision.Result{Account: p.store.seed(req.Email), AppPasswordID: 100}, nil
 }
 
-func (p *apiProvisioner) Reissue(_ context.Context, email string, _ []mailcow.Protocol) (provision.Result, error) {
+func (p *apiProvisioner) Reissue(_ context.Context, email string, _ provision.ReissueOptions) (provision.Result, error) {
 	a, err := p.store.GetAccountByEmail(context.Background(), email)
 	return provision.Result{Account: a, AppPasswordID: 200}, err
 }

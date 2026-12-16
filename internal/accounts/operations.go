@@ -188,11 +188,11 @@ func (s *Service) finishCreate(ctx context.Context, c Call, req CreateRequest, q
 		}
 	}
 
-	if res.AppPasswordID > 0 {
-		if err := s.store.SetAccountAppPasswordID(ctx, res.Account.ID, res.AppPasswordID); err != nil {
-			return rollback(fmt.Errorf("recording the app password id: %w", err))
-		}
-	}
+	// The app password's id is NOT recorded here any more. Provisioning writes
+	// it, with the rest of the credential's registry row, in the same
+	// transaction as the sealed secret (L2-credential-lifecycle §4.1) - there
+	// is no moment at which the account holds a secret Moov cannot name.
+	_ = res.AppPasswordID
 
 	// The rate limit is written only when it DIFFERS from what the mailbox
 	// already has (§2.5): a domain-level limit is inherited by every new
@@ -458,31 +458,41 @@ func (s *Service) ReadOnly(ctx context.Context, c Call, address string) (acct Ac
 	return s.reread(ctx, address)
 }
 
-// reissueWithoutSMTP mints a replacement app password limited to IMAP and
-// Sieve, stores it sealed, and deletes the old one.
+// reissueWithoutSMTP replaces the account's credential with one limited to
+// IMAP and Sieve, through the one minting path
+// (L2-credential-lifecycle §4.2).
 //
-// The order is deliberate: mint, store, THEN delete. A failure before the
-// store leaves the account on its old (still working) credential with a
-// harmless extra app password in Mailcow; a failure at the delete leaves the
-// account on the new, correct credential with an over-scoped one still
-// present, which is logged loudly because it is a real gap until an operator
-// removes it. Deleting first would mean a failure to mint locks the mailbox
-// out of Moov entirely.
+// Everything that used to be sequenced here now happens inside Reissue, in
+// the order that matters: mint, prove on every protocol, store the secret and
+// its registry row in ONE transaction, and only then delete the old app
+// password. The previous version of this function deleted the old credential
+// BEFORE recording the new one's id; a failure of that last write left the
+// account pointing at an id that no longer existed and the live credential
+// with no recorded owner.
+//
+// A failure before the swap leaves the account on its old (still working)
+// credential with nothing extra in Mailcow. A failure to delete the old one
+// afterwards leaves the account on the new, correct credential with an
+// over-scoped one still present - a real gap until an operator removes it, so
+// it is logged loudly, but not a reason to undo a lock that worked.
 func (s *Service) reissueWithoutSMTP(ctx context.Context, a store.Account) error {
-	minted, err := s.prov.Reissue(ctx, a.Email, ReadOnlyScopes())
+	minted, err := s.prov.Reissue(ctx, a.Email, provision.ReissueOptions{WithoutSMTP: true})
 	if err != nil {
-		return classifyMailcow("re-issuing the credential without SMTP failed", err)
-	}
-	if a.MailcowAppPasswordID != nil && *a.MailcowAppPasswordID != minted.AppPasswordID {
-		if err := s.mailcow.DeleteAppPassword(ctx, *a.MailcowAppPasswordID); err != nil {
-			s.log.Error("accounts: the old app password could not be deleted; it still permits SMTP",
-				"address", a.Email, "app_password_id", *a.MailcowAppPasswordID, "error", err)
+		switch {
+		case errors.Is(err, provision.ErrMintInProgress):
+			return upstreamUnavailable("the credential is being re-issued by another request", err)
+		case errors.Is(err, provision.ErrAccountNotMintable),
+			errors.Is(err, provision.ErrMailboxUnusable),
+			errors.Is(err, provision.ErrInvalidCredentials),
+			errors.Is(err, provision.ErrOrphanedAppPassword):
+			return upstreamRefused("re-issuing the credential without SMTP failed", err)
+		default:
+			return classifyMailcow("re-issuing the credential without SMTP failed", err)
 		}
 	}
-	if minted.AppPasswordID > 0 {
-		if err := s.store.SetAccountAppPasswordID(ctx, a.ID, minted.AppPasswordID); err != nil {
-			return fmt.Errorf("recording the re-issued app password id: %w", err)
-		}
+	if minted.RetireErr != nil {
+		s.log.Error("accounts: the old app password could not be deleted; it still permits SMTP",
+			"address", a.Email, "error", minted.RetireErr)
 	}
 	return nil
 }
@@ -591,10 +601,3 @@ func (s *Service) reread(ctx context.Context, address string) (Account, error) {
 }
 
 func boolPtr(b bool) *bool { return &b }
-
-// ReadOnlyScopes is the protocol set a read-only account's credential
-// carries: IMAP to read and Sieve so the account's own filters keep running.
-// SMTP is the one that is absent, and its absence IS the lock (§2.4).
-func ReadOnlyScopes() []mailcow.Protocol {
-	return []mailcow.Protocol{mailcow.ProtocolIMAP, mailcow.ProtocolSieve}
-}
