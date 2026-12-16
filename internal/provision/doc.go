@@ -24,6 +24,19 @@
 //  5. DISCARD. The user's password is discarded. It was never written
 //     anywhere, never logged, and never held beyond step 1.
 //
+// # One minting path
+//
+// Step 2 is the same code for every credential Moov ever creates: first
+// provisioning, a rotation, a migration off an operator's credential, and the
+// accounts API's read-only transition. It is in mint.go and follows
+// docs/specs/L2-credential-lifecycle.md §4.2: the protocols are derived from
+// the account's state (a read-only account never receives SMTP; a suspended,
+// disabled or deleting account receives nothing), one mint per account at a
+// time, the new credential is proven on IMAP, ManageSieve and submission
+// before it replaces anything, the secret and its registry row are stored in
+// one transaction, and only then is the superseded credential deleted - if
+// Moov minted it.
+//
 // # No app password, no account
 //
 // If step 2 fails, provisioning fails. Moov does not fall back to storing the
