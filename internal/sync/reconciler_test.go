@@ -287,8 +287,10 @@ func TestReconcilerRunsOnItsSchedule(t *testing.T) {
 		o.ReconcileInterval = 150 * time.Millisecond
 	})
 
-	// startWatcher already waited for ObsConnected, so the reconnect sweep has
-	// happened. Anything from here on is the schedule's doing.
+	// startWatcher already waited for ObsSwept, so the reconnect sweep has
+	// FINISHED (ObsConnected alone was emitted before it, and the sweep used to
+	// win this race on loaded runners). Anything from here on is the
+	// schedule's doing.
 	env.srv.setSilentNotify(true)
 	env.srv.deliver("INBOX",
 		buildMessage(610, "For the scheduled sweep", referenceNow, "Body."), nil, referenceNow)
