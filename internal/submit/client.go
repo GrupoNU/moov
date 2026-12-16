@@ -178,6 +178,28 @@ func IsPermanent(err error) bool {
 	return errors.As(err, &se) && se.Permanent()
 }
 
+// IsAuthRejected reports whether err is the server's verdict on the
+// credential: a 535 answer to AUTH (RFC 4954 §6, "authentication credentials
+// invalid"). Postfix answers that both for a wrong password and for a Mailcow
+// app password without smtp_access.
+//
+// It is input to the credential diagnosis (L2 credential lifecycle §4.3) and
+// nothing more: Mailcow's passdb can turn a backend failure into the same
+// answer, so a rejection only ever triggers a check through the Mailcow API.
+func IsAuthRejected(err error) bool {
+	var se *Error
+	return errors.As(err, &se) && se.Phase == PhaseAuth && se.Code == 535
+}
+
+// IsAuthUnavailable reports whether AUTH was refused without a verdict on the
+// credential: any 4yz — 454 is "temporary authentication failure", what
+// Postfix answers when its SASL backend (Dovecot) cannot be reached.
+// A network error during AUTH is neither this nor a rejection.
+func IsAuthUnavailable(err error) bool {
+	var se *Error
+	return errors.As(err, &se) && se.Phase == PhaseAuth && se.Code >= 400 && se.Code < 500
+}
+
 // ErrAcceptedUnrecorded means the server accepted the message (the 250 was
 // read) but the caller's onAccepted callback failed — the message IS SENT and
 // the caller must treat it as such. See doc.go's residual-window analysis.

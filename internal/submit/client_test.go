@@ -34,6 +34,9 @@ type fakeSMTPServer struct {
 	// dataReply is the reply to the end of DATA. Default "250 2.0.0 Ok: queued as FAKE1".
 	dataReply string
 
+	// authReply is the reply to AUTH. Default "235 2.7.0 Authentication successful".
+	authReply string
+
 	mu sync.Mutex
 	// commands is the transcript of client commands (verb + args), in order.
 	commands []string
@@ -118,6 +121,10 @@ func (s *fakeSMTPServer) session(conn net.Conn) {
 			}
 			say("250 fake.test")
 		case strings.HasPrefix(verb, "AUTH"):
+			if s.authReply != "" {
+				say(s.authReply)
+				continue
+			}
 			say("235 2.7.0 Authentication successful")
 		case strings.HasPrefix(verb, "MAIL"):
 			say("250 2.1.0 Ok")
