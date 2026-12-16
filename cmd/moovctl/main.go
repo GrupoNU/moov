@@ -161,8 +161,14 @@ Usage:
   moovctl [-v] <command> [arguments]
 
 Commands:
-  account add <email>     provision an account (ADR-001 §4)
-  account list            list the provisioned accounts
+  account add <email>     provision an account (ADR-001 §4); -app-password: manual mode
+  account list            list the accounts and the credential each runs on
+  account rotate-credential <email>
+                          mint a new Mailcow app password for an account
+  account migrate-credentials [-apply]
+                          move operator-made credentials onto Moov-minted ones (dry run by default)
+  account retire-app-password <email> <id> -deactivate|-delete
+                          retire a Mailcow app password in two steps
   account disable <email> stop syncing an account, keeping its data
   account manage <email>  let the accounts API act on an account it did not create (-release: take it back)
   key generate            generate a master key for MOOV_MASTER_KEY
@@ -191,6 +197,8 @@ Environment:
   MOOV_MAILCOW_HOST_HEADER   Host header override, when reaching nginx by IP
   MOOV_IMAP_HOST             Dovecot host for the validation login (default "dovecot")
   MOOV_IMAP_SERVER_NAME      name Dovecot's certificate is verified against
+  MOOV_SIEVE_HOST            ManageSieve host for the credential proof (default: the IMAP host)
+  MOOV_SMTP_HOST             submission host for the credential proof (default "postfix")
   MOOV_ACCOUNT_PASSWORD      mailbox password, for non-interactive use
   MOOV_BRANDING_DIR          branding root for the branding commands
                              (default /etc/moov/branding)

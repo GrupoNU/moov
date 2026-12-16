@@ -91,6 +91,12 @@ func (s *Store) ListAccounts(ctx context.Context) ([]Account, error) {
 // SetAccountCredentials stores the encrypted app password and marks the
 // credentials active.
 //
+// It is for RE-SEALING the same secret (a master-key rotation) and for test
+// fixtures. A NEW secret goes through SwapCredential, which records in the
+// same transaction which Mailcow credential it is; this method does not touch
+// the registry, so using it for a new secret would leave the registry
+// describing a credential the account no longer runs on.
+//
 // The ciphertext is opaque here: this package neither encrypts nor decrypts
 // (E7 owns AES-256-GCM and the master key). The user's own password is never
 // an argument to anything in this package.

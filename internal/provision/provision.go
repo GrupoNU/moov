@@ -5,12 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 
-	"github.com/GrupoNU/moov/internal/crypto"
 	"github.com/GrupoNU/moov/internal/imap"
 	"github.com/GrupoNU/moov/internal/mailcow"
 	"github.com/GrupoNU/moov/internal/sieve"
 	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/moov/internal/submit"
 )
 
 // Errors this package returns.
@@ -35,13 +36,39 @@ var (
 	// on, such as an empty password.
 	ErrInvalidRequest = errors.New("provision: invalid request")
 
-	// ErrSieveAccessMissing is returned when a pre-existing app password
-	// (Request.AppPassword) opens IMAP but ManageSieve refuses it: the
-	// credential was created without the Sieve protocol. Registering it would
-	// give an account whose mail syncs while Filters, Forwarding and Vacation
-	// fail on every call — which is what 12 of 14 pilot accounts did.
+	// ErrSieveAccessMissing is returned when a credential opens IMAP but
+	// ManageSieve refuses it: it was created without the Sieve protocol.
+	// Registering it would give an account whose mail syncs while Filters,
+	// Forwarding and Vacation fail on every call — which is what 12 of 14
+	// pilot accounts did.
 	ErrSieveAccessMissing = errors.New("provision: the app password does not allow Sieve " +
 		"(Mailcow sieve_access); edit it in Mailcow and tick Sieve next to IMAP and SMTP, then register it again")
+
+	// ErrSMTPAccessMissing is returned when a credential that must be able to
+	// send is refused by submission AUTH: it was created without SMTP.
+	ErrSMTPAccessMissing = errors.New("provision: the app password does not allow SMTP " +
+		"(Mailcow smtp_access); edit it in Mailcow and tick SMTP next to IMAP and Sieve, then register it again")
+
+	// ErrCredentialTooBroad is returned when an operator-supplied app password
+	// can send but the account's state forbids sending (it is read-only).
+	// Storing it would put SMTP back on a mailbox whose lock IS the absence of
+	// SMTP (decision A-2).
+	ErrCredentialTooBroad = errors.New("provision: the app password allows SMTP but the account is read-only; " +
+		"untick SMTP on it in Mailcow, or create one with IMAP and Sieve only")
+
+	// ErrAccountNotMintable is returned when the account's state forbids
+	// holding a credential at all: it is suspended, disabled, or being
+	// deleted (decision A-2). Nothing is minted and Mailcow is not called.
+	ErrAccountNotMintable = errors.New("provision: the account's state does not permit a credential")
+
+	// ErrMintInProgress is returned when another process is minting a
+	// credential for the same account (§4.2 step 3). Nothing was changed;
+	// running the operation again once the other one finished is safe.
+	ErrMintInProgress = errors.New("provision: a credential is already being minted for this account")
+
+	// ErrNotProvisioned is returned by Reissue for an address Moov holds no
+	// account for.
+	ErrNotProvisioned = errors.New("provision: no account is provisioned for this address")
 )
 
 // SieveValidator proves a credential opens ManageSieve.
@@ -66,11 +93,31 @@ type IMAPValidator interface {
 	Validate(ctx context.Context, cfg imap.Config) error
 }
 
+// SMTPValidator proves a credential opens submission.
+//
+// It returns ErrSMTPAccessMissing when the server refuses the credential at
+// AUTH, and any other error for a problem that is not about the credential.
+type SMTPValidator interface {
+	ValidateSMTP(ctx context.Context, cfg submit.Config) error
+}
+
+// Nudger tells the running daemon that a credential changed. It is the same
+// seam the accounts API uses for a freshly provisioned mailbox
+// (accounts.SyncNudger); see that type for why it is an accelerator and never
+// the mechanism.
+type Nudger interface {
+	Nudge()
+}
+
 // MailcowAPI is the slice of internal/mailcow this flow uses.
 type MailcowAPI interface {
 	GetMailbox(ctx context.Context, mailbox string) (mailcow.Mailbox, error)
+	GetDomain(ctx context.Context, domain string) (mailcow.Domain, error)
+	GetPasswordPolicy(ctx context.Context) (mailcow.PasswordPolicy, error)
 	CreateAppPassword(ctx context.Context, req mailcow.CreateAppPasswordRequest) (mailcow.AppPassword, error)
-	DeleteAppPassword(ctx context.Context, id int64) error
+	// DeleteAppPassword deletes an app password OF THE NAMED MAILBOX: the
+	// implementation verifies the id belongs to it before writing (A-5).
+	DeleteAppPassword(ctx context.Context, mailbox string, id int64) error
 }
 
 // AccountStore is the slice of internal/store this flow uses.
@@ -78,10 +125,18 @@ type MailcowAPI interface {
 // Note what is absent: there is no method here that takes a user password, in
 // any form. The narrowness is the point — the interface makes storing one
 // impossible rather than merely discouraged.
+//
+// Note also what replaced SetAccountCredentials: SwapCredential, which writes
+// the sealed secret AND its registry row in one transaction. There is no
+// longer a way to store a secret without recording which credential it is.
 type AccountStore interface {
-	GetAccountByEmail(ctx context.Context, email string) (store.Account, error)
+	GetAccountByEmailFold(ctx context.Context, email string) (store.Account, error)
 	CreateAccount(ctx context.Context, a store.Account) (store.Account, error)
-	SetAccountCredentials(ctx context.Context, accountID int64, username string, appPassword []byte) error
+	DeleteAccount(ctx context.Context, accountID int64) error
+
+	TryLockCredentialMint(ctx context.Context, accountID int64) (release func(), err error)
+	SwapCredential(ctx context.Context, p store.SwapCredentialParams) (*store.CredentialRecord, error)
+	SetCredentialState(ctx context.Context, accountID, appPasswordID int64, state string) error
 }
 
 // Sealer is the slice of internal/crypto this flow uses.
@@ -107,13 +162,20 @@ type Config struct {
 	// validation login. DEVELOPMENT ONLY; see imap.Config.
 	IMAPInsecureSkipVerify bool
 
-	// SieveHost and SievePort locate ManageSieve for the Sieve proof of a
-	// pre-existing app password. They default to IMAPHost and
-	// sieve.DefaultPort (4190), the same defaults moovd uses; the
-	// certificate name and the verification setting are the IMAP ones,
-	// because it is the same Dovecot.
+	// SieveHost and SievePort locate ManageSieve for the Sieve proof. They
+	// default to IMAPHost and sieve.DefaultPort (4190), the same defaults
+	// moovd uses; the certificate name and the verification setting are the
+	// IMAP ones, because it is the same Dovecot.
 	SieveHost string
 	SievePort int
+
+	// SMTPHost, SMTPPort and SMTPServerName locate submission for the SMTP
+	// proof. SMTPPort defaults to 587 and SMTPServerName to IMAPServerName
+	// (one certificate serves the whole mail host). SMTPHost has no default:
+	// it is required only when an SMTP validator is installed.
+	SMTPHost       string
+	SMTPPort       int
+	SMTPServerName string
 }
 
 // Normalize fills in defaults and validates.
@@ -130,6 +192,12 @@ func (c Config) Normalize() (Config, error) {
 	if c.SievePort == 0 {
 		c.SievePort = sieve.DefaultPort
 	}
+	if c.SMTPPort == 0 {
+		c.SMTPPort = 587
+	}
+	if c.SMTPServerName == "" {
+		c.SMTPServerName = c.IMAPServerName
+	}
 	return c, nil
 }
 
@@ -142,19 +210,37 @@ type Provisioner struct {
 	accounts AccountStore
 	log      *slog.Logger
 
-	// sieve, when set, proves a pre-existing app password opens ManageSieve
-	// before it is registered. See WithSieveValidator.
+	// sieve and smtp, when set, prove a credential on those protocols before
+	// it replaces anything. See WithSieveValidator and WithSMTPValidator.
 	sieve SieveValidator
+	smtp  SMTPValidator
+
+	// nudger, when set, is told after a credential was swapped.
+	nudger Nudger
 }
 
-// WithSieveValidator makes direct-mode provisioning (Request.AppPassword)
-// prove the credential against ManageSieve as well as IMAP, and refuse it
-// with ErrSieveAccessMissing when Sieve is not granted. It returns p.
+// WithSieveValidator makes every credential that carries Sieve be proven
+// against ManageSieve before it is stored - minted or operator-supplied - and
+// refused with ErrSieveAccessMissing when Sieve is not granted. It returns p.
 //
-// Minted credentials are not probed: they carry mailcow.MoovScopes() by
-// construction, and step 1 proved the USER's password, not an app password.
+// A deployment that does not run Sieve through Moov (MOOV_SIEVE_ENABLED=0)
+// installs none, and the proof is skipped with a log line that says so.
 func (p *Provisioner) WithSieveValidator(v SieveValidator) *Provisioner {
 	p.sieve = v
+	return p
+}
+
+// WithSMTPValidator makes every credential that carries SMTP be proven by a
+// submission AUTH before it is stored. Config.SMTPHost must be set. It
+// returns p.
+func (p *Provisioner) WithSMTPValidator(v SMTPValidator) *Provisioner {
+	p.smtp = v
+	return p
+}
+
+// WithNudger installs the daemon nudge of §4.2 step 8. It returns p.
+func (p *Provisioner) WithNudger(n Nudger) *Provisioner {
+	p.nudger = n
 	return p
 }
 
@@ -192,13 +278,13 @@ type Request struct {
 	// set.
 	Password string
 
-	// AppPassword bypasses Mailcow and registers a pre-existing app password.
+	// AppPassword bypasses Mailcow and registers a pre-existing app password:
+	// manual mode (decision A-7), for an installation that will not give Moov
+	// a Mailcow write key.
 	//
-	// It exists for the pilot deployment, where an operator creates the app
-	// password by hand in the Mailcow UI. The flow is otherwise identical —
-	// the value is still validated by a real IMAP LOGIN and still sealed
-	// before it is stored — but no Mailcow API call is made and no
-	// MailcowAppPasswordID is recorded, so Moov cannot revoke it later.
+	// The value is proven on IMAP, ManageSieve and submission, sealed, and
+	// recorded in the registry as source = operator. No Mailcow API call is
+	// made and no Mailcow id is recorded, so Moov cannot retire it later.
 	//
 	// When it is set, Password is not used and need not be supplied: the app
 	// password IS the credential being validated.
@@ -214,25 +300,49 @@ type Result struct {
 	// Account is the persisted account row.
 	Account store.Account
 
-	// AppPasswordID is the Mailcow row id of the minted app password, which is
-	// what a later deprovisioning revokes. Zero when Request.AppPassword was
-	// used, because no Mailcow row was created by us.
+	// AppPasswordID is the Mailcow row id of the minted app password. Zero
+	// when Request.AppPassword was used, because no Mailcow row was created
+	// by us.
 	AppPasswordID int64
 
 	// AppPasswordName is the Mailcow app_name, for an operator looking at the
 	// Mailcow UI. Empty in the AppPassword case.
 	AppPasswordName string
+
+	// Scopes is what the stored credential was proven to carry.
+	Scopes []mailcow.Protocol
+
+	// Source is store.CredentialSourceMoov or store.CredentialSourceOperator.
+	Source string
+
+	// Superseded is the registry row of the credential this one replaced, or
+	// nil when the account had none.
+	Superseded *store.CredentialRecord
+
+	// SupersededRetired reports that the superseded credential was deleted
+	// from Mailcow. It is false when there was none, when it was an
+	// operator's (Moov never deletes those, A-5), or when the delete failed -
+	// in which case RetireErr says why and the credential is still live in
+	// Mailcow, recorded as superseded.
+	SupersededRetired bool
+	RetireErr         error
 }
 
 // Provision runs the full flow and returns the provisioned account.
 //
-// The steps are ADR §4's, in order: validate with a real IMAP LOGIN, mint a
-// scoped app password, seal it, persist it, discard the user's password.
+// It starts from a HUMAN proof - the mailbox password, or an app password an
+// operator typed - validates it with a real IMAP LOGIN, and then either mints
+// a credential through the one minting path (mint.go, §4.2) or, in direct
+// mode, proves and registers the operator's.
 //
-// On any failure after the app password was created, it is deleted again
+// The address is lower-cased first, so `User@x` and `user@x` are one account
+// on every path that can create one.
+//
+// On any failure after an app password was created, it is deleted again
 // before returning; if that deletion fails too, the error wraps
 // ErrOrphanedAppPassword and names what was left behind.
 func (p *Provisioner) Provision(ctx context.Context, req Request) (Result, error) {
+	req.Email = NormalizeAddress(req.Email)
 	if req.Email == "" {
 		return Result{}, fmt.Errorf("%w: Email is required", ErrInvalidRequest)
 	}
@@ -247,7 +357,7 @@ func (p *Provisioner) Provision(ctx context.Context, req Request) (Result, error
 	log := p.log.With("mailbox", req.Email)
 	log.Info("provisioning account")
 
-	// --- Step 1: validate with a real IMAP LOGIN --------------------------
+	// --- the human proof: a real IMAP LOGIN --------------------------------
 	//
 	// The credential under test is the app password in direct mode, and the
 	// user's own password otherwise. Either way this is a real authenticated
@@ -258,14 +368,7 @@ func (p *Provisioner) Provision(ctx context.Context, req Request) (Result, error
 		credential = req.AppPassword
 	}
 
-	if err := p.validate.Validate(ctx, imap.Config{
-		Host:               p.cfg.IMAPHost,
-		Port:               p.cfg.IMAPPort,
-		Username:           req.Email,
-		Password:           credential,
-		TLSServerName:      p.cfg.IMAPServerName,
-		InsecureSkipVerify: p.cfg.IMAPInsecureSkipVerify,
-	}); err != nil {
+	if err := p.validate.Validate(ctx, p.imapConfig(req.Email, credential)); err != nil {
 		// The error from the IMAP layer is already redacted of the password;
 		// it is wrapped rather than replaced so the operator keeps the
 		// server's own diagnostic.
@@ -273,144 +376,75 @@ func (p *Provisioner) Provision(ctx context.Context, req Request) (Result, error
 	}
 	log.Info("credential validated against dovecot", "direct_app_password", direct)
 
-	// --- Step 1b: a hand-made app password must also open ManageSieve -----
+	// --- the account row ----------------------------------------------------
 	//
-	// IMAP proving the credential says nothing about its other protocols:
-	// Mailcow grants them per app password, and an operator creating one in
-	// the UI can leave Sieve unticked. Such a credential syncs mail perfectly
-	// and fails every Filters / Forwarding / Vacation call, so it is refused
-	// here, while the operator is still at the terminal.
-	if direct && p.sieve != nil {
-		if err := p.sieve.ValidateSieve(ctx, sieve.Config{
-			Host:               p.cfg.SieveHost,
-			Port:               p.cfg.SievePort,
-			Username:           req.Email,
-			Password:           credential,
-			TLSServerName:      p.cfg.IMAPServerName,
-			InsecureSkipVerify: p.cfg.IMAPInsecureSkipVerify,
-		}); err != nil {
-			return Result{}, fmt.Errorf("validating the app password against ManageSieve: %w", err)
-		}
-		log.Info("credential validated against managesieve")
+	// It must exist before anything else: the minting lock is keyed on its id
+	// and the seal is bound to it (crypto.AccountAAD), which is what stops a
+	// ciphertext from being moved between accounts. A new row is created with
+	// credential_state 'pending' — a state the sync engine explicitly does not
+	// act on — and removed again if this call does not complete, so a failed
+	// provisioning leaves nothing behind in either system.
+	account, created, err := p.upsertAccount(ctx, req.Email)
+	if err != nil {
+		return Result{}, err
 	}
-
-	// --- Step 2: mint a scoped app password -------------------------------
-	appPassword := credential
-	var created mailcow.AppPassword
-
-	if !direct {
-		// Check the mailbox permits what we are about to grant. An app
-		// password cannot exceed the mailbox's own access, so minting one for
-		// a mailbox with imap_access off produces a credential that
-		// authenticates against nothing — a failure that would otherwise only
-		// surface at the first sync.
-		mb, err := p.api.GetMailbox(ctx, req.Email)
-		if err != nil {
-			return Result{}, fmt.Errorf("reading the mailbox from Mailcow: %w", err)
-		}
-		if !mb.IsActive() {
-			return Result{}, fmt.Errorf("%w: mailbox %s is disabled", ErrMailboxUnusable, req.Email)
-		}
-		if !mb.AllowsMoovScopes() {
-			return Result{}, fmt.Errorf(
-				"%w: mailbox %s does not grant all of imap, smtp and sieve", ErrMailboxUnusable, req.Email)
-		}
-
-		generated, err := mailcow.GeneratePassword()
-		if err != nil {
-			return Result{}, fmt.Errorf("generating the app password: %w", err)
-		}
-		appPassword = generated
-
-		created, err = p.api.CreateAppPassword(ctx, mailcow.CreateAppPasswordRequest{
-			Mailbox:  req.Email,
-			Password: appPassword,
-			Scopes:   mailcow.MoovScopes(),
-		})
-		if err != nil {
-			return Result{}, fmt.Errorf("creating the app password: %w", err)
-		}
-		log.Info("app password created",
-			"app_password_id", created.ID, "app_password_name", created.Name,
-			"scopes", "imap+smtp+sieve")
-	}
-
-	// From here on, a failure must not leave the Mailcow-side credential
-	// behind. cleanup is a no-op in direct mode, where we created nothing.
-	cleanup := func(cause error) error {
-		if direct || created.ID == 0 {
+	undo := func(cause error) error {
+		if !created {
 			return cause
 		}
-		if delErr := p.api.DeleteAppPassword(context.WithoutCancel(ctx), created.ID); delErr != nil {
-			log.Error("could not remove the app password after a failed provisioning; "+
-				"it must be deleted by hand in the Mailcow UI",
-				"app_password_id", created.ID, "app_password_name", created.Name,
-				"delete_error", delErr)
-			return fmt.Errorf("%w: id %d, name %q, on mailbox %s (delete it in the Mailcow UI): "+
-				"provisioning failed with: %w",
-				ErrOrphanedAppPassword, created.ID, created.Name, req.Email, cause)
+		if delErr := p.accounts.DeleteAccount(context.WithoutCancel(ctx), account.ID); delErr != nil {
+			log.Error("could not remove the pending account row after a failed provisioning",
+				"account_id", account.ID, "error", delErr)
 		}
-		log.Info("rolled back the app password after a failed provisioning",
-			"app_password_id", created.ID)
 		return cause
 	}
 
-	// --- Step 3/4: the account row, then the sealed credential ------------
-	//
-	// The account row must exist before the credential can be sealed: the
-	// seal is bound to the account id (crypto.AccountAAD), which is what stops
-	// a ciphertext from being moved between accounts. So the row is created
-	// first with credential_state 'pending' — a state the sync engine
-	// explicitly does not act on — and the credential is attached second.
-	account, err := p.upsertAccount(ctx, req.Email)
+	var res Result
+	if direct {
+		res, err = p.registerOperatorCredential(ctx, log, account, credential)
+	} else {
+		res, err = p.mint(ctx, log, account, false)
+	}
 	if err != nil {
-		return Result{}, cleanup(err)
+		return Result{}, undo(err)
 	}
 
-	sealed, err := p.sealer.Seal([]byte(appPassword), crypto.AccountAAD(account.ID))
-	if err != nil {
-		return Result{}, cleanup(fmt.Errorf("sealing the app password: %w", err))
-	}
-
-	if err := p.accounts.SetAccountCredentials(ctx, account.ID, req.Email, sealed); err != nil {
-		return Result{}, cleanup(fmt.Errorf("storing the sealed app password: %w", err))
-	}
-
-	// --- Step 5: the user's password is discarded -------------------------
+	// --- the user's password is discarded -----------------------------------
 	//
 	// There is nothing to do here, and that is the point: it was never written
 	// to the store, never put in a log line, and never copied anywhere that
-	// outlives this call. `credential` and `appPassword` are locals of a
-	// function that is about to return.
-	account.IMAPUsername = req.Email
-	account.IMAPAppPassword = sealed
-	account.CredentialState = store.CredentialActive
-
+	// outlives this call. `credential` is a local of a function that is about
+	// to return.
 	log.Info("account provisioned",
-		"account_id", account.ID, "app_password_id", created.ID)
+		"account_id", res.Account.ID, "app_password_id", res.AppPasswordID, "source", res.Source)
+	return res, nil
+}
 
-	return Result{
-		Account:         account,
-		AppPasswordID:   created.ID,
-		AppPasswordName: created.Name,
-	}, nil
+// NormalizeAddress is the one spelling of a mailbox address Moov stores:
+// trimmed and lower case. Mailcow lower-cases its usernames, so this is also
+// the spelling Mailcow knows the mailbox by.
+func NormalizeAddress(email string) string {
+	return strings.ToLower(strings.TrimSpace(email))
 }
 
 // upsertAccount returns the existing account row for an address, or creates
-// one.
+// one, and says which.
 //
 // Re-provisioning an existing account is a supported operation — it is what an
 // expired or revoked credential requires — so an existing row is reused rather
 // than being an error. Its credential is simply replaced by the caller.
-func (p *Provisioner) upsertAccount(ctx context.Context, email string) (store.Account, error) {
-	existing, err := p.accounts.GetAccountByEmail(ctx, email)
+//
+// The lookup ignores case, so a row created before addresses were normalized
+// is found rather than duplicated.
+func (p *Provisioner) upsertAccount(ctx context.Context, email string) (store.Account, bool, error) {
+	existing, err := p.accounts.GetAccountByEmailFold(ctx, email)
 	switch {
 	case err == nil:
-		return existing, nil
+		return existing, false, nil
 	case errors.Is(err, store.ErrNotFound):
 		// Fall through to creation.
 	default:
-		return store.Account{}, fmt.Errorf("looking up account %q: %w", email, err)
+		return store.Account{}, false, fmt.Errorf("looking up account %q: %w", email, err)
 	}
 
 	created, err := p.accounts.CreateAccount(ctx, store.Account{
@@ -420,13 +454,46 @@ func (p *Provisioner) upsertAccount(ctx context.Context, email string) (store.Ac
 		IMAPServerName: p.cfg.IMAPServerName,
 		IMAPUsername:   email,
 		// No credential yet: 'pending' is a state the sync engine does not act
-		// on, so a crash between here and SetAccountCredentials leaves an inert
-		// row rather than a half-configured account.
+		// on, so a crash between here and the swap leaves an inert row rather
+		// than a half-configured account.
 		CredentialState: store.CredentialPending,
 		State:           store.AccountActive,
 	})
 	if err != nil {
-		return store.Account{}, fmt.Errorf("creating account %q: %w", email, err)
+		return store.Account{}, false, fmt.Errorf("creating account %q: %w", email, err)
 	}
-	return created, nil
+	return created, true, nil
+}
+
+func (p *Provisioner) imapConfig(username, password string) imap.Config {
+	return imap.Config{
+		Host:               p.cfg.IMAPHost,
+		Port:               p.cfg.IMAPPort,
+		Username:           username,
+		Password:           password,
+		TLSServerName:      p.cfg.IMAPServerName,
+		InsecureSkipVerify: p.cfg.IMAPInsecureSkipVerify,
+	}
+}
+
+func (p *Provisioner) sieveConfig(username, password string) sieve.Config {
+	return sieve.Config{
+		Host:               p.cfg.SieveHost,
+		Port:               p.cfg.SievePort,
+		Username:           username,
+		Password:           password,
+		TLSServerName:      p.cfg.IMAPServerName,
+		InsecureSkipVerify: p.cfg.IMAPInsecureSkipVerify,
+	}
+}
+
+func (p *Provisioner) smtpConfig(username, password string) submit.Config {
+	return submit.Config{
+		Host:               p.cfg.SMTPHost,
+		Port:               p.cfg.SMTPPort,
+		Username:           username,
+		Password:           password,
+		TLSServerName:      p.cfg.SMTPServerName,
+		InsecureSkipVerify: p.cfg.IMAPInsecureSkipVerify,
+	}
 }

@@ -56,25 +56,6 @@ func (s *Store) SetAccountAPIManaged(ctx context.Context, accountID int64, manag
 	return nil
 }
 
-// SetAccountAppPasswordID records which Mailcow app password the stored
-// credential is, so a later re-issue can delete the old one. 0 clears it.
-func (s *Store) SetAccountAppPasswordID(ctx context.Context, accountID int64, id int64) error {
-	var v *int64
-	if id > 0 {
-		v = &id
-	}
-	tag, err := s.pool.Exec(ctx, `
-		UPDATE accounts SET mailcow_app_password_id = $2, updated_at = now() WHERE id = $1`,
-		accountID, v)
-	if err != nil {
-		return fmt.Errorf("setting app password id for account %d: %w", accountID, err)
-	}
-	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("setting app password id for account %d: %w", accountID, ErrNotFound)
-	}
-	return nil
-}
-
 // SetAccountSuspended records a suspension or its lift.
 //
 // The engine state moves with the fact: suspended ⇒ disabled, which is the
@@ -103,8 +84,8 @@ func (s *Store) SetAccountSuspended(ctx context.Context, accountID int64, suspen
 }
 
 // SetAccountReadOnly records the retention lock. It is written after the
-// credential was re-issued (SetAccountCredentials) so the flag never claims a
-// lock the app password does not enforce.
+// credential was re-issued without SMTP (SwapCredential) so the flag never
+// claims a lock the app password does not enforce.
 func (s *Store) SetAccountReadOnly(ctx context.Context, accountID int64, at time.Time) error {
 	tag, err := s.pool.Exec(ctx, `
 		UPDATE accounts

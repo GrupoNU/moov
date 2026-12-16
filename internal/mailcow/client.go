@@ -256,31 +256,141 @@ func (rl *RateLimit) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// AllowsMoovScopes reports whether the MAILBOX itself permits the protocols
-// Moov needs. An app password cannot grant access the mailbox denies, so
-// provisioning checks this before minting a credential that would not work.
-func (m Mailbox) AllowsMoovScopes() bool {
-	return m.Attributes.IMAPAccess != 0 &&
-		m.Attributes.SMTPAccess != 0 &&
-		m.Attributes.SieveAccess != 0
+// DeniedProtocols returns the protocols among scopes that the MAILBOX's own
+// switches deny.
+//
+// # It is a diagnostic, not a gate
+//
+// Until Mailcow 2026-11a an app password could not grant access the mailbox
+// denied, so provisioning refused to mint for a mailbox with, say,
+// sieve_access off. Mailcow commit 6a83b9e0 (2026-11-05, "Mailbox protocols do
+// not limit app passwords", shipped in 2026-11a) removed that rule:
+// apppass_login now checks the app password's own per-protocol column and
+// nothing of the mailbox's attributes ("the protocols of the mailbox only
+// limit direct user access, app passwords have their own"). Verified against
+// functions.auth.inc.php of 2026-11b.
+//
+// So the mailbox switches no longer decide whether a minted credential works,
+// and refusing on them rejects mailboxes that would have worked. What decides
+// is the proof: the minting path logs in over every protocol the credential
+// carries before it replaces anything. This method only explains a proof that
+// failed - on a Mailcow older than 2026-11a the switches are still the cause.
+func (m Mailbox) DeniedProtocols(scopes []Protocol) []Protocol {
+	var denied []Protocol
+	for _, p := range scopes {
+		var on flexInt
+		switch p {
+		case ProtocolIMAP:
+			on = m.Attributes.IMAPAccess
+		case ProtocolSMTP:
+			on = m.Attributes.SMTPAccess
+		case ProtocolSieve:
+			on = m.Attributes.SieveAccess
+		default:
+			continue
+		}
+		if on == 0 {
+			denied = append(denied, p)
+		}
+	}
+	return denied
+}
+
+// Domain is the subset of a Mailcow domain object Moov needs: whether it is
+// enabled. A mailbox of an inactive domain cannot authenticate whatever its
+// own switches say (apppass_login checks domain.active).
+type Domain struct {
+	Name   string  `json:"domain_name"`
+	Active flexInt `json:"active"`
+}
+
+// IsActive reports whether the domain is enabled.
+func (d Domain) IsActive() bool { return d.Active != 0 }
+
+// GetDomain reads a domain's details. ErrNotFound when the domain is not on
+// this server, under the same validated-key rule as GetMailbox.
+func (c *Client) GetDomain(ctx context.Context, domain string) (Domain, error) {
+	if err := validateDomain(domain); err != nil {
+		return Domain{}, err
+	}
+	body, err := c.do(ctx, http.MethodGet, "/get/domain/"+url.PathEscape(domain), nil)
+	if err != nil {
+		return Domain{}, err
+	}
+	var d Domain
+	if err := json.Unmarshal(body, &d); err != nil {
+		return Domain{}, fmt.Errorf("%w: decoding domain: %w", ErrUnexpectedResponse, err)
+	}
+	if d.Name == "" {
+		return Domain{}, c.emptyObject(fmt.Sprintf("domain %q", domain))
+	}
+	return d, nil
 }
 
 // AppPassword is one row of Mailcow's app_passwd table.
 //
-// The Password field of a listed app password is the BCRYPT HASH, not the
-// plaintext — Mailcow cannot return the plaintext, which is why provisioning
-// generates it locally and keeps its own encrypted copy. It is deliberately
-// not decoded here: Moov has no use for the hash and no reason to hold it.
+// The password field of a listed app password is its HASH, not the plaintext —
+// Mailcow cannot return the plaintext, which is why provisioning generates it
+// locally and keeps its own encrypted copy. The hash is decoded into an
+// unexported field and exposed only through Matches: nothing outside this
+// package can read it, log it or store it, and the one thing Moov does with it
+// is answer "is this the app password my stored secret belongs to?".
 type AppPassword struct {
-	ID          int64   `json:"id"`
-	Name        string  `json:"name"`
-	Mailbox     string  `json:"mailbox"`
-	Domain      string  `json:"domain"`
-	Created     string  `json:"created"`
+	ID      int64  `json:"id"`
+	Name    string `json:"name"`
+	Mailbox string `json:"mailbox"`
+	Domain  string `json:"domain"`
+	Created string `json:"created"`
+	// Modified is Mailcow's ON UPDATE timestamp: empty until the row is first
+	// edited.
+	Modified    string  `json:"modified"`
 	Active      flexInt `json:"active"`
 	IMAPAccess  flexInt `json:"imap_access"`
 	SMTPAccess  flexInt `json:"smtp_access"`
 	SieveAccess flexInt `json:"sieve_access"`
+
+	// hash is held behind a pointer on purpose: fmt prints a pointer field of
+	// a struct as an address, never as what it points to, so a row that ends
+	// up in a log line or an error (%v, %+v, %#v) cannot carry the hash with
+	// it. Pinned by TestAppPasswordHashNeverLeaves.
+	hash *string
+}
+
+// UnmarshalJSON decodes the row and keeps the hash out of every exported
+// field.
+func (a *AppPassword) UnmarshalJSON(b []byte) error {
+	type plain AppPassword
+	var raw struct {
+		plain
+		Password string `json:"password"`
+	}
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return err
+	}
+	*a = AppPassword(raw.plain)
+	a.hash = nil
+	if raw.Password != "" {
+		a.hash = &raw.Password
+	}
+	return nil
+}
+
+// IsActive reports whether the app password is switched on.
+func (a AppPassword) IsActive() bool { return a.Active != 0 }
+
+// Protocols returns the Moov-relevant protocols this app password grants.
+func (a AppPassword) Protocols() []Protocol {
+	var out []Protocol
+	if a.IMAPAccess != 0 {
+		out = append(out, ProtocolIMAP)
+	}
+	if a.SMTPAccess != 0 {
+		out = append(out, ProtocolSMTP)
+	}
+	if a.SieveAccess != 0 {
+		out = append(out, ProtocolSieve)
+	}
+	return out
 }
 
 // GetMailbox reads a mailbox's details.
@@ -481,14 +591,55 @@ func (c *Client) CreateAppPassword(ctx context.Context, req CreateAppPasswordReq
 			"(remove it by hand if it exists)", ErrUnexpectedResponse, appName, req.Mailbox)
 }
 
-// DeleteAppPassword removes an app password by id.
+// ErrAppPasswordNotOfMailbox is returned when an app password id is not one of
+// the named mailbox's - it does not exist, or it belongs to another mailbox.
+// The two are deliberately one answer: either way it is not this mailbox's
+// credential, and that is the only thing the caller is entitled to act on.
+var ErrAppPasswordNotOfMailbox = errors.New("mailcow: the app password does not belong to this mailbox")
+
+// appPasswordOf returns the app password with the given id IF it belongs to
+// mailbox, by listing that mailbox's app passwords.
+//
+// This is decision A-5's ownership check, and it is why every write that
+// names an id also names a mailbox. Mailcow's own delete and edit take a bare
+// id, and with an admin key they act on any mailbox's row: a mistyped id, or
+// an id Mailcow re-issued to someone else after a restore, would silently
+// destroy another person's credential. The list is the check because it is
+// scoped by mailbox on Mailcow's side; the per-id read endpoint is not usable
+// (json_api.php hands it the wrong argument shape).
+func (c *Client) appPasswordOf(ctx context.Context, mailbox string, id int64) (AppPassword, error) {
+	if err := validateMailbox(mailbox); err != nil {
+		return AppPassword{}, err
+	}
+	if id <= 0 {
+		return AppPassword{}, fmt.Errorf("%w: app password id must be positive, got %d", ErrInvalidConfig, id)
+	}
+	list, err := c.ListAppPasswords(ctx, mailbox)
+	if err != nil {
+		return AppPassword{}, fmt.Errorf("checking that app password %d belongs to %s: %w", id, mailbox, err)
+	}
+	for _, ap := range list {
+		// The mailbox is compared as well as the id: the list is trusted to be
+		// scoped, and verified anyway, because this is the last check before
+		// an irreversible write.
+		if ap.ID == id && strings.EqualFold(ap.Mailbox, mailbox) {
+			return ap, nil
+		}
+	}
+	return AppPassword{}, fmt.Errorf("%w: id %d, mailbox %s", ErrAppPasswordNotOfMailbox, id, mailbox)
+}
+
+// DeleteAppPassword removes one of a mailbox's app passwords.
+//
+// It first verifies the id belongs to the mailbox (A-5) and returns
+// ErrAppPasswordNotOfMailbox, without writing, when it does not.
 //
 // The body is a bare JSON array, which is what json_api.php's delete path
 // expects; an object body is silently ignored and the row survives. Like
 // create, it is not retried.
-func (c *Client) DeleteAppPassword(ctx context.Context, id int64) error {
-	if id <= 0 {
-		return fmt.Errorf("%w: app password id must be positive, got %d", ErrInvalidConfig, id)
+func (c *Client) DeleteAppPassword(ctx context.Context, mailbox string, id int64) error {
+	if _, err := c.appPasswordOf(ctx, mailbox, id); err != nil {
+		return err
 	}
 
 	// Ids go as STRINGS: that is the form the API's own examples use, and PHP
@@ -500,6 +651,39 @@ func (c *Client) DeleteAppPassword(ctx context.Context, id int64) error {
 		return err
 	}
 	return checkAPIResult(body, "app_passwd_removed")
+}
+
+// SetAppPasswordActive switches one of a mailbox's app passwords on or off
+// without deleting it - the reversible first step of a retirement (A-4).
+//
+// A switched-off app password whose secret something still presents is answered
+// "Login denied" in Mailcow's log, without a fail2ban strike, and switching it
+// back on undoes the step.
+//
+// # username is always sent
+//
+// Mailcow's edit rewrites the row's `mailbox` column to the acting user when
+// attr.username is absent - with an API key, that is the admin - so an edit
+// without it silently MOVES the credential to another owner
+// (functions.app_passwd.inc.php, case 'edit'). It is sent on every call, after
+// the same ownership check as DeleteAppPassword. Name and protocols are left
+// out, which keeps the row's own.
+func (c *Client) SetAppPasswordActive(ctx context.Context, mailbox string, id int64, active bool) error {
+	if _, err := c.appPasswordOf(ctx, mailbox, id); err != nil {
+		return err
+	}
+	payload := map[string]any{
+		"items": []string{fmt.Sprintf("%d", id)},
+		"attr": map[string]any{
+			"username": mailbox,
+			"active":   fmt.Sprintf("%d", boolInt(active)),
+		},
+	}
+	body, err := c.do(ctx, http.MethodPost, "/edit/app-passwd", payload)
+	if err != nil {
+		return err
+	}
+	return checkAPIResult(body, "object_modified")
 }
 
 // do performs one API call and returns the raw response body.
@@ -586,8 +770,14 @@ type flexInt int64
 // UnmarshalJSON implements json.Unmarshaler.
 func (f *flexInt) UnmarshalJSON(b []byte) error {
 	b = bytes.TrimSpace(b)
-	if len(b) == 0 || bytes.Equal(b, []byte("null")) {
+	if len(b) == 0 || bytes.Equal(b, []byte("null")) || bytes.Equal(b, []byte("false")) {
+		// `false` is what PHP serializes for a Redis field that was never set
+		// (the password policy of an installation that never saved one).
 		*f = 0
+		return nil
+	}
+	if bytes.Equal(b, []byte("true")) {
+		*f = 1
 		return nil
 	}
 	if b[0] == '"' {
@@ -634,6 +824,16 @@ func validateMailbox(mailbox string) error {
 	}
 	if at := strings.IndexByte(mailbox, '@'); at <= 0 || at == len(mailbox)-1 {
 		return fmt.Errorf("%w: mailbox %q is not a full address", ErrInvalidConfig, mailbox)
+	}
+	return nil
+}
+
+// validateDomain is validateMailbox's counterpart for a bare domain name in a
+// URL path.
+func validateDomain(domain string) error {
+	if domain == "" || domain != strings.TrimSpace(domain) ||
+		strings.ContainsAny(domain, "/?#\\\r\n\t @") || !strings.Contains(domain, ".") {
+		return fmt.Errorf("%w: %q is not a domain name", ErrInvalidConfig, domain)
 	}
 	return nil
 }

@@ -103,7 +103,7 @@ func TestIntegrationProvisionAgainstRealServices(t *testing.T) {
 		}
 		cctx, ccancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer ccancel()
-		if err := mcClient.DeleteAppPassword(cctx, res.AppPasswordID); err != nil {
+		if err := mcClient.DeleteAppPassword(cctx, mailbox, res.AppPasswordID); err != nil {
 			t.Errorf("CLEANUP FAILED: app password id %d (%q) on %s must be deleted by hand: %v",
 				res.AppPasswordID, res.AppPasswordName, mailbox, err)
 		}
@@ -157,7 +157,7 @@ func TestIntegrationProvisionAgainstRealServices(t *testing.T) {
 	assertAbsent(t, "log output", logs.Bytes(), password)
 
 	// --- explicit revocation -----------------------------------------------
-	if err := mcClient.DeleteAppPassword(ctx, res.AppPasswordID); err != nil {
+	if err := mcClient.DeleteAppPassword(ctx, mailbox, res.AppPasswordID); err != nil {
 		t.Fatalf("revoking the provisioned app password: %v", err)
 	}
 	cleaned = true

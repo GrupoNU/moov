@@ -103,23 +103,38 @@ docker compose exec -T \
 docker compose exec -T moovd /usr/local/bin/moovctl account list
 ```
 
-`-app-password` registers an existing Mailcow app password instead of minting
-one through the API — the pilot mode. The credential is still validated by a
-real IMAP login and still encrypted before storage; Moov simply cannot revoke
-it later, so remove it in the Mailcow UI when the account is deleted.
+Without `-app-password`, `account add` mints the credential itself through the
+Mailcow API (it needs `MOOV_MAILCOW_BASE_URL` and `MOOV_MAILCOW_API_KEY`). That
+is the normal mode: Moov knows which app password it holds and can rotate and
+retire it.
+
+`-app-password` is **manual mode**, for an installation that will not give Moov
+a Mailcow write key: it registers an app password an operator created in
+Mailcow. The credential is proven and encrypted like a minted one, and recorded
+as `operator`-made. Moov cannot rotate it and never deletes it, so remove it in
+the Mailcow UI when the account is deleted.
 
 **Tick IMAP, SMTP and Sieve when creating that app password.** Mailcow grants
-protocols per app password, and one without Sieve syncs mail perfectly while
-Settings → Filters, Forwarding and Vacation fail on every call. `account add
--app-password` now proves the credential against ManageSieve too (port 4190 on
-the IMAP host; `MOOV_SIEVE_HOST`/`MOOV_SIEVE_PORT` override it, and
-`MOOV_SIEVE_ENABLED=false` skips the proof) and refuses it with "the app
-password does not allow Sieve" if Sieve is not ticked. For an account that is
-already registered, moovd answers those Settings calls with `forbidden` and logs
-a WARN "managesieve refused the account's stored credential". The fix is in
-Mailcow, not in Moov: edit the account's app password and tick Sieve. The
-password does not change, so nothing has to be re-registered. Dovecot caches
-the refusal for up to 60 s (`auth_cache_negative_ttl`).
+protocols per app password. `account add` proves every credential, minted or
+hand-made, on all three before storing it:
+
+| Protocol | Where | Override | Refusal |
+|---|---|---|---|
+| IMAP | `MOOV_IMAP_HOST`, port 143 | `MOOV_IMAP_PORT` | "the mailbox password was rejected" |
+| ManageSieve | the IMAP host, port 4190 | `MOOV_SIEVE_HOST`, `MOOV_SIEVE_PORT`; `MOOV_SIEVE_ENABLED=false` skips it | "the app password does not allow Sieve" |
+| Submission | `postfix`, port 587 | `MOOV_SMTP_HOST`, `MOOV_SMTP_PORT`, `MOOV_SMTP_SERVER_NAME` | "the app password does not allow SMTP" |
+
+For an account registered before these proofs existed, moovd answers the
+Settings calls with `forbidden` and logs a WARN "managesieve refused the
+account's stored credential". Either tick Sieve on its app password in Mailcow
+(the password does not change; Dovecot caches the refusal for up to 60 s,
+`auth_cache_negative_ttl`), or move the account onto a Moov-minted credential
+with `migrate-credentials`, below.
+
+Addresses are stored in lower case, as Mailcow stores them: `User@example.com`
+and `user@example.com` are one account. Adding an address that already has an
+account is refused as a duplicate. To replace a credential, use
+`rotate-credential`, or `account add -replace` in manual mode.
 
 The supervisor picks up new accounts on start, so restart `moovd` after adding
 the first one:
@@ -127,6 +142,102 @@ the first one:
 ```bash
 docker compose restart moovd
 ```
+
+### The credential each account runs on
+
+Moov keeps a registry of every Mailcow app password it holds or has held: who
+made it, which Mailcow id it is, what it carries, and when it was last proven.
+The registry, never a name such as `moov-webmail-…`, decides what Moov owns.
+
+```bash
+docker compose exec -T moovd /usr/local/bin/moovctl account list
+```
+
+| Column | Meaning |
+|---|---|
+| `STATE` | `active`, `read-only`, `suspended`, `disabled` or `deleting` |
+| `SOURCE` | `moov`: minted by Moov, which may rotate and retire it. `operator`: made by a person in Mailcow; Moov never deletes it |
+| `MAILCOW-ID` | Mailcow's app password id. `unknown` for an operator's credential that `migrate-credentials` has not looked at yet |
+| `SCOPES` | `imap+smtp+sieve` for a normal account, `imap+sieve` for a read-only one |
+| `VERIFIED` | when it last passed a login on every protocol it carries; `never` for a credential registered before the proofs existed |
+
+**The protocols are decided by the account's state, not by the operator.** A
+read-only account's credential never carries SMTP, whoever re-mints it and for
+whatever reason, because the absence of SMTP is that account's lock (see
+*Read-only retention*). A suspended, disabled or deleting account is never
+minted for.
+
+#### Rotating
+
+```bash
+docker compose exec -T moovd /usr/local/bin/moovctl account rotate-credential user@example.com
+```
+
+It mints a new app password, proves it on IMAP, ManageSieve and SMTP, stores it,
+and only then deletes the previous one, and only if Moov had minted that one.
+If any step fails the account stays on its previous credential and the new app
+password is removed again. Two rotations of the same account at once cannot
+both mint: the second is refused and changes nothing.
+
+A running `moovd` uses the new credential from its next connection. No restart.
+
+#### Moving operator-made credentials onto Moov-minted ones
+
+```bash
+# Dry run: reads Moov and Mailcow, writes to neither.
+docker compose exec -T moovd /usr/local/bin/moovctl account migrate-credentials
+# Then, once the plan has been read:
+docker compose exec -T moovd /usr/local/bin/moovctl account migrate-credentials -apply
+```
+
+For each account that runs on an operator-made app password, the dry run says
+which Mailcow app password that is (it matches the stored secret against
+Mailcow's hashes, so on a mailbox with several it is identified, not guessed),
+what would be minted, and which app passwords would be left on the mailbox.
+`-apply` does it and prints the command that retires each leftover. **It
+deletes nothing.**
+
+#### Retiring an app password, in two steps
+
+An operator-made app password may be what a person types to sign in to Moov, or
+what their phone uses. Mailcow cannot prove one is unused: its `sasl_log` keeps
+one row per (service, address, user), overwritten in place, and everything that
+goes through Moov carries moovd's address. So retirement is reversible first:
+
+```bash
+# 1. Switch it off. Nothing is deleted.
+moovctl account retire-app-password user@example.com 12 -deactivate
+
+# 2. Watch Mailcow's log for seven days. Anything still presenting that
+#    password is answered "Login denied", without a fail2ban strike:
+docker compose -f /opt/mailcow-dockerized/docker-compose.yml logs --since 168h php-fpm-mailcow \
+  | grep 'MAILCOWAUTH: Login denied for user user@example.com'
+
+#    To undo step 1:
+moovctl account retire-app-password user@example.com 12 -reactivate
+
+# 3. Delete it.
+moovctl account retire-app-password user@example.com 12 -delete
+```
+
+`retire-app-password` refuses, before writing anything:
+
+- an id that is not one of that mailbox's app passwords;
+- the credential the account runs on. Rotate first;
+- `-delete` of an app password that was not deactivated at least `-min-age` ago
+  (default `7d`). `-force` skips that wait and nothing else.
+
+#### Rolling this out on an existing installation
+
+1. Deploy. Migration 0015 records the credential of every account: `moov` for
+   those the accounts API created, `operator` for the rest.
+2. `migrate-credentials` (dry run). Read it.
+3. `migrate-credentials -apply`. Check sync, Filters and sending per account.
+4. **Before deactivating anything, each person confirms how they sign in to
+   Moov.** If they type an app password, they switch to their mailbox password
+   first.
+5. `-deactivate` the leftovers. Watch Mailcow's log for seven days.
+6. `-delete`.
 
 ---
 
@@ -319,6 +430,49 @@ that question: a second one could disagree with the first.
 Operationally: **the blast radius of this key is the whole mail server, and the
 boundary is software.** Treat it the way `MOOV_MASTER_KEY` is treated — `chmod
 600`, out of the repository, out of the database backup.
+
+**This key can create and delete credentials for every mailbox: protect it like
+a root password.** That holds for `MOOV_MAILCOW_API_KEY` too. What Moov does
+with either, and nothing else:
+
+| Call | When |
+|---|---|
+| read a mailbox, its domain, the password policy, the version | before minting; at startup |
+| list a mailbox's app passwords | before every delete or deactivation, to check the id belongs to that mailbox; `migrate-credentials` |
+| create an app password | provisioning, a rotation, the read-only transition |
+| delete an app password | one Moov minted, after its replacement is stored; `retire-app-password -delete` |
+| deactivate or reactivate an app password | `retire-app-password` only |
+| create, edit, delete a mailbox | the accounts API only |
+
+Moov never deletes an app password by id alone. Mailcow's own delete takes a
+bare id and, with an admin key, removes it from whichever mailbox owns it; Moov
+first lists the named mailbox's app passwords and refuses an id that is not
+among them.
+
+#### Supported Mailcow versions
+
+| | |
+|---|---|
+| Tested | **2026-11b** |
+| Supported | **2026-11a and newer** |
+| Older | works only for mailboxes whose own IMAP, SMTP and Sieve switches are all on |
+
+Mailcow 2026-11a changed how app passwords are authorized (commit `6a83b9e0`,
+"Mailbox protocols do not limit app passwords"). Before it, a mailbox with, say,
+`sieve_access` off made every one of its app passwords fail on Sieve. Since it,
+an app password's own protocols are the only ones that count.
+
+Moov no longer refuses to mint for a mailbox with a switch off. It mints, logs
+in on every protocol the credential carries, and keeps the credential only if
+all of them work. On an older Mailcow that proof fails for such a mailbox, the
+app password is removed again, and the error names the mailbox switch and this
+version.
+
+One consequence for the read-only lock: on 2026-11a and newer the mailbox's
+`smtp_access: 0`, which Moov still writes, is purely informative. The lock is
+the credential minted without SMTP, as it always had to be.
+
+Re-check this table on every Mailcow upgrade.
 
 #### Reaching Mailcow's API, verified
 

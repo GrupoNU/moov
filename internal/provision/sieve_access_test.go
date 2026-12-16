@@ -75,9 +75,7 @@ func TestProvisionDirectModeRefusesAnAppPasswordWithoutSieve(t *testing.T) {
 	if !strings.Contains(err.Error(), "Sieve") {
 		t.Errorf("error %q does not name the missing protocol", err)
 	}
-	if len(h.store.writes) != 0 {
-		t.Error("a credential without Sieve access reached the store")
-	}
+	assertNoCredentialStored(t, h, "a credential without Sieve access reached the store")
 }
 
 func TestProvisionDirectModeFailsLoudlyWhenSieveIsUnreachable(t *testing.T) {
@@ -93,15 +91,28 @@ func TestProvisionDirectModeFailsLoudlyWhenSieveIsUnreachable(t *testing.T) {
 	if errors.Is(err, ErrSieveAccessMissing) {
 		t.Error("a transport failure was reported as a missing permission")
 	}
-	if len(h.store.writes) != 0 {
-		t.Error("an unproven credential reached the store")
+	assertNoCredentialStored(t, h, "an unproven credential reached the store")
+}
+
+// assertNoCredentialStored: no secret was written, and the pending account
+// row the attempt created was removed again.
+func assertNoCredentialStored(t *testing.T, h *harness, msg string) {
+	t.Helper()
+	for _, w := range h.store.writes {
+		if w.Method == "SwapCredential" {
+			t.Error(msg)
+		}
+	}
+	if len(h.store.accounts) != 0 {
+		t.Errorf("%s: an account row was left behind", msg)
 	}
 }
 
-// Minting through the API grants MoovScopes() by construction and the user's
-// password is what step 1 proved — there is no app password to probe yet, so
-// the ManageSieve proof is specific to the direct path.
-func TestProvisionMintedModeDoesNotProbeSieve(t *testing.T) {
+// A minted credential is proven against ManageSieve too. It used to be
+// trusted "by construction" - and on a Mailcow where the mailbox's switches
+// limit app passwords, or where the create silently dropped a protocol, that
+// trust produced an account that synced mail and failed every Filters call.
+func TestProvisionMintedModeProvesSieveWithTheMintedSecret(t *testing.T) {
 	h := newHarness(t)
 	sv := &fakeSieveValidator{}
 	h.p.WithSieveValidator(sv)
@@ -111,8 +122,14 @@ func TestProvisionMintedModeDoesNotProbeSieve(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("Provision: %v", err)
 	}
-	if len(sv.calls) != 0 {
-		t.Errorf("minted mode probed ManageSieve %d times", len(sv.calls))
+	if len(sv.calls) != 1 {
+		t.Fatalf("minted mode probed ManageSieve %d times, want 1", len(sv.calls))
+	}
+	if sv.calls[0].Password != h.api.lastCreated(t).Password {
+		t.Error("the ManageSieve proof did not use the minted app password")
+	}
+	if sv.calls[0].Password == userPassword {
+		t.Error("the ManageSieve proof used the user's own password")
 	}
 }
 

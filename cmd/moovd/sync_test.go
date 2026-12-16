@@ -318,3 +318,55 @@ func render(t *testing.T, m *metrics.Metrics) string {
 	}
 	return b.String()
 }
+
+// TestDialerUsesTheCredentialTheAccountHoldsNow: the supervisor hands the
+// dialer the account row as it was at adoption. A credential rotated since -
+// by the accounts API, or by `moovctl` in another process, which cannot signal
+// this one - exists only in the database, so the dialer re-reads it at connect
+// time (L2-credential-lifecycle §4.2 step 8). Without that, the engine keeps
+// presenting an app password that was already deleted from Mailcow.
+func TestDialerUsesTheCredentialTheAccountHoldsNow(t *testing.T) {
+	dialer, kr := testDialer(t)
+	const accountID int64 = 42
+
+	seal := func(secret string) []byte {
+		t.Helper()
+		env, err := kr.Seal([]byte(secret), crypto.AccountAAD(accountID))
+		if err != nil {
+			t.Fatalf("Seal: %v", err)
+		}
+		return env
+	}
+	adopted := store.Account{ID: accountID, IMAPUsername: "user@example.test", IMAPAppPassword: seal("old-secret")}
+
+	// The rotation, as the database now has it.
+	dialer.fresh = func(_ context.Context, id int64) (store.Account, error) {
+		if id != accountID {
+			t.Errorf("re-read account %d, want %d", id, accountID)
+		}
+		return store.Account{ID: accountID, IMAPUsername: "user@example.test", IMAPAppPassword: seal("new-secret")}, nil
+	}
+	got, err := dialer.password(dialer.current(context.Background(), adopted))
+	if err != nil {
+		t.Fatalf("password: %v", err)
+	}
+	if got != "new-secret" {
+		t.Errorf("the dialer used %q, want the rotated credential", got)
+	}
+
+	// A database blip must not stop a reconnect the snapshot could serve.
+	dialer.fresh = func(context.Context, int64) (store.Account, error) {
+		return store.Account{}, errors.New("connection refused")
+	}
+	if got, err := dialer.password(dialer.current(context.Background(), adopted)); err != nil || got != "old-secret" {
+		t.Errorf("with the re-read failing: %q, %v; want the adopted credential", got, err)
+	}
+
+	// And a row with no secret never replaces one that has it.
+	dialer.fresh = func(context.Context, int64) (store.Account, error) {
+		return store.Account{ID: accountID}, nil
+	}
+	if got, err := dialer.password(dialer.current(context.Background(), adopted)); err != nil || got != "old-secret" {
+		t.Errorf("with an empty fresh row: %q, %v; want the adopted credential", got, err)
+	}
+}

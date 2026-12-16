@@ -108,8 +108,18 @@ func TestAccountFactsAndTransitions(t *testing.T) {
 		t.Errorf("facts did not round-trip: %+v", got)
 	}
 
-	if err := s.SetAccountAppPasswordID(ctx, acct.ID, 42); err != nil {
-		t.Fatalf("SetAccountAppPasswordID: %v", err)
+	// The app password id is written with the secret, by SwapCredential
+	// (migration 0015): there is no separate setter any more.
+	appID := int64(42)
+	if _, err := s.SwapCredential(ctx, store.SwapCredentialParams{
+		AccountID: acct.ID, Username: acct.Email, Sealed: []byte("sealed"),
+		Record: store.CredentialRecord{
+			MailcowAppPasswordID: &appID, Mailbox: acct.Email,
+			Scopes: []string{store.ScopeIMAP, store.ScopeSMTP, store.ScopeSieve},
+			Source: store.CredentialSourceMoov,
+		},
+	}); err != nil {
+		t.Fatalf("SwapCredential: %v", err)
 	}
 	got, _ = s.GetAccount(ctx, acct.ID)
 	if got.MailcowAppPasswordID == nil || *got.MailcowAppPasswordID != 42 {
