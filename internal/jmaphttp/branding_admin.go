@@ -126,12 +126,13 @@ type fileBrandAdmins struct {
 }
 
 func (f fileBrandAdmins) IsBrandAdmin(_ context.Context, host, mailbox string) (bool, error) {
-	if f.store == nil || f.store.dir == "" || host == "" {
+	// No directory, or a host that is not a normalized name, has no admins.
+	if f.store == nil || f.store.dir == "" || host == "" || branding.NormalizeHost(host) != host {
 		return false, nil
 	}
 	d, err := branding.HostDir(f.store.dir, host)
 	if err != nil {
-		return false, nil
+		return false, fmt.Errorf("resolving the brand directory of %s: %w", host, err)
 	}
 	file, err := d.Read()
 	if err != nil {
