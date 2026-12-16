@@ -136,7 +136,9 @@ semantics) and leaves the account on its old credential.
 9. Addresses are normalized: adding `User@x` after `user@x` is refused as a duplicate.
 10. **Live check against the pilot's Mailcow with `moov-test@example.com`**: rotate, prove IMAP,
     SMTP and Sieve, deactivate the old one, observe `Login denied`, reactivate, delete. The script
-    goes in `docs/` and runs again on every Mailcow upgrade.
+    goes in `docs/` and runs again on every Mailcow upgrade. **Done:**
+    [docs/runbooks/credential-live-check.md](../runbooks/credential-live-check.md), first run
+    2026-12-16, all steps passed.
 11. `deploy/README.md` documents the supported Mailcow versions, the write key's power ("this key
     can create and delete credentials for every mailbox: protect it like a root password"), and the
     rollout steps.

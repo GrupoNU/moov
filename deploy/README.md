@@ -104,7 +104,9 @@ docker compose exec -T moovd /usr/local/bin/moovctl account list
 ```
 
 Without `-app-password`, `account add` mints the credential itself through the
-Mailcow API (it needs `MOOV_MAILCOW_BASE_URL` and `MOOV_MAILCOW_API_KEY`). That
+Mailcow API (it needs `MOOV_MAILCOW_BASE_URL` and `MOOV_MAILCOW_API_KEY`; run
+inside the moovd container with no key of its own, `moovctl` uses moovd's
+`MOOV_MAILCOW_WRITE_KEY`, see below). That
 is the normal mode: Moov knows which app password it holds and can rotate and
 retire it.
 
@@ -226,6 +228,11 @@ moovctl account retire-app-password user@example.com 12 -delete
 - the credential the account runs on. Rotate first;
 - `-delete` of an app password that was not deactivated at least `-min-age` ago
   (default `7d`). `-force` skips that wait and nothing else.
+
+After every Mailcow upgrade, run the
+[credential live check](../docs/runbooks/credential-live-check.md) against a
+dedicated test mailbox: it is the only test of the app-password API and the
+protocol flags Mailcow actually enforces.
 
 #### Rolling this out on an existing installation
 
@@ -439,6 +446,12 @@ in a long-running, network-facing process. Those are not the same risk, they
 should not be satisfied by the same value in the same file, and collapsing them
 into one variable would mean anyone who enabled the CLI had also enabled the API.
 Setting this one is the operator's deliberate act of opening a new trust boundary.
+
+The fallback runs one way only. `moovctl` run inside the moovd container
+(`docker compose exec moovd moovctl …`) with no `MOOV_MAILCOW_API_KEY` of its own
+uses `MOOV_MAILCOW_WRITE_KEY`: that process already holds the key, so nothing
+widens. moovd never reads `MOOV_MAILCOW_API_KEY`, so setting the CLI's key still
+does not enable the API.
 
 **Mailcow does not scope API keys by domain.** There is no per-domain key to
 issue; the key Moov holds can touch every mailbox on the server. So the only thing

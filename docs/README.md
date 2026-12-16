@@ -90,12 +90,24 @@ them.
   configuring issuers, and what the export and deletion clocks really promise —
   is [`deploy/README.md`](../deploy/README.md), "Managing a domain's mailboxes
   from outside".
+- **[L2 — Credential lifecycle](specs/L2-credential-lifecycle.md)** — How Moov
+  holds the Mailcow app password each account runs on: one minting path, scopes
+  derived from the account's state, a registry of every credential, two-step
+  retirement, and diagnosis of a refused credential without healing it. Phase A
+  is built; phases B (Mailcow OAuth2) and C (sign-in redesign) are specified as
+  requirements only. Its live check is a runbook, below.
 - **[L3 — The Gmail-class plan](specs/L3-gmail-class-plan.md)** *(Spanish)* —
   The eleven-epic program (E0–E11) that took Moov from "a working webmail" to
   "measured against Gmail". It carries the ten director arbitrations
   (GC-1…GC-10), the eight decisions the owner signed (D-1…D-8), and — §6 —
   everything deliberately **not** built, each item with its size, its reason and
   its risk. Read §6 if you want to know what Moov does not do.
+
+## `runbooks/` — what an operator runs by hand
+
+- **[Credential live check](runbooks/credential-live-check.md)** — Rotation,
+  retirement and refusal against a real Mailcow, with a dedicated test mailbox.
+  Run after deploying and after every Mailcow upgrade.
 
 ## `reports/` — the audits
 
