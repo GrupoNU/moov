@@ -20,7 +20,7 @@ import { describe, expect, it } from "vitest";
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
-const caddyfile = readFileSync(resolve(here, "../../../deploy/Caddyfile.public"), "utf8");
+const caddyfile = readFileSync(resolve(here, "../../../deploy/pilot/Caddyfile.public"), "utf8");
 
 /** The site-wide `header { … }` block of the application vhost. */
 function siteHeaderBlock(): string {

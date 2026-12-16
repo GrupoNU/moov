@@ -23,7 +23,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const webRoot = resolve(here, "../..");
 const read = (path: string): string => readFileSync(resolve(webRoot, path), "utf8");
 
-const caddyfile = read("../deploy/Caddyfile.public");
+const caddyfile = read("../deploy/pilot/Caddyfile.public");
 /** Every HTML document Caddy serves as part of the shell, with inline script. */
 const SHELL_DOCUMENTS = ["index.html", "public/offline.html"] as const;
 
