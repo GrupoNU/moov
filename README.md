@@ -4,17 +4,19 @@
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 
-**Status: pre-1.0, running in production on one pilot.** The Gmail-class feature
-program is complete and deployed, serving its authors' own mail. There is no
-tagged release, no packaged distribution and no support promise yet. See
-[Status, honestly](#status-honestly) for exactly where things stand.
+**Status: 1.0.** Signed, multi-architecture container images, a supported
+release line, and a Gmail-class feature set that has run its maintainers' own
+mail in production since before the release. It has been validated against one
+Mailcow/Dovecot stack, and two of its APIs are experimental. See
+[Status, honestly](#status-honestly) for exactly what that means, and the
+[CHANGELOG](CHANGELOG.md) for what is in the release.
 
 ---
 
 ## What this is
 
 Moov Mail is the first open source product of
-[NU Desarrollos Conscientes](https://example.org). It exists to close a gap
+[NU Desarrollos Conscientes](https://github.com/GrupoNU). It exists to close a gap
 nobody else is filling.
 
 Every modern webmail worth using — Bulwark, Twake Mail — is built on JMAP and
@@ -31,8 +33,8 @@ migrate their mail server. **That piece now exists and runs.**
 
 ## What it does today
 
-Everything below is implemented, tested and deployed on the pilot. Where a
-feature is partial, it says so.
+Everything below is implemented, tested and running in production. Where a
+feature is partial or experimental, it says so.
 
 **Conversation view.** Mail groups into threads server-side (a References graph
 in both directions, with a normalized-subject fallback), and the list shows one
@@ -87,6 +89,24 @@ limit — carry the filing.
 folder and sends itself when the connection returns. New mail arrives with no
 polling, over SSE, in well under a second end to end.
 
+**Your brand, per domain.** One installation serves several domains, and each
+hostname carries its own name, logo (with a dark-theme variant), icon, login
+image, colours and support, privacy and terms links — on the login page, in the
+app, in the installed PWA's name and icons, and in the favicon. The accent
+palette is derived from the brand's primary colour with WCAG AA contrast
+guaranteed by test in both themes. An operator sets it with `moovctl branding`,
+and can grant a domain's own administrator a **brand panel** in Settings to edit
+it themselves, without shell access.
+
+**Experimental: an accounts API and delegated sign-in.** Off by default. With a
+Mailcow write key configured, an external system (a portal, a CRM) can manage
+the mailboxes of one domain — create, suspend, read-only retention, export,
+delete — through service-account keys bound to that domain. With an issuer
+configured, that system can sign its own users into Moov with a short-lived JWT,
+restricted to the domains declared for it. The contract is
+[published](docs/specs/L2-accounts-api-contract.md) with an OpenAPI
+description; it may still change in a minor release.
+
 **Security posture** — the part that is easiest to get wrong quietly:
 
 - **Three independent layers of HTML sanitization**: `bluemonday` server-side
@@ -109,9 +129,15 @@ polling, over SSE, in well under a second end to end.
 - **Sender identity is BIMI-only.** No favicon fetching, no third-party logo
   lookup — nothing that lends a sender unearned credibility or leaks that you
   opened the mail. Everyone else gets initials.
-- The user's own password is **never stored**: it is used once for a validating
-  IMAP login and discarded in favour of a scoped app password, encrypted with
-  AES-256-GCM under a key held outside the database.
+- The user's own password is **never stored by the server**: sign-in is
+  validated by a real IMAP login against Dovecot. For its own background work
+  Moov runs each account on a Mailcow **app password it mints itself** — with
+  scopes derived from the account's state (a read-only mailbox gets no SMTP),
+  recorded in a registry, retired in two reversible steps, and, when Mailcow
+  refuses one, diagnosed rather than silently re-minted. Stored credentials are
+  encrypted with AES-256-GCM under a key held outside the database.
+- **Release images are signed** (cosign, keyless) and carry an SBOM and build
+  provenance. [SECURITY.md](SECURITY.md) has the verification command.
 
 ## The method
 
@@ -127,7 +153,7 @@ listed as unsourced rather than quietly asserted, and the features of other
 webmails that *fail* the filter are recorded with the reason they failed.
 
 **Every feature was gate-audited.** The program closed with an independent
-audit — an agent that implemented none of it — checking the canon row by row
+audit — by a reviewer who implemented none of it — checking the canon row by row
 against the code, with a file-and-line citation or a test name for each verdict,
 and re-running every quality check. It found real gaps and they are published
 in full, including two critical ones:
@@ -189,7 +215,7 @@ constrains the code:
   Moov, and conformance is verified in CI rather than asserted.
 - **Gmail-class is measured, not claimed.** Search pages in 3–27 ms at any
   depth; flag changes 19–44 ms, archive 166 ms, new mail visible over SSE in
-  671–942 ms — all measured against the live pilot.
+  671–942 ms — all measured against a production deployment.
 - **Security first**, as described above, from the first commit rather than
   retrofitted.
 
@@ -226,6 +252,9 @@ RFCs and cited clause by clause, with every skip carrying an explicit reason.
 
 ## Running it
 
+> A complete installation guide for the 1.0 release images lands with the
+> release. Until then, the document below is the reference.
+
 Deployment is documented in **[deploy/README.md](deploy/README.md)**: the compose
 stack, the master-key handling, account provisioning, the fronting proxy, and
 the operational metrics.
@@ -233,49 +262,92 @@ the operational metrics.
 Be aware of what that document targets. It describes **one pattern** — Moov
 colocated on the same host as an existing Mailcow, joined to its Docker network,
 reached over a VPN or through a second public IP. It is the pattern that runs in
-production, and it is the only one that has been run at all. There is no
-published image, no Helm chart, no one-line installer, and no upgrade path
-guaranteed across commits. Migration 0004 backfills thread ids over the whole
-store and takes tens of seconds on a populated one, during which the daemon does
-not serve.
+production, and it is the only one that has been run at all. There is no Helm
+chart and no one-line installer.
 
 If you are running Mailcow and want to try this, read that file completely
-first, and treat it as pre-1.0 software touching your mail.
+first: this is software touching your mail.
 
 ## Status, honestly
 
-Moov is **feature-complete against a verified Gmail canon, and pre-1.0.**
+Moov is **1.0: feature-complete against a verified Gmail canon, and released.**
 
 | | |
 |---|---|
-| ✅ **Phase 0 research** | Four studies: competitive landscape, JMAP, Mailcow integration, sync-engine prior art. Synthesized and audited. |
-| ✅ **Architecture decided** | [ADR-001](docs/adr/ADR-001-arquitectura.md), accepted. |
-| ✅ **Four validation spikes** | Every load-bearing assumption tested against a real Mailcow before product code was written — see below. |
+| ✅ **Architecture** | [ADR-001](docs/adr/ADR-001-arquitectura.md), accepted, after four research studies and four validation spikes against a real Mailcow. |
 | ✅ **Sync engine** | Initial sync, incremental QRESYNC, NOTIFY watcher, reconciler, crash recovery. [L2 spec](docs/specs/L2-sync-engine.md). |
-| ✅ **JMAP server** | Reads, writes, submission with undo, SSE push. [L2 read](docs/specs/L2-jmap-server.md) · [L2 write](docs/specs/L2-jmap-write.md). |
-| ✅ **The PWA** | [L2 spec](docs/specs/L2-pwa.md). |
-| ✅ **Gmail-class program** | Eleven epics, [plan](docs/specs/L3-gmail-class-plan.md), closed by an [independent gate audit](docs/reports/gate-final-gmail-class.md). |
-| 🟡 **Deployed** | **One pilot, four real mailboxes** — the authors' own mail, ~27,000 messages in the largest account. |
-| ⬜ **Released** | No tag, no packaged build, no public demo, no support commitment. |
+| ✅ **JMAP server** | Reads, writes, submission with undo, SSE push, Sieve, vacation, quota. [L2 read](docs/specs/L2-jmap-server.md) · [L2 write](docs/specs/L2-jmap-write.md). |
+| ✅ **The PWA** | Gmail-class layout and keyboard, conversations, search, snooze/mute/schedule, filters, labels, offline. [L2 spec](docs/specs/L2-pwa.md) · [L3 plan](docs/specs/L3-gmail-class-plan.md). |
+| ✅ **Branding** | Per-domain branding end to end, and the brand admin panel. [L2 spec](docs/specs/L2-brand-admin.md). |
+| ✅ **Credential lifecycle** | Moov-minted app passwords, registry, two-step retirement, diagnosis. [L2 spec](docs/specs/L2-credential-lifecycle.md). |
+| 🧪 **Accounts API, delegated sign-in** | Built and tested, **experimental**, off by default. [Contract](docs/specs/L2-accounts-api-contract.md). |
+| ✅ **Released** | Signed `linux/amd64` + `linux/arm64` images on GHCR, a [CHANGELOG](CHANGELOG.md), a [support policy](SECURITY.md#supported-versions). |
 
-What that means in practice, stated plainly:
+What that means in practice, stated plainly.
 
-- It is **not battle-tested**. One deployment, on hardware its authors control,
-  with users who can read the source when something is wrong.
-- **APIs may change**, including the vendor capabilities and the database
-  schema. Migrations exist, but no compatibility promise does.
-- The [gate report](docs/reports/gate-final-gmail-class.md) is published with
-  its findings intact rather than summarized away, because a report that only
-  lists successes is not an audit.
-- Deferred work is named in [§6 of the plan](docs/specs/L3-gmail-class-plan.md):
-  Web Push, superstars, multiple inboxes, delegation, multi-account, S/MIME, and
-  the AI-gated features (importance, categories) that are only reachable behind
-  an explicit consent toggle, and are a later phase by decision.
+**What 1.0 guarantees.** Semantic versioning from here on: within 1.x, a minor
+release does not break the JMAP surface, the configuration, the `moovctl`
+commands or the stored data of the previous one, and migrations run forward on
+their own at startup. Security fixes ship as patch releases on the latest minor
+([SECURITY.md](SECURITY.md)). The experimental accounts API and delegated
+sign-in are excluded from that promise until they are declared stable; their
+security invariants are not.
 
-Quality checks, as of the gate: **2,046 web tests** across 109 files, a Go suite
-that is `-race` clean, `golangci-lint` at zero issues, and five CI jobs — build,
-MIME corpus, migrations against PostgreSQL 17, JMAP conformance, and the web
-pipeline.
+**What it has been validated against.** One stack: Mailcow with **Dovecot
+2.3.21.1**, the version the sync engine's IMAP behaviour (QRESYNC, CONDSTORE,
+NOTIFY, METADATA) was verified against. Mailcow **2026-11a and newer** is
+supported for the credential lifecycle; older releases work only for mailboxes
+whose IMAP, SMTP and Sieve switches are all on. Moov has run in production on
+real mailboxes — the largest with tens of thousands of messages — but on
+deployments its maintainers control. Other Dovecot builds and configurations
+are untested: if you run one, tell us how it goes.
+
+**What Moov writes to your mail server.** Moov never touches Mailcow's files or
+configuration. Through the protocols, it writes exactly what a mail client
+would, plus its own credentials:
+
+- **IMAP**: flags and keywords (read, starred, labels), moves (archive, Trash,
+  Spam, `Snoozed`), new folders you create, drafts, the copy in Sent, and
+  re-appended messages when a snooze wakes.
+- **SMTP**: the mail you send.
+- **ManageSieve**: the filters, vacation responder, blocked senders and
+  forwarding you configure, in scripts of its own. Scripts Moov did not write
+  are preserved byte for byte, and a backup is taken before Moov first takes
+  over the active script.
+- **IMAP METADATA**: the definitions of your labels.
+- **Mailcow API**: app passwords for the accounts it serves (minted, and
+  retired in two steps); and, only if the experimental accounts API is
+  enabled, mailboxes in the domain of each service-account key an operator
+  has issued.
+
+### Known limitations
+
+- **Onboarding is per mailbox.** An operator provisions each account with
+  `moovctl account add` (or through the experimental accounts API). There is no
+  bulk import and no self-service sign-up.
+- **Sign-in is HTTP Basic against Dovecot.** The PWA keeps the credential in
+  the tab's `sessionStorage` and sends it on each request. Server-side sessions
+  and "Sign in with Mailcow" (OAuth2) are planned.
+- **26 labels per folder** — the durable keyword budget of Maildir, explained
+  in the interface. Folders have no such limit.
+- **Deleting a folder takes seconds**, not milliseconds: IMAP requires it to be
+  released first.
+- **Not built**: Web Push (notifications need an open tab), multiple accounts
+  in one session, delegation, superstars, S/MIME, server-side one-click
+  unsubscribe (RFC 8058 POST), and the AI-gated Gmail features (importance,
+  categories), which are a later phase behind an explicit consent toggle. Each
+  is named, with its reason, in [§6 of the plan](docs/specs/L3-gmail-class-plan.md).
+- **JMAP gaps** are listed as explicit skips in the conformance suite, each with
+  its reason.
+
+The [gate report](docs/reports/gate-final-gmail-class.md) is published with its
+findings intact rather than summarized away, because a report that only lists
+successes is not an audit.
+
+Quality checks at release: **3,096 web tests** across 160 files, a Go suite
+that is `-race` clean, `golangci-lint` at zero issues, CodeQL, govulncheck and
+`npm audit` on every change and weekly, and the CI jobs for the build, the MIME
+corpus, migrations against PostgreSQL 17, JMAP conformance and the web pipeline.
 
 The spikes remain the reason the architecture was more than a hope:
 
@@ -317,13 +389,20 @@ internal/store/     PostgreSQL: schema, migrations, the whole query repertoire
 internal/blob/      Content-addressed raw messages, refcounted and GC'd
 internal/sync/      Orchestration: initial sync, incremental, watcher, reconciler
 internal/jmap/      The JMAP server: core, mail, submission, Sieve, quota, vendor extensions
-internal/jmaphttp/  The HTTP layer: auth, routing, SSE, blob upload/download, rate limiting
+internal/jmaphttp/  The HTTP layer: auth, routing, SSE, blobs, image proxy, branding, admin APIs
+internal/mailhtml/  Server-side HTML sanitization (layer 1 of 3)
 internal/sieve/     ManageSieve client and the Sieve generator
 internal/submit/    The transactional outbox: SMTP, undo window, Sent APPEND
 internal/index/     Search backend behind an interface
 internal/crypto/    AES-256-GCM for stored credentials
+internal/mailcow/   Mailcow API client
+internal/provision/ Account provisioning and credential minting
+internal/credcheck/ Diagnosis of a credential Mailcow refuses
+internal/accounts/  The accounts API (experimental)
+internal/branding/  Per-domain branding: validation and the single writer
+internal/metrics/   Prometheus exporter, no third-party dependency
 web/                The PWA — React + TypeScript (see web/README.md)
-deploy/             The pilot deployment (see deploy/README.md)
+deploy/             Deployment: compose stack, Caddy edge (see deploy/README.md)
 docs/               ADR, specifications, research, gate reports, spikes (see docs/README.md)
 tools/              corpuscheck (a CI guard), migrate
 testdata/           The pathological MIME corpus: 110 cases plus a manifest
@@ -346,6 +425,9 @@ why it exists. The short version:
 | [Final gate report](docs/reports/gate-final-gmail-class.md) | The independent audit that closed the program |
 | [Phase 0 synthesis](docs/research/00-sintesis-fase0.md) | Audited research synthesis and arbitrations |
 | [Spike reports S1–S4](docs/spikes/) | What was tested, and what was found |
+| [CHANGELOG](CHANGELOG.md) | What each release contains |
+| [GOVERNANCE](GOVERNANCE.md) | Who maintains Moov and how decisions are made |
+| [Code of Conduct](CODE_OF_CONDUCT.md) | Contributor Covenant 2.1 |
 
 > **A note on language.** The research documents, the ADR and the
 > specifications under `docs/` are written in **Spanish** — this project started
@@ -362,7 +444,9 @@ anything beyond a typo, open an issue before writing code: there is an accepted
 architecture, and a conversation is cheaper than a rejected pull request.
 
 Security vulnerabilities go through a private advisory, never a public issue:
-see [SECURITY.md](SECURITY.md).
+see [SECURITY.md](SECURITY.md). Everyone taking part is covered by the
+[Code of Conduct](CODE_OF_CONDUCT.md), and [GOVERNANCE.md](GOVERNANCE.md) says
+who maintains Moov and how decisions are made.
 
 ## License
 
