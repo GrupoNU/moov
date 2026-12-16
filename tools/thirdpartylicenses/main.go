@@ -44,7 +44,7 @@ type module struct {
 }
 
 // licenseName matches the conventional names of license and notice files:
-// LICENSE, LICENCE, COPYING, NOTICE, PATENTS, optionally followed by an
+// LICENSE (either spelling), COPYING, NOTICE, PATENTS, optionally followed by an
 // extension or a suffix such as "-MIT". Case-insensitive.
 var licenseName = regexp.MustCompile(`(?i)^(licen[cs]e|copying|notice|patents)([.-][a-z0-9.-]*)?$`)
 
@@ -87,7 +87,7 @@ func copyLicenses(src, dst string) (int, error) {
 		if !e.Type().IsRegular() || !isLicenseFile(e.Name()) {
 			continue
 		}
-		if err := os.MkdirAll(dst, 0o755); err != nil {
+		if err := os.MkdirAll(dst, 0o755); err != nil { // #nosec G301 -- public notices, world-readable in the image
 			return n, err
 		}
 		if err := copyFile(filepath.Join(src, e.Name()), filepath.Join(dst, e.Name())); err != nil {

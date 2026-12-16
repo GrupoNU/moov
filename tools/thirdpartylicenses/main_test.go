@@ -13,7 +13,7 @@ func TestIsLicenseFile(t *testing.T) {
 		"LICENSE.md":     true,
 		"LICENSE.txt":    true,
 		"License":        true,
-		"LICENCE":        true,
+		"LICENCE":        true, //nolint:misspell // the British spelling is a real license file name
 		"LICENSE-MIT":    true,
 		"COPYING":        true,
 		"NOTICE":         true,
