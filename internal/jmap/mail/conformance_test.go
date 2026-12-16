@@ -1015,10 +1015,13 @@ func TestConformancePhase2Gaps(t *testing.T) {
 	// Mailbox/set (W2), EventSource push (W4a), Email/set create + upload +
 	// EmailSubmission/Identity (W3 — email_create_test.go, upload_test.go,
 	// submission_test.go, internal/submit), and SearchSnippet/get (L3 epic E3 —
-	// snippet_test.go and TestConformanceSearchSnippet below). Keeping a closed
-	// gap in this list would be the same lie as omitting an open one.
+	// snippet_test.go and TestConformanceSearchSnippet below), and
+	// VacationResponse (L3 epic E6 — vacation.go, advertised whenever Sieve is
+	// configured; TestConformanceVacationSingleton and
+	// TestConformanceVacationSetRoundTrip in conformance_e6_test.go, whose
+	// header records the type's residual declines). Keeping a closed gap in
+	// this list would be the same lie as omitting an open one.
 	gaps := []struct{ name, reason string }{
-		{"VacationResponse", "phase 3; the capability is not advertised"},
 		// Thread/changes moved OUT of this register in L3 epic E4: migration
 		// 0009's threads table supplies the created_at and the merge tombstone
 		// the decline rested on lacking, and the method now answers for real
