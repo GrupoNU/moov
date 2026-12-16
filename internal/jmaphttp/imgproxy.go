@@ -149,7 +149,12 @@ type imageProxy struct {
 }
 
 // newImageProxy builds the proxy with a fresh random key.
-func newImageProxy() (*imageProxy, error) {
+//
+// deny is the operator's extra refusal list (MOOV_IMGPROXY_DENY, CONT-8):
+// the host's own public addresses, which pass every range check in vetIP
+// and would otherwise let the proxy GET Mailcow's, Postal's or Caddy's public
+// vhosts on the same machine by hairpin.
+func newImageProxy(deny []netip.Prefix) (*imageProxy, error) {
 	key := make([]byte, 32)
 	if _, err := rand.Read(key); err != nil {
 		return nil, fmt.Errorf("imgproxy: generating the signing key: %w", err)
@@ -161,6 +166,21 @@ func newImageProxy() (*imageProxy, error) {
 	}
 	p.lookupIP = p.defaultLookupIP
 	p.vet = vetIP
+	if len(deny) > 0 {
+		denied := append([]netip.Prefix(nil), deny...)
+		p.vet = func(addr netip.Addr) error {
+			if err := vetIP(addr); err != nil {
+				return err
+			}
+			ip := addr.Unmap()
+			for _, prefix := range denied {
+				if prefix.Contains(ip) {
+					return fmt.Errorf("address in the operator's deny list %s", prefix)
+				}
+			}
+			return nil
+		}
+	}
 	p.client = p.newClient()
 	return p, nil
 }
@@ -269,6 +289,7 @@ func (p *imageProxy) checkPort(u *url.URL) error {
 // own predicates cover. Each entry names its reason, because a bare CIDR list
 // is unreviewable.
 var forbiddenPrefixes = []netip.Prefix{
+	netip.MustParsePrefix("0.0.0.0/8"),       // "This network" (RFC 791); Linux dials 0.x as local.
 	netip.MustParsePrefix("100.64.0.0/10"),   // CGNAT — and the Tailscale VPN this VPS is on.
 	netip.MustParsePrefix("192.0.0.0/24"),    // IETF protocol assignments.
 	netip.MustParsePrefix("192.0.2.0/24"),    // TEST-NET-1.
@@ -282,6 +303,11 @@ var forbiddenPrefixes = []netip.Prefix{
 	netip.MustParsePrefix("2001:db8::/32"),   // IPv6 documentation.
 	netip.MustParsePrefix("2002::/16"),       // 6to4 — embeds an IPv4 address.
 	netip.MustParsePrefix("2001::/32"),       // Teredo — embeds an IPv4 address.
+	netip.MustParsePrefix("::/96"),           // IPv4-compatible (::a.b.c.d, deprecated) — embeds an IPv4 address.
+	netip.MustParsePrefix("100::/64"),        // IPv6 discard-only.
+	netip.MustParsePrefix("2001:10::/28"),    // ORCHID (deprecated).
+	netip.MustParsePrefix("2001:20::/28"),    // ORCHIDv2 — not globally routed.
+	netip.MustParsePrefix("fec0::/10"),       // Site-local (deprecated) — private by intent.
 }
 
 // vetIP refuses every address that is not plausibly "a public image host".
@@ -304,6 +330,9 @@ func vetIP(addr netip.Addr) error {
 		return errors.New("unspecified address")
 	case ip.IsMulticast(), ip.IsInterfaceLocalMulticast():
 		return errors.New("multicast address")
+	case !ip.IsGlobalUnicast():
+		// Fail closed on whatever the cases above did not name.
+		return errors.New("not a global unicast address")
 	}
 	for _, prefix := range forbiddenPrefixes {
 		if prefix.Contains(ip) {

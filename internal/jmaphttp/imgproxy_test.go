@@ -229,6 +229,13 @@ func TestVetIPRefusesEveryPrivateShape(t *testing.T) {
 		"192.0.2.10", "198.51.100.1", "203.0.113.9", // TEST-NETs
 		"198.18.0.1", "192.0.0.8", "192.88.99.1",
 		"64:ff9b::a00:1", "2001:db8::1", "2002:a00:1::1", "2001:0:1::1",
+		// CONT-8 (security audit 2026-12-15): the ranges the first list
+		// missed. "This network", IPv4-compatible IPv6 (::a.b.c.d, which some
+		// stacks still route to the embedded IPv4), the IPv6 discard prefix,
+		// deprecated site-local, and ORCHID v1/v2.
+		"0.1.2.3", "0.255.255.255",
+		"::a00:1", "::7f00:1", "::808:808",
+		"100::1", "fec0::1", "2001:10::1", "2001:20::1",
 	}
 	for _, raw := range refused {
 		if err := vetIP(netip.MustParseAddr(raw)); err == nil {
@@ -444,5 +451,40 @@ func TestImageProxyRefusesRedirectToNonHTTP(t *testing.T) {
 	rec := doReq(s, http.MethodGet, signedPath(t, s, upstream.URL+"/a.png"), "", false, nil)
 	if rec.Code != http.StatusBadGateway {
 		t.Fatalf("redirect to file: = %d, want 502", rec.Code)
+	}
+}
+
+// TestImageProxyDenyListCoversTheHostsOwnAddresses is CONT-8's second half.
+// The server's own PUBLIC addresses pass every range check, so the proxy
+// could GET the public vhosts of Mailcow, Postal or Caddy on the same host by
+// hairpin. MOOV_IMGPROXY_DENY lets the operator name them; they are refused
+// at signing (literal) and at dial time (resolved), like any private range.
+func TestImageProxyDenyListCoversTheHostsOwnAddresses(t *testing.T) {
+	s, _, _, _ := newTestServer(t, func(c *Config) {
+		c.ImageProxyDeny = []netip.Prefix{
+			netip.MustParsePrefix("93.184.216.0/24"),
+			netip.MustParsePrefix("2606:2800:220:1::1/128"),
+		}
+	})
+	for _, raw := range []string{"93.184.216.34", "2606:2800:220:1::1", "::ffff:93.184.216.34"} {
+		if err := s.imgproxy.vet(netip.MustParseAddr(raw)); err == nil {
+			t.Errorf("vet(%s) = nil, want the deny list to refuse it", raw)
+		}
+	}
+	if err := s.imgproxy.vet(netip.MustParseAddr("8.8.8.8")); err != nil {
+		t.Errorf("vet(8.8.8.8) = %v, want nil (not denied)", err)
+	}
+	if p := s.imgproxy.signedPathFor("https://93.184.216.34/a.png"); p != "" {
+		t.Error("a literal denied address was signed")
+	}
+
+	// A hostname resolving to a denied address is refused at dial time.
+	s.imgproxy.lookupIP = func(context.Context, string) ([]netip.Addr, error) {
+		return []netip.Addr{netip.MustParseAddr("93.184.216.34")}, nil
+	}
+	s.imgproxy.client = s.imgproxy.newClient()
+	rec := doReq(s, http.MethodGet, signedPath(t, s, "https://own-vhost.example/a.png"), "", false, nil)
+	if rec.Code != http.StatusBadGateway {
+		t.Fatalf("hairpin to a denied address = %d, want the generic 502", rec.Code)
 	}
 }

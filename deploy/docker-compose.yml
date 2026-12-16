@@ -189,6 +189,9 @@ services:
       # believed, so the per-IP rate limiters see real clients (AUTH-2).
       # Empty keeps the TCP peer — every client then shares Caddy's address.
       MOOV_TRUSTED_PROXIES: ${MOOV_TRUSTED_PROXIES:-}
+      # The host's own public addresses, which the remote-image proxy must
+      # never fetch from (CONT-8); private ranges are always refused anyway.
+      MOOV_IMGPROXY_DENY: ${MOOV_IMGPROXY_DENY:-}
 
       # --- Branding (W-A1): per-host brand, PWA manifest and icons.
       # The path INSIDE the container; the host side is the bind mount below.

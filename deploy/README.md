@@ -1218,6 +1218,24 @@ Two related changes of the same date:
 A genuine per-source-IP limit at the edge would still need a custom Caddy build
 with `caddy-ratelimit`; stock `caddy:2-alpine` has no such directive.
 
+### The image proxy and the host's own addresses
+
+The remote-image proxy (`/jmap/imgproxy`) fetches images for the reader and
+refuses, at signing and again at every dial and redirect, every private,
+loopback, link-local, CGNAT and special-purpose address — what DNS answers, not
+what the URL says. What it cannot know is which **public** addresses are this
+machine's own. Without that, an image URL pointing at the host's own public IP
+makes the proxy GET Mailcow's, Postal's or Caddy's public vhosts from inside the
+host (a blind GET: only a raster image ever comes back). Name them:
+
+```bash
+# deploy/.env — every public address of this host
+MOOV_IMGPROXY_DENY=203.0.113.10,203.0.113.11
+```
+
+Comma-separated CIDRs or bare addresses; refused exactly like a private range.
+Empty (the default) adds nothing to the built-in list.
+
 ### Rollback — closing the door
 
 ```bash
