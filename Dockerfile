@@ -82,8 +82,9 @@ RUN go build -o /tmp/thirdpartylicenses ./tools/thirdpartylicenses \
       /tmp/thirdpartylicenses -out /out/doc/third_party/go ./cmd/moovd ./cmd/moovctl \
  && cp LICENSE NOTICE /out/doc/
 
-# An empty directory for the runtime stage to copy in as the blob root. It has
-# to be built HERE because the distroless runtime has no mkdir to make it with.
+# An empty directory for the runtime stage to copy in as the blob root and the
+# branding directory. It has to be built HERE because the distroless runtime
+# has no mkdir to make it with.
 RUN mkdir -p /blobroot
 
 # ---------------------------------------------------------------------------
@@ -124,6 +125,12 @@ COPY --from=build --chown=nonroot:nonroot /blobroot /var/lib/moov/blobs
 # rather than writing blobs into the container's writable layer, where they would
 # vanish on the next `docker compose up -d --force-recreate`.
 VOLUME ["/var/lib/moov/blobs"]
+
+# The per-domain branding directory (MOOV_BRANDING_DIR), owned by nonroot for
+# the same reason as the blob root: a named volume mounted here inherits this
+# owner, and the brand panel and `moovctl branding set` write into it. A
+# root-owned volume fails those writes with "permission denied".
+COPY --from=build --chown=nonroot:nonroot /blobroot /etc/moov/branding
 
 # License, NOTICE and the third-party notices (root-owned, read-only to the
 # daemon: nothing at runtime needs to write them).
