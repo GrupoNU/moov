@@ -178,57 +178,7 @@ func installSyncCollectors(m *metrics.Metrics, st *store.Store, logger *slog.Log
 	snapshot := func() (lag, breaker []metrics.Sample) {
 		ctx, cancel := context.WithTimeout(context.Background(), scrapeCollectTimeout)
 		defer cancel()
-
-		accounts, err := st.ListAccounts(ctx)
-		if err != nil {
-			logger.Warn("metrics: listing accounts failed", "error", err)
-			return nil, nil
-		}
-
-		now := time.Now()
-		for _, a := range accounts {
-			checkpoints, err := st.ListCheckpoints(ctx, a.ID)
-			if err != nil {
-				logger.Warn("metrics: listing checkpoints failed", "account", a.ID, "error", err)
-				continue
-			}
-			label := metrics.Labels{"account": strconv.FormatInt(a.ID, 10)}
-
-			anyOpen := false
-			for _, cp := range checkpoints {
-				if cp.BreakerState == store.BreakerOpen {
-					anyOpen = true
-				}
-			}
-
-			// An account with no checkpoints at all has nothing to report on
-			// the breaker gauge; emitting a 0 would read as "healthy".
-			if len(checkpoints) > 0 {
-				breaker = append(breaker, metrics.Sample{Labels: label, Value: boolGauge(anyOpen)})
-			}
-
-			// The lag comes from AccountLastProgressAt, NOT from the checkpoint
-			// rows read just above, and the difference is the whole point of
-			// that method existing: sync_log.last_success_at is written by the
-			// initial sync and by the watcher's connection handshake, while the
-			// steady state — every incremental pass that stores a message —
-			// advances mailboxes.last_synced_at. A gauge built on the
-			// checkpoints alone reported 8.6 days of lag on the pilot for an
-			// account that was delivering mail in seconds, and had to be
-			// documented as un-alertable. See store.AccountLastProgressAt.
-			progress, err := st.AccountLastProgressAt(ctx, a.ID)
-			if err != nil {
-				logger.Warn("metrics: reading sync progress failed", "account", a.ID, "error", err)
-				continue
-			}
-			if progress == nil {
-				// Never synced: no lag to report. An absent series is honest;
-				// a zero would read as "perfectly fresh".
-				continue
-			}
-			lag = append(lag, metrics.Sample{Labels: label, Value: now.Sub(*progress).Seconds()})
-		}
-		return lag, breaker
+		return syncSnapshot(ctx, st, time.Now(), logger)
 	}
 
 	// The two collectors run within the same scrape, microseconds apart. Rather
@@ -245,6 +195,75 @@ func installSyncCollectors(m *metrics.Metrics, st *store.Store, logger *slog.Log
 		_, breaker := cache.get()
 		return breaker
 	})
+}
+
+// syncSnapshotSource is the slice of the store a scrape reads.
+type syncSnapshotSource interface {
+	ListAccounts(ctx context.Context) ([]store.Account, error)
+	ListCheckpoints(ctx context.Context, accountID int64) ([]store.SyncCheckpoint, error)
+	AccountLastProgressAt(ctx context.Context, accountID int64) (*time.Time, error)
+}
+
+// syncSnapshot computes the lag and breaker samples of one scrape.
+//
+// A DISABLED account produces no sample at all (security audit follow-up,
+// 2026-12-15): the engine does not sync it — suspended, being deleted, or
+// switched off with `moovctl account disable` — so its last progress only
+// ages, and a lag series for it is a guaranteed false alert. Its absence is
+// the honest reading, the same rule as "never synced" below.
+func syncSnapshot(ctx context.Context, st syncSnapshotSource, now time.Time, logger *slog.Logger) (lag, breaker []metrics.Sample) {
+	accounts, err := st.ListAccounts(ctx)
+	if err != nil {
+		logger.Warn("metrics: listing accounts failed", "error", err)
+		return nil, nil
+	}
+
+	for _, a := range accounts {
+		if a.State == store.AccountDisabled {
+			continue
+		}
+		checkpoints, err := st.ListCheckpoints(ctx, a.ID)
+		if err != nil {
+			logger.Warn("metrics: listing checkpoints failed", "account", a.ID, "error", err)
+			continue
+		}
+		label := metrics.Labels{"account": strconv.FormatInt(a.ID, 10)}
+
+		anyOpen := false
+		for _, cp := range checkpoints {
+			if cp.BreakerState == store.BreakerOpen {
+				anyOpen = true
+			}
+		}
+
+		// An account with no checkpoints at all has nothing to report on
+		// the breaker gauge; emitting a 0 would read as "healthy".
+		if len(checkpoints) > 0 {
+			breaker = append(breaker, metrics.Sample{Labels: label, Value: boolGauge(anyOpen)})
+		}
+
+		// The lag comes from AccountLastProgressAt, NOT from the checkpoint
+		// rows read just above, and the difference is the whole point of
+		// that method existing: sync_log.last_success_at is written by the
+		// initial sync and by the watcher's connection handshake, while the
+		// steady state — every incremental pass that stores a message —
+		// advances mailboxes.last_synced_at. A gauge built on the
+		// checkpoints alone reported 8.6 days of lag on the pilot for an
+		// account that was delivering mail in seconds, and had to be
+		// documented as un-alertable. See store.AccountLastProgressAt.
+		progress, err := st.AccountLastProgressAt(ctx, a.ID)
+		if err != nil {
+			logger.Warn("metrics: reading sync progress failed", "account", a.ID, "error", err)
+			continue
+		}
+		if progress == nil {
+			// Never synced: no lag to report. An absent series is honest;
+			// a zero would read as "perfectly fresh".
+			continue
+		}
+		lag = append(lag, metrics.Sample{Labels: label, Value: now.Sub(*progress).Seconds()})
+	}
+	return lag, breaker
 }
 
 // scrapeCache memoizes one store read across the collectors of a single scrape.
