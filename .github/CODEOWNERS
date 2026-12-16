@@ -1,0 +1,26 @@
+# Moov Mail — code owners (INFRA-18).
+#
+# The paths below decide what runs, what ships, or what third-party code is
+# trusted, so a change to any of them needs a review from an owner. Enforced
+# when branch protection on main requires review from Code Owners.
+#
+# Later rules take precedence. There is no catch-all owner on purpose: the
+# rest of the tree follows the normal review rules in CONTRIBUTING.md.
+
+# Third-party code that ships, and Moov's patches to it.
+/vendor/            @GrupoNU
+/patches/           @GrupoNU
+/go.mod             @GrupoNU
+/go.sum             @GrupoNU
+/web/package.json       @GrupoNU
+/web/package-lock.json  @GrupoNU
+
+# CI, release, signing and dependency automation.
+/.github/           @GrupoNU
+
+# What builds the release images, and what runs them.
+Dockerfile          @GrupoNU
+*.Dockerfile        @GrupoNU
+/.dockerignore      @GrupoNU
+/web/docker/        @GrupoNU
+/deploy/            @GrupoNU
