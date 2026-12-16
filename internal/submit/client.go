@@ -262,6 +262,45 @@ func Send(ctx context.Context, cfg Config, env Envelope, msg io.Reader, onAccept
 	return out, nil
 }
 
+// Probe proves a credential opens submission: connect, EHLO, STARTTLS,
+// AUTH PLAIN, QUIT. No envelope is started and nothing is sent.
+//
+// It is the SMTP third of the proof a freshly minted credential must pass
+// before it replaces a working one (L2-credential-lifecycle §4.2 step 5). A
+// credential can open IMAP and be refused here - Mailcow grants protocols per
+// app password - and finding that out at the user's first send is too late.
+//
+// The error is this package's *Error with Phase set: PhaseAuth with a 5yz
+// code is the server REFUSING the credential (IsAuthRefused); anything else -
+// a dial failure, a TLS problem, a 4yz - says nothing about the credential.
+func Probe(ctx context.Context, cfg Config) error {
+	cfg = cfg.withDefaults()
+	if cfg.Username == "" || cfg.Password == "" {
+		return &Error{Phase: PhaseAuth, Err: errors.New("a username and a password are required to probe")}
+	}
+	s, err := open(ctx, cfg)
+	if err != nil {
+		return err
+	}
+	defer s.close()
+	if err := s.hello(ctx); err != nil {
+		return err
+	}
+	if err := s.authenticate(); err != nil {
+		return err
+	}
+	s.quit()
+	return nil
+}
+
+// IsAuthRefused reports whether err is the server permanently refusing the
+// credential at AUTH (535 and its 5yz siblings). A transient 4yz at AUTH - the
+// authentication backend being down - is NOT a refusal.
+func IsAuthRefused(err error) bool {
+	var se *Error
+	return errors.As(err, &se) && se.Phase == PhaseAuth && se.Permanent()
+}
+
 // ---------------------------------------------------------------------------
 // the session
 // ---------------------------------------------------------------------------
