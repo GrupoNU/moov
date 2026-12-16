@@ -2003,7 +2003,7 @@ function signatureIntent(intent: ComposeIntent): "new" | "reply" {
  * `Nombre <buzón>` only when the name adds something. When the display name IS
  * the address — the default on every account this product provisions — the pair
  * is the same string twice, which is what made the row read
- * "moov-test@example.com <moov-test@example.com>".
+ * "moov-test@example.test <moov-test@example.test>".
  *
  * Compared case-insensitively because a mailbox's local part is case-preserving
  * but not case-sensitive, and a name that differs from its address only in

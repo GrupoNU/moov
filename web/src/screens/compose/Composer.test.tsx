@@ -21,7 +21,7 @@ import { newDraft } from "./composerState";
 const identity: Identity = {
   id: "primary",
   name: "Moov Test",
-  email: "moov-test@example.com",
+  email: "moov-test@example.test",
   replyTo: null,
   bcc: null,
   textSignature: "",

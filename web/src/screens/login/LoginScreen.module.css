@@ -4,7 +4,7 @@
  * # The grid
  *
  * Two columns on wide viewports: FORM on the left, brand on the right
- * (product decision, Diego 2026-08-25). The brand half keeps the LARGER share
+ * (product decision, 2026-08-25). The brand half keeps the LARGER share
  * (1fr vs 1.1fr) because the form column has a max-width on its card — without
  * the bias, the form column's leftover whitespace makes the split look
  * accidental. The brand side is the one that should feel generous.

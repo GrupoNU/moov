@@ -5,7 +5,7 @@
  *
  * The pilot's language is Spanish and the product's language is English, and
  * both are true at once: the code, comments and identifiers are English (the
- * project convention), while Diego's pilot users read Spanish. Hardcoding
+ * project convention), while the first users read Spanish. Hardcoding
  * either one into components would force a rewrite to serve the other.
  *
  * So every user-visible string in the app comes from here, keyed by a
@@ -29,8 +29,8 @@
  *
  * # The brand name is a parameter, never a literal
  *
- * The product is installed under the host's own name: on mail.client-a.example
- * it is "Área Mail", not Moov. So every string that names the product takes
+ * The product is installed under the host's own name: on mail.acme.example
+ * it is "Acme Mail", not Moov. So every string that names the product takes
  * the brand as its FIRST and ONLY parameter, `(brand: string) => string`, and
  * `useTranslation` binds it — call sites still write `t("filters.activate")`
  * and get "Activar las reglas de Área Mail". Threading the brand through every

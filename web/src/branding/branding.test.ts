@@ -120,7 +120,7 @@ describe("mergeBranding", () => {
   it("takes a dark logo variant, and defaults it to empty", () => {
     /*
      * A wordmark is usually one fixed colour, and the common upload is a dark
-     * one — Client-A's is pure black, invisible on the login panel's dark
+     * one — Acme's is pure black, invisible on the login panel's dark
      * gradient. The second asset is optional: "" is the normal case and means
      * "no dark variant", which BrandMark answers with a light plate rather
      * than by recolouring somebody's logo.

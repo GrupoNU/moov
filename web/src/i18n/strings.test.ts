@@ -7,8 +7,8 @@ import { brandName, en, es, type BrandName, type StringKey } from "./strings";
 
 /**
  * The product is installed under the HOST's name, so a user-visible string
- * that says "Moov" on mail.client-a.example is wrong — the reader has never
- * heard of Moov and is looking at Área Mail.
+ * that says "Moov" on mail.acme.example is wrong — the reader has never
+ * heard of Moov and is looking at Acme Mail.
  *
  * This is the test that keeps it that way. It walks both locale tables and
  * fails on any string that names the product, so the next hardcoded "Moov"

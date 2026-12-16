@@ -592,14 +592,14 @@ describe("the account section", () => {
 
     const field = screen.getByRole("textbox", { name: en["settings.identity.nameLabel"] });
     await user.clear(field);
-    await user.type(field, "  Diego Client-B  ");
+    await user.type(field, "  Ana Rivera  ");
     expect(onSaveName).not.toHaveBeenCalled();
 
     await user.tab();
-    expect(onSaveName).toHaveBeenCalledWith("Diego Client-B");
+    expect(onSaveName).toHaveBeenCalledWith("Ana Rivera");
     // What was STORED is what the input shows: keeping the spaces on screen
     // would be the field claiming a value the server never got.
-    expect(field).toHaveValue("Diego Client-B");
+    expect(field).toHaveValue("Ana Rivera");
     expect(await screen.findByText(en["settings.saved"])).toBeInTheDocument();
   });
 

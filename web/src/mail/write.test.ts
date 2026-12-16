@@ -499,7 +499,7 @@ describe("uploadUrlFor", () => {
    * elsewhere.
    */
   it("reduces an absolute advertised URL to its path", () => {
-    expect(uploadUrlFor("https://moov.example.com/jmap/upload/{accountId}", "a1")).toBe(
+    expect(uploadUrlFor("https://moov.example.test/jmap/upload/{accountId}", "a1")).toBe(
       "/jmap/upload/a1",
     );
   });
@@ -603,7 +603,7 @@ describe("setKeywords — the atomic swap a rename needs", () => {
 
 describe("normalizeIdentityName", () => {
   it("trims, because whitespace is invisible in an input and visible on the wire", () => {
-    expect(normalizeIdentityName("  Diego Client-B  ")).toBe("Diego Client-B");
+    expect(normalizeIdentityName("  Ana Rivera  ")).toBe("Ana Rivera");
   });
 
   it("caps the length, because the name rides in every From header", () => {
@@ -627,11 +627,11 @@ describe("setIdentityName", () => {
     const { client, requests } = scriptedClient(
       response(["Identity/set", { updated: { primary: null }, newState: "2" }, "i"]),
     );
-    const outcome = await setIdentityName(client, "a", "primary", "  Diego Client-B ");
+    const outcome = await setIdentityName(client, "a", "primary", "  Ana Rivera ");
 
     const call = (requests[0]?.methodCalls as [string, Record<string, unknown>, string][])[0];
     expect(call?.[0]).toBe("Identity/set");
-    expect(call?.[1].update).toEqual({ primary: { name: "Diego Client-B" } });
+    expect(call?.[1].update).toEqual({ primary: { name: "Ana Rivera" } });
     expect(hasFailures(outcome)).toBe(false);
   });
 

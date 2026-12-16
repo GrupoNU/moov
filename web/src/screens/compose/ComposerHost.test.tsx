@@ -44,7 +44,7 @@ if (typeof HTMLDialogElement !== "undefined") {
 const identity: Identity = {
   id: "primary",
   name: "Moov Test",
-  email: "moov-test@example.com",
+  email: "moov-test@example.test",
   replyTo: null,
   bcc: null,
   textSignature: "",
@@ -83,7 +83,7 @@ function original(): Email {
     keywords: {},
     subject: "Arquitectura",
     from: [{ name: "Ana Pérez", email: "ana@example.com" }],
-    to: [{ name: "Moov Test", email: "moov-test@example.com" }],
+    to: [{ name: "Moov Test", email: "moov-test@example.test" }],
     receivedAt: "2026-08-20T10:00:00Z",
     textBody: [
       {
@@ -169,7 +169,7 @@ describe("the inline host — a reply at the foot of the conversation", () => {
   function replyProps(): Partial<React.ComponentProps<typeof Composer>> {
     return {
       host: "inline",
-      draft: replyDraft(original(), "moov-test@example.com", false, QUOTING),
+      draft: replyDraft(original(), "moov-test@example.test", false, QUOTING),
     };
   }
 
@@ -232,7 +232,7 @@ describe("the pop-out — the same draft, moved to the card", () => {
   it("is offered only on the inline host, and only with a handler", () => {
     renderComposer({
       host: "inline",
-      draft: replyDraft(original(), "moov-test@example.com", false, QUOTING),
+      draft: replyDraft(original(), "moov-test@example.test", false, QUOTING),
       onPopOut: vi.fn(),
     });
     expect(screen.getByRole("button", { name: /separate window/i })).not.toBeNull();
@@ -241,7 +241,7 @@ describe("the pop-out — the same draft, moved to the card", () => {
   it("hands back the recipients and the body, not the draft it opened with", async () => {
     const user = userEvent.setup();
     const onPopOut = vi.fn();
-    const draft = replyDraft(original(), "moov-test@example.com", false, QUOTING);
+    const draft = replyDraft(original(), "moov-test@example.test", false, QUOTING);
     renderComposer({ host: "inline", draft, onPopOut });
 
     // Type into the body, then pop out. What the host receives must contain
@@ -266,7 +266,7 @@ describe("the pop-out — the same draft, moved to the card", () => {
   it("carries the seedKey UNCHANGED, so the body is not re-seeded on the way", async () => {
     const user = userEvent.setup();
     const onPopOut = vi.fn();
-    const draft = replyDraft(original(), "moov-test@example.com", false, QUOTING);
+    const draft = replyDraft(original(), "moov-test@example.test", false, QUOTING);
     renderComposer({ host: "inline", draft, onPopOut });
 
     await user.click(screen.getByRole("button", { name: /separate window/i }));
@@ -279,7 +279,7 @@ describe("the pop-out — the same draft, moved to the card", () => {
     const user = userEvent.setup();
     const onPopOut = vi.fn();
     const draft: ComposerDraft = {
-      ...replyDraft(original(), "moov-test@example.com", false, QUOTING),
+      ...replyDraft(original(), "moov-test@example.test", false, QUOTING),
       existingDraftId: "draft-77",
     };
     renderComposer({ host: "inline", draft, onPopOut });
@@ -308,7 +308,7 @@ describe("Escape, which the two hosts answer differently", () => {
     const onClose = vi.fn();
     renderComposer({
       host: "inline",
-      draft: replyDraft(original(), "moov-test@example.com", false, QUOTING),
+      draft: replyDraft(original(), "moov-test@example.test", false, QUOTING),
       onClose,
     });
     await user.keyboard("{Escape}");
@@ -323,7 +323,7 @@ describe("the focus handle the host uses for a second reply intent", () => {
     const onFocusHandle = vi.fn();
     renderComposer({
       host: "inline",
-      draft: replyDraft(original(), "moov-test@example.com", false, QUOTING),
+      draft: replyDraft(original(), "moov-test@example.test", false, QUOTING),
       onFocusHandle,
     });
     expect(onFocusHandle).toHaveBeenCalledTimes(1);

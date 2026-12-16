@@ -125,8 +125,8 @@ describe("senderLabel", () => {
   it("falls back to the FULL address, never the local part", () => {
     // "info" alone would be ambiguous across domains — a list that shows two
     // different people as the same name is a list that misleads.
-    expect(senderLabel(email("e1", { from: { name: null, email: "info@client-a.example" } }))).toBe(
-      "info@client-a.example",
+    expect(senderLabel(email("e1", { from: { name: null, email: "info@acme.example" } }))).toBe(
+      "info@acme.example",
     );
   });
 

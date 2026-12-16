@@ -6,7 +6,7 @@ import { JmapClient, type JmapSession } from "./jmap";
  * Regression tests for the same-origin rule.
  *
  * THE BUG THIS PINS: the Session object advertises ABSOLUTE URLs
- * (`https://moov.example.com/jmap/api`). The client originally used them
+ * (`https://moov.example.test/jmap/api`). The client originally used them
  * verbatim, which worked in production — where the app is served from that
  * origin — and failed everywhere else with a CORS preflight rejection. It was
  * caught in a real browser: the message list loaded (its request went out
@@ -23,12 +23,12 @@ function sessionWith(overrides: Partial<JmapSession>): JmapSession {
     capabilities: {},
     accounts: {},
     primaryAccounts: {},
-    username: "moov-test@example.com",
-    apiUrl: "https://moov.example.com/jmap/api",
+    username: "moov-test@example.test",
+    apiUrl: "https://moov.example.test/jmap/api",
     downloadUrl:
-      "https://moov.example.com/jmap/download/{accountId}/{blobId}/{name}?accept={type}",
-    uploadUrl: "https://moov.example.com/jmap/upload/{accountId}",
-    eventSourceUrl: "https://moov.example.com/jmap/eventsource",
+      "https://moov.example.test/jmap/download/{accountId}/{blobId}/{name}?accept={type}",
+    uploadUrl: "https://moov.example.test/jmap/upload/{accountId}",
+    eventSourceUrl: "https://moov.example.test/jmap/eventsource",
     state: "abc",
     ...overrides,
   };
@@ -92,7 +92,7 @@ describe("the API URL stays same-origin", () => {
     // The path is honoured...
     expect(calls[0]).toContain("/jmap/api");
     // ...but never the origin, which would be a cross-origin request.
-    expect(calls[0]).not.toContain("https://moov.example.com");
+    expect(calls[0]).not.toContain("https://moov.example.test");
   });
 
   it("honours a path the server changes", async () => {
@@ -100,7 +100,7 @@ describe("the API URL stays same-origin", () => {
     const fetchImpl = recordingFetch(calls);
 
     const client = await clientWithSession(
-      sessionWith({ apiUrl: "https://moov.example.com/v2/jmap/api" }),
+      sessionWith({ apiUrl: "https://moov.example.test/v2/jmap/api" }),
       fetchImpl,
     );
     await client.call([["Core/echo", {}, "e"]]);
@@ -115,7 +115,7 @@ describe("downloadUrlFor", () => {
 
     const url = client.downloadUrlFor("a1", "deadbeef", "informe.pdf", "application/pdf");
 
-    expect(url).not.toContain("https://moov.example.com");
+    expect(url).not.toContain("https://moov.example.test");
     expect(url).toContain("/jmap/download/a1/deadbeef/informe.pdf");
     expect(url).not.toContain("{");
   });

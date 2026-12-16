@@ -43,7 +43,7 @@ describe("searchableText", () => {
       mail("m1", {
         subject: "Reunión",
         from: [{ name: "Ada Lovelace", email: "al@example.com" }],
-        to: [{ name: null, email: "user@example.org" }],
+        to: [{ name: null, email: "me@example.test" }],
         preview: "Nos vemos el martes",
       }),
     );
@@ -52,7 +52,7 @@ describe("searchableText", () => {
     expect(text).toContain("ada lovelace");
     // The address too: searching "al@" must find a sender whose name is set.
     expect(text).toContain("al@example.com");
-    expect(text).toContain("user@example.org");
+    expect(text).toContain("me@example.test");
     expect(text).toContain("nos vemos el martes");
   });
 

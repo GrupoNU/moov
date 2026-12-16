@@ -1068,7 +1068,7 @@ function NotificationsRow({ prefs }: { readonly prefs: PrefsApi }): React.JSX.El
  * Provisioning creates the identity with `name` set to the ADDRESS
  * (`internal/store/identities.go`), which is a safe default and a terrible
  * one to be stuck with: every message the user sends goes out as a bare
- * `user@example.org` with no human name, and until now nothing in the app
+ * `me@example.test` with no human name, and until now nothing in the app
  * could change it. `Identity/set` accepted `name` the whole time (RFC 8621 §6
  * types it MUTABLE); the field was simply never built. Gmail puts the same
  * control in Cuentas → "Enviar como" → nombre.

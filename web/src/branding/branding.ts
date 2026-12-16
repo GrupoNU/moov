@@ -49,7 +49,7 @@ export interface Branding {
    * none.
    *
    * A wordmark is usually one fixed colour, and the common upload is a dark
-   * one: Client-A's is pure black, which is invisible on the login brand
+   * one: Acme's is pure black, which is invisible on the login brand
    * panel's dark gradient and in the dark theme's top bar. A second asset is
    * the only honest fix — recolouring somebody's logo in CSS (a filter, a
    * blend mode) mangles any logo that is not a flat silhouette.

@@ -325,7 +325,7 @@ describe("derivePalette — the tonal containers", () => {
 
   it("keeps neighbouring tones perceptibly apart, over the whole sweep", () => {
     /*
-     * The defect this pins, measured live on mail.example.org: with primary
+     * The defect this pins, measured live on a production host: with primary
      * #b8faff the trio came out #afebef / #b6f1f6 / #cffcff and the owner saw
      * ONE colour. He was right — a pastel's chroma is already under a shared
      * ceiling, so the only axis left was lightness, and 0.90/0.92/0.96 is not

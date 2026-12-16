@@ -14,13 +14,13 @@ const EMAIL: Email = {
   id: "m1",
   subject: "Pago factura mayo",
   from: [{ name: "Juan López", email: "juan@claro.example" }],
-  to: [{ name: null, email: "user@example.org" }],
+  to: [{ name: null, email: "me@example.test" }],
   cc: [{ name: "Ana", email: "ana@x" }],
   replyTo: [{ name: null, email: "cobranzas@claro.example" }],
   receivedAt: "2026-06-29T13:23:00Z",
 };
 
-function renderSummary(email: Email = EMAIL, own: readonly string[] = ["user@example.org"]) {
+function renderSummary(email: Email = EMAIL, own: readonly string[] = ["me@example.test"]) {
   render(
     <I18nProvider locale="es">
       <RecipientSummary email={email} ownAddresses={own} />
@@ -38,7 +38,7 @@ describe("the phrase", () => {
 
   it("names the others when the reader is not a recipient", () => {
     renderSummary(EMAIL, []);
-    expect(screen.getByRole("button", { name: /^para diego@gruponu\.com, ana$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^para me@example\.test, ana$/i })).toBeInTheDocument();
   });
 
   it("renders nothing for a message with no recipients", () => {
@@ -56,7 +56,7 @@ describe("the caret", () => {
     const toggle = screen.getByRole("button", { name: /^para mí/i });
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Juan López <juan@claro.example>")).toBeInTheDocument();
-    expect(screen.getByText("user@example.org")).toBeInTheDocument();
+    expect(screen.getByText("me@example.test")).toBeInTheDocument();
     expect(screen.getByText("Ana <ana@x>")).toBeInTheDocument();
     expect(screen.getByText("cobranzas@claro.example")).toBeInTheDocument();
     expect(screen.getByText("Pago factura mayo")).toBeInTheDocument();

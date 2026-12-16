@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { formatAddress, recipientSummary } from "./recipientSummary";
 
-const ME = ["user@example.org"];
+const ME = ["me@example.test"];
 
 describe("the 'para mí' phrase", () => {
   it("says 'mí' alone when the reader is the only recipient", () => {
     expect(
-      recipientSummary({ to: [{ name: "Diego", email: "user@example.org" }] }, ME, "mí"),
+      recipientSummary({ to: [{ name: "Diego", email: "Me@Example.TEST" }] }, ME, "mí"),
     ).toBe("mí");
   });
 
@@ -15,7 +15,7 @@ describe("the 'para mí' phrase", () => {
     expect(
       recipientSummary(
         {
-          to: [{ name: "Ana", email: "ana@x" }, { name: null, email: "user@example.org" }],
+          to: [{ name: "Ana", email: "ana@x" }, { name: null, email: "me@example.test" }],
           cc: [{ name: "Carlos", email: "carlos@x" }],
         },
         ME,

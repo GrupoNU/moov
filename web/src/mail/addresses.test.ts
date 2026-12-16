@@ -17,10 +17,10 @@ import {
 describe("isValidEmail", () => {
   it("accepts the addresses people actually have", () => {
     for (const address of [
-      "moov-test@example.com",
+      "moov-test@example.test",
       "a@b.co",
       "first.last+tag@sub.example.com",
-      "user2@example.org",
+      "a.rivera@example.test",
       "usuario@dominio.com.ar",
       "josé@ejemplo.es",
     ]) {

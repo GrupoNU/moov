@@ -26,7 +26,7 @@ const fakeSession: JmapSession = {
   capabilities: {},
   accounts: {},
   primaryAccounts: {},
-  username: "moov-test@example.com",
+  username: "moov-test@example.test",
   apiUrl: "/jmap/api",
   downloadUrl: "",
   uploadUrl: "",
@@ -126,8 +126,8 @@ describe("the login form", () => {
       expect(email).toHaveFocus();
     });
 
-    await user.keyboard("moov-test@example.com");
-    expect(email).toHaveValue("moov-test@example.com");
+    await user.keyboard("moov-test@example.test");
+    expect(email).toHaveValue("moov-test@example.test");
 
     // Tab reaches the password field, then the visibility toggle, then submit.
     await user.tab();
@@ -172,7 +172,7 @@ describe("the password visibility toggle", () => {
 
     await user.type(
       screen.getByLabelText(en["login.emailLabel"]),
-      "moov-test@example.com",
+      "moov-test@example.test",
     );
     await user.type(screen.getByLabelText(en["login.passwordLabel"]), "secret");
 
@@ -252,7 +252,7 @@ describe("server errors reach the screen with their meaning intact", () => {
 
     await user.type(
       screen.getByLabelText(en["login.emailLabel"]),
-      "moov-test@example.com",
+      "moov-test@example.test",
     );
     await user.type(screen.getByLabelText(en["login.passwordLabel"]), "wrong");
     await user.click(screen.getByRole("button", { name: en["login.submit"] }));
@@ -334,7 +334,7 @@ describe("server errors reach the screen with their meaning intact", () => {
 
     await user.type(
       screen.getByLabelText(en["login.emailLabel"]),
-      "moov-test@example.com",
+      "moov-test@example.test",
     );
     await user.type(screen.getByLabelText(en["login.passwordLabel"]), "wrong");
     await user.click(screen.getByRole("button", { name: en["login.submit"] }));
@@ -342,7 +342,7 @@ describe("server errors reach the screen with their meaning intact", () => {
     await screen.findByRole("alert");
     // Clearing the email on failure would make the user retype it every time.
     expect(screen.getByLabelText(en["login.emailLabel"])).toHaveValue(
-      "moov-test@example.com",
+      "moov-test@example.test",
     );
   });
 });
@@ -435,7 +435,7 @@ describe("branding", () => {
 
     await user.type(
       screen.getByLabelText(en["login.emailLabel"]),
-      "moov-test@example.com",
+      "moov-test@example.test",
     );
     await user.type(screen.getByLabelText(en["login.passwordLabel"]), "x");
     await user.click(screen.getByRole("button", { name: en["login.submit"] }));
@@ -459,7 +459,7 @@ describe("the submitting state", () => {
 
     await user.type(
       screen.getByLabelText(en["login.emailLabel"]),
-      "moov-test@example.com",
+      "moov-test@example.test",
     );
     await user.type(screen.getByLabelText(en["login.passwordLabel"]), "secret");
     await user.click(screen.getByRole("button", { name: en["login.submit"] }));
