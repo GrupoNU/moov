@@ -2,8 +2,8 @@
 
 > **Status:** research / evidence base. Not a plan, not a decision. Uncommitted by instruction.
 > **Date:** 2026-08-26 · **Repo state:** `main` @ `542250c`
-> **Purpose.** The product owner's verdict on the live PWA was: *"it has NOTHING in settings — when I say nothing I mean absolutely nothing. Bulwark had a very complete settings panel. It doesn't do even 20% of what Bulwark does."* This document exists so the director can plan against a **verified inventory** rather than against memory. It is deliberately exhaustive.
-> **Governing rule.** ADR-001 and `CLAUDE.md` rule 1: the benchmark is Gmail/Fastmail/Superhuman. Bulwark is the **floor to exceed**, not the ceiling.
+> **Purpose.** The verdict of the first pilot review of the live PWA was: *"it has NOTHING in settings — when I say nothing I mean absolutely nothing. Bulwark had a very complete settings panel. It doesn't do even 20% of what Bulwark does."* This document exists so the maintainers can plan against a **verified inventory** rather than against memory. It is deliberately exhaustive.
+> **Governing rule.** ADR-001 and the project's rule 1: the benchmark is Gmail/Fastmail/Superhuman. Bulwark is the **floor to exceed**, not the ceiling.
 
 ---
 
@@ -529,7 +529,7 @@ Proprietary but **not** AI (platform lock-in): Confidential mode, Drive large-fi
 
 > **But one real regression vs Bulwark:** we resolve on `event.key`, which is **layout-dependent**. A Cyrillic or Greek keyboard loses every letter shortcut. Bulwark resolves on `event.code`. This is a small, cheap fix.
 
-**Settings — the owner's claim, verified literally.** `SettingsDialog.tsx` contains exactly one `<SettingsSection titleKey="settings.section.appearance">` holding exactly one `<SettingRow labelKey="theme.label">` whose control is `<ThemeToggle/>` — three radios. Line 133 is a comment reading `THE NEXT SETTING GOES HERE`.
+**Settings — the review's claim, verified literally.** `SettingsDialog.tsx` contains exactly one `<SettingsSection titleKey="settings.section.appearance">` holding exactly one `<SettingRow labelKey="theme.label">` whose control is `<ThemeToggle/>` — three radios. Line 133 is a comment reading `THE NEXT SETTING GOES HERE`.
 
 Absent: signature editor, display name, reply-to, vacation, filters, forwarding, aliases/identities, notifications, language picker, density, reading-pane position, conversation toggle, image policy, undo-send window, default compose mode, shortcuts on/off, timezone/date format, password change, quota, blocked senders, labels, import/export, sessions.
 
@@ -590,7 +590,7 @@ Size: **XS** ≤ ½ day · **S** 1–2 d · **M** 3–5 d · **L** 1–2 wk · *
 | **Incremental refresh via `Email/changes`** | ❌ | — | ❌ | ✅ | **a** | **S** | Registered and tombstone-correct; PWA refetches the window instead. **We'd beat Bulwark, which never calls `/changes`** |
 | **Reply-To on outgoing mail** | ✅ | ✅ | ❌ | ✅ | **a** | **XS** | Already serialized in `draftObject` |
 
-> **This block alone is most of the owner's complaint, and none of it needs protocol work, migrations, or new dependencies.** Seven items are XS.
+> **This block alone is most of the pilot review's complaint, and none of it needs protocol work, migrations, or new dependencies.** Seven items are XS.
 
 ### 4.2 Category (b) — an RFC/draft defines it; our server does not implement it
 
@@ -646,7 +646,7 @@ Size: **XS** ≤ ½ day · **S** 1–2 d · **M** 3–5 d · **L** 1–2 wk · *
 | **(b)** RFC exists, server missing | **16** | Two cheap and high-value (`Quota/get`, `hasAttachment`/`cc`/`bcc`); Sieve and Contacts are the XL anchors |
 | **(c)** needs new design | **20** | Dominated by one foundational item (**settings persistence**) plus conversation view and offline |
 
-**The critical path is short and specific:** a settings persistence mechanism (c, M) unlocks most of the (a) block, which is where the owner's complaint actually lives. Conversation view and offline are the two large items that decide whether we are Gmail-class or merely competent.
+**The critical path is short and specific:** a settings persistence mechanism (c, M) unlocks most of the (a) block, which is where the pilot review's complaint actually lives. Conversation view and offline are the two large items that decide whether we are Gmail-class or merely competent.
 
 ---
 

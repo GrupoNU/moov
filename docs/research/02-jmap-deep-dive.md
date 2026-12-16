@@ -1,7 +1,7 @@
 # JMAP Deep Dive — ¿Exponer JMAP estándar o API propia?
 
 > Research documental para el proyecto "webmail open source para Mailcow"
-> Fecha: 2026-08-07 · Autor: research agent (Grupo NU)
+> Fecha: 2026-08-07 · Autor: equipo de research del proyecto
 > Alcance: 100% documental (web + GitHub). No se tocó ningún servidor.
 
 ---

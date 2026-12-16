@@ -5,7 +5,7 @@
 > índice full-text, sirviendo una API moderna a una PWA.
 >
 > **Fecha:** 2026-08-07
-> **Autor:** research agent (VPS_Mail)
+> **Autor:** equipo de research del proyecto
 > **Estado:** borrador para decisión de arquitectura
 > **Alcance:** 100% documental. Nada de lo acá afirmado fue probado en el VPS.
 

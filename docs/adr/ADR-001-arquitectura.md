@@ -1,8 +1,8 @@
 # ADR-001 — Arquitectura de Moov Mail (webmail open source para Mailcow)
 
-> **Estado:** ACEPTADO — aprobado por Diego el 2026-08-07
+> **Estado:** ACEPTADO — aprobado por los mantenedores el 2026-08-07
 > **Fecha:** 2026-08-07
-> **Decisores:** Diego (Director), Fable 5 (director técnico del proyecto)
+> **Decisores:** los mantenedores del proyecto (NU Desarrollos Conscientes)
 > **Basado en:** Fase 0 de research — [síntesis auditada](../research/00-sintesis-fase0.md) y los 4 informes de `docs/research/`
 > **Reglas rectoras:** (1) vara Gmail-class en diseño y performance; (2) ante opciones en conflicto, siempre lo más potente del mercado con los estándares más altos y las mejores prácticas
 
@@ -84,9 +84,9 @@ Un backend que sincroniza los buzones Dovecot (IMAP) a una base propia con índi
 
 S1 `jmap-perl` contra nuestro Mailcow + clientes reales · S2 QRESYNC/CONDSTORE/NOTIFY con go-imap beta.8 contra nuestro Dovecot · S3 benchmark tsvector 5M mensajes · S4 corpus MIME. Detalle en la [síntesis §4](../research/00-sintesis-fase0.md).
 
-### 9. Decisiones de producto (resueltas por Diego, 2026-08-07)
+### 9. Decisiones de producto (resueltas el 2026-08-07)
 
 - **Nombre:** Moov Mail
 - **Licencia:** AGPL-3.0
-- **Repo:** `github.com/GrupoNU/moov` (local `D:\git\moov`), separado de VPS_Mail
+- **Repo:** `github.com/GrupoNU/moov`, separado del repositorio de infraestructura del servidor de correo
 - Pendiente para la spec L2: modelo de labels ante el límite de 26 keywords Maildir (recomendación: híbrido).

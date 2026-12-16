@@ -176,7 +176,7 @@ El puente entre ambos mundos —un backend que hable IMAP hacia abajo y JMAP mod
 
 **Por qué NO llena el hueco (el punto decisivo):**
 - **Requiere Stalwart. No funciona con Dovecot.** Es explícito y por diseño: eligieron Stalwart porque es "un mail server en Rust con JMAP nativo — no IMAP/SMTP con JMAP atornillado". Muchas features (cambio de password, Sieve) están acopladas a APIs de Stalwart. Otros servidores JMAP "son posibles" pero requieren configurar CORS y pierden funcionalidad.
-- **Para usarlo tendríamos que migrar Mailcow entero a Stalwart** — es decir, tirar Dovecot, Postfix, Rspamd, SOGo y toda la operación probada, incluyendo 584 GB de backup de Acme y 6 dominios productivos. Eso no es adoptar un webmail, es reemplazar la infraestructura.
+- **Para usarlo tendríamos que migrar Mailcow entero a Stalwart** — es decir, tirar Dovecot, Postfix, Rspamd, SOGo y toda la operación probada, incluyendo 584 GB de backup de una instalación real grande y 6 dominios productivos. Eso no es adoptar un webmail, es reemplazar la infraestructura.
 - **Es stateless proxy**, no sync engine. Su velocidad es prestada: viene de que Stalwart hace el trabajo pesado (índice FTS, threading, push). Contra un servidor sin eso, Bulwark no rinde. **Esto valida nuestra Opción B por contraposición: si el servidor no te da el motor, tenés que construirlo vos.**
 - Proyecto muy joven (nacido jun. 2026). Cadencia de release de 1 cada 2 días es señal de energía pero también de inmadurez/churn.
 
@@ -550,7 +550,7 @@ Priorización por **(impacto en la percepción de calidad) ÷ (costo dado que te
 2. **Dovecot no tiene JMAP y no lo va a tener.** Si queremos JMAP, lo construimos nosotros. Decidir en el doc de arquitectura: subconjunto JMAP en MVP vs. API propia + JMAP en P2.
 3. **Bulwark es el benchmark de UX**, no el competidor. Su feature list es nuestro mapa; su dependencia de Stalwart es nuestra oportunidad.
 4. **Nextcloud Mail es el mapa de minas.** Su sync mal diseñado es el error exacto que nuestro sync engine tiene que evitar, y está documentado en issues públicos.
-5. **El riesgo dominante del proyecto no es técnico sino de sostenibilidad** (§6). Nuestra ventaja estructural: resolvemos un dolor propio y real (SOGo lento sobre buzones grandes, con Acme a 584 GB como caso extremo), así que el mantenimiento se justifica sin depender de adopción externa.
+5. **El riesgo dominante del proyecto no es técnico sino de sostenibilidad** (§6). Nuestra ventaja estructural: resolvemos un dolor propio y real (SOGo lento sobre buzones grandes, con una instalación de 584 GB como caso extremo), así que el mantenimiento se justifica sin depender de adopción externa.
 
 ---
 

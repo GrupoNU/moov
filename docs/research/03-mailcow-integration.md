@@ -342,7 +342,7 @@ mail_prefetch_count = 30
 - **Nuestro índice** (SQLite FTS5 / Postgres por usuario): headers, remitente, asunto, participantes, fechas, labels. Es lo que alimenta el autocompletado y el 90% de las búsquedas reales, y es rápido porque ya tenemos esos metadatos en la DB del sync engine.
 - **Flatcurve vía `IMAP SEARCH TEXT/BODY`**: full-text del cuerpo bajo demanda, cuando el usuario busca algo que no está en los metadatos.
 
-⚠️ Si `SKIP_FTS=y`, `SEARCH BODY` degrada a **scan secuencial de todos los mensajes** — devastador en buzones de cientos de GB (como los 584 GB de Acme). **El webmail debe detectar la capability FTS y desactivar/advertir la búsqueda de cuerpo si no está.**
+⚠️ Si `SKIP_FTS=y`, `SEARCH BODY` degrada a **scan secuencial de todos los mensajes** — devastador en buzones de cientos de GB (como los 584 GB de una instalación real grande). **El webmail debe detectar la capability FTS y desactivar/advertir la búsqueda de cuerpo si no está.**
 
 ### 3.6 doveadm HTTP API
 
@@ -625,7 +625,7 @@ Daría "login con Mailcow" (§1.4), pero **no** da acceso al buzón: igual harí
 **D3 — Modelo de labels con el límite de 26 keywords.**
 Ver R3. Opciones: (a) labels como carpetas IMAP (compatible con todos los clientes, pero sin multi-label real); (b) keywords hasta 26 + overflow en nuestra DB (rompe la consistencia con otros clientes); (c) híbrido: las 26 más usadas como keywords, el resto sólo en nuestra UI. **Decidir antes de diseñar el schema.**
 
-**D4 — Patrón de deploy: A u B.** Propuesta: **B** (§6.2). Confirmar con Diego, porque implica un segundo stack a operar.
+**D4 — Patrón de deploy: A u B.** Propuesta: **B** (§6.2). Requiere confirmación de los mantenedores, porque implica un segundo stack a operar.
 
 **D5 — ¿Persistimos la password del usuario si la API no está disponible?** Si el aprovisionamiento de app password falla, ¿degradamos a guardar la password cifrada, o bloqueamos el login? **Propuesta: bloquear** y mostrar error — guardar passwords de usuario es una deuda de seguridad que no queremos.
 
@@ -667,11 +667,11 @@ Los defaults difieren entre `docker-compose.yml` (`y`) y la doc (`n`). Con FTS a
 
 Verificaciones pendientes cuando haya acceso autorizado al servidor (**no realizadas en este research — sin SSH**):
 
-1. **`CLAUDE.md` dice "Solr habilitado"** — Solr fue eliminado de Mailcow en enero de 2025. Nuestro `2026-03b` ya no lo tiene. Confirmar `SKIP_FTS` real y **corregir la doc del repo**.
+1. Documentación interna que diga "Solr habilitado" está desactualizada — Solr fue eliminado de Mailcow en enero de 2025. Nuestro `2026-03b` ya no lo tiene. Confirmar `SKIP_FTS` real.
 2. Confirmar `COMPOSE_PROJECT_NAME` para fijar el nombre exacto de la red.
 3. Confirmar si hay `DOVECOT_MASTER_USER` estático definido.
 4. Confirmar `IPV4_NETWORK` (default `172.22.1`).
-5. Revisar capacidad para IDLE con los 89 buzones de Acme (584 GB) — caso de estrés de R9.
+5. Revisar capacidad para IDLE con 89 buzones (584 GB, la instalación real más grande de referencia) — caso de estrés de R9.
 
 ---
 

@@ -1,7 +1,7 @@
 # 07 — The Gmail layout canon: spatial IA verified against the live product
 
 > **Status:** research / evidence base for epic E12 (muscle-memory parity).
-> **Date:** 2026-08-31 · **Method:** authenticated walkthrough of Gmail's live web UI (the owner's session, es-419 locale, owner-authorized), captured with Playwright. Screenshots are **local evidence only** (they contain real mail) — they live outside the repo; this document is the committed description. Owner's mandate: *"la mayoría de las personas saben usar Gmail con los ojos cerrados; debemos ser lo más similares posible para que nadie necesite un manual."*
+> **Date:** 2026-08-31 · **Method:** authenticated walkthrough of Gmail's live web UI (a maintainer's own account, es-419 locale, with its holder's authorization), captured with Playwright. Screenshots are **local evidence only** (they contain real mail) — they live outside the repo; this document is the committed description. Project mandate: *"la mayoría de las personas saben usar Gmail con los ojos cerrados; debemos ser lo más similares posible para que nadie necesite un manual."*
 > **Why this document exists:** canon 06 verified Gmail's *behaviors* from documentation. Google documents no layout — so the spatial IA went unverified and Moov shipped Gmail semantics with its own layout. That is a soft repeat of the original method error. This canon closes it: **for UX, Gmail also defines the WHERE.**
 > **Filter (inherited from canon 06 §1):** mirror what carries muscle memory; skip what exists for Google's ecosystem (app grid, Chat/Meet/Gemini, Workspace chrome, ads); never degrade Moov's signed security/honesty decisions.
 
