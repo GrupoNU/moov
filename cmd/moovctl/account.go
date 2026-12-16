@@ -18,7 +18,7 @@ import (
 
 // Environment variables read by the account commands.
 const (
-	envDatabaseURL    = "MOOV_DATABASE_URL"
+	envDatabaseURL    = config.EnvDatabaseURL
 	envIMAPHost       = "MOOV_IMAP_HOST"
 	envIMAPPort       = "MOOV_IMAP_PORT"
 	envIMAPServerName = "MOOV_IMAP_SERVER_NAME"
@@ -391,9 +391,15 @@ func (unavailableMailcowAPI) DeleteAppPassword(context.Context, string, int64) e
 	return errMailcowNotConfigured
 }
 
-// openStore connects to the database described by the environment.
+// openStore connects to the database described by the environment —
+// MOOV_DATABASE_URL plus MOOV_DATABASE_PASSWORD_FILE, read by the same
+// function moovd uses, so the CLI run inside moovd's container connects
+// exactly as the daemon does.
 func openStore(ctx context.Context) (*store.Store, error) {
-	dsn := os.Getenv(envDatabaseURL)
+	dsn, err := config.DatabaseURLFromEnv()
+	if err != nil {
+		return nil, err
+	}
 	if dsn == "" {
 		return nil, fmt.Errorf("%s is not set", envDatabaseURL)
 	}

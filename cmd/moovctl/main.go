@@ -20,6 +20,7 @@
 //	MOOV_MAILCOW_API_KEY / _FILE              Mailcow admin API (internal/mailcow);
 //	                                          falls back to moovd's MOOV_MAILCOW_WRITE_KEY
 //	MOOV_DATABASE_URL                         the store
+//	MOOV_DATABASE_PASSWORD_FILE               its password, inserted into the URL
 //	MOOV_ACCOUNT_PASSWORD                     a mailbox password, for non-interactive use
 //
 // No command prints a secret, and none accepts one as a command-line argument:
@@ -192,6 +193,8 @@ Run "moovctl <command> -h" for the flags of a command.
 
 Environment:
   MOOV_DATABASE_URL          PostgreSQL connection string (required)
+  MOOV_DATABASE_PASSWORD_FILE  file holding the store password, inserted
+                             into MOOV_DATABASE_URL (the URL then has none)
   MOOV_MASTER_KEY            credential encryption key, base64 (or _FILE)
   MOOV_MAILCOW_BASE_URL      Mailcow API root
   MOOV_MAILCOW_API_KEY       Mailcow read-write API key (or _FILE); defaults to
