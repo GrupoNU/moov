@@ -6,6 +6,12 @@ store, joined to Mailcow's Docker network, reachable only over the VPN.
 This is the ADR-001 §4 pattern made concrete. Read that section first if you
 want the reasoning; this file is the operation.
 
+> **Paths.** The pilot's files live in [`deploy/pilot/`](pilot/README.md):
+> wherever this document says `docker-compose.yml`, `Caddyfile.public`,
+> `env.example` or `.env`, it means the copy in that directory, and every
+> `docker compose` command runs from there. The files directly in `deploy/`
+> are the generic stack for other operators.
+
 ---
 
 ## The rules this stack obeys
@@ -36,13 +42,15 @@ notice and expensive to fix.
 /srv/moov/
 ├── src/                      a checkout of this repository
 │   └── deploy/
-│       ├── docker-compose.yml
-│       ├── env.example
-│       └── .env              ← secrets, git-ignored, chmod 600
+│       └── pilot/
+│           ├── docker-compose.yml
+│           ├── Caddyfile.public
+│           ├── env.example
+│           └── .env          ← secrets, git-ignored, chmod 600
 └── ...
 ```
 
-The compose file builds `moovd` from the repository root (`context: ..`), so it
+The compose file builds `moovd` from the repository root (`context: ../..`), so it
 must live inside a checkout. The image is built from the **vendored** tree, which
 means the build needs no network and is reproducible from the commit alone.
 
@@ -54,7 +62,7 @@ means the build needs no network and is reproducible from the commit alone.
 # 1. Get the source onto the host
 mkdir -p /srv/moov && cd /srv/moov
 git clone https://github.com/GrupoNU/moov src
-cd src/deploy
+cd src/deploy/pilot
 
 # 2. Configure
 cp env.example .env
@@ -344,7 +352,7 @@ below before setting it. With the variable absent the routes answer the generic
 feature exists here and is merely off.
 
 ```bash
-# In the moovd service's environment (deploy/.env):
+# In the moovd service's environment (deploy/pilot/.env):
 MOOV_MAILCOW_WRITE_KEY=...          # or MOOV_MAILCOW_WRITE_KEY_FILE=/run/secrets/...
 MOOV_ACCOUNTS_MAX_QUOTA_MB=10240    # optional; the installation's ceiling for a
                                     # mailbox quota. Default 10240. A create
@@ -518,7 +526,7 @@ public hostname; the client checks the certificate against the Host header it
 sends, which is exactly that name:
 
 ```bash
-# deploy/.env
+# deploy/pilot/.env
 MOOV_MAILCOW_BASE_URL=https://nginx-mailcow/api/v1   # the ALIAS, never an IP
 MOOV_MAILCOW_HOST_HEADER=mail.example.com        # the name on the certificate
 # MOOV_MAILCOW_INSECURE_SKIP_VERIFY stays UNSET
@@ -567,7 +575,7 @@ the user into Moov: the portal mints a short-lived JWT, the browser carries it t
 Moov, and Moov exchanges it for an opaque session of its own.
 
 ```bash
-# In the moovd service's environment (deploy/.env):
+# In the moovd service's environment (deploy/pilot/.env):
 MOOV_DELEGATED_ISSUERS='[{"host":"mail.example.test","issuer":"https://portal.example.test","jwksUrl":"https://portal.example.test/.well-known/jwks.json","domains":["example.test"]}]'
 MOOV_DELEGATED_SESSION_MAX=168h     # optional; default 168h (7 days)
 ```
@@ -1254,7 +1262,7 @@ better answer than shipping the adjustment.
 ## Pointing a JMAP client at it
 
 Browser clients need the JMAP server and the web app on **one origin** (spike S1
-H7). `Caddyfile.public` in this directory is the front that does it, run by the
+H7). `pilot/Caddyfile.public` is the front that does it, run by the
 `caddy-public` service:
 
 ```
@@ -1318,7 +1326,7 @@ the two stacks cannot contend for a listener even by accident.
 ### Turning it on
 
 ```bash
-cd /srv/moov/src/deploy
+cd /srv/moov/src/deploy/pilot
 docker compose --profile public up -d caddy-public
 ```
 
@@ -1388,7 +1396,7 @@ AUTH-2):
 The fix is to tell moovd which peers are its own proxies:
 
 ```bash
-# deploy/.env — the front network's subnet (moov-spike on the pilot)
+# deploy/pilot/.env — the front network's subnet (moov-spike on the pilot)
 MOOV_TRUSTED_PROXIES=172.19.0.0/16
 ```
 
@@ -1458,7 +1466,7 @@ makes the proxy GET Mailcow's, Postal's or Caddy's public vhosts from inside the
 host (a blind GET: only a raster image ever comes back). Name them:
 
 ```bash
-# deploy/.env — every public address of this host
+# deploy/pilot/.env — every public address of this host
 MOOV_IMGPROXY_DENY=203.0.113.10,203.0.113.11
 ```
 
@@ -1779,15 +1787,15 @@ anywhere.
 
 The pilot host is **not** a git checkout — the tree is copied there — so an
 upgrade is: back up the running tree, upload the new one beside it, restore
-`deploy/.env` into it, build, then swap and start.
+`deploy/pilot/.env` into it, build, then swap and start.
 
 ```bash
 # On the host, with the new tree already uploaded to /srv/moov/src.new:
 cp -a /srv/moov/src /srv/moov/src.pre-<name>        # rollback point
-cp /srv/moov/src/deploy/.env /srv/moov/src.new/deploy/.env
-cd /srv/moov/src.new/deploy && docker compose build moovd
+cp /srv/moov/src/deploy/pilot/.env /srv/moov/src.new/deploy/pilot/.env
+cd /srv/moov/src.new/deploy/pilot && docker compose build moovd
 mv /srv/moov/src /srv/moov/src.old && mv /srv/moov/src.new /srv/moov/src
-cd /srv/moov/src/deploy && docker compose up -d moovd
+cd /srv/moov/src/deploy/pilot && docker compose up -d moovd
 ```
 
 The PWA is a bind mount of `web/dist`, so a web change additionally needs

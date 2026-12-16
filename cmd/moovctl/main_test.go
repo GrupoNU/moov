@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/base64"
+	"os"
 	"strings"
 	"testing"
 
@@ -189,6 +190,29 @@ func TestCommandsRefuseToRunWithoutADatabase(t *testing.T) {
 			}
 		})
 	}
+}
+
+// INFRA-5: moovctl runs inside moovd's container with moovd's environment, so
+// it must read the store password from MOOV_DATABASE_PASSWORD_FILE exactly as
+// the daemon does — same function, same "set exactly one" rule. The conflict
+// is the observable proof: it fails before any connection is attempted.
+func TestOpenStoreUsesTheDatabasePasswordFile(t *testing.T) {
+	const inline = "inline-db-password"
+	path := t.TempDir() + "/postgres_password"
+	if err := os.WriteFile(path, []byte("from-file\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("MOOV_DATABASE_URL", "postgres://moov:"+inline+"@invalid/invalid")
+	t.Setenv("MOOV_DATABASE_PASSWORD_FILE", path)
+
+	code, stdout, stderr := runCLI(t, "", "account", "list")
+	if code != exitFailure {
+		t.Fatalf("exit code = %d, want %d\nstderr: %s", code, exitFailure, stderr)
+	}
+	if !strings.Contains(stderr, "MOOV_DATABASE_PASSWORD_FILE") {
+		t.Errorf("moovctl did not apply MOOV_DATABASE_PASSWORD_FILE: %s", stderr)
+	}
+	assertNoSecret(t, "database password", stdout+stderr, inline)
 }
 
 func TestAccountAddRefusesWithoutAMasterKey(t *testing.T) {

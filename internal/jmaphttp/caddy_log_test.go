@@ -22,7 +22,7 @@ var queryCapabilities = map[string]string{
 // was written to disk in clear because the filter only knew the push/blob
 // tokens).
 func TestCaddyAccessLogRedactsEveryQueryCapability(t *testing.T) {
-	raw, err := os.ReadFile("../../deploy/Caddyfile.public")
+	raw, err := os.ReadFile("../../deploy/pilot/Caddyfile.public")
 	if err != nil {
 		t.Fatalf("reading the public Caddyfile: %v", err)
 	}

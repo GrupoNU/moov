@@ -41,8 +41,10 @@ type Config struct {
 	// INFRA-8). /healthz is never gated.
 	MetricsToken string
 
-	// DatabaseURL is the PostgreSQL connection string of the Moov store.
-	// Required. It is a secret: it normally carries a password.
+	// DatabaseURL is the PostgreSQL connection string of the Moov store
+	// (MOOV_DATABASE_URL, with MOOV_DATABASE_PASSWORD_FILE's password
+	// inserted when that is set — see DatabaseURLFromEnv). Required. It is a
+	// secret: it normally carries a password.
 	DatabaseURL string
 
 	// ShutdownTimeout bounds graceful shutdown before the process exits
@@ -198,9 +200,14 @@ func Load() (Config, error) {
 		LogLevel:        envOr("MOOV_LOG_LEVEL", DefaultLogLevel),
 		LogFormat:       envOr("MOOV_LOG_FORMAT", DefaultLogFormat),
 		HTTPAddr:        envOr("MOOV_HTTP_ADDR", DefaultHTTPAddr),
-		DatabaseURL:     os.Getenv("MOOV_DATABASE_URL"),
 		ShutdownTimeout: DefaultShutdownTimeout,
 	}
+
+	dsn, err := DatabaseURLFromEnv()
+	if err != nil {
+		return Config{}, err
+	}
+	c.DatabaseURL = dsn
 
 	migrateOnStart, err := ParseBool("MOOV_MIGRATE_ON_START", false)
 	if err != nil {
