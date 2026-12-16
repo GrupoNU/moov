@@ -31,6 +31,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -241,7 +242,7 @@ func findEML(dir string) ([]string, error) {
 // eol=lf — means git is free to rewrite the bytes of a vector whose entire
 // purpose may be its line endings.
 func checkEOL(dir string) ([]string, error) {
-	cmd := exec.Command("git", "ls-files", "--eol", "--", dir)
+	cmd := exec.CommandContext(context.Background(), "git", "ls-files", "--eol", "--", dir) // #nosec G204 -- fixed git subcommand; dir is the corpus path constant.
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 

@@ -161,7 +161,7 @@ func loadConfig(keyEnv, keyFileEnv string) (Config, error) {
 			return Config{}, fmt.Errorf("mailcow: both %s and %s are set; set exactly one",
 				keyEnv, keyFileEnv)
 		}
-		raw, err := os.ReadFile(path) // #nosec G304 -- operator-supplied configuration path.
+		raw, err := os.ReadFile(path) // #nosec G304 G703 -- operator-supplied configuration path.
 		if err != nil {
 			return Config{}, fmt.Errorf("%s: reading %s: %w", keyFileEnv, path, err)
 		}

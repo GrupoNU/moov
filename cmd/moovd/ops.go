@@ -94,7 +94,7 @@ func startOps(
 		IdleTimeout:       opsIdleTimeout,
 	}
 
-	ln, err := net.Listen("tcp", cfg.HTTPAddr)
+	ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", cfg.HTTPAddr)
 	if err != nil {
 		return nil, fmt.Errorf("binding operational listener on %s: %w", cfg.HTTPAddr, err)
 	}
@@ -292,11 +292,13 @@ func probeHealth() error {
 	defer cancel()
 
 	url := "http://" + net.JoinHostPort(host, port) + "/healthz"
+	// #nosec G704 -- the target is this process's own listener: host and port
+	// come from the operator's MOOV_HTTP_ADDR, wildcards rewritten to loopback.
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return err
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := http.DefaultClient.Do(req) // #nosec G704 -- same self-probe as above.
 	if err != nil {
 		return err
 	}

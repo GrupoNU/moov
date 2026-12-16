@@ -274,7 +274,7 @@ func sameShape(a, b reflect.Type) bool {
 		return true
 	case reflect.Map:
 		return sameShape(a.Key(), b.Key()) && sameShape(a.Elem(), b.Elem())
-	case reflect.Slice, reflect.Ptr:
+	case reflect.Slice, reflect.Pointer:
 		return sameShape(a.Elem(), b.Elem())
 	default:
 		return false

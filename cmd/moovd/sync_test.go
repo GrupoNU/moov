@@ -87,8 +87,8 @@ func TestRunSyncWaitsForCancellationWhenDisabled(t *testing.T) {
 	go func() { done <- runSync(ctx, nil, logger) }()
 
 	select {
-	case <-done:
-		t.Fatal("runSync returned before the context was canceled")
+	case err := <-done:
+		t.Fatalf("runSync returned before the context was canceled (err = %v)", err)
 	case <-time.After(50 * time.Millisecond):
 	}
 

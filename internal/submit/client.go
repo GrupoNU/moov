@@ -228,7 +228,7 @@ func Send(ctx context.Context, cfg Config, env Envelope, msg io.Reader, onAccept
 	}
 	defer s.close()
 
-	if err := s.hello(); err != nil {
+	if err := s.hello(ctx); err != nil {
 		return out, err
 	}
 	if err := s.authenticate(); err != nil {
@@ -312,7 +312,7 @@ func open(ctx context.Context, cfg Config) (*session, error) {
 // hello runs EHLO, negotiates STARTTLS, and re-runs EHLO on the secured
 // channel (RFC 3207 §4.2: "The client MUST discard any knowledge obtained
 // from the server ... prior to the TLS negotiation").
-func (s *session) hello() error {
+func (s *session) hello(ctx context.Context) error {
 	if err := s.ehlo(); err != nil {
 		return err
 	}
@@ -340,7 +340,7 @@ func (s *session) hello() error {
 	if err := s.deadline(s.cfg.CommandTimeout); err != nil {
 		return &Error{Phase: PhaseStartTLS, Err: err}
 	}
-	if err := tlsConn.Handshake(); err != nil {
+	if err := tlsConn.HandshakeContext(ctx); err != nil {
 		return &Error{Phase: PhaseStartTLS, Err: err}
 	}
 	s.conn = tlsConn

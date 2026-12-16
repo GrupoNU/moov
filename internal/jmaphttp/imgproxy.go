@@ -496,6 +496,9 @@ func (s *Server) handleImageProxy(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := context.WithTimeout(r.Context(), imageFetchTimeout)
 	defer cancel()
+	// #nosec G704 -- fetching a sender-chosen URL is this handler's job. The
+	// SSRF guard is not here but in the transport: every dial, redirects
+	// included, goes through dialVetted, which refuses non-public addresses.
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), nil)
 	if err != nil {
 		writeGenericProblem(w, http.StatusBadRequest, "malformed url")
@@ -506,7 +509,7 @@ func (s *Server) handleImageProxy(w http.ResponseWriter, r *http.Request) {
 	req.Header.Set("User-Agent", "MoovMail-ImageProxy/1")
 	req.Header.Set("Accept", "image/*")
 
-	resp, err := p.client.Do(req)
+	resp, err := p.client.Do(req) // #nosec G704 -- see above: dialVetted is the guard.
 	if err != nil {
 		s.log.Debug("imgproxy: upstream fetch failed", "error", err)
 		writeGenericProblem(w, http.StatusBadGateway, "the image could not be fetched")

@@ -120,7 +120,7 @@ const maxFilenameLength = 100
 //   - QUOTE ESCAPING: a quote in the name would terminate the quoted string
 //     and let the rest be read as further parameters.
 //   - CONTROL AND FORMAT CHARACTERS: including the right-to-left override
-//     (U+202E), the trick that displays "evil‮txt.exe" as "evilexe.txt".
+//     (U+202E), the trick that displays "evil<U+202E>txt.exe" as "evilexe.txt".
 //
 // Unicode letters are otherwise preserved: an attachment named in Spanish or
 // Japanese must keep its name, and stripping to ASCII would mangle the
