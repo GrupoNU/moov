@@ -890,6 +890,9 @@ func mailboxSetError(err error, what string) *setError {
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 		return &setError{Type: setErrServerUnavailable,
 			Description: what + ": request canceled or timed out; retry"}
+	case isCredentialFailure(err):
+		se, _ := credentialSetError(err)
+		return &se
 	default:
 		return &setError{Type: setErrServerFail, Description: what + " failed"}
 	}
