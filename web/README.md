@@ -178,6 +178,14 @@ The pilot's failure: our server answers an unprovisioned mailbox with a precise
 administrator must add it"* — and Bulwark rendered **"an error occurred"**. The
 information was on the wire and the client threw it away.
 
+(Since the 2026-12-15 security audit, AUTH-4, a Basic login for a mailbox that
+is **absent** from Moov's store is refused with the wrong-password `401` before
+Dovecot is asked: telling a stranger "this password is right, the mailbox just
+isn't here" made Moov a password oracle for the whole Mailcow server. The 403
+`not-provisioned` kind is still sent — for delegated sign-ins, disabled
+accounts after a correct password, and an account removed mid-session — so the
+mechanism below is unchanged.)
+
 Three mechanisms make that impossible here:
 
 1. `ApiErrorKind` is a **closed union**. `kindForStatus` maps each status our

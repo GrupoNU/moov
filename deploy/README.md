@@ -1185,9 +1185,18 @@ Two related changes of the same date:
   global on Mailcow's side too. With real client IPs a single source can no
   longer exhaust the per-account lockouts of others, but a *distributed*
   attacker can still spend the global budget and push uncached logins into
-  `429` for a while; cached sessions and delegated sessions keep working. The
-  remaining lever is not sending failures for unprovisioned mailboxes to Dovecot
-  at all (audit item AUTH-4), tracked separately.
+  `429` for a while; cached sessions and delegated sessions keep working.
+- **Guesses at mailboxes Moov does not serve never reach Dovecot** (audit item
+  AUTH-4). The store is asked before the LOGIN; an address that is not
+  provisioned gets the same `401` as a wrong password, strikes the same
+  per-source lockout, and spends **nothing** from the global budget. So the
+  budget can now only be spent by guessing at mailboxes Moov actually serves,
+  and Moov no longer tells a stranger whether a password is right for any of
+  the other mailboxes on the Mailcow server (before, a correct one answered
+  `403 not provisioned`). The cost: a user whose mailbox was never added with
+  `moovctl account add` now sees "wrong password" instead of "ask your
+  administrator". A disabled-but-existing account still goes to Dovecot, and
+  its `403` is still shown, only after a correct password.
 
 A genuine per-source-IP limit at the edge would still need a custom Caddy build
 with `caddy-ratelimit`; stock `caddy:2-alpine` has no such directive.

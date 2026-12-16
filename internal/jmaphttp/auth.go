@@ -222,6 +222,27 @@ func (a *Authenticator) Authenticate(w http.ResponseWriter, r *http.Request) (*I
 		return nil, false
 	}
 
+	// AUTH-4: ask the store BEFORE Dovecot. A mailbox Moov does not serve
+	// gets the wrong-password refusal without a LOGIN — otherwise Moov is a
+	// password oracle for every mailbox on the Mailcow server (401 wrong,
+	// 403 right), behind Mailcow's netfilter, and every guess spends the
+	// global failure budget real users' logins depend on. The lockout is
+	// still struck, so its Retry-After cannot tell the two cases apart.
+	// Existing-but-disabled accounts still go to Dovecot: their 403 is only
+	// ever shown after a correct password.
+	switch _, err := a.directory.GetAccountByEmail(r.Context(), userKey); {
+	case errors.Is(err, store.ErrNotFound):
+		lock := a.lockout.recordFailure(lockKey)
+		a.log.Info("jmaphttp: authentication failed", "user", userKey,
+			"reason", "not provisioned", "lockout", lock.String())
+		a.challenge(w, "invalid credentials")
+		return nil, false
+	case err != nil:
+		a.log.Error("jmaphttp: account lookup failed", "user", userKey, "error", err)
+		writeGenericProblem(w, http.StatusServiceUnavailable, "account lookup failed")
+		return nil, false
+	}
+
 	valid, err := a.validateCoalesced(r.Context(), userKey, user, pass)
 	switch {
 	case errors.Is(err, errBudgetExhausted):
@@ -256,7 +277,10 @@ func (a *Authenticator) requireProvisioned(ctx context.Context, w http.ResponseW
 	switch {
 	case errors.Is(err, store.ErrNotFound):
 		// J-A1: valid Dovecot login, no Moov account → a clear 403, never
-		// auto-provisioning.
+		// auto-provisioning. Since AUTH-4 an uncached login never gets here
+		// for an absent account (Authenticate refuses it before the LOGIN);
+		// this answers an account removed between that check and now, and a
+		// cached credential whose account has since been deleted.
 		writeGenericProblem(w, http.StatusForbidden,
 			"this mailbox authenticated correctly but is not provisioned in Moov; "+
 				"an administrator must add it with `moovctl account add` first")
