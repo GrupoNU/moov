@@ -105,6 +105,8 @@ func brandingSet(e *env, args []string) error {
 	colorOnPrimary := fs.String("color-on-primary", "", "text color drawn on the accent, e.g. #ffffff")
 	colorSplashFrom := fs.String("color-splash-from", "", "first stop of the login panel gradient")
 	colorSplashTo := fs.String("color-splash-to", "", "second stop of the login panel gradient")
+	domains := fs.String("domains", "", "comma-separated mail domains whose mailboxes sign in through "+
+		"THIS host and no other (e.g. acme.com,acme.net); pass -domains \"\" to unbind")
 
 	fs.Usage = func() {
 		out(e.stderr, "Usage: moovctl branding set -host <hostname> [flags]\n\n"+
@@ -121,7 +123,8 @@ func brandingSet(e *env, args []string) error {
 			"              primary color is dark, since those icons sit on a plate of\n"+
 			"              it and a dark logo disappears into it.\n\n"+
 			"SVG is deliberately not accepted: it is an XML document that can carry\n"+
-			"scripts, and the login page is where passwords are typed. Export to PNG.\n\n")
+			"scripts, and the login page is where passwords are typed. Export to PNG.\n\n"+
+			domainRuleText+"\n")
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(args); err != nil {
@@ -269,13 +272,36 @@ func brandingSet(e *env, args []string) error {
 		}
 	}
 
+	if isFlagPassed(fs, "domains") {
+		list, err := branding.NormalizeDomains(splitDomains(*domains))
+		if err != nil {
+			return usageErrorf("-domains: %v", err)
+		}
+		doc.Domains = list
+		changed = true
+	}
+
 	if !changed {
 		return usageErrorf("branding set needs at least one field to change " +
-			"(-name, -logo, -logo-dark, -icon, -splash, -color-primary, ...)")
+			"(-name, -logo, -logo-dark, -icon, -splash, -color-primary, -domains, ...)")
 	}
 
 	if _, err := hostDir.Write(doc); err != nil {
+		var claimed *branding.DomainClaimedError
+		if errors.As(err, &claimed) {
+			return usageErrorf("-domains: %v", claimed)
+		}
 		return err
+	}
+	if isFlagPassed(fs, "domains") {
+		if len(doc.Domains) == 0 {
+			outf(e.stdout, "%s now declares no domains: it serves every mailbox whose domain no host claims.\n", resolvedHost)
+		} else {
+			outf(e.stdout, "%s now serves the mailboxes of %s, and those mailboxes sign in through no other host.\n",
+				resolvedHost, strings.Join(doc.Domains, ", "))
+			outf(e.stdout, "  Users of these domains signed in through another host are signed out on their\n"+
+				"  next request there and told to come here.\n")
+		}
 	}
 
 	outf(e.stdout, "Wrote branding for %s to %s.\n", resolvedHost, hostDir.ConfigPath())
@@ -339,6 +365,23 @@ func brandingGrant(e *env, args []string, grant bool) error {
 		if !changed {
 			outf(e.stdout, "%s is already a brand admin of %s.\n", mailbox, resolvedHost)
 			return nil
+		}
+		// A grant the mailbox could never use is refused: under the host
+		// binding it cannot even sign in through this host, so the panel
+		// would never open for it.
+		if bound, _ := branding.LoadBinding(filepath.Dir(hostDir.Path())); bound.Bound() {
+			if v := bound.Admits(resolvedHost, mailbox); !v.OK {
+				where := "a host that declares no domains"
+				if v.Owner != "" {
+					where = v.Owner
+				}
+				if v.Reason == branding.RefusalConflict {
+					where = "no host until its domain is bound to only one host"
+				}
+				return usageErrorf("%s cannot sign in through %s: its mailbox signs in through %s "+
+					"(see `moovctl branding show -host %s`); grant it on that host instead, or change the domains",
+					mailbox, resolvedHost, where, resolvedHost)
+			}
 		}
 		if _, err := hostDir.Write(doc); err != nil {
 			return err
@@ -415,7 +458,37 @@ func brandingShow(e *env, args []string) error {
 	outf(w, "SPLASH FROM\t%s\n", orDash(doc.Colors.SplashFrom))
 	outf(w, "SPLASH TO\t%s\n", orDash(doc.Colors.SplashTo))
 	outf(w, "BRAND ADMINS\t%s\n", orDash(strings.Join(doc.BrandAdmins, ", ")))
-	return w.Flush()
+	outf(w, "DOMAINS\t%s\n", orDash(strings.Join(doc.Domains, ", ")))
+	if err := w.Flush(); err != nil {
+		return err
+	}
+	if len(doc.Domains) > 0 {
+		outf(e.stdout, "\nOnly mailboxes of %s sign in through %s, and they sign in through no other host.\n",
+			strings.Join(doc.Domains, ", "), resolvedHost)
+	} else {
+		outf(e.stdout, "\n%s declares no domains: it serves the mailboxes of every domain no host claims\n"+
+			"(every mailbox, while no host declares any).\n", resolvedHost)
+	}
+	return nil
+}
+
+// domainRuleText explains the host binding wherever the CLI shows -domains.
+const domainRuleText = "Domains (-domains): each mail domain has exactly one host.\n" +
+	"  A host that declares domains admits only mailboxes of those domains.\n" +
+	"  A host that declares none admits only mailboxes whose domain no host claims.\n" +
+	"  While no host declares any, every mailbox signs in through every host.\n" +
+	"  Write domains in ASCII (xn-- form for internationalized names); no wildcards.\n" +
+	"  -domains \"\" unbinds the host.\n"
+
+// splitDomains splits the -domains value on commas; "" is the empty list.
+func splitDomains(v string) []string {
+	var out []string
+	for _, part := range strings.Split(v, ",") {
+		if p := strings.TrimSpace(part); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // pwaIconsStatus says where the installed app's icons will come from, with the

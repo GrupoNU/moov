@@ -270,6 +270,15 @@ export interface JmapClientOptions {
    * that explanation with a less specific one.
    */
   readonly onUnauthorized?: () => void;
+  /**
+   * Called for every response that is the host binding's 403 (`wrongHost`):
+   * this mailbox signs in through another address, so the session here is
+   * over. Same placement and reasoning as `onUnauthorized` — a property of
+   * the session, fired before the error is thrown — and, unlike a plain 403,
+   * it DOES end the session: nothing the user can do on this address will
+   * make the next request work.
+   */
+  readonly onWrongHost?: (error: ApiError) => void;
 }
 
 /**
@@ -283,6 +292,7 @@ export class JmapClient {
   private readonly baseUrl: string;
   private readonly fetchImpl: typeof fetch;
   private readonly onUnauthorized: (() => void) | undefined;
+  private readonly onWrongHost: ((error: ApiError) => void) | undefined;
   private session: JmapSession | undefined;
 
   constructor(credentials: AuthCredential, options: JmapClientOptions = {}) {
@@ -290,6 +300,7 @@ export class JmapClient {
     this.baseUrl = (options.baseUrl ?? "").replace(/\/+$/, "");
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
     this.onUnauthorized = options.onUnauthorized;
+    this.onWrongHost = options.onWrongHost;
   }
 
   /**
@@ -531,7 +542,9 @@ export class JmapClient {
        * its ApiError, unchanged.
        */
       if (response.status === 401) this.onUnauthorized?.();
-      throw await apiErrorFromResponse(response);
+      const error = await apiErrorFromResponse(response);
+      if (error.kind === "wrong-host") this.onWrongHost?.(error);
+      throw error;
     }
     return response;
   }

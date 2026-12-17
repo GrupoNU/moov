@@ -273,6 +273,14 @@ type brandingStore struct {
 	// CONFIGURED hosts, not by the Host headers strangers send.
 	icons map[string]iconEntry
 	now   func() time.Time
+
+	// binding is the host<->mail-domain table (hostbinding.go), read from
+	// every host directory under dir. It rides the documents' TTL and is
+	// dropped by invalidate, so a domain change reaches authentication on the
+	// same schedule a brand change reaches the login page.
+	binding        branding.Binding
+	bindingExpires time.Time
+	bindingLoaded  bool
 }
 
 // brandingEntry is one host's resolved state for one cache TTL: the public
@@ -449,6 +457,8 @@ func (b *brandingStore) invalidate(host string) {
 	}
 	prefix := host + "\x00"
 	b.mu.Lock()
+	// Any host's write can change the binding (its domains are in its file).
+	b.bindingLoaded = false
 	delete(b.cache, host)
 	for key := range b.icons {
 		if strings.HasPrefix(key, prefix) {
@@ -456,6 +466,43 @@ func (b *brandingStore) invalidate(host string) {
 		}
 	}
 	b.mu.Unlock()
+}
+
+// hostBinding returns the current host<->domain binding, re-reading the root
+// at most once per brandingCacheTTL. With no branding directory there is no
+// binding, and every mailbox is admitted on every host, as before.
+//
+// Problems are logged at ERROR on every rebuild: an unreadable document may
+// be hiding a binding, and a domain two hosts claim is refused to both —
+// either way users are being turned away and the operator must hear about it
+// until it is fixed. Rebuilds happen once per TTL, which bounds the log rate.
+func (b *brandingStore) hostBinding() branding.Binding {
+	if b == nil || b.dir == "" {
+		return branding.Binding{}
+	}
+	now := b.now()
+	b.mu.Lock()
+	if b.bindingLoaded && now.Before(b.bindingExpires) {
+		bound := b.binding
+		b.mu.Unlock()
+		return bound
+	}
+	b.mu.Unlock()
+
+	bound, problems := branding.LoadBinding(b.dir)
+	for _, p := range problems {
+		b.log.Error("jmaphttp: a host's domain binding could not be read", "error", p.Error())
+	}
+	for _, c := range bound.Conflicts() {
+		b.log.Error("jmaphttp: a mail domain is bound to more than one host; "+
+			"refusing it on every host until one binding is removed",
+			"domain", c.Domain, "hosts", strings.Join(c.Hosts, ","))
+	}
+
+	b.mu.Lock()
+	b.binding, b.bindingExpires, b.bindingLoaded = bound, now.Add(brandingCacheTTL), true
+	b.mu.Unlock()
+	return bound
 }
 
 // load reads and validates one host's configuration from disk.

@@ -96,6 +96,15 @@ type File struct {
 	// NEVER carries it (anti-enumeration: a stranger must not learn which
 	// mailboxes exist, and a non-admin must not learn who the admins are).
 	BrandAdmins []string `json:"brandAdmins,omitempty"`
+
+	// Domains are the mail domains (the part after "@") whose mailboxes sign
+	// in through this host, and ONLY through it (domains.go has the rule).
+	// Empty means this host is a generic one: it serves the mailboxes of every
+	// domain no host claims. Operator-only, like BrandAdmins: set with
+	// `moovctl branding set -domains`, never through the admin API, and never
+	// carried by the public document. Normalized, sorted and deduplicated by
+	// the writer, which also refuses a domain another host already declares.
+	Domains []string `json:"domains,omitempty"`
 }
 
 // Colors is the color half of the document. Each value is a CSS hex literal

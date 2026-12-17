@@ -532,6 +532,55 @@ up to five more minutes:
 | Resolved document | 60 s | in moovd |
 | `Cache-Control: public, max-age` | 300 s | browsers and shared proxies |
 
+#### Binding mail domains to a host
+
+Without a binding, **any mailbox of your Mailcow can sign in through any
+hostname**: the hostname only picks the brand. To give each organisation its
+own door, declare on each customer host the mail domains (the part after `@`)
+whose mailboxes it serves:
+
+```bash
+docker compose exec moovd moovctl branding set -host webmail.acme.example -domains acme.example,acme-group.example
+docker compose exec moovd moovctl branding set -host webmail.acme.example -domains ''   # unbind
+```
+
+The rule — **each mail domain has exactly one host**:
+
+- A host that **declares** domains admits only mailboxes of those domains.
+- A host that declares **none** (your generic host, an unbranded host, any
+  hostname you never configured) admits only mailboxes whose domain **no**
+  host claims.
+- While **no** host declares any domain, every mailbox signs in through every
+  host, exactly as before the binding existed.
+
+A domain can be declared by one host only: `moovctl` (and the shared writer
+behind it) refuses a domain another host already declares and names that host.
+If two `branding.json` files claim the same domain anyway (edited by hand),
+moovd binds it to **neither**: its mailboxes are refused on every host, and
+moovd logs an `ERROR` naming the domain and both hosts on every reload (once a
+minute) until one claim is removed. Domains are written in ASCII; an
+internationalized domain goes in its `xn--` form. Wildcards are refused.
+
+The binding is checked on **every authenticated request**, after the
+credentials are proven — the login, every JMAP call, push, uploads and
+downloads, the brand panel, and delegated sessions (which are minted only on
+the host that owns the mailbox's domain). A wrong password on the wrong host
+still gets the ordinary "invalid credentials" answer, so the binding never
+tells a stranger which domain lives where. A correct password on the wrong
+host gets a `403` whose body carries `"code": "wrongHost"` and, when one host
+owns the domain, `"origin": "https://<that host>"`; the webmail shows "Your
+account signs in at webmail.acme.example" with a link there (never an
+automatic redirect). Refusals are counted in `moov_auth_wrong_host_total`
+(section 4.7).
+
+**Migration note.** A binding takes effect within a minute, without a restart.
+Users of a newly bound domain who are signed in through **another** host are
+signed out on their next request there — their session ends like a sign-out,
+offline copy included — and told where to go. Tell them the new address
+before you bind. `moovctl branding grant` refuses a brand admin whose mailbox
+could not sign in through that host; the brand panel cannot change the binding
+(it is operator data, like the admin list), and its *reset* keeps it.
+
 #### Where brands live
 
 In the `branding` volume, mounted at `/etc/moov/branding` (`MOOV_BRANDING_DIR`)
@@ -620,7 +669,8 @@ Written by `moovctl` and by the brand panel; every field is optional:
     "splashFrom": "#042f2e",
     "splashTo": "#115e59"
   },
-  "brandAdmins": ["ana@acme.example"]
+  "brandAdmins": ["ana@acme.example"],
+  "domains": ["acme.example"]
 }
 ```
 
@@ -658,6 +708,10 @@ Written by `moovctl` and by the brand panel; every field is optional:
   out and they follow `primary`** (mixed 70% and 35% toward black); set either
   to pin it, set it to `""` to return to automatic.
 - **`brandAdmins`** — see section 4.2. Never served publicly.
+- **`domains`** — the mail domains whose mailboxes sign in through this host
+  and no other (*Binding mail domains to a host*, above). Operator-only: set
+  with `moovctl branding set -domains`, never from the brand panel. Never
+  served publicly.
 
 **An invalid field falls back to Moov's value for that field only**: a
 malformed `#00ff0` gives Moov's accent with the rest of your brand intact; a
@@ -1235,6 +1289,7 @@ validated with `promtool check rules`. Adjust thresholds to your installation.
 | `moov_pending_exports` | Export jobs pending or running. Brief non-zero values are normal; one that stays high means the runner is stuck |
 | `moov_delegated_exchanges_total{result}` | Delegated sign-ins: `ok`, `invalid` (the token was refused; deliberately not split by cause), `account` (the account could not be signed in). A rising `invalid` is a broken key rotation at the issuer or someone probing |
 | `moov_delegated_sessions_active` | Live delegated sessions, read from the store at scrape time. A failed read emits **no series** rather than zero |
+| `moov_auth_wrong_host_total{reason}` | Correct credentials presented on a host that does not serve the mailbox's domain (section 4.1, *Binding mail domains to a host*): `other_host` (the domain is bound elsewhere), `unbound` (a bound host reached by a domain nobody claims), `conflict` (two hosts claim the domain, so everyone of it is refused — an operator error worth alerting on). A burst after binding a domain is users still on the old address |
 | `moov_build_info{version,commit,go}` | Always 1; identifies the running build |
 
 `/healthz` is a **liveness** probe: it reports that the process and its HTTP

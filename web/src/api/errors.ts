@@ -37,6 +37,13 @@ export type ApiErrorKind =
    * message must name the remedy: an administrator has to add the account.
    */
   | "not-provisioned"
+  /**
+   * The credentials were CORRECT, but this mailbox signs in through a
+   * different address of the same installation (the host binding: each mail
+   * domain has exactly one host). 403 with `code: "wrongHost"`, and `origin`
+   * naming where to go when the server knows it.
+   */
+  | "wrong-host"
   /** Too many attempts; the lockout is active. 429, with Retry-After. */
   | "rate-limited"
   /** The server is reachable but broken, or the auth backend is down. 5xx. */
@@ -67,6 +74,13 @@ export class ApiError extends Error {
   readonly detail: string | undefined;
   /** Seconds to wait, parsed from Retry-After on a 429. */
   readonly retryAfterSeconds: number | undefined;
+  /**
+   * For `wrong-host`: the origin (`https://host`) the mailbox signs in
+   * through, when the server named one. Already validated by
+   * {@link safeOrigin}: an https origin and nothing else, so it can become an
+   * href without further checks.
+   */
+  readonly origin: string | undefined;
 
   constructor(
     kind: ApiErrorKind,
@@ -75,6 +89,7 @@ export class ApiError extends Error {
       status?: number;
       detail?: string;
       retryAfterSeconds?: number;
+      origin?: string;
       cause?: unknown;
     } = {},
   ) {
@@ -84,6 +99,56 @@ export class ApiError extends Error {
     this.status = options.status;
     this.detail = options.detail;
     this.retryAfterSeconds = options.retryAfterSeconds;
+    this.origin = options.origin;
+  }
+}
+
+/** The `code` the server puts on the wrong-host 403 (jmaphttp hostbinding.go). */
+export const WRONG_HOST_CODE = "wrongHost";
+
+/**
+ * Reduces a server-supplied origin to `https://host[:port]`, or undefined.
+ *
+ * The value becomes a link the user clicks, so it is never trusted as text:
+ * only an https URL is accepted, and only its origin survives — no path, no
+ * query, no credentials, no `javascript:`.
+ */
+export function safeOrigin(raw: unknown): string | undefined {
+  if (typeof raw !== "string" || raw === "") return undefined;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" || url.username !== "" || url.password !== "") return undefined;
+    return url.origin;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The fields of a problem document this client reads. */
+interface ProblemFields {
+  readonly detail?: string;
+  readonly code?: string;
+  readonly origin?: string;
+}
+
+/** Reads a problem body once; never throws. */
+async function readProblem(response: Response): Promise<ProblemFields> {
+  const contentType = response.headers.get("Content-Type") ?? "";
+  if (!contentType.includes("json")) return {};
+  try {
+    const body: unknown = await response.json();
+    if (typeof body !== "object" || body === null) return {};
+    const record = body as Record<string, unknown>;
+    const detail = typeof record.detail === "string" ? record.detail.trim() : "";
+    const code = typeof record.code === "string" ? record.code : "";
+    const origin = safeOrigin(record.origin);
+    return {
+      ...(detail !== "" ? { detail } : {}),
+      ...(code !== "" ? { code } : {}),
+      ...(origin !== undefined ? { origin } : {}),
+    };
+  } catch {
+    return {};
   }
 }
 
@@ -146,13 +211,19 @@ export function parseRetryAfter(response: Response): number | undefined {
  * Builds an ApiError from a failed HTTP response, reading the problem body.
  */
 export async function apiErrorFromResponse(response: Response): Promise<ApiError> {
-  const kind = kindForStatus(response.status);
-  const detail = await readProblemDetail(response);
+  const { detail, code, origin } = await readProblem(response);
+  // A 403 is `not-provisioned` unless the server said it is the host
+  // binding: same status, different remedy (go elsewhere vs. ask an admin).
+  const kind =
+    response.status === 403 && code === WRONG_HOST_CODE
+      ? "wrong-host"
+      : kindForStatus(response.status);
   const retryAfterSeconds = parseRetryAfter(response);
   return new ApiError(kind, detail ?? `HTTP ${response.status}`, {
     status: response.status,
     ...(detail !== undefined ? { detail } : {}),
     ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
+    ...(kind === "wrong-host" && origin !== undefined ? { origin } : {}),
   });
 }
 

@@ -29,6 +29,11 @@ export interface ErrorNoticeProps {
    * everything.
    */
   readonly showAdministratorHint: boolean;
+  /**
+   * A link that resolves the error, rendered under the body: the wrong-host
+   * error's "Go to mail.example.com". Same tab, and only on the user's click.
+   */
+  readonly action?: { readonly href: string; readonly label: string };
 }
 
 export function ErrorNotice({
@@ -37,6 +42,7 @@ export function ErrorNotice({
   body,
   supportUrl,
   showAdministratorHint,
+  action,
 }: ErrorNoticeProps): React.JSX.Element {
   const { t } = useTranslation();
 
@@ -46,6 +52,13 @@ export function ErrorNotice({
       <div className={styles.errorText}>
         <p className={styles.errorTitle}>{title}</p>
         <p className={styles.errorBody}>{body}</p>
+        {action !== undefined && (
+          <p className={styles.errorAction}>
+            <a className={styles.errorLink} href={action.href} rel="noopener noreferrer">
+              {action.label}
+            </a>
+          </p>
+        )}
         {showAdministratorHint && (
           <p className={styles.errorAction}>
             {supportUrl !== undefined ? (

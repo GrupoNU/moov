@@ -149,6 +149,7 @@ export function LoginScreen(): React.JSX.Element {
                 ? { supportUrl: branding.supportUrl }
                 : {})}
               showAdministratorHint={errorMessage.suggestsAdministrator}
+              {...(errorMessage.action !== undefined ? { action: errorMessage.action } : {})}
             />
           )}
 

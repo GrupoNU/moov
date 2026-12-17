@@ -340,6 +340,14 @@ type brandAdminPatch struct {
 		SplashFrom *string `json:"splashFrom"`
 		SplashTo   *string `json:"splashTo"`
 	} `json:"colors"`
+
+	// Domains is DECODED only to be refused with a field error: the
+	// host<->mail-domain binding is the operator's (moovctl branding set
+	// -domains), because it decides which mailboxes may sign in through the
+	// host — an authorization boundary a brand admin must not be able to
+	// move. Without the field the decoder's unknown-field refusal would name
+	// no field, so a client could not tell this refusal from a typo.
+	Domains json.RawMessage `json:"domains"`
 }
 
 // brandAdminFieldError is the 400 body: the FIRST invalid field and why.
@@ -396,6 +404,10 @@ func (s *Server) handleBrandAdminPut(w http.ResponseWriter, r *http.Request, c b
 // the CLI applies, and only then applies them. It returns the names of the
 // fields that were set (for the audit line) or the first error.
 func applyBrandAdminPatch(file *branding.File, p brandAdminPatch) ([]string, *brandAdminFieldError) {
+	if p.Domains != nil {
+		return nil, &brandAdminFieldError{Field: "domains",
+			Reason: "is set by the server operator (moovctl branding set -domains), not from this panel"}
+	}
 	type textField struct {
 		name     string
 		value    *string

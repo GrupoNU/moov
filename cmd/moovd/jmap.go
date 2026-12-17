@@ -468,3 +468,8 @@ func (c *jmapComponents) shutdown(ctx context.Context) {
 	}
 	c.store.Close()
 }
+
+// The exporter must count the host binding's refusals. jmaphttp discovers
+// the counter by type assertion on its RequestRecorder (hostbinding.go), so
+// nothing would fail if the method's name or signature drifted — except this.
+var _ jmaphttp.WrongHostRecorder = (*metrics.Metrics)(nil)

@@ -93,6 +93,16 @@ export const en = {
   "error.notProvisioned.body": (brand: BrandName): string =>
     `Your password was correct, but this mailbox has not been added to ${brand}. An administrator has to enable it before you can sign in.`,
 
+  // The host binding: the password was right, the ADDRESS was not. Each mail
+  // domain signs in through exactly one address of the installation.
+  "error.wrongHost.title": (host: string): string => `Your account signs in at ${host}`,
+  "error.wrongHost.body":
+    "Your email and password are fine, but your organization's mail opens at its own address. Sign in there with the same email and password.",
+  "error.wrongHost.go": (host: string): string => `Go to ${host}`,
+  "error.wrongHost.titleUnknown": "Your account signs in at a different address",
+  "error.wrongHost.bodyUnknown":
+    "Your email and password are fine, but your mail does not open at this address. Ask your administrator which address to use.",
+
   // --- delegated sign-in (M2, contract §3.7) ---
   //
   // Every one of these ends with the same instruction, and it is the only one
@@ -1806,6 +1816,14 @@ export const es: Strings = {
     `Este buzón todavía no está habilitado en ${brand}`,
   "error.notProvisioned.body": (brand: BrandName): string =>
     `Tu contraseña era correcta, pero este buzón no fue dado de alta en ${brand}. Un administrador tiene que habilitarlo antes de que puedas entrar.`,
+
+  "error.wrongHost.title": (host: string): string => `Tu cuenta entra por ${host}`,
+  "error.wrongHost.body":
+    "Tu correo y tu contraseña están bien, pero el correo de tu organización se abre en su propia dirección. Entrá ahí con el mismo correo y la misma contraseña.",
+  "error.wrongHost.go": (host: string): string => `Ir a ${host}`,
+  "error.wrongHost.titleUnknown": "Tu cuenta entra por otra dirección",
+  "error.wrongHost.bodyUnknown":
+    "Tu correo y tu contraseña están bien, pero tu correo no se abre en esta dirección. Preguntale a tu administrador cuál tenés que usar.",
 
   "delegated.expired.title": "El enlace expiró o no es válido",
   "delegated.expired.body":

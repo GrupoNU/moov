@@ -137,6 +137,18 @@ type Metrics struct {
 	// recover; the store already answers the question exactly.
 	DelegatedSessionsActive *Gauge
 
+	// WrongHostRefusals counts authentications refused because the mailbox's
+	// domain signs in through another host (the host binding, jmaphttp
+	// hostbinding.go). Counted only AFTER the credentials were proven, so it
+	// measures real users at the wrong door, not probes.
+	//
+	// Labeled by reason alone — "other_host" (the domain is bound elsewhere),
+	// "unbound" (a bound host was reached by a domain nobody claims),
+	// "conflict" (two hosts claim the domain: an operator error that refuses
+	// everyone, and the one worth alerting on). Never by host or mailbox:
+	// those are unbounded, and the log line carries them.
+	WrongHostRefusals *Counter
+
 	// --- Triage (L3 epic E4)
 
 	// SnoozesWoken counts snoozed messages returned to their origin folder by
@@ -351,6 +363,8 @@ func NewWithRegistry(r *Registry) *Metrics {
 			"Delegated sign-in exchanges by result (ok, invalid, account)."),
 		DelegatedSessionsActive: r.Gauge("moov_delegated_sessions_active",
 			"Delegated sessions that are currently live."),
+		WrongHostRefusals: r.Counter("moov_auth_wrong_host_total",
+			"Authenticated requests refused because the mailbox signs in through another host, by reason (other_host, unbound, conflict)."),
 
 		SnoozesWoken: r.Counter("moov_snoozes_woken_total",
 			"Snoozed messages returned to their origin folder by the waker."),
@@ -527,6 +541,13 @@ func (m *Metrics) IncDelegatedExchange(result string) {
 // for why a counter pair would drift.
 func (m *Metrics) SetDelegatedSessionsActive(n int64) {
 	m.DelegatedSessionsActive.Set(nil, float64(n))
+}
+
+// IncWrongHost counts one authentication refused by the host binding. It
+// satisfies jmaphttp.WrongHostRecorder, discovered there by type assertion on
+// the request recorder; cmd/moovd pins the assertion at compile time.
+func (m *Metrics) IncWrongHost(reason string) {
+	m.WrongHostRefusals.Inc(Labels{"reason": reason})
 }
 
 // IncSievePush counts one managed-script push (E6). result: "ok"/"error".
