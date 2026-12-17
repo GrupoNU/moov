@@ -84,7 +84,39 @@ func (d Dir) Read() (File, error) {
 
 // Write stores the document atomically, creating the directory if needed.
 // It returns the bytes written, so a caller that audits can hash them.
+//
+// The domain binding is validated here, in the one writer, so the CLI and the
+// admin API cannot disagree about it: every domain must be a domain (it is
+// stored normalized, sorted, deduplicated), and a domain this write ADDS must
+// not already be declared by another host under the same root
+// (*DomainClaimedError).
 func (d Dir) Write(f File) ([]byte, error) {
+	domains, err := NormalizeDomains(f.Domains)
+	if err != nil {
+		return nil, err
+	}
+	f.Domains = domains
+	if len(domains) > 0 {
+		current, err := d.Read()
+		if err != nil {
+			return nil, err
+		}
+		had := make(map[string]bool, len(current.Domains))
+		for _, raw := range current.Domains {
+			if dom, ok := NormalizeDomain(raw); ok {
+				had[dom] = true
+			}
+		}
+		var added []string
+		for _, dom := range domains {
+			if !had[dom] {
+				added = append(added, dom)
+			}
+		}
+		if err := d.checkDomainClaims(added); err != nil {
+			return nil, err
+		}
+	}
 	body, err := json.MarshalIndent(f, "", "  ")
 	if err != nil {
 		return nil, fmt.Errorf("encoding the branding document: %w", err)
@@ -178,18 +210,19 @@ func (d Dir) Unset(keepAssets bool) error {
 	return nil
 }
 
-// Reset returns the host to Moov's brand while PRESERVING the admin list:
-// every visible field is cleared and every recorded asset removed, and the
-// document is rewritten with only BrandAdmins in it — so an admin who resets
-// the brand from the panel keeps the access to build it again. It returns
-// the document as written.
+// Reset returns the host to Moov's brand while PRESERVING the operator's
+// state: every visible field is cleared and every recorded asset removed, and
+// the document is rewritten with only BrandAdmins and Domains in it — so an
+// admin who resets the brand from the panel keeps the access to build it
+// again, and cannot unbind the host's domains by doing so (the binding is the
+// operator's, not the panel's). It returns the document as written.
 func (d Dir) Reset() (File, []byte, error) {
 	f, err := d.Read()
 	if err != nil {
 		return File{}, nil, err
 	}
 	d.removeRecordedAssets(f)
-	kept := File{BrandAdmins: f.BrandAdmins}
+	kept := File{BrandAdmins: f.BrandAdmins, Domains: f.Domains}
 	body, err := d.Write(kept)
 	return kept, body, err
 }
