@@ -30,7 +30,7 @@
 
 ## Cierre — cliente de terceros funcionando (2026-08-08)
 
-**Bulwark v1.8.1** (webmail JMAP que no escribimos nosotros) desplegado detrás de un front same-origin (Caddy, ver H7) quedó **operativo contra nuestro Dovecot**: login, inbox con los 4 mails de prueba, carpetas con contadores, labels, búsqueda y shortcuts — todo viajando por JMAP estándar. Verificado por Diego en navegador (2026-08-08). Es la prueba definitiva de la tesis del proyecto: un cliente JMAP moderno arbitrario funciona sobre Mailcow cuando alguien pone el puente en el medio. Ese puente, hecho en serio, es Moov.
+**Bulwark v1.8.1** (webmail JMAP que no escribimos nosotros) desplegado detrás de un front same-origin (Caddy, ver H7) quedó **operativo contra nuestro Dovecot**: login, inbox con los 4 mails de prueba, carpetas con contadores, labels, búsqueda y shortcuts — todo viajando por JMAP estándar. Verificado por los mantenedores en navegador (2026-08-08). Es la prueba definitiva de la tesis del proyecto: un cliente JMAP moderno arbitrario funciona sobre Mailcow cuando alguien pone el puente en el medio. Ese puente, hecho en serio, es Moov.
 
 Stack de referencia que queda corriendo (VPN-only): Caddy (origen único) → Bulwark + jmap-proxy → Dovecot.
 

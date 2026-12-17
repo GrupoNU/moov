@@ -17,7 +17,7 @@ function renderScreen(locale: "en" | "es"): void {
     <I18nProvider locale={locale}>
       <BrandingProvider>
         <AuthProvider skipRestore>
-          <DelegatedConfirmScreen address="expo@eventos.example.test" current="diego@example.test" />
+          <DelegatedConfirmScreen address="expo@eventos.example.test" current="alice@example.test" />
         </AuthProvider>
       </BrandingProvider>
     </I18nProvider>,
@@ -32,10 +32,10 @@ describe("the delegated-link confirmation", () => {
     // The primary action names the mailbox that will open; the other, the
     // one that stays — so neither can be pressed without reading it.
     expect(buttons[0]?.textContent).toContain("expo@eventos.example.test");
-    expect(buttons[1]?.textContent).toContain("diego@example.test");
+    expect(buttons[1]?.textContent).toContain("alice@example.test");
     const body = document.querySelector("header p")?.textContent ?? "";
     expect(body).toContain("expo@eventos.example.test");
-    expect(body).toContain("diego@example.test");
+    expect(body).toContain("alice@example.test");
   });
 
   it("offers no password field", () => {

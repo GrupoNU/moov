@@ -585,7 +585,7 @@ func TestPrefsV2SignaturesRoundTrip(t *testing.T) {
 
 	prefsV2Update(t, f, `{"signatures":{
 		"items":{
-			"work":{"name":"Work","textBody":"-- \nDiego","htmlBody":"<p>Diego</p>"},
+			"work":{"name":"Work","textBody":"-- \nDiego","htmlBody":"<p>Alice</p>"},
 			"personal":{"name":"Personal","textBody":"d","htmlBody":"<b>d</b>"}},
 		"forNew":"work","forReply":"personal"}}`)
 
@@ -673,14 +673,14 @@ func TestPrefsV2SignatureSelectionMustResolve(t *testing.T) {
 func TestPrefsV2SignatureHTMLIsSanitizedOnTheWayIn(t *testing.T) {
 	f := newFixture(t)
 
-	hostile := `<p>Diego</p><script>alert(1)</script>` +
+	hostile := `<p>Alice</p><script>alert(1)</script>` +
 		`<a href="javascript:alert(2)">click</a>` +
 		`<img src="x" onerror="alert(3)">` +
 		`<iframe src="https://evil.example"></iframe>`
 	patch, err := json.Marshal(map[string]any{
 		"signatures": map[string]any{
 			"items": map[string]any{
-				"work": map[string]any{"name": "Work", "textBody": "Diego", "htmlBody": hostile},
+				"work": map[string]any{"name": "Work", "textBody": "Alice", "htmlBody": hostile},
 			},
 		},
 	})
@@ -703,11 +703,11 @@ func TestPrefsV2SignatureHTMLIsSanitizedOnTheWayIn(t *testing.T) {
 	}
 	// The legitimate content survived — a sanitizer that dropped everything
 	// would pass the assertions above and be useless.
-	if !strings.Contains(stored, "Diego") {
+	if !strings.Contains(stored, "Alice") {
 		t.Errorf("sanitization removed the signature's actual content: %s", stored)
 	}
 	// textBody is NOT HTML and must be stored verbatim.
-	if work["textBody"] != "Diego" {
+	if work["textBody"] != "Alice" {
 		t.Errorf("textBody = %v, want it stored verbatim", work["textBody"])
 	}
 }

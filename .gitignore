@@ -41,3 +41,8 @@ data/
 # work. They carry their own .git pointer and would otherwise be added as
 # stray copies of the tree.
 .claude/worktrees/
+
+# Local-only: the operator's own Claude notes and a private deployment overlay
+# (kept in a separate private repository, never in this one).
+CLAUDE.local.md
+deploy/pilot/

@@ -204,7 +204,7 @@ func appPassword(_ *testing.T, id int64, name, mailbox, secret string, active bo
 }
 
 const (
-	diego      = "diego@example.com"
+	alice      = "alice@example.com"
 	inUse      = "TEST-IN-USE-APP-PASSWORD-0001"  // secret-guard:allow — test fixture
 	otherPhone = "TEST-PHONE-APP-PASSWORD-0002"   // secret-guard:allow — test fixture
 	foreignPw  = "TEST-FOREIGN-APP-PASSWORD-0003" // secret-guard:allow — test fixture
@@ -219,13 +219,13 @@ func pilotFixture(t *testing.T) (*credentialOps, *fakeCredStore, *fakeCredMailco
 	verified := time.Date(2026, 12, 15, 9, 30, 0, 0, time.UTC)
 	st := &fakeCredStore{
 		accounts: []store.Account{
-			{ID: 2, Email: diego, State: store.AccountActive, CredentialState: store.CredentialActive,
+			{ID: 2, Email: alice, State: store.AccountActive, CredentialState: store.CredentialActive,
 				IMAPHost: "dovecot", IMAPPort: 143, IMAPAppPassword: []byte("sealed:" + inUse)},
 			{ID: 3, Email: "minted@example.com", State: store.AccountActive, CredentialState: store.CredentialActive,
 				IMAPHost: "dovecot", IMAPPort: 143, IMAPAppPassword: []byte("sealed:whatever"), MailcowAppPasswordID: &id50},
 		},
 		active: map[int64]store.CredentialRecord{
-			2: {AccountID: 2, Mailbox: diego, Source: store.CredentialSourceOperator, State: store.CredentialRowActive},
+			2: {AccountID: 2, Mailbox: alice, Source: store.CredentialSourceOperator, State: store.CredentialRowActive},
 			3: {AccountID: 3, MailcowAppPasswordID: &id50, Mailbox: "minted@example.com", Name: "moov-webmail-ab12",
 				Scopes: []string{"imap", "smtp", "sieve"}, Source: store.CredentialSourceMoov,
 				State: store.CredentialRowActive, VerifiedAt: &verified},
@@ -233,9 +233,9 @@ func pilotFixture(t *testing.T) (*credentialOps, *fakeCredStore, *fakeCredMailco
 		steps: map[[2]int64]credStep{},
 	}
 	mc := &fakeCredMailcow{lists: map[string][]mailcow.AppPassword{
-		diego: {
-			appPassword(t, 11, "moov", diego, inUse, true),
-			appPassword(t, 12, "phone", diego, otherPhone, true),
+		alice: {
+			appPassword(t, 11, "moov", alice, inUse, true),
+			appPassword(t, 12, "phone", alice, otherPhone, true),
 		},
 		"minted@example.com": {appPassword(t, 50, "moov-webmail-ab12", "minted@example.com", "", true)},
 		"someone@example.com": {
@@ -254,7 +254,7 @@ func TestCA5_RetireRefusesAnIDOfAnotherMailbox(t *testing.T) {
 	for _, action := range []retireAction{retireDeactivate, retireReactivate, retireDelete} {
 		ops, st, mc, _, _ := pilotFixture(t)
 		// 99 exists - on someone else's mailbox.
-		err := ops.retire(context.Background(), diego, 99, action, defaultMinAge, true)
+		err := ops.retire(context.Background(), alice, 99, action, defaultMinAge, true)
 		if err == nil || !strings.Contains(err.Error(), "not one of") {
 			t.Fatalf("action %d: got %v, want a refusal naming the ownership", action, err)
 		}
@@ -286,7 +286,7 @@ func TestCA5_RetireRefusesTheActiveID(t *testing.T) {
 	// registry does not know which one Moov uses. The hash decides.
 	t.Run("the registry does not know it, the hash does", func(t *testing.T) {
 		ops, st, mc, _, _ := pilotFixture(t)
-		err := ops.retire(context.Background(), diego, 11, retireDeactivate, defaultMinAge, true)
+		err := ops.retire(context.Background(), alice, 11, retireDeactivate, defaultMinAge, true)
 		if err == nil || !strings.Contains(err.Error(), "runs on") {
 			t.Fatalf("got %v, want a refusal: 11 is the app password the stored secret belongs to", err)
 		}
@@ -295,7 +295,7 @@ func TestCA5_RetireRefusesTheActiveID(t *testing.T) {
 		}
 
 		// The OTHER one is provably not in use and may be retired.
-		if err := ops.retire(context.Background(), diego, 12, retireDeactivate, defaultMinAge, false); err != nil {
+		if err := ops.retire(context.Background(), alice, 12, retireDeactivate, defaultMinAge, false); err != nil {
 			t.Fatalf("retiring the app password that is not in use: %v", err)
 		}
 	})
@@ -303,16 +303,16 @@ func TestCA5_RetireRefusesTheActiveID(t *testing.T) {
 	t.Run("nothing can tell: refused unless forced", func(t *testing.T) {
 		ops, _, mc, _, _ := pilotFixture(t)
 		// Mailcow returns no comparable hash for 12.
-		mc.lists[diego][1] = appPassword(t, 12, "phone", diego, "", true)
+		mc.lists[alice][1] = appPassword(t, 12, "phone", alice, "", true)
 		delete(mc.secrets, 12)
-		err := ops.retire(context.Background(), diego, 12, retireDeactivate, defaultMinAge, false)
+		err := ops.retire(context.Background(), alice, 12, retireDeactivate, defaultMinAge, false)
 		if err == nil || !strings.Contains(err.Error(), "cannot tell") {
 			t.Fatalf("got %v, want a refusal when the in-use credential cannot be identified", err)
 		}
 		if len(mc.writes) != 0 {
 			t.Errorf("wrote despite refusing: %v", mc.writes)
 		}
-		if err := ops.retire(context.Background(), diego, 12, retireDeactivate, defaultMinAge, true); err != nil {
+		if err := ops.retire(context.Background(), alice, 12, retireDeactivate, defaultMinAge, true); err != nil {
 			t.Fatalf("with -force: %v", err)
 		}
 	})
@@ -323,33 +323,33 @@ func TestCA5_DeleteRefusesBeforeMinAge(t *testing.T) {
 	ctx := context.Background()
 
 	// Still active in Mailcow: -delete is not the first step.
-	if err := ops.retire(ctx, diego, 12, retireDelete, defaultMinAge, false); err == nil ||
+	if err := ops.retire(ctx, alice, 12, retireDelete, defaultMinAge, false); err == nil ||
 		!strings.Contains(err.Error(), "deactivate it first") {
 		t.Fatalf("deleting an active app password: got %v", err)
 	}
 
-	if err := ops.retire(ctx, diego, 12, retireDeactivate, defaultMinAge, false); err != nil {
+	if err := ops.retire(ctx, alice, 12, retireDeactivate, defaultMinAge, false); err != nil {
 		t.Fatalf("deactivate: %v", err)
 	}
 	if !strings.Contains(out.String(), "Login denied") || !strings.Contains(out.String(), "-reactivate") {
 		t.Errorf("the deactivation does not tell the operator what to watch and how to undo:\n%s", out)
 	}
-	if got := mc.writes; len(got) != 1 || got[0] != "SetAppPasswordActive(diego@example.com,12,false)" {
+	if got := mc.writes; len(got) != 1 || got[0] != "SetAppPasswordActive(alice@example.com,12,false)" {
 		t.Fatalf("mailcow writes = %v", got)
 	}
 
 	// Six days later: too early.
 	ops.now = func() time.Time { return testNow.Add(6 * 24 * time.Hour) }
-	err := ops.retire(ctx, diego, 12, retireDelete, defaultMinAge, false)
+	err := ops.retire(ctx, alice, 12, retireDelete, defaultMinAge, false)
 	if err == nil || !strings.Contains(err.Error(), "min-age") {
 		t.Fatalf("deleting after 6 days: got %v, want a -min-age refusal", err)
 	}
-	if len(mc.lists[diego]) != 2 {
+	if len(mc.lists[alice]) != 2 {
 		t.Fatal("the app password was deleted before -min-age")
 	}
 
 	// Deactivating again must not restart the clock.
-	if err := ops.retire(ctx, diego, 12, retireDeactivate, defaultMinAge, false); err != nil {
+	if err := ops.retire(ctx, alice, 12, retireDeactivate, defaultMinAge, false); err != nil {
 		t.Fatal(err)
 	}
 	if st.steps[[2]int64{2, 12}].since != testNow {
@@ -358,11 +358,11 @@ func TestCA5_DeleteRefusesBeforeMinAge(t *testing.T) {
 
 	// Seven days: allowed.
 	ops.now = func() time.Time { return testNow.Add(7 * 24 * time.Hour) }
-	if err := ops.retire(ctx, diego, 12, retireDelete, defaultMinAge, false); err != nil {
+	if err := ops.retire(ctx, alice, 12, retireDelete, defaultMinAge, false); err != nil {
 		t.Fatalf("deleting after 7 days: %v", err)
 	}
-	if len(mc.lists[diego]) != 1 || mc.lists[diego][0].ID != 11 {
-		t.Errorf("mailbox now holds %v, want only 11", mc.lists[diego])
+	if len(mc.lists[alice]) != 1 || mc.lists[alice][0].ID != 11 {
+		t.Errorf("mailbox now holds %v, want only 11", mc.lists[alice])
 	}
 	if st.steps[[2]int64{2, 12}].state != store.CredentialRowRetired {
 		t.Errorf("registry state = %q, want retired", st.steps[[2]int64{2, 12}].state)
@@ -372,13 +372,13 @@ func TestCA5_DeleteRefusesBeforeMinAge(t *testing.T) {
 func TestCA5_ForceSkipsOnlyTheWait(t *testing.T) {
 	ops, _, mc, _, _ := pilotFixture(t)
 	ctx := context.Background()
-	if err := ops.retire(ctx, diego, 12, retireDeactivate, defaultMinAge, false); err != nil {
+	if err := ops.retire(ctx, alice, 12, retireDeactivate, defaultMinAge, false); err != nil {
 		t.Fatal(err)
 	}
-	if err := ops.retire(ctx, diego, 12, retireDelete, defaultMinAge, true); err != nil {
+	if err := ops.retire(ctx, alice, 12, retireDelete, defaultMinAge, true); err != nil {
 		t.Fatalf("-force did not skip -min-age: %v", err)
 	}
-	if len(mc.lists[diego]) != 1 {
+	if len(mc.lists[alice]) != 1 {
 		t.Error("the app password was not deleted")
 	}
 }
@@ -387,8 +387,8 @@ func TestCA5_ForceSkipsOnlyTheWait(t *testing.T) {
 // window Moov can vouch for.
 func TestCA5_DeleteRefusesAnInactiveOneMoovDidNotDeactivate(t *testing.T) {
 	ops, _, mc, _, _ := pilotFixture(t)
-	mc.lists[diego][1] = appPassword(t, 12, "phone", diego, otherPhone, false)
-	err := ops.retire(context.Background(), diego, 12, retireDelete, defaultMinAge, false)
+	mc.lists[alice][1] = appPassword(t, 12, "phone", alice, otherPhone, false)
+	err := ops.retire(context.Background(), alice, 12, retireDelete, defaultMinAge, false)
 	if err == nil || !strings.Contains(err.Error(), "did not deactivate it") {
 		t.Fatalf("got %v", err)
 	}
@@ -400,13 +400,13 @@ func TestCA5_DeleteRefusesAnInactiveOneMoovDidNotDeactivate(t *testing.T) {
 func TestRetireReactivateUndoesTheStep(t *testing.T) {
 	ops, st, mc, _, _ := pilotFixture(t)
 	ctx := context.Background()
-	if err := ops.retire(ctx, diego, 12, retireDeactivate, defaultMinAge, false); err != nil {
+	if err := ops.retire(ctx, alice, 12, retireDeactivate, defaultMinAge, false); err != nil {
 		t.Fatal(err)
 	}
-	if err := ops.retire(ctx, diego, 12, retireReactivate, defaultMinAge, false); err != nil {
+	if err := ops.retire(ctx, alice, 12, retireReactivate, defaultMinAge, false); err != nil {
 		t.Fatalf("reactivate: %v", err)
 	}
-	if !mc.lists[diego][1].IsActive() {
+	if !mc.lists[alice][1].IsActive() {
 		t.Error("the app password is still inactive in Mailcow")
 	}
 	if st.steps[[2]int64{2, 12}].state == store.CredentialRowDeactivated {
@@ -436,8 +436,8 @@ func TestCA7_MigrateDryRunWritesNothing(t *testing.T) {
 	// And it is still useful: it says what it would do and what it found.
 	report := out.String()
 	for _, want := range []string{
-		"DRY RUN", diego, "app password 11", "would mint", "imap+smtp+sieve",
-		"id 12", "retire-app-password diego@example.com 12 -deactivate",
+		"DRY RUN", alice, "app password 11", "would mint", "imap+smtp+sieve",
+		"id 12", "retire-app-password alice@example.com 12 -deactivate",
 		"1 account(s) would be migrated",
 	} {
 		if !strings.Contains(report, want) {
@@ -462,8 +462,8 @@ func TestMigrateApplyMintsAndDeletesNothing(t *testing.T) {
 	if err := ops.migrate(context.Background(), true); err != nil {
 		t.Fatalf("migrate -apply: %v", err)
 	}
-	if len(minter.calls) != 1 || minter.calls[0] != diego {
-		t.Fatalf("minted for %v, want exactly diego", minter.calls)
+	if len(minter.calls) != 1 || minter.calls[0] != alice {
+		t.Fatalf("minted for %v, want exactly alice", minter.calls)
 	}
 	// The id the account ran on is recorded BEFORE it is replaced, so the
 	// superseded row can be recognized by retire-app-password later.
@@ -475,8 +475,8 @@ func TestMigrateApplyMintsAndDeletesNothing(t *testing.T) {
 		t.Errorf("migrate wrote to Mailcow: %v", mc.writes)
 	}
 	report := out.String()
-	for _, want := range []string{"migrated", "retire-app-password diego@example.com 11 -deactivate",
-		"retire-app-password diego@example.com 12 -deactivate", "how they sign in"} {
+	for _, want := range []string{"migrated", "retire-app-password alice@example.com 11 -deactivate",
+		"retire-app-password alice@example.com 12 -deactivate", "how they sign in"} {
 		if !strings.Contains(report, want) {
 			t.Errorf("the report does not contain %q:\n%s", want, report)
 		}
@@ -542,11 +542,11 @@ func TestRotatePrintsOldAndNew(t *testing.T) {
 // id" for a credential the dry run had identified as id 10.
 func TestRotateNamesTheOperatorCredentialItReplaces(t *testing.T) {
 	ops, st, mc, minter, out := pilotFixture(t)
-	if err := ops.rotate(context.Background(), diego); err != nil {
+	if err := ops.rotate(context.Background(), alice); err != nil {
 		t.Fatalf("rotate: %v", err)
 	}
-	if len(minter.calls) != 1 || minter.calls[0] != diego {
-		t.Fatalf("minted for %v, want exactly diego", minter.calls)
+	if len(minter.calls) != 1 || minter.calls[0] != alice {
+		t.Fatalf("minted for %v, want exactly alice", minter.calls)
 	}
 	if len(st.writes) != 1 || st.writes[0] != "ResolveActiveCredential(2,11)" {
 		t.Errorf("store writes = %v, want the in-use id resolved to 11 before the swap", st.writes)
@@ -572,8 +572,8 @@ func TestRotateNamesTheOperatorCredentialItReplaces(t *testing.T) {
 // credential is a report, not a precondition.
 func TestRotateGoesOnWhenTheOldIDCannotBeIdentified(t *testing.T) {
 	ops, st, mc, minter, out := pilotFixture(t)
-	mc.lists[diego] = []mailcow.AppPassword{appPassword(t, 12, "phone", diego, otherPhone, true)}
-	if err := ops.rotate(context.Background(), diego); err != nil {
+	mc.lists[alice] = []mailcow.AppPassword{appPassword(t, 12, "phone", alice, otherPhone, true)}
+	if err := ops.rotate(context.Background(), alice); err != nil {
 		t.Fatalf("rotate: %v", err)
 	}
 	if len(minter.calls) != 1 {
@@ -590,10 +590,10 @@ func TestRotateGoesOnWhenTheOldIDCannotBeIdentified(t *testing.T) {
 func TestReportSupersededGivesTheRetireCommandForAnOperatorCredential(t *testing.T) {
 	ops, _, _, _, out := pilotFixture(t)
 	id := int64(11)
-	ops.reportSuperseded(diego, provision.Result{Superseded: &store.CredentialRecord{
+	ops.reportSuperseded(alice, provision.Result{Superseded: &store.CredentialRecord{
 		MailcowAppPasswordID: &id, Source: store.CredentialSourceOperator,
 	}})
-	for _, want := range []string{"id 11", "left in Mailcow", "retire-app-password diego@example.com 11 -deactivate"} {
+	for _, want := range []string{"id 11", "left in Mailcow", "retire-app-password alice@example.com 11 -deactivate"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("the output does not contain %q:\n%s", want, out)
 		}
@@ -640,7 +640,7 @@ func TestCA8_ListShowsSourceIDScopesAndVerified(t *testing.T) {
 		}
 	}
 	// An operator's, not migrated yet: labeled, and honest about what is unknown.
-	operator := strings.Join(row(diego), " ")
+	operator := strings.Join(row(alice), " ")
 	for _, want := range []string{"operator", "unknown", "never"} {
 		if !strings.Contains(operator, want) {
 			t.Errorf("the operator row lacks %q: %s", want, operator)
@@ -648,7 +648,7 @@ func TestCA8_ListShowsSourceIDScopesAndVerified(t *testing.T) {
 	}
 	// Every account has a value in every column, including those with no
 	// credential at all.
-	for _, email := range []string{diego, "minted@example.com", "retained@example.com", "pending@example.com"} {
+	for _, email := range []string{alice, "minted@example.com", "retained@example.com", "pending@example.com"} {
 		if got := len(row(email)); got < len(header) {
 			t.Errorf("row of %s has %d fields, the header %d", email, got, len(header))
 		}

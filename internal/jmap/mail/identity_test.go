@@ -210,7 +210,7 @@ func TestIdentitySetUpdatesTheMutableProperties(t *testing.T) {
 
 	resp := identitySet(t, deps, map[string]any{
 		"update": map[string]any{identityID: map[string]any{
-			"name":          "Diego",
+			"name":          "Alice",
 			"textSignature": "--\nDiego",
 			"replyTo":       []map[string]any{{"name": "Desk", "email": "desk@example.com"}},
 			"bcc":           []map[string]any{{"email": "archive@example.com"}},
@@ -229,7 +229,7 @@ func TestIdentitySetUpdatesTheMutableProperties(t *testing.T) {
 	}
 
 	row := ids.rows[0]
-	if row.Name != "Diego" || row.TextSignature != "--\nDiego" {
+	if row.Name != "Alice" || row.TextSignature != "--\nDiego" {
 		t.Errorf("stored row = %+v", row)
 	}
 	if len(row.ReplyTo) != 1 || row.ReplyTo[0].Email != "desk@example.com" || row.ReplyTo[0].Name != "Desk" {
@@ -274,7 +274,7 @@ func TestIdentitySetReportsSanitizedHTMLBackToTheClient(t *testing.T) {
 	_, deps := identityDeps(t)
 	resp := identitySet(t, deps, map[string]any{
 		"update": map[string]any{identityID: map[string]any{
-			"htmlSignature": `<b>Diego</b><script>alert(1)</script>`,
+			"htmlSignature": `<b>Alice</b><script>alert(1)</script>`,
 		}},
 	})
 	entry, ok := resp.Updated[identityID].(map[string]any)
@@ -285,7 +285,7 @@ func TestIdentitySetReportsSanitizedHTMLBackToTheClient(t *testing.T) {
 	if strings.Contains(got, "<script") {
 		t.Errorf("the reported value still contains a script: %q", got)
 	}
-	if !strings.Contains(got, "Diego") {
+	if !strings.Contains(got, "Alice") {
 		t.Errorf("the reported value lost the legitimate markup: %q", got)
 	}
 

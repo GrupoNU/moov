@@ -45,7 +45,7 @@ import { SettingsPage } from "./SettingsPage";
 const IDENTITY: Identity = {
   id: "i1",
   name: "Diego",
-  email: "diego@example.test",
+  email: "alice@example.test",
   replyTo: null,
   bcc: null,
   textSignature: "— Diego",

@@ -473,7 +473,7 @@ describe("a delegated link landing on a tab signed in to another mailbox", () =>
   });
 
   const basicOther = (): SessionStorageLike =>
-    memoryStorage(JSON.stringify({ username: "diego@example.test", password: "pw" }));
+    memoryStorage(JSON.stringify({ username: "alice@example.test", password: "pw" }));
 
   it("asks before replacing it, naming both addresses, and adopts nothing yet", async () => {
     land(`#token=${TOKEN}`);
@@ -491,11 +491,11 @@ describe("a delegated link landing on a tab signed in to another mailbox", () =>
       expect(screen.getByTestId("status").textContent).toBe("delegated-confirm");
     });
     expect(screen.getByTestId("confirm").textContent).toBe(
-      "expo@eventos.example.test|diego@example.test",
+      "expo@eventos.example.test|alice@example.test",
     );
     expect(screen.getByTestId("credential").textContent).toBe("none");
     // The tab's own session is untouched until the user decides.
-    expect(loadSession(storage)?.username).toBe("diego@example.test");
+    expect(loadSession(storage)?.username).toBe("alice@example.test");
     expect(seen).toHaveLength(0);
   });
 
@@ -545,8 +545,8 @@ describe("a delegated link landing on a tab signed in to another mailbox", () =>
     await waitFor(() => {
       expect(screen.getByTestId("status").textContent).toBe("authenticated");
     });
-    expect(screen.getByTestId("username").textContent).toBe("diego@example.test");
-    expect(screen.getByTestId("credential").textContent).toBe("basic:diego@example.test");
+    expect(screen.getByTestId("username").textContent).toBe("alice@example.test");
+    expect(screen.getByTestId("credential").textContent).toBe("basic:alice@example.test");
     expect(requests.map((r) => r.url)).toContain("/auth/delegated/logout");
     expect(window.location.pathname).toBe("/");
   });

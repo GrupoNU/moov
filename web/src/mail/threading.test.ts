@@ -335,17 +335,17 @@ describe("recipientRowLabel", () => {
 
 describe("isFromSelf", () => {
   it("matches the account's own address, case-insensitively", () => {
-    const mine = email("m", { from: { name: "Yo", email: "Diego@Example.com" } });
-    expect(isFromSelf(mine, ["diego@example.com"])).toBe(true);
+    const mine = email("m", { from: { name: "Yo", email: "Alice@Example.com" } });
+    expect(isFromSelf(mine, ["alice@example.com"])).toBe(true);
   });
 
   it("is false for anybody else, and for a message with no From", () => {
-    expect(isFromSelf(email("m"), ["diego@example.com"])).toBe(false);
-    expect(isFromSelf({ id: "m", keywords: {} }, ["diego@example.com"])).toBe(false);
+    expect(isFromSelf(email("m"), ["alice@example.com"])).toBe(false);
+    expect(isFromSelf({ id: "m", keywords: {} }, ["alice@example.com"])).toBe(false);
   });
 
   it("is false when the account has no known address", () => {
-    const mine = email("m", { from: { name: "Yo", email: "diego@example.com" } });
+    const mine = email("m", { from: { name: "Yo", email: "alice@example.com" } });
     expect(isFromSelf(mine, [])).toBe(false);
   });
 });
