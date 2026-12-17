@@ -415,3 +415,22 @@ func TestCredentialMetrics(t *testing.T) {
 		}
 	}
 }
+
+// The host-binding refusals: one family, labeled by reason only.
+func TestWrongHostMetric(t *testing.T) {
+	m := metrics.New()
+	m.IncWrongHost("other_host")
+	m.IncWrongHost("other_host")
+	m.IncWrongHost("conflict")
+
+	got := render(t, m.Registry())
+	for _, want := range []string{
+		"# TYPE moov_auth_wrong_host_total counter",
+		`moov_auth_wrong_host_total{reason="other_host"} 2`,
+		`moov_auth_wrong_host_total{reason="conflict"} 1`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("exposition is missing %q; got:\n%s", want, got)
+		}
+	}
+}
