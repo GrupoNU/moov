@@ -198,6 +198,15 @@ that is a vulnerability, even if nothing else looks wrong:
   header-less browser contexts (EventSource, downloads) authenticate are
   single-scope and account-bound, expire in minutes, are revocable and die
   with the process; presenting one at the API endpoint must always fail.
+- **A bound mail domain has exactly one host.** When an operator binds mail
+  domains to hosts (`moovctl branding set -domains`), a mailbox authenticates
+  only through the host that owns its domain, and a mailbox of an unbound
+  domain only through a host that declares none — on every authenticated path
+  (Basic, delegated Bearer sessions and their exchange and renewal, scoped
+  tokens), checked on every request against the current binding. The check
+  runs only after the credentials are proven, so it never reveals which
+  domain is served where; a domain claimed by two hosts is refused on all of
+  them.
 - **Certificate verification is on by default, everywhere.** There is no
   global switch to disable it. The one per-connection escape hatch, for the
   Mailcow API (`MOOV_MAILCOW_INSECURE_SKIP_VERIFY`), exists for development
