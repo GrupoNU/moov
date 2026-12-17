@@ -739,6 +739,12 @@ func (s *Server) handleDelegatedExchange(w http.ResponseWriter, r *http.Request)
 		d.observe(DelegatedExchangeAccount)
 		return
 	}
+	// The token is verified and the account usable: a session is minted only
+	// on the host that owns the mailbox's domain (hostbinding.go).
+	if !s.admitHost(w, r, &Identity{Account: acct}) {
+		d.observe(DelegatedExchangeAccount)
+		return
+	}
 	token, sess, err := d.issueSession(ctx, acct, claims.Issuer, d.now().Add(d.maxLife))
 	if err != nil {
 		d.log.Error("delegated: issuing a session failed", "account_id", acct.ID, "error", err)
@@ -764,6 +770,10 @@ func (s *Server) handleDelegatedRenew(w http.ResponseWriter, r *http.Request) {
 	}
 	id, ok := s.authenticateBearer(w, r)
 	if !ok {
+		return
+	}
+	// Renewal mints a session, so it obeys the host binding like the exchange.
+	if !s.admitHost(w, r, id) {
 		return
 	}
 	old := id.Delegated

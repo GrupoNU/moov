@@ -416,6 +416,11 @@ func (s *Server) requireAuthOrToken(scope TokenScope, next http.HandlerFunc) htt
 		if !ok {
 			return
 		}
+		// A token minted on one host is refused on a host its mailbox may not
+		// use, exactly as the credential that minted it would be.
+		if !s.admitHost(w, r, id) {
+			return
+		}
 		next(w, r.WithContext(context.WithValue(r.Context(), identityKey{}, id)))
 	}
 }

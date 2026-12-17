@@ -37,6 +37,11 @@ func (s *Server) requireAuth(next http.HandlerFunc) http.HandlerFunc {
 		if !ok {
 			return // the authenticator wrote the response
 		}
+		// Credentials are proven; only now is the host consulted
+		// (hostbinding.go), so the binding is never an oracle.
+		if !s.admitHost(w, r, id) {
+			return
+		}
 		next(w, r.WithContext(context.WithValue(r.Context(), identityKey{}, id)))
 	}
 }
