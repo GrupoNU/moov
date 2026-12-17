@@ -22,7 +22,7 @@ import (
 //     Host header nobody configured) admits only mailboxes whose domain NO
 //     host claims;
 //   - when no host declares anything, everything is admitted — exactly the
-//     behaviour before the field existed.
+//     behavior before the field existed.
 //
 // A domain claimed by two hosts is a configuration error. The writer refuses
 // to create one (Dir.Write); a table built from files that carry one anyway
@@ -231,7 +231,7 @@ func newBinding(declared map[string][]string) Binding {
 // or carries an invalid domain contributes the domains it validly declares
 // (none for an unreadable document) and the problem is returned in problems,
 // for the caller to log. A missing root is an empty table — no binding, which
-// is the behaviour before this feature existed.
+// is the behavior before this feature existed.
 func LoadBinding(root string) (Binding, []error) {
 	declared, problems := readDeclared(root)
 	return newBinding(declared), problems
