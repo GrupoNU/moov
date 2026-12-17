@@ -105,7 +105,7 @@ function Router(): React.JSX.Element {
  * comment says the construction rule exists to preserve.
  */
 function SignedIn({ children }: { readonly children: React.ReactNode }): React.JSX.Element {
-  const { state, credential, onUnauthorized } = useAuth();
+  const { state, credential, onUnauthorized, onWrongHost } = useAuth();
   const session = state.status === "authenticated" ? state.session : undefined;
   const accountId = session?.primaryAccounts["urn:ietf:params:jmap:mail"] ?? "";
 
@@ -118,8 +118,8 @@ function SignedIn({ children }: { readonly children: React.ReactNode }): React.J
    */
   const client = useMemo<JmapClient | undefined>(
     () =>
-      credential === undefined ? undefined : new JmapClient(credential, { onUnauthorized }),
-    [credential, onUnauthorized],
+      credential === undefined ? undefined : new JmapClient(credential, { onUnauthorized, onWrongHost }),
+    [credential, onUnauthorized, onWrongHost],
   );
 
   /*

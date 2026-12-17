@@ -31,6 +31,12 @@ export interface ErrorMessage {
    * Drives whether the form stays armed and the submit button stays enabled.
    */
   readonly retryable: boolean;
+  /**
+   * A link the user can follow to resolve the error themselves. Only the
+   * wrong-host error carries one: the address their mailbox signs in through.
+   * Never followed automatically — the user clicks it.
+   */
+  readonly action?: { readonly href: string; readonly label: string };
 }
 
 /**
@@ -63,6 +69,27 @@ export function messageForError(error: ApiError, translation: Translation): Erro
         suggestsAdministrator: true,
         retryable: false,
       };
+
+    case "wrong-host": {
+      // The credentials were right; the address was not. With an origin the
+      // remedy is one click away; without one (the mailbox belongs to the
+      // installation's general address) the administrator knows which.
+      const host = error.origin !== undefined ? new URL(error.origin).host : undefined;
+      return host !== undefined && error.origin !== undefined
+        ? {
+            title: format("error.wrongHost.title", host),
+            body: t("error.wrongHost.body"),
+            suggestsAdministrator: false,
+            retryable: false,
+            action: { href: error.origin, label: format("error.wrongHost.go", host) },
+          }
+        : {
+            title: t("error.wrongHost.titleUnknown"),
+            body: t("error.wrongHost.bodyUnknown"),
+            suggestsAdministrator: true,
+            retryable: false,
+          };
+    }
 
     case "rate-limited":
       return {

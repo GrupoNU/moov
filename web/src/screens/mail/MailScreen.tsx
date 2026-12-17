@@ -221,7 +221,7 @@ import styles from "./MailScreen.module.css";
 const SNIPPET_BATCH = 50;
 
 export function MailScreen(): React.JSX.Element {
-  const { state, signOut, credential, onUnauthorized } = useAuth();
+  const { state, signOut, credential, onUnauthorized, onWrongHost } = useAuth();
   const branding = useBranding();
   const { t, format, locale } = useTranslation();
   const { route, navigate, replace } = useRouter();
@@ -265,12 +265,12 @@ export function MailScreen(): React.JSX.Element {
     if (credential === undefined) return undefined;
     // M2 §3.7: a 401 from ANY route tears the session down here rather than in
     // each of the dozens of call sites below, so none of them can forget.
-    const built = new JmapClient(credential, { onUnauthorized });
+    const built = new JmapClient(credential, { onUnauthorized, onWrongHost });
     // Seed the session so apiUrl/downloadUrl come from the server's own
     // templates rather than from a guess.
     void built.fetchSession().catch(() => undefined);
     return built;
-  }, [credential, onUnauthorized]);
+  }, [credential, onUnauthorized, onWrongHost]);
 
   /*
    * The Authorization header value, for the ONE request the JmapClient cannot

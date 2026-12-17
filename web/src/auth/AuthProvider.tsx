@@ -117,6 +117,14 @@ interface AuthContextValue {
    * form would ask for a password that does not exist.
    */
   readonly onUnauthorized: () => void;
+  /**
+   * What the app must call when ANY authenticated request answers the host
+   * binding's 403: this mailbox signs in through another address. The
+   * session ends exactly as a sign-out does (credential dropped, local mail
+   * wiped) and the login screen explains where to go — with a link, never
+   * an automatic redirect.
+   */
+  readonly onWrongHost: (error: ApiError) => void;
   /** The credential the HTTP layer should send, or undefined when signed out. */
   readonly credential: AuthCredential | undefined;
   /** True when the account is in its read-only retention phase (§2.4). */
@@ -251,6 +259,10 @@ export function AuthProvider({
       } catch (error) {
         const apiError = apiErrorFromThrown(error);
         if (apiError.kind === "aborted") return false;
+        if (apiError.kind === "wrong-host") {
+          endSession({ status: "anonymous", error: apiError });
+          return false;
+        }
         endSession({
           status: "link-dead",
           reason:
@@ -393,6 +405,16 @@ export function AuthProvider({
         // goes with it. A NETWORK failure ends nothing and wipes nothing.
         if (apiError.kind === "invalid-credentials" || apiError.kind === "not-provisioned") {
           endSession({ status: "anonymous" });
+          return;
+        }
+        /*
+         * The one restoration failure that IS surfaced: the stored session
+         * belongs to another address (the host binding). The user did not
+         * type anything, but without the message they would type the same
+         * correct password into this form forever.
+         */
+        if (apiError.kind === "wrong-host") {
+          endSession({ status: "anonymous", error: apiError });
           return;
         }
         // Restoration failures are NOT surfaced as login errors. The user did
@@ -570,6 +592,17 @@ export function AuthProvider({
     );
   }, [endSession]);
 
+  const onWrongHost = useCallback(
+    (error: ApiError): void => {
+      const current = bearerRef.current;
+      // The server refuses this session here; ending it server-side too
+      // costs one request and keeps no session alive for nobody.
+      if (current !== undefined) void logoutDelegatedSession(current.token, fetchImpl);
+      endSession({ status: "anonymous", error });
+    },
+    [endSession, fetchImpl],
+  );
+
   const credential = useMemo<AuthCredential | undefined>(() => {
     if (state.status !== "authenticated") return undefined;
     if (state.delegated !== undefined) return { token: state.delegated.token };
@@ -585,12 +618,22 @@ export function AuthProvider({
       signIn,
       signOut,
       onUnauthorized,
+      onWrongHost,
       credential,
       readOnly: state.status === "authenticated" && state.delegated?.readOnly === true,
       confirmDelegated,
       declineDelegated,
     }),
-    [state, signIn, signOut, onUnauthorized, credential, confirmDelegated, declineDelegated],
+    [
+      state,
+      signIn,
+      signOut,
+      onUnauthorized,
+      onWrongHost,
+      credential,
+      confirmDelegated,
+      declineDelegated,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

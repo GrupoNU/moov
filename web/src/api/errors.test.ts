@@ -157,6 +157,7 @@ describe("messageForError", () => {
   const kinds: ApiErrorKind[] = [
     "invalid-credentials",
     "not-provisioned",
+    "wrong-host",
     "rate-limited",
     "server-error",
     "network",
