@@ -2,6 +2,7 @@ package jmaphttp
 
 import (
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -18,15 +19,24 @@ var queryCapabilities = map[string]string{
 }
 
 // caddyfiles are the edge configurations that write an access log: the
-// generic one baked into the moov-web release image and the pilot's.
-var caddyfiles = []string{"../../deploy/Caddyfile", "../../deploy/pilot/Caddyfile.public"}
+// generic one baked into the moov-web release image, plus any private
+// deployment overlay in the checkout (deploy/<name>/Caddyfile*; those
+// directories are git-ignored, so an operator's own edge config is pinned too).
+func caddyfiles(t *testing.T) []string {
+	t.Helper()
+	overlays, err := filepath.Glob("../../deploy/*/Caddyfile*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return append([]string{"../../deploy/Caddyfile"}, overlays...)
+}
 
 // TestCaddyAccessLogRedactsEveryQueryCapability pins the edge's access log
 // against the code (security audit 2026-12-15, AUTH-5: the export `sig` was
 // written to disk in clear because the filter only knew the push/blob
 // tokens), in every Caddyfile that ships.
 func TestCaddyAccessLogRedactsEveryQueryCapability(t *testing.T) {
-	for _, path := range caddyfiles {
+	for _, path := range caddyfiles(t) {
 		t.Run(path, func(t *testing.T) {
 			raw, err := os.ReadFile(path) // #nosec G304 -- fixed test fixture paths
 			if err != nil {

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -8,10 +8,10 @@ import { describe, expect, it } from "vitest";
 
 /**
  * The app shell's Content-Security-Policy (audit 2026-12-15, CONT-1 /
- * INFRA-4), pinned where it is actually defined: the Caddyfiles. Both of
- * them — the generic `deploy/Caddyfile` baked into the moov-web release image
- * and the pilot's `deploy/pilot/Caddyfile.public` — must carry the same policy, so
- * every assertion below runs against each.
+ * INFRA-4), pinned where it is actually defined: the Caddyfiles — the generic
+ * `deploy/Caddyfile` baked into the moov-web release image, plus any private
+ * deployment overlay in the checkout (`deploy/<name>/Caddyfile*`, git-ignored).
+ * They must all carry the same policy, so every assertion below runs against each.
  *
  * Why a test over a config file. The CSP is the containment layer for any
  * script injection in the app's origin — the origin whose sessionStorage
@@ -26,8 +26,18 @@ const here = dirname(fileURLToPath(import.meta.url));
 const webRoot = resolve(here, "../..");
 const read = (path: string): string => readFileSync(resolve(webRoot, path), "utf8");
 
-/** The Caddyfiles that serve the shell: generic (release image) and pilot. */
-const CADDYFILES = ["../deploy/Caddyfile", "../deploy/pilot/Caddyfile.public"] as const;
+/** The Caddyfiles that serve the shell: generic (release image) and any overlays. */
+const deployDir = resolve(webRoot, "../deploy");
+const CADDYFILES = [
+  "../deploy/Caddyfile",
+  ...readdirSync(deployDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .flatMap((dir) =>
+      readdirSync(resolve(deployDir, dir.name))
+        .filter((file) => file.startsWith("Caddyfile"))
+        .map((file) => `../deploy/${dir.name}/${file}`),
+    ),
+];
 /** Every HTML document Caddy serves as part of the shell, with inline script. */
 const SHELL_DOCUMENTS = ["index.html", "public/offline.html"] as const;
 
@@ -60,9 +70,9 @@ function inlineScripts(html: string): string[] {
 const sha256 = (text: string): string =>
   `'sha256-${createHash("sha256").update(text, "utf8").digest("base64")}'`;
 
-it("the generic and the pilot Caddyfile carry the same shell CSP", () => {
-  const [generic, pilot] = CADDYFILES.map((path) => shellPolicy(read(path), path));
-  expect(generic).toBe(pilot);
+it("every Caddyfile carries the same shell CSP", () => {
+  const [generic, ...overlays] = CADDYFILES.map((path) => shellPolicy(read(path), path));
+  for (const overlay of overlays) expect(overlay).toBe(generic);
 });
 
 describe.each(CADDYFILES)("the shell CSP in %s", (path) => {

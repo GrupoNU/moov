@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -7,12 +7,13 @@ import { describe, expect, it } from "vitest";
 
 /**
  * The edge Caddyfiles: the GENERIC one baked into the moov-web release image
- * (`deploy/Caddyfile`) and the pilot's (`deploy/pilot/Caddyfile.public`).
+ * (`deploy/Caddyfile`), plus any private deployment overlay present in the
+ * checkout (`deploy/<name>/Caddyfile*`; such directories are git-ignored, so
+ * an operator who keeps their own edge config there gets it pinned too).
  *
- * The generic file is derived from the pilot's application site block and
- * must stay equivalent on everything that is security or routing: the
- * site-wide headers, the routes handed to moovd, the cache policy and the
- * access-log redaction. The shell CSP is pinned in csp.test.ts; the log
+ * An overlay must stay equivalent to the generic file on everything that is
+ * security or routing: the site-wide headers, the routes handed to moovd, the
+ * cache policy and the access-log redaction. The shell CSP is pinned in csp.test.ts; the log
  * redaction against moovd's capabilities in internal/jmaphttp/caddy_log_test.go.
  *
  * # The edge must not overwrite moovd's own Content-Security-Policy
@@ -29,12 +30,20 @@ import { describe, expect, it } from "vitest";
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
+const deployDir = resolve(here, "../../../deploy");
 const read = (path: string): string =>
-  readFileSync(resolve(here, "../../../deploy", path), "utf8").replace(/\r\n/g, "\n");
+  readFileSync(resolve(deployDir, path), "utf8").replace(/\r\n/g, "\n");
 
 const GENERIC = "Caddyfile";
-const PILOT = "pilot/Caddyfile.public";
-const CADDYFILES = [GENERIC, PILOT] as const;
+/** Private deployment overlays in this checkout (none in a clean clone). */
+const OVERLAYS = readdirSync(deployDir, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .flatMap((dir) =>
+    readdirSync(resolve(deployDir, dir.name))
+      .filter((file) => file.startsWith("Caddyfile"))
+      .map((file) => `${dir.name}/${file}`),
+  );
+const CADDYFILES = [GENERIC, ...OVERLAYS];
 
 /** Directive lines of a block body: comments and blank lines dropped. */
 function directiveLines(body: string): string[] {
@@ -108,18 +117,29 @@ describe.each(CADDYFILES)("%s site-wide headers", (path) => {
   });
 });
 
-describe("the generic Caddyfile (moov-web release image)", () => {
-  const generic = read(GENERIC);
-  const pilot = read(PILOT);
+if (OVERLAYS.length === 0) {
+  it.skip("an overlay matches the generic Caddyfile (no deploy/<name>/Caddyfile* in this checkout)", () => {});
+}
 
-  it("carries exactly the pilot's site-wide headers", () => {
-    expect(directiveLines(siteHeaderBlock(generic))).toEqual(
-      directiveLines(siteHeaderBlock(pilot)),
+describe.each(OVERLAYS)("the overlay %s", (path) => {
+  const generic = read(GENERIC);
+  const overlay = read(path);
+
+  it("carries exactly the generic site-wide headers", () => {
+    expect(directiveLines(siteHeaderBlock(overlay))).toEqual(
+      directiveLines(siteHeaderBlock(generic)),
     );
   });
 
-  it("hands moovd exactly the pilot's routes", () => {
-    expect(jmapPaths(generic)).toEqual(jmapPaths(pilot));
+  it("hands moovd exactly the generic routes", () => {
+    expect(jmapPaths(overlay)).toEqual(jmapPaths(generic));
+  });
+});
+
+describe("the generic Caddyfile (moov-web release image)", () => {
+  const generic = read(GENERIC);
+
+  it("hands moovd the delegated-session routes, not the PWA route", () => {
     // The trailing slash of /auth/delegated/ is load-bearing: /auth/delegated
     // itself is a PWA route (see the comment in the Caddyfile).
     expect(jmapPaths(generic)).toContain("/auth/delegated/*");
