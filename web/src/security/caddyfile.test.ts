@@ -118,7 +118,7 @@ describe.each(CADDYFILES)("%s site-wide headers", (path) => {
 });
 
 if (OVERLAYS.length === 0) {
-  it.skip("an overlay matches the generic Caddyfile (no deploy/<name>/Caddyfile* in this checkout)", () => {});
+  it.todo("an overlay matches the generic Caddyfile (no deploy/<name>/Caddyfile* in this checkout)");
 }
 
 describe.each(OVERLAYS)("the overlay %s", (path) => {
