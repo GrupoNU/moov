@@ -58,6 +58,13 @@ where the sourcing lives.
   catalogue of core versus secondary behaviour, a register of what could *not*
   be sourced (so it funds no decision), and a kill-list of features from other
   webmails that fail the filter, each with its reason.
+- **[07 — The Gmail layout canon](research/07-gmail-layout-canon.md)** *(English)* —
+  Where things are on the Gmail web screen, verified against the live product:
+  top bar, rail, list, quick settings, the settings page, reader, composer.
+- **[08 — The Gmail mobile canon](research/08-gmail-mobile-canon.md)** *(English)* —
+  The same method applied to the Gmail apps for Android and iOS, with the
+  platform differences, the account and notification model, and the
+  maintainers' arbitrations for a native Moov client.
 - **[05 — The Gmail-class surface](research/05-gmail-class-surface.md)**
   *(Spanish)* — The earlier study of a modern JMAP client's surface. Superseded
   as a product criterion by 06; it survives as a catalogue of *mechanisms*
@@ -120,6 +127,10 @@ them.
   (GC-1…GC-10), the eight product decisions signed off (D-1…D-8), and — §6 —
   everything deliberately **not** built, each item with its size, its reason and
   its risk. Read §6 if you want to know what Moov does not do.
+- **[L3 — Moov for the phone](specs/L3-mobile-app-plan.md)** *(Spanish)* — The
+  plan for the native Android and iOS app (epics M0–M14): device sessions and
+  account discovery, encrypted push through a relay, the app itself, and store
+  publication, with the decisions awaiting approval.
 
 ## `runbooks/` — what an operator runs by hand
 
