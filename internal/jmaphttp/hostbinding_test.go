@@ -76,7 +76,7 @@ type hbFixture struct {
 
 // newHostBindingServer builds a server whose branding root binds the cast
 // above. bind=false writes the same brands WITHOUT domains (rule 4).
-func newHostBindingServer(t *testing.T, bind bool) *hbFixture {
+func newHostBindingServer(t *testing.T, bind bool, extra ...func(*Config)) *hbFixture {
 	t.Helper()
 	root := t.TempDir()
 	acme, other := branding.File{Name: "Acme"}, branding.File{Name: "Other"}
@@ -93,6 +93,9 @@ func newHostBindingServer(t *testing.T, bind bool) *hbFixture {
 		c.BrandingDir = root
 		c.Metrics = fx.metrics
 		c.Logger = slog.New(slog.NewTextHandler(fx.logs, nil))
+		for _, f := range extra {
+			f(c)
+		}
 	})
 	v.valid[hbAna] = testPassword
 	v.valid[hbBob] = testPassword
@@ -147,6 +150,46 @@ func assertWrongHost(t *testing.T, w *httptest.ResponseRecorder, origin, what st
 	}
 	if origin == "" && strings.Contains(w.Body.String(), `"origin"`) {
 		t.Errorf("%s: an origin field was sent where none applies: %s", what, w.Body.String())
+	}
+}
+
+// The Session advertises the door the caller came through when that door
+// declares domains: a configured external URL names one host, and on every
+// other declared host it would send JMAP clients that honor apiUrl to a door
+// that refuses their mailbox. Found against production on 2026-12-19, where a
+// CorpPass delegated session on mail.<events> was told apiUrl=https://<demo>/…
+func TestSessionAdvertisesTheDeclaredHost(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		bind       bool
+		host, user string
+		wantPrefix string
+	}{
+		{"declared host", true, hbAcmeHost, hbAna, "https://mail.acme.example/moov/"},
+		{"generic host", true, hbDemoHost, "user@example.com", "https://demo.example/moov/"},
+		{"nothing bound: configuration as before", false, hbAcmeHost, hbAna, "https://demo.example/moov/"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fx := newHostBindingServer(t, tc.bind, func(c *Config) { c.BaseURL = "https://demo.example/moov" })
+			w := fx.req(http.MethodGet, PathWellKnown, tc.host, tc.user, testPassword, "")
+			if w.Code != http.StatusOK {
+				t.Fatalf("status = %d\n%s", w.Code, w.Body.String())
+			}
+			var sess struct {
+				APIURL, DownloadURL, UploadURL, EventSourceURL string
+			}
+			if err := json.Unmarshal(w.Body.Bytes(), &sess); err != nil {
+				t.Fatal(err)
+			}
+			for name, u := range map[string]string{
+				"apiUrl": sess.APIURL, "downloadUrl": sess.DownloadURL,
+				"uploadUrl": sess.UploadURL, "eventSourceUrl": sess.EventSourceURL,
+			} {
+				if !strings.HasPrefix(u, tc.wantPrefix) {
+					t.Errorf("%s = %q, want prefix %q", name, u, tc.wantPrefix)
+				}
+			}
+		})
 	}
 }
 

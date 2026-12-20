@@ -165,6 +165,10 @@ func (b Binding) Conflicts() []DomainConflict {
 	return out
 }
 
+// Declares reports whether a host (normalized) declares mail domains, which
+// makes it the one door for them.
+func (b Binding) Declares(host string) bool { return b.declares[host] }
+
 // OwnerOf returns the single host a domain is bound to, or "".
 func (b Binding) OwnerOf(domain string) string { return b.owner[domain] }
 

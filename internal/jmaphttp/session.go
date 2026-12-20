@@ -5,7 +5,9 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/http"
+	"net/url"
 
+	"github.com/GrupoNU/moov/internal/branding"
 	"github.com/GrupoNU/moov/internal/jmap"
 	"github.com/GrupoNU/moov/internal/jmap/mail"
 	"github.com/GrupoNU/moov/internal/version"
@@ -473,8 +475,21 @@ func mailAccountCapability(attachmentLimit int64) map[string]any {
 // proxy's X-Forwarded-Proto or the connection itself, host from Host).
 // Deriving from headers is safe here: the URL only feeds the caller's own
 // response, so a forged header misleads no one but its sender.
+//
+// A configured URL names one host, but under a host binding each declared
+// host is the only door for its mailboxes (hostbinding.go): on such a host
+// the configured scheme and path are kept and the host is the request's, or
+// every JMAP client that honors apiUrl would be sent to a door that refuses
+// it.
 func (s *Server) baseURL(r *http.Request) string {
 	if s.cfg.BaseURL != "" {
+		host := branding.NormalizeHost(r.Host)
+		if host != "" && s.branding.hostBinding().Declares(host) {
+			if u, err := url.Parse(s.cfg.BaseURL); err == nil && u.Host != "" {
+				u.Host = host
+				return u.String()
+			}
+		}
 		return s.cfg.BaseURL
 	}
 	scheme := "http"

@@ -115,7 +115,9 @@ it. Your Mailcow is never modified.
   proven on every authenticated request (login, JMAP, push, blobs, the brand
   panel, delegated sessions); the webmail signs a wrong-host session out and
   links to the right address. A domain claimed by two hosts is refused on all
-  of them and logged. Counted in `moov_auth_wrong_host_total{reason}`.
+  of them and logged. Counted in `moov_auth_wrong_host_total{reason}`. On a
+  host that declares domains, the JMAP Session advertises that host in its
+  URLs, not the single `MOOV_JMAP_EXTERNAL_URL`.
 - A legal footer with the link to the source code of the running build, as
   the AGPL requires.
 
