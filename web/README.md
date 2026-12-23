@@ -119,12 +119,14 @@ form should ever be — an email field the width of a desktop screen makes a typ
 genuinely hard to spot.
 
 **The unbranded panel had to be good, not empty.** Most installations never
-configure a brand, so the default is what most people will see. It is a
-corner-to-corner gradient plus two pure-CSS layers — a soft radial "aurora" and
-a fine grid faded out by a mask. No request, no bytes, and it reads as designed
-rather than as a placeholder waiting for an image.
+configure a brand, so the default is what most people will see. It is the cow on
+a light, neutral ground with two patches of hide running off the corners, in
+plain CSS and inline SVG, and unlike every customer panel it follows the theme.
+A brand that chose a colour and no image gets a gradient of it instead, with a
+soft radial "aurora" and a fine grid. No request, no bytes, and neither reads as
+a placeholder waiting for an image.
 
-**A scrim sits under the panel's content** so the contrast of the mark and
+**A scrim sits under the content of a brand's gradient** so the contrast of the mark and
 tagline is a *fixed, testable* value rather than a property of whatever
 photograph a customer uploaded.
 

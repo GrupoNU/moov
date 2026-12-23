@@ -16,6 +16,7 @@ The project documents at the root of the repository:
 | [`GOVERNANCE.md`](../GOVERNANCE.md) | Who maintains Muu, how decisions are made, how to become a maintainer |
 | [`CODE_OF_CONDUCT.md`](../CODE_OF_CONDUCT.md) | The Contributor Covenant 2.1, and how to report a violation |
 | [`LICENSE`](../LICENSE) | AGPL-3.0 |
+| [`docs/brand.md`](brand.md) | The logo: files, sizes, colours, and why forks need their own |
 
 What lives here is the record of **why the software is shaped the way it is** —
 the decisions, the evidence they rest on, the specifications derived from them,

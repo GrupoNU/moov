@@ -1,4 +1,9 @@
-# Muu
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/lockup-dark.svg">
+    <img src="docs/assets/brand/lockup.svg" alt="Muu" width="320">
+  </picture>
+</h1>
 
 > A Gmail-class open source webmail for the Mailcow and Dovecot installed base.
 
@@ -463,3 +468,11 @@ AGPL is deliberate. Anyone who runs a modified Muu as a network service has to
 share those modifications. Webmail is exactly the kind of software that gets
 forked into a proprietary hosted product, and this license is how that stays
 impossible.
+
+The license covers the code. The name Muu and the cow are not part of it: a fork
+is welcome to the software and should bring its own name and mark. See
+[docs/brand.md](docs/brand.md).
+
+---
+
+<p align="center"><sub>Made in Argentina</sub></p>
