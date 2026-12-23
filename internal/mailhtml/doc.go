@@ -6,11 +6,11 @@
 //
 //  1. Server (this package) — a bluemonday allowlist policy applied to every
 //     text/html bodyValue that Email/get serves.
-//  2. Client — DOMPurify under web/src/mail/html/policy.ts, which also runs the
+//  2. Client — DOMPurify under packages/core/src/mail/html/policy.ts, which also runs the
 //     remote-image pipeline (proxy signing, cid: resolution).
 //  3. Frame — the sanitized string rendered in an iframe whose sandbox grants
 //     neither allow-scripts nor allow-same-origin, under a CSP of
-//     default-src 'none' (web/src/mail/html/srcdoc.ts).
+//     default-src 'none' (packages/core/src/mail/html/srcdoc.ts).
 //
 // The layers fail independently. This one exists for two reasons the other two
 // cannot cover:
@@ -26,7 +26,7 @@
 //
 // # The policy MIRRORS the client's, on purpose
 //
-// The allowlists here are the ones in web/src/mail/html/policy.ts — same tags,
+// The allowlists here are the ones in packages/core/src/mail/html/policy.ts — same tags,
 // same attributes, same CSS property list, same CSS value grammar, same URL
 // classes. That is a deliberate constraint, not a coincidence to be optimized:
 //

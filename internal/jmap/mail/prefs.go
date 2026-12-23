@@ -252,7 +252,7 @@ var (
 	// --- v2 ---
 
 	// labelColorChoices is the CLOSED label palette, mirroring the twelve ids
-	// of web/src/mail/labelPalette.ts in its order.
+	// of packages/core/src/mail/labelPalette.ts in its order.
 	//
 	// # Why ids and not colors
 	//

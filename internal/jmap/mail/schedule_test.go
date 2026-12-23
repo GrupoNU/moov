@@ -63,7 +63,7 @@ func TestScheduledSendUsesTheRequestedInstant(t *testing.T) {
 // TestScheduledSendKeepsItsDraft is the canon's "cancel reverts to draft",
 // enforced where a client cannot get it wrong.
 //
-// The canonical client flow (web/src/mail/write.ts sendDraft) always sends
+// The canonical client flow (packages/core/src/mail/write.ts sendDraft) always sends
 // onSuccessUpdateEmail to file the message into Sent. For a scheduled send the
 // server must SUPPRESS that implicit Email/set — otherwise the message leaves
 // Drafts days before it is sent.

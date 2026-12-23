@@ -209,13 +209,13 @@ func TestPrefsLabelCapIsTheKeywordCeiling(t *testing.T) {
 
 // TestPrefsPaletteMirrorsTheClient pins the OTHER accepted duplication: the
 // twelve palette ids are written in Go here and in TypeScript in
-// web/src/mail/labelPalette.ts, across a boundary no compiler spans.
+// packages/core/src/mail/labelPalette.ts, across a boundary no compiler spans.
 //
 // The list below is transcribed from that file. It cannot detect a change made
 // to BOTH sides — nothing can, short of codegen — but it catches the realistic
 // failure, which is one side moving alone.
 func TestPrefsPaletteMirrorsTheClient(t *testing.T) {
-	// web/src/mail/labelPalette.ts, LABEL_COLORS, in order.
+	// packages/core/src/mail/labelPalette.ts, LABEL_COLORS, in order.
 	client := []string{
 		"slate", "red", "orange", "amber", "lime", "green",
 		"teal", "cyan", "blue", "indigo", "purple", "pink",
@@ -226,7 +226,7 @@ func TestPrefsPaletteMirrorsTheClient(t *testing.T) {
 	}
 	for i, want := range client {
 		if got[i] != want {
-			t.Errorf("palette[%d] = %q, want %q (web/src/mail/labelPalette.ts)", i, got[i], want)
+			t.Errorf("palette[%d] = %q, want %q (packages/core/src/mail/labelPalette.ts)", i, got[i], want)
 		}
 	}
 	// "slate" is the client's DEFAULT_LABEL_COLOR_ID and its fallback for an id

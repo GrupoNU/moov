@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// sanitizeStyle is a port of sanitizeStyleValue (web/src/mail/html/policy.ts).
+// sanitizeStyle is a port of sanitizeStyleValue (packages/core/src/mail/html/policy.ts).
 // These cases are the client's own (policy.test.ts, "sanitizeStyleValue"),
 // with the same expected outputs: the two layers must agree string for string,
 // so the client's DOMPurify pass sees a style the server already normalized

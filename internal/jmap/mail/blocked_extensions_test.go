@@ -49,7 +49,7 @@ func TestFinalAttachmentExtensionEdgeCases(t *testing.T) {
 }
 
 // Declared == enforced, across the language boundary: the Go list must be
-// EXACTLY the client's (web/src/mail/blockedExtensions.ts), which is itself
+// EXACTLY the client's (packages/core/src/mail/blockedExtensions.ts), which is itself
 // Gmail's published list transcribed verbatim. The test reads the TypeScript
 // source out of the repo — the same discipline that pins maxAttachmentsBytes
 // to the advertised capability value — so neither list can drift silently.

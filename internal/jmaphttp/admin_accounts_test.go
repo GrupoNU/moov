@@ -1132,7 +1132,7 @@ func ptrTime(t time.Time) *time.Time { return &t }
 // criterion (e).
 //
 // Both sources are checked because the PWA reads both and treats either as
-// yes (web/src/mail/prefs.ts): RFC 8620's own isReadOnly, which means exactly
+// yes (packages/core/src/mail/prefs.ts): RFC 8620's own isReadOnly, which means exactly
 // "the entire account is read-only", and the vendor entry the product acts
 // on. They come from ONE field on the account row, so this test is really
 // asking whether that single source reached both renderings.

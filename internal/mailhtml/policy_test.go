@@ -25,7 +25,7 @@ type attackCase struct {
 	mustContain []string
 }
 
-// attackCorpus ports web/src/mail/html/corpus.ts (the client layer's
+// attackCorpus ports packages/core/src/testing/htmlCorpus.ts (the client layer's
 // adversarial corpus) and adds the vectors that target THIS layer's specific
 // machinery: a tokenizer rather than a tree builder, bluemonday's CSS parser
 // and its escape decoding, and the URL pattern matching.
@@ -288,7 +288,7 @@ func TestNewsletterKeepsItsStructure(t *testing.T) {
 }
 
 // TestPolicyMirrorsTheClient pins the server allowlists to the client's
-// (web/src/mail/html/policy.ts). The two layers are meant to be the same
+// (packages/core/src/mail/html/policy.ts). The two layers are meant to be the same
 // policy written twice in two languages; if they drift, either the server
 // silently degrades rendering (stricter) or stops being a layer (looser). A
 // change to one list must be a change to both, and this test is what says so.

@@ -272,7 +272,7 @@ func prefsAccountCapability() map[string]any {
 		// --- schema v2 ---
 		//
 		// The label palette is advertised because it is written down TWICE —
-		// here in Go and in web/src/mail/labelPalette.ts — across a boundary no
+		// here in Go and in packages/core/src/mail/labelPalette.ts — across a boundary no
 		// compiler spans. Publishing the server's list means a client whose
 		// palette disagreed discovers it in the session object rather than in a
 		// refused save (labelColorChoices' comment carries the full reasoning).

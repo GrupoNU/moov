@@ -347,7 +347,7 @@ type Prefs struct {
 // LabelPrefs is one label's presentation metadata (v2).
 type LabelPrefs struct {
 	// Color is a palette id — a NAME such as "amber", never a hex value. The
-	// closed set is web/src/mail/labelPalette.ts, mirrored and enforced by the
+	// closed set is packages/core/src/mail/labelPalette.ts, mirrored and enforced by the
 	// JMAP layer's labelColorChoices.
 	//
 	// Ids rather than hex is the palette's own load-bearing decision: a future

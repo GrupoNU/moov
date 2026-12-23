@@ -1,7 +1,7 @@
 package jmap
 
 // vendorNS is the namespace of Muu's own capabilities, under the project's
-// repository. This is its only definition on the server; web/src/api/jmap.ts
+// repository. This is its only definition on the server; packages/core/src/api/jmap.ts
 // holds the client's.
 const vendorNS = "https://github.com/GrupoNU/muu/ns/"
 

@@ -187,19 +187,11 @@ describe("@muu/core stays browser-free", () => {
           : [];
       })
       .sort();
-    expect([...new Set(declared)]).toEqual([
-      "AbortController",
-      "AbortSignal",
-      "Blob",
-      "RequestInit",
-      "Response",
-      "TextEncoder",
-      "URL",
-      "btoa",
-      "clearTimeout",
-      "fetch",
-      "setTimeout",
-    ]);
+    const readme = readFileSync(join(packageRoot, "README.md"), "utf8");
+    const section = readme.slice(readme.indexOf("## What the runtime must provide"));
+    const documented = [...section.matchAll(/^\| `(\w+)` \|/gm)].map((row) => row[1]).sort();
+    expect([...new Set(declared)]).toEqual(documented);
+    expect(documented).toContain("fetch");
   });
 
   it("detects a violation when one is introduced", () => {

@@ -123,6 +123,24 @@ All four of `test`, `typecheck`, `lint` and `build` run in CI, and `lint`
 tolerates no warnings. See [`web/README.md`](web/README.md) for the design
 rationale and what `npm run dev` proxies where.
 
+### The shared client package
+
+Client logic that needs no browser lives in `packages/core` (`@muu/core`), which
+the PWA and the mobile app both compile from source. `npm install` in `web/`
+links it; its own checks need its own toolchain:
+
+```sh
+cd packages/core
+npm install
+npm run test
+npm run typecheck
+npm run lint
+```
+
+After a change there, run the `web/` checks too. What may go in the package, and
+what a consumer has to provide, is in
+[`packages/core/README.md`](packages/core/README.md).
+
 The `spikes/` directory holds separate Go modules — exploratory code kept for
 the record, deliberately outside the main module and not held to the product's
 standards. Do not add product code there.
