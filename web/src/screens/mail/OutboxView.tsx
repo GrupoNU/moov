@@ -1,5 +1,5 @@
 import { useTranslation } from "../../i18n/I18nProvider";
-import type { OutboxItem } from "../../offline/outbox";
+import type { OutboxItem } from "@muu/core/mail/outbox";
 import styles from "./OutboxView.module.css";
 
 /**

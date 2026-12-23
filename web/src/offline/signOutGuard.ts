@@ -1,4 +1,5 @@
-import type { OutboxItem, OutboxStore } from "./outbox";
+import type { OutboxItem } from "@muu/core/mail/outbox";
+import type { OutboxStore } from "./outboxStore";
 
 /**
  * The checkpoint in front of a deliberate sign-out when mail is still unsent

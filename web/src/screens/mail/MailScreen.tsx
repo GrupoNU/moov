@@ -64,7 +64,7 @@ import {
   showsOutbox,
   type OutboxItem,
   type SendAttempt,
-} from "../../offline/outbox";
+} from "@muu/core/mail/outbox";
 import {
   fetchMailboxes,
   fetchMessageDetail,

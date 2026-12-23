@@ -12,7 +12,8 @@ import type { Email, Mailbox } from "@muu/core/mail/types";
 import { AddressStore } from "./addressStore";
 import { loadCacheDepth, MailCache } from "./cache";
 import { openDatabase } from "./idb";
-import { OutboxStore, type OutboxItem } from "./outbox";
+import type { OutboxItem } from "@muu/core/mail/outbox";
+import { OutboxStore } from "./outboxStore";
 
 /**
  * The offline context: one database, one cache, one outbox (L3 E9, D-2).
