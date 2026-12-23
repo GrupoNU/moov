@@ -507,8 +507,11 @@
 /* A narrow list column (when the reading pane is open beside it) drops the
  * preview rather than squeezing every column into uselessness. */
 @container (max-width: 620px) {
+  /* checkbox | star | sender | subject | meta. One track per cell that is still
+   * displayed: with fewer, the subject wraps to a second line the row's fixed
+   * height then clips, and the checkbox drifts with the sender's width. */
   .row {
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto auto minmax(5rem, 28%) minmax(0, 1fr) auto;
   }
 
   .avatar {

@@ -173,3 +173,27 @@ describe("the selected row takes the faintest tonal container", () => {
     }
   });
 });
+
+/**
+ * The narrow list: the reading pane open beside it, or a phone.
+ *
+ * The rule here declared three tracks for the five cells that are still shown,
+ * so the subject wrapped below the row and was clipped away, and the checkbox
+ * drifted with the length of the sender's name.
+ */
+describe("the row in a narrow column", () => {
+  const css = readFileSync(
+    resolve(process.cwd(), "src/screens/mail/MessageList.module.css"),
+    "utf8",
+  );
+  /** Splits a track list on the spaces outside parentheses. */
+  const tracks = (block: string): readonly string[] =>
+    (/grid-template-columns:\s*([^;]+);/.exec(block)?.[1] ?? "").match(/(?:[^\s(]|\([^)]*\))+/g) ?? [];
+
+  it("keeps one track per visible cell: only the avatar goes", () => {
+    const narrow = css.slice(css.indexOf("@container (max-width: 620px)"));
+    expect(narrow).toMatch(/\.avatar \{\s*display: none;/);
+    expect(tracks(css.slice(css.indexOf(".row {")))).toHaveLength(6);
+    expect(tracks(narrow)).toHaveLength(5);
+  });
+});
