@@ -10,7 +10,7 @@ import { PrefsProvider } from "../../mail/PrefsProvider";
 import { DEFAULT_PREFS, type Prefs } from "@muu/core/mail/prefs";
 import type { Identity } from "@muu/core/mail/write";
 import { Composer } from "./Composer";
-import { newDraft } from "./composerState";
+import { newDraft } from "@muu/core/mail/composerState";
 
 /**
  * The composer's signature precedence (prefs v2 `signatures`, E7).

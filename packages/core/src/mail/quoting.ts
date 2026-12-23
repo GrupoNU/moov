@@ -33,8 +33,9 @@
  *    capped so a 200-message thread does not grow an unbounded header.
  */
 
-import { formatAddress, type AddressChip, dedupeAddresses, wireToChips } from "@muu/core/mail/addresses";
-import type { Email, EmailAddress } from "@muu/core/mail/types";
+import { formatAddress, type AddressChip, dedupeAddresses, wireToChips } from "./addresses";
+import type { Email, EmailAddress } from "./types";
+import type { HtmlNode, HtmlParser } from "./html/htmlParser";
 
 /** What kind of composition the user started. */
 export type ComposeIntent = "new" | "reply" | "replyAll" | "forward" | "draft";
@@ -175,28 +176,22 @@ export function quoteText(body: string): string {
  * The original is BALANCED before it is embedded (security audit 2026-12-15,
  * CONT-10): spliced in as a raw string, a stray `</blockquote>` in it closed
  * the quote early and everything after it landed in the user's own part of
- * the reply, unquoted, sent under their name. Balancing goes through an inert
- * `DOMParser` document — no script runs and nothing loads in one — and keeps
- * only its body's markup, so every element the original opens is closed
- * inside the quote.
+ * the reply, unquoted, sent under their name. Balancing parses it into an inert
+ * document and keeps only the body's markup serialized back, so every element
+ * the original opens is closed inside the quote and every stray close tag is
+ * dropped.
  */
-export function quoteHtml(attributionLine: string, originalHtml: string): string {
+export function quoteHtml(
+  attributionLine: string,
+  originalHtml: string,
+  parseHtml: HtmlParser,
+): string {
   return (
     `<p>${escapeHtml(attributionLine)}</p>` +
     `<blockquote type="cite" style="margin:0 0 0 0.8ex;border-left:2px solid #ccc;padding-left:1ex">` +
-    balancedFragment(originalHtml) +
+    parseHtml(originalHtml).innerHTML +
     `</blockquote>`
   );
-}
-
-/**
- * The markup of `html` parsed as a document body and serialized back: every
- * open element closed, every stray close tag dropped. Where there is no DOM
- * (never in the app), the input is escaped as text rather than spliced raw.
- */
-function balancedFragment(html: string): string {
-  if (typeof DOMParser === "undefined") return escapeHtml(html);
-  return new DOMParser().parseFromString(html, "text/html").body.innerHTML;
 }
 
 /**
@@ -239,32 +234,24 @@ export function textToHtml(text: string): string {
  * Stripping tags with a regex is the canonical wrong answer: it leaves entity
  * references undecoded (`&amp;` in the text part), it concatenates block
  * elements with no line breaks (a table becomes one endless line), and it can
- * be defeated by malformed markup. Parsing with `DOMParser` into an INERT
- * document — which does not execute scripts, load resources, or run any
+ * be defeated by malformed markup. Parsing into an INERT document — which does not execute scripts, load resources, or run any
  * handler — and reading `textContent` per block gives the browser's own
  * correct answer.
  *
  * This is safe precisely because nothing from the parsed document reaches the
  * live DOM: only strings come back out.
  */
-export function htmlToText(html: string): string {
-  if (typeof DOMParser === "undefined") {
-    // Non-browser fallback (tests in a bare environment): strip tags crudely
-    // rather than throw. The browser path is the one that ships.
-    return html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-  }
-  const doc = new DOMParser().parseFromString(html, "text/html");
+export function htmlToText(html: string, parseHtml: HtmlParser): string {
   const blocks = ["P", "DIV", "BR", "LI", "TR", "H1", "H2", "H3", "H4", "H5", "H6", "BLOCKQUOTE"];
 
   const parts: string[] = [];
-  const walk = (node: Node): void => {
+  const walk = (node: HtmlNode): void => {
     if (node.nodeType === 3) {
       parts.push(node.textContent ?? "");
       return;
     }
     if (node.nodeType !== 1) return;
-    const element = node as Element;
-    const tag = element.tagName.toUpperCase();
+    const tag = (node.tagName ?? "").toUpperCase();
     if (tag === "SCRIPT" || tag === "STYLE" || tag === "HEAD") return;
     if (tag === "BR") {
       parts.push("\n");
@@ -272,10 +259,10 @@ export function htmlToText(html: string): string {
     }
     const isBlock = blocks.includes(tag);
     if (isBlock) parts.push("\n");
-    for (const child of Array.from(element.childNodes)) walk(child);
+    for (const child of Array.from(node.childNodes)) walk(child);
     if (isBlock) parts.push("\n");
   };
-  walk(doc.body);
+  walk(parseHtml(html));
 
   return parts
     .join("")
@@ -285,7 +272,7 @@ export function htmlToText(html: string): string {
 }
 
 /** The body of a message as plain text, whichever part it has. */
-export function bodyAsText(email: Email): string {
+export function bodyAsText(email: Email, parseHtml: HtmlParser): string {
   const textPart = email.textBody?.[0];
   if (textPart?.partId !== undefined && textPart.partId !== null) {
     const value = email.bodyValues?.[textPart.partId]?.value;
@@ -294,7 +281,7 @@ export function bodyAsText(email: Email): string {
   const htmlPart = email.htmlBody?.[0];
   if (htmlPart?.partId !== undefined && htmlPart.partId !== null) {
     const value = email.bodyValues?.[htmlPart.partId]?.value;
-    if (value !== undefined) return htmlToText(value);
+    if (value !== undefined) return htmlToText(value, parseHtml);
   }
   return "";
 }

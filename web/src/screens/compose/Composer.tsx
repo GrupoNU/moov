@@ -20,7 +20,7 @@ import {
   type DraftSpec,
   type Identity,
 } from "@muu/core/mail/write";
-import { htmlToText, textToHtml, type ComposeIntent } from "../../mail/quoting";
+import { htmlToText, textToHtml, type ComposeIntent } from "@muu/core/mail/quoting";
 import { usePrefs } from "../../mail/PrefsProvider";
 import { resolveSignature } from "@muu/core/mail/prefs";
 import type { IndexedAddress } from "@muu/core/mail/addressIndex";
@@ -28,12 +28,13 @@ import { isBlockedAttachment } from "@muu/core/mail/blockedExtensions";
 import { loadBodyMode, saveBodyMode } from "../../mail/composePrefs";
 import { loadComposeFormatBar, saveComposeFormatBar } from "../../mail/viewChrome";
 import { useConfirm } from "../../components/useConfirm";
+import { parseHtmlBody } from "../../mail/html/parseHtmlBody";
 import { insertPlainText } from "../../mail/richtext";
 import { AddressField } from "./AddressField";
 import { AttachmentList, type ComposerAttachment } from "./AttachmentList";
 import { BodyEditor } from "./BodyEditor";
 import { EmojiPicker } from "./EmojiPicker";
-import type { ComposerDraft } from "./composerState";
+import type { ComposerDraft } from "@muu/core/mail/composerState";
 import { ComposerShell, type ComposerHost } from "./ComposerShell";
 import { PopupMenu } from "../mail/PopupMenu";
 import { ScheduleMenu } from "./ScheduleMenu";
@@ -438,7 +439,7 @@ export function Composer({
 
     const bodyHtml = isRich ? withSignature(html, htmlSignature, true) : undefined;
     const bodyText = isRich
-      ? htmlToText(bodyHtml ?? "")
+      ? htmlToText(bodyHtml ?? "", parseHtmlBody)
       : withSignature(text, textSignature, false);
 
     return {
@@ -1074,7 +1075,7 @@ export function Composer({
   const toggleRich = useCallback(
     (next: boolean): void => {
       if (next && html === "") setHtml(textToHtml(text));
-      if (!next && text.trim() === "" && html !== "") setText(htmlToText(html));
+      if (!next && text.trim() === "" && html !== "") setText(htmlToText(html, parseHtmlBody));
       setRich(next);
       saveBodyMode(next ? "rich" : "plain");
       touched();

@@ -17,6 +17,7 @@ import {
   type SelectionScope,
   type ShortcutAction,
 } from "@muu/core/keyboard/shortcuts";
+import { parseHtmlBody } from "../../mail/html/parseHtmlBody";
 import { browserStorage } from "../../storage/browserStorage";
 import { usePrefs } from "../../mail/PrefsProvider";
 import {
@@ -151,7 +152,7 @@ import {
   resumeDraft,
   type ComposerDraft,
   type QuotingStrings,
-} from "../compose/composerState";
+} from "@muu/core/mail/composerState";
 import {
   fetchMutedThreadIds,
   fetchSnoozes,
@@ -3892,7 +3893,7 @@ export function MailScreen(): React.JSX.Element {
         return;
       }
       openInlineIfPossible(original, () =>
-        replyDraft(original, username, all, quotingStrings),
+        replyDraft(original, username, all, quotingStrings, parseHtmlBody),
       );
     },
     [composeSubject, username, quotingStrings, navigate, route, openInlineIfPossible],
@@ -3917,7 +3918,7 @@ export function MailScreen(): React.JSX.Element {
     (original: Email, all: boolean): void => {
       if (original.bodyValues === undefined) return;
       openInlineIfPossible(original, () =>
-        replyDraft(original, username, all, quotingStrings),
+        replyDraft(original, username, all, quotingStrings, parseHtmlBody),
       );
     },
     [username, quotingStrings, openInlineIfPossible],
@@ -3926,7 +3927,7 @@ export function MailScreen(): React.JSX.Element {
   const forwardMessage = useCallback(
     (original: Email): void => {
       if (original.bodyValues === undefined) return;
-      openInlineIfPossible(original, () => forwardDraft(original, quotingStrings));
+      openInlineIfPossible(original, () => forwardDraft(original, quotingStrings, parseHtmlBody));
     },
     [quotingStrings, openInlineIfPossible],
   );
@@ -3981,7 +3982,7 @@ export function MailScreen(): React.JSX.Element {
       navigate(withMessage(route, original.id));
       return;
     }
-    openInlineIfPossible(original, () => forwardDraft(original, quotingStrings));
+    openInlineIfPossible(original, () => forwardDraft(original, quotingStrings, parseHtmlBody));
   }, [composeSubject, quotingStrings, navigate, route, openInlineIfPossible]);
 
   /**
@@ -4015,7 +4016,7 @@ export function MailScreen(): React.JSX.Element {
        put a box at even if it were. */
     setComposerHost("floating");
     setInlineReplyTo(undefined);
-    setComposerDraft(resumeDraft(open));
+    setComposerDraft(resumeDraft(open, parseHtmlBody));
     // The reading pane must not stay open behind the composer.
     closeReadingPane.current();
   }, [activeMailbox?.role, detail.email, composerDraft]);

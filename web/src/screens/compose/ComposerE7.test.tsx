@@ -8,7 +8,7 @@ import { I18nProvider } from "../../i18n/I18nProvider";
 import type { IndexedAddress } from "@muu/core/mail/addressIndex";
 import type { Identity } from "@muu/core/mail/write";
 import { Composer } from "./Composer";
-import { newDraft } from "./composerState";
+import { newDraft } from "@muu/core/mail/composerState";
 
 /**
  * E7 — identity and daily sending (canon §2.3).

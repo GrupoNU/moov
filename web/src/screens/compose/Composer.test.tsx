@@ -7,7 +7,7 @@ import { BrandingProvider } from "../../branding/BrandingProvider";
 import { I18nProvider } from "../../i18n/I18nProvider";
 import type { Identity } from "@muu/core/mail/write";
 import { Composer } from "./Composer";
-import { newDraft } from "./composerState";
+import { newDraft } from "@muu/core/mail/composerState";
 
 /**
  * Composer behaviour that only a rendered component can prove.

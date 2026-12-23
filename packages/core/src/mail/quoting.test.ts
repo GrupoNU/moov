@@ -6,15 +6,13 @@ import {
   bodyAsText,
   escapeHtml,
   forwardSubject,
-  htmlToText,
-  quoteHtml,
   quoteText,
   replyHeaders,
   replyRecipients,
   replySubject,
   textToHtml,
 } from "./quoting";
-import type { Email } from "@muu/core/mail/types";
+import type { Email } from "./types";
 
 function email(overrides: Partial<Email> = {}): Email {
   return {
@@ -26,6 +24,11 @@ function email(overrides: Partial<Email> = {}): Email {
     ...overrides,
   };
 }
+
+/** The parser of a test whose message has no HTML to parse. */
+const unused = (): never => {
+  throw new Error("nothing here should be parsed");
+};
 
 describe("replySubject", () => {
   it("prefixes Re:", () => {
@@ -171,34 +174,6 @@ describe("escapeHtml", () => {
   });
 });
 
-describe("quoteHtml", () => {
-  it("escapes the attribution line but embeds the original verbatim", () => {
-    const html = quoteHtml('On <date>, "Ana" wrote:', "<p>hola</p>");
-    expect(html).toContain("&lt;date&gt;");
-    expect(html).toContain("<p>hola</p>");
-    expect(html).toContain('type="cite"');
-  });
-
-  /*
-   * CONT-10 (security audit 2026-12-15). The original was concatenated
-   * inside the <blockquote> as a string, so a stray `</blockquote>` in it
-   * closed the quote early: whatever followed landed in the user's OWN part
-   * of the reply, unquoted — words put in their mouth, sent under their name.
-   */
-  it("keeps everything the original contains INSIDE the quote", () => {
-    const html = quoteHtml(
-      "On x wrote:",
-      "<p>original</p></blockquote><p>I agree to the transfer.</p><blockquote>",
-    );
-    const doc = new DOMParser().parseFromString(html, "text/html");
-    const quote = doc.body.querySelector("blockquote[type=cite]");
-    expect(quote?.textContent).toContain("I agree to the transfer.");
-    // Nothing after the quote: the attribution, then the quote, and that is all.
-    expect(doc.body.lastElementChild).toBe(quote);
-    expect(doc.body.children).toHaveLength(2);
-  });
-});
-
 describe("textToHtml", () => {
   it("turns blank lines into paragraphs and single newlines into breaks", () => {
     expect(textToHtml("uno\ndos\n\ntres")).toBe("<p>uno<br>dos</p><p>tres</p>");
@@ -209,48 +184,17 @@ describe("textToHtml", () => {
   });
 });
 
-describe("htmlToText", () => {
-  it("decodes entities, which a tag-stripping regex cannot", () => {
-    expect(htmlToText("<p>a &amp; b</p>")).toBe("a & b");
-  });
-
-  it("breaks blocks onto separate lines", () => {
-    expect(htmlToText("<p>uno</p><p>dos</p>")).toBe("uno\n\ndos");
-  });
-
-  it("turns <br> into a newline", () => {
-    expect(htmlToText("uno<br>dos")).toBe("uno\ndos");
-  });
-
-  it("drops script and style content entirely", () => {
-    expect(htmlToText("<p>hola</p><script>alert(1)</script><style>p{}</style>")).toBe("hola");
-  });
-
-  it("does not execute anything — an onerror image contributes no text", () => {
-    expect(htmlToText('<img src=x onerror="throw new Error(\'ran\')">')).toBe("");
-  });
-});
-
 describe("bodyAsText / bodyAsHtml", () => {
   it("prefers the text part when present", () => {
     const message = email({
       textBody: [{ partId: "0", blobId: null, size: 3, name: null, type: "text/plain", charset: null, disposition: null, cid: null, language: null, location: null }],
       bodyValues: { "0": { value: "hola", isEncodingProblem: false, isTruncated: false } },
     });
-    expect(bodyAsText(message)).toBe("hola");
-  });
-
-  it("falls back to converting the HTML when there is no text part", () => {
-    const message = email({
-      htmlBody: [{ partId: "1", blobId: null, size: 3, name: null, type: "text/html", charset: null, disposition: null, cid: null, language: null, location: null }],
-      bodyValues: { "1": { value: "<p>hola</p>", isEncodingProblem: false, isTruncated: false } },
-    });
-    expect(bodyAsText(message)).toBe("hola");
-    expect(bodyAsHtml(message)).toBe("<p>hola</p>");
+    expect(bodyAsText(message, unused)).toBe("hola");
   });
 
   it("returns empty for a parse-failed message rather than throwing", () => {
-    expect(bodyAsText(email())).toBe("");
+    expect(bodyAsText(email(), unused)).toBe("");
     expect(bodyAsHtml(email())).toBeUndefined();
   });
 });

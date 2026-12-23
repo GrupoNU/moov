@@ -8,7 +8,8 @@ import {
   resumeDraft,
   type QuotingStrings,
 } from "./composerState";
-import type { Email, EmailBodyPart } from "@muu/core/mail/types";
+import type { HtmlParser } from "./html/htmlParser";
+import type { Email, EmailBodyPart } from "./types";
 
 const strings: QuotingStrings = {
   attributionLine: (date, sender) => `On ${date}, ${sender} wrote:`,
@@ -19,6 +20,18 @@ const strings: QuotingStrings = {
   to: "To",
   formatDate: (isoDate) => isoDate ?? "",
 };
+
+/**
+ * A parser double: the markup as written, one text node inside. What a real
+ * parser adds is tested with the browser's, in web/src/mail/html.
+ */
+const parseHtml: HtmlParser = (html) => ({
+  nodeType: 1,
+  tagName: "BODY",
+  textContent: html,
+  childNodes: [{ nodeType: 3, textContent: html, childNodes: [] }],
+  innerHTML: html,
+});
 
 function part(partId: string, type: string): EmailBodyPart {
   return {
@@ -71,7 +84,7 @@ describe("newDraft", () => {
 
 describe("replyDraft", () => {
   it("addresses the sender, prefixes Re:, and threads", () => {
-    const draft = replyDraft(message(), "me@muu.test", false, strings);
+    const draft = replyDraft(message(), "me@muu.test", false, strings, parseHtml);
     expect(draft.to.map((chip) => chip.email)).toEqual(["ana@x.com"]);
     expect(draft.subject).toBe("Re: Presupuesto");
     expect(draft.inReplyTo).toEqual(["<orig@x.com>"]);
@@ -84,19 +97,19 @@ describe("replyDraft", () => {
    * other people's words.
    */
   it("opens with blank space above the quote", () => {
-    const draft = replyDraft(message(), "me@muu.test", false, strings);
+    const draft = replyDraft(message(), "me@muu.test", false, strings, parseHtml);
     expect(draft.text.startsWith("\n\n")).toBe(true);
     expect(draft.html?.startsWith("<p><br></p>")).toBe(true);
   });
 
   it("quotes the original with an attribution line", () => {
-    const draft = replyDraft(message(), "me@muu.test", false, strings);
+    const draft = replyDraft(message(), "me@muu.test", false, strings, parseHtml);
     expect(draft.text).toContain("On 2026-08-20T10:00:00Z, Ana <ana@x.com> wrote:");
     expect(draft.text).toContain("> El presupuesto adjunto.");
   });
 
   it("focuses the body — the recipients and subject are already right", () => {
-    expect(replyDraft(message(), "me@muu.test", false, strings).focusField).toBe("body");
+    expect(replyDraft(message(), "me@muu.test", false, strings, parseHtml).focusField).toBe("body");
   });
 
   it("reply-all cc's the others and never the account itself", () => {
@@ -107,7 +120,7 @@ describe("replyDraft", () => {
       ],
       cc: [{ name: null, email: "carlos@z.com" }],
     });
-    const draft = replyDraft(original, "me@muu.test", true, strings);
+    const draft = replyDraft(original, "me@muu.test", true, strings, parseHtml);
     expect(draft.to.map((chip) => chip.email)).toEqual(["ana@x.com"]);
     expect(draft.cc.map((chip) => chip.email)).toEqual(["bea@y.com", "carlos@z.com"]);
   });
@@ -120,13 +133,13 @@ describe("replyDraft", () => {
         "1": { value: "<p>con <b>formato</b></p>", isEncodingProblem: false, isTruncated: false },
       },
     });
-    const draft = replyDraft(original, "me@muu.test", false, strings);
+    const draft = replyDraft(original, "me@muu.test", false, strings, parseHtml);
     expect(draft.html).toContain("<p>con <b>formato</b></p>");
     expect(draft.html).toContain('type="cite"');
   });
 
   it("converts a text-only original into HTML for the rich quote", () => {
-    const draft = replyDraft(message(), "me@muu.test", false, strings);
+    const draft = replyDraft(message(), "me@muu.test", false, strings, parseHtml);
     expect(draft.html).toContain("<p>El presupuesto adjunto.</p>");
   });
 
@@ -138,7 +151,7 @@ describe("replyDraft", () => {
    */
   it("escapes a hostile display name in the HTML attribution", () => {
     const original = message({ from: [{ name: '<img src=x onerror=alert(1)>', email: "a@x.com" }] });
-    const draft = replyDraft(original, "me@muu.test", false, strings);
+    const draft = replyDraft(original, "me@muu.test", false, strings, parseHtml);
     expect(draft.html).not.toContain("<img src=x");
     expect(draft.html).toContain("&lt;img src=x");
   });
@@ -146,14 +159,14 @@ describe("replyDraft", () => {
 
 describe("forwardDraft", () => {
   it("has no recipients and prefixes Fwd:", () => {
-    const draft = forwardDraft(message(), strings);
+    const draft = forwardDraft(message(), strings, parseHtml);
     expect(draft.to).toEqual([]);
     expect(draft.subject).toBe("Fwd: Presupuesto");
     expect(draft.focusField).toBe("to");
   });
 
   it("carries the RFC-conventional forwarded header", () => {
-    const draft = forwardDraft(message(), strings);
+    const draft = forwardDraft(message(), strings, parseHtml);
     expect(draft.text).toContain("---------- Forwarded message ----------");
     expect(draft.text).toContain("From: Ana <ana@x.com>");
     expect(draft.text).toContain("Subject: Presupuesto");
@@ -166,14 +179,14 @@ describe("forwardDraft", () => {
    * the original participants' view of the thread.
    */
   it("does not thread onto the original", () => {
-    const draft = forwardDraft(message(), strings);
+    const draft = forwardDraft(message(), strings, parseHtml);
     expect(draft.inReplyTo).toBeUndefined();
     expect(draft.references).toBeUndefined();
   });
 
   it("does not quote-indent the forwarded body — a forward is not a reply", () => {
-    expect(forwardDraft(message(), strings).text).toContain("El presupuesto adjunto.");
-    expect(forwardDraft(message(), strings).text).not.toContain("> El presupuesto");
+    expect(forwardDraft(message(), strings, parseHtml).text).toContain("El presupuesto adjunto.");
+    expect(forwardDraft(message(), strings, parseHtml).text).not.toContain("> El presupuesto");
   });
 });
 
@@ -185,7 +198,7 @@ describe("resumeDraft", () => {
    */
   it("carries the draft's server id so the next save replaces it", () => {
     const existing = message({ id: "draft-9" });
-    expect(resumeDraft(existing).existingDraftId).toBe("draft-9");
+    expect(resumeDraft(existing, parseHtml).existingDraftId).toBe("draft-9");
   });
 
   it("restores every recipient field", () => {
@@ -194,25 +207,25 @@ describe("resumeDraft", () => {
       cc: [{ name: null, email: "b@x.com" }],
       bcc: [{ name: null, email: "c@x.com" }],
     });
-    const draft = resumeDraft(existing);
+    const draft = resumeDraft(existing, parseHtml);
     expect(draft.to.map((chip) => chip.email)).toEqual(["a@x.com"]);
     expect(draft.cc.map((chip) => chip.email)).toEqual(["b@x.com"]);
     expect(draft.bcc.map((chip) => chip.email)).toEqual(["c@x.com"]);
   });
 
   it("restores the body without quoting it", () => {
-    expect(resumeDraft(message()).text).toBe("El presupuesto adjunto.");
+    expect(resumeDraft(message(), parseHtml).text).toBe("El presupuesto adjunto.");
   });
 
   it("keeps a reply-draft's threading headers", () => {
     const existing = message({ inReplyTo: ["<p@x.com>"], references: ["<r@x.com>"] });
-    const draft = resumeDraft(existing);
+    const draft = resumeDraft(existing, parseHtml);
     expect(draft.inReplyTo).toEqual(["<p@x.com>"]);
     expect(draft.references).toEqual(["<r@x.com>"]);
   });
 
   it("handles a null subject without rendering the word null", () => {
-    expect(resumeDraft(message({ subject: null })).subject).toBe("");
+    expect(resumeDraft(message({ subject: null }), parseHtml).subject).toBe("");
   });
 });
 

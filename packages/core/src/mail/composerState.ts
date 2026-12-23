@@ -6,8 +6,8 @@
  * component that can only be verified by opening a browser and squinting.
  */
 
-import type { AddressChip } from "@muu/core/mail/addresses";
-import { makeChip, wireToChips } from "@muu/core/mail/addresses";
+import type { AddressChip } from "./addresses";
+import { makeChip, wireToChips } from "./addresses";
 import {
   attributionFor,
   bodyAsHtml,
@@ -21,8 +21,9 @@ import {
   replySubject,
   textToHtml,
   type ComposeIntent,
-} from "../../mail/quoting";
-import type { Email } from "@muu/core/mail/types";
+} from "./quoting";
+import type { HtmlParser } from "./html/htmlParser";
+import type { Email } from "./types";
 
 /** Everything the composer opens with. */
 export interface ComposerDraft {
@@ -98,20 +99,21 @@ export function replyDraft(
   accountEmail: string,
   all: boolean,
   strings: QuotingStrings,
+  parseHtml: HtmlParser,
 ): ComposerDraft {
   const { to, cc } = replyRecipients(original, accountEmail, all);
   const { inReplyTo, references } = replyHeaders(original);
   const attribution = attributionFor(original);
   const line = strings.attributionLine(strings.formatDate(attribution.sentAt), attribution.sender);
 
-  const originalText = bodyAsText(original);
+  const originalText = bodyAsText(original, parseHtml);
   const originalHtml = bodyAsHtml(original);
 
   const text = `\n\n${line}\n${quoteText(originalText)}`;
   const html =
     originalHtml === undefined
-      ? `<p><br></p>${quoteHtml(line, textToHtml(originalText))}`
-      : `<p><br></p>${quoteHtml(line, originalHtml)}`;
+      ? `<p><br></p>${quoteHtml(line, textToHtml(originalText), parseHtml)}`
+      : `<p><br></p>${quoteHtml(line, originalHtml, parseHtml)}`;
 
   return {
     intent: all ? "replyAll" : "reply",
@@ -144,7 +146,11 @@ export function replyDraft(
  * could see listed would be worse than one that never claimed to carry them.
  * The recipient list starts empty, so the user chooses where it goes.
  */
-export function forwardDraft(original: Email, strings: QuotingStrings): ComposerDraft {
+export function forwardDraft(
+  original: Email,
+  strings: QuotingStrings,
+  parseHtml: HtmlParser,
+): ComposerDraft {
   const attribution = attributionFor(original);
   const headerLines = [
     strings.forwardedHeader,
@@ -154,7 +160,7 @@ export function forwardDraft(original: Email, strings: QuotingStrings): Composer
     `${strings.to}: ${(original.to ?? []).map((address) => address.email).join(", ")}`,
   ];
 
-  const originalText = bodyAsText(original);
+  const originalText = bodyAsText(original, parseHtml);
   const originalHtml = bodyAsHtml(original);
 
   const text = `\n\n${headerLines.join("\n")}\n\n${originalText}`;
@@ -186,7 +192,7 @@ export function forwardDraft(original: Email, strings: QuotingStrings): Composer
  * rather than accumulating one message per keystroke burst in Drafts — the
  * consequence of §4.6's immutability, handled in `saveDraft`.
  */
-export function resumeDraft(existing: Email): ComposerDraft {
+export function resumeDraft(existing: Email, parseHtml: HtmlParser): ComposerDraft {
   const html = bodyAsHtml(existing);
   return {
     intent: "draft",
@@ -195,7 +201,7 @@ export function resumeDraft(existing: Email): ComposerDraft {
     cc: wireToChips(existing.cc),
     bcc: wireToChips(existing.bcc),
     subject: existing.subject ?? "",
-    text: bodyAsText(existing),
+    text: bodyAsText(existing, parseHtml),
     html,
     existingDraftId: existing.id,
     inReplyTo: existing.inReplyTo ?? undefined,
