@@ -67,7 +67,10 @@ describe("GC-6: no MDN machinery in the client source", () => {
   // Sanctioned mentions: this test, and the draftObject pin that asserts the
   // header is ABSENT from every creation object (write.test.ts) — the
   // behavioral half of the same invariant.
-  const allowed = new Set(["mail/trustInvariants.test.ts", "mail/write.test.ts"]);
+  const allowed = new Set([
+    "mail/trustInvariants.test.ts",
+    "@muu/core/mail/write.test.ts",
+  ]);
 
   it("no file names a read-receipt request header", () => {
     const violations: string[] = [];

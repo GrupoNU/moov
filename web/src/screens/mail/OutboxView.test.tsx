@@ -6,7 +6,7 @@ import { I18nProvider } from "../../i18n/I18nProvider";
 import { ConnectionPill } from "./ConnectionPill";
 import { OutboxView } from "./OutboxView";
 import type { OutboxItem } from "../../offline/outbox";
-import type { DraftSpec } from "../../mail/write";
+import type { DraftSpec } from "@muu/core/mail/write";
 
 /**
  * The two surfaces E9 adds to the mail screen, in a real DOM.

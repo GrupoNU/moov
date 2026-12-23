@@ -46,7 +46,7 @@ import {
   moveMessages,
   setKeyword,
   type SetOutcome,
-} from "../../mail/write";
+} from "@muu/core/mail/write";
 import { KEYWORD_FLAGGED, KEYWORD_SEEN } from "@muu/core/mail/types";
 
 /** What the caller has to tell the hook to make a call. */

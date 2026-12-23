@@ -7,7 +7,7 @@ import { I18nProvider } from "../../i18n/I18nProvider";
 import { en, es } from "@muu/core/i18n/strings";
 import { PrefsProvider } from "../../mail/PrefsProvider";
 import { DEFAULT_PREFS, type Prefs } from "@muu/core/mail/prefs";
-import { MAX_IDENTITY_NAME_LENGTH, type Identity } from "../../mail/write";
+import { MAX_IDENTITY_NAME_LENGTH, type Identity } from "@muu/core/mail/write";
 import { DEFAULT_SETTINGS_TAB, type SettingsTab } from "../../router/routes";
 import { CAP_PREFS } from "@muu/core/mail/prefs";
 import { JmapClient, type JmapSession } from "@muu/core/api/jmap";

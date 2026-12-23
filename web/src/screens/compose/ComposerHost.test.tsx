@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JmapClient } from "@muu/core/api/jmap";
 import { BrandingProvider } from "../../branding/BrandingProvider";
 import { I18nProvider } from "../../i18n/I18nProvider";
-import type { Identity } from "../../mail/write";
+import type { Identity } from "@muu/core/mail/write";
 import { Composer } from "./Composer";
 import { newDraft, replyDraft, forwardDraft, type ComposerDraft } from "./composerState";
 import type { Email } from "@muu/core/mail/types";

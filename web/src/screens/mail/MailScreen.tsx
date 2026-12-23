@@ -84,7 +84,7 @@ import {
   DROPPED_CRITERION_LABELS,
   type FilterDraftFromSearch,
 } from "../../mail/searchToFilter";
-import type { FilterRuleDraft } from "../../mail/filters";
+import type { FilterRuleDraft } from "@muu/core/mail/filters";
 import {
   loadRecentSearches,
   saveRecentSearches,
@@ -119,11 +119,11 @@ import {
   setIdentityName,
   setIdentitySignature,
   type DraftSpec,
-} from "../../mail/write";
+} from "@muu/core/mail/write";
 import { makeChip } from "@muu/core/mail/addresses";
 import { groupByThread, type ThreadGroup } from "@muu/core/mail/threading";
 import { KEYWORD_FLAGGED, KEYWORD_SEEN, type Email, type Mailbox, type Thread } from "@muu/core/mail/types";
-import { fetchIdentities, normalizeIdentityName, type Identity } from "../../mail/write";
+import { fetchIdentities, normalizeIdentityName, type Identity } from "@muu/core/mail/write";
 import { authorizationHeader } from "@muu/core/api/jmap";
 import { useRouter } from "../../router/RouterProvider";
 import {
@@ -160,8 +160,8 @@ import {
   snoozeMailboxName,
   snoozeMessages,
   unsnoozeMessages,
-} from "../../mail/triage";
-import { fetchScheduled, type ScheduledSend } from "../../mail/scheduled";
+} from "@muu/core/mail/triage";
+import { fetchScheduled, type ScheduledSend } from "@muu/core/mail/scheduled";
 import { ActionBar } from "./ActionBar";
 import { ComposeButton } from "./ComposeButton";
 import { ConnectionPill } from "./ConnectionPill";
@@ -174,7 +174,7 @@ import { LabelList } from "./LabelList";
 import { useLabels } from "./useLabels";
 import { useFilters } from "./useFilters";
 import { VacationBanner } from "./VacationBanner";
-import { blockAdvice, blockDraft } from "../../mail/blockedSenders";
+import { blockAdvice, blockDraft } from "@muu/core/mail/blockedSenders";
 import { MailboxList } from "./MailboxList";
 import { mailboxLabel } from "@muu/core/mail/mailboxLabels";
 import { ListToolbar } from "./ListToolbar";

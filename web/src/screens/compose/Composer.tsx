@@ -3,8 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { JmapClient } from "@muu/core/api/jmap";
 import { useTranslation } from "../../i18n/I18nProvider";
 import { chipsToWire, hasValidRecipients, type AddressChip } from "@muu/core/mail/addresses";
-import { createAutosaveScheduler, secondsUntil, parseSendAt } from "../../mail/drafts";
+import { createAutosaveScheduler, secondsUntil, parseSendAt } from "@muu/core/mail/drafts";
 import { formatBytes, formatFullDate } from "@muu/core/mail/format";
+import { uploadBlob } from "../../mail/uploadBlob";
 import {
   cancelSubmission,
   destroyMessages,
@@ -14,12 +15,11 @@ import {
   maxUploadSize,
   saveDraft,
   sendDraft,
-  uploadBlob,
   uploadUrlFor,
   UploadError,
   type DraftSpec,
   type Identity,
-} from "../../mail/write";
+} from "@muu/core/mail/write";
 import { htmlToText, textToHtml, type ComposeIntent } from "../../mail/quoting";
 import { usePrefs } from "../../mail/PrefsProvider";
 import { resolveSignature } from "@muu/core/mail/prefs";

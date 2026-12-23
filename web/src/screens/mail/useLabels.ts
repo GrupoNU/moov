@@ -29,7 +29,7 @@ import {
   type MigrateResult,
   type MigrateRound,
 } from "../../mail/migrateKeyword";
-import { firstFailureMessage, setKeywords } from "../../mail/write";
+import { firstFailureMessage, setKeywords } from "@muu/core/mail/write";
 import type { Email } from "@muu/core/mail/types";
 
 /**

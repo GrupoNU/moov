@@ -20,7 +20,7 @@ import {
   type FilterRuleDraft,
   type ForwardingAddress,
   type ImportProblem,
-} from "../../mail/filters";
+} from "@muu/core/mail/filters";
 import type { Label } from "../../mail/labelStore";
 import type { Mailbox } from "@muu/core/mail/types";
 import type { PlainStringKey } from "./registry";

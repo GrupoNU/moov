@@ -11,7 +11,7 @@ import {
   validateFilterRule,
   type SummaryWords,
 } from "./filterSummary";
-import { EMPTY_RULE, parseFilterRule, type FilterRule, type FilterRuleDraft } from "./filters";
+import { EMPTY_RULE, parseFilterRule, type FilterRule, type FilterRuleDraft } from "@muu/core/mail/filters";
 
 /**
  * Rule summaries and the builder's pre-flight validation (GC-4).

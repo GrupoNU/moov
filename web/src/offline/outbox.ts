@@ -29,7 +29,7 @@
  * windows and make `cancelSubmission` race a local timer.
  */
 
-import type { DraftSpec } from "../mail/write";
+import type { DraftSpec } from "@muu/core/mail/write";
 import { request, STORE_OUTBOX, withTransaction } from "./idb";
 
 /**

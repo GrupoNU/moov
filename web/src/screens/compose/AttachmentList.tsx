@@ -11,7 +11,7 @@ import styles from "./AttachmentList.module.css";
  * A spinner tells the user "something is happening"; a percentage tells them
  * whether to wait. For a 20 MB file on a slow uplink that is the difference
  * between a working app and a frozen one, which is why the upload path uses
- * XHR (see `uploadBlob` in `mail/write.ts`) rather than fetch — fetch reports
+ * XHR (see `mail/uploadBlob.ts`) rather than fetch — fetch reports
  * no upload progress anywhere.
  *
  * # A failed attachment stays visible

@@ -22,7 +22,7 @@ import {
   MAX_IDENTITY_NAME_LENGTH,
   normalizeIdentityName,
   type Identity,
-} from "../../mail/write";
+} from "@muu/core/mail/write";
 import { BlockedSection, type BlockedSectionProps } from "./BlockedSection";
 import { BrandSection, type BrandSectionProps } from "./BrandSection";
 import { FiltersSection, type FiltersSectionProps } from "./FiltersSection";

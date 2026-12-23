@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import { useTranslation } from "../../i18n/I18nProvider";
-import type { VacationResponse } from "../../mail/filters";
+import type { VacationResponse } from "@muu/core/mail/filters";
 import {
   localDayEnd,
   localDayStart,

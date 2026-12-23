@@ -1,5 +1,5 @@
 import { useTranslation } from "../../i18n/I18nProvider";
-import type { ScheduledSend } from "../../mail/scheduled";
+import type { ScheduledSend } from "@muu/core/mail/scheduled";
 import styles from "./ScheduledView.module.css";
 
 /**

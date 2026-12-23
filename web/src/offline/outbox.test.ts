@@ -14,7 +14,7 @@ import {
   type OutboxItem,
   type SendAttempt,
 } from "./outbox";
-import type { DraftSpec } from "../mail/write";
+import type { DraftSpec } from "@muu/core/mail/write";
 
 /**
  * The Outbox queue.

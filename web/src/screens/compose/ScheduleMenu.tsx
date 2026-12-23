@@ -4,7 +4,7 @@ import { useTranslation } from "../../i18n/I18nProvider";
 import {
   schedulePresets,
   withinDelayHorizon,
-} from "../../mail/scheduled";
+} from "@muu/core/mail/scheduled";
 import {
   datetimeLocalValue,
   parseDatetimeLocal,

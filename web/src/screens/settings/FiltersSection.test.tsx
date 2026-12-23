@@ -12,7 +12,7 @@ import {
   type FilterRule,
   type FilterRuleDraft,
   type ForwardingAddress,
-} from "../../mail/filters";
+} from "@muu/core/mail/filters";
 import type { Label } from "../../mail/labelStore";
 import type { Mailbox } from "@muu/core/mail/types";
 import { JmapClient } from "@muu/core/api/jmap";

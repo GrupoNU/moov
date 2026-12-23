@@ -1,4 +1,4 @@
-import { EMPTY_RULE, type FilterRuleDraft } from "./filters";
+import { EMPTY_RULE, type FilterRuleDraft } from "@muu/core/mail/filters";
 
 /**
  * "Crear filtro" — turning a search into a filter rule (E12/B7, canon 07 §8).

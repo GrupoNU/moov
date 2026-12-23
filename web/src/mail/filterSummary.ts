@@ -32,8 +32,8 @@
  * have accepted. That one stays server-side, where its answer is real.
  */
 
-import { isBlockableAddress } from "./blockedSenders";
-import type { FilterRule, FilterRuleDraft } from "./filters";
+import { isBlockableAddress } from "@muu/core/mail/blockedSenders";
+import type { FilterRule, FilterRuleDraft } from "@muu/core/mail/filters";
 
 /** One problem, named by the field that owns it. */
 export type FilterProblem =

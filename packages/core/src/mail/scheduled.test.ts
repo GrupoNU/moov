@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { CAP_SUBMISSION, JmapClient } from "@muu/core/api/jmap";
+import { CAP_SUBMISSION, JmapClient } from "../api/jmap";
 import {
   AFTERNOON_HOUR,
   SCHEDULE_MORNING_HOUR,

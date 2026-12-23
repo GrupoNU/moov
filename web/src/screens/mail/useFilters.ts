@@ -29,9 +29,9 @@ import {
   type ForwardingAddress,
   type Quota,
   type VacationResponse,
-} from "../../mail/filters";
-import { EMPTY_VACATION } from "../../mail/filters";
-import { firstFailureMessage, hasFailures, type SetOutcome } from "../../mail/write";
+} from "@muu/core/mail/filters";
+import { EMPTY_VACATION } from "@muu/core/mail/filters";
+import { firstFailureMessage, hasFailures, type SetOutcome } from "@muu/core/mail/write";
 
 /**
  * The E6 controller: filters, blocked senders, forwarding, vacation and quota

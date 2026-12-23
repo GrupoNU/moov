@@ -8,7 +8,7 @@ import { I18nProvider } from "../../i18n/I18nProvider";
 import { makeChip } from "@muu/core/mail/addresses";
 import { PrefsProvider } from "../../mail/PrefsProvider";
 import { DEFAULT_PREFS, type Prefs } from "@muu/core/mail/prefs";
-import type { Identity } from "../../mail/write";
+import type { Identity } from "@muu/core/mail/write";
 import { Composer } from "./Composer";
 import { newDraft } from "./composerState";
 

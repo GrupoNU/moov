@@ -7,8 +7,8 @@ import {
   blockedRules,
   isBlockableAddress,
   isBlocked,
-} from "../../mail/blockedSenders";
-import type { FilterRule, FilterRuleDraft } from "../../mail/filters";
+} from "@muu/core/mail/blockedSenders";
+import type { FilterRule, FilterRuleDraft } from "@muu/core/mail/filters";
 import styles from "./FiltersSection.module.css";
 
 /**

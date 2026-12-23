@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "../../i18n/I18nProvider";
-import { EMPTY_VACATION, type VacationResponse } from "../../mail/filters";
+import { EMPTY_VACATION, type VacationResponse } from "@muu/core/mail/filters";
 import { localDayEnd, localDayStart } from "../../mail/vacationWindow";
 import { VacationSection } from "./VacationSection";
 
