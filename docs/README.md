@@ -123,7 +123,7 @@ them.
   designed, not built), the authenticated `/branding/admin` API, and its
   no-oracle and audit rules.
 - **[L2 — Device sessions, native sign-in and discovery](specs/L2-device-sessions.md)**
-  *(Spanish)* — Epic M1 of the mobile plan, as a draft awaiting audit: muud as
+  *(Spanish)* — Epic M1 of the mobile plan, audited and approved to build: muud as
   an OAuth authorization server for native apps (PKCE, DPoP bound to the
   phone's hardware key, refresh rotation with the lost-response case decided),
   the server-rendered sign-in page, one `sessions` table for delegated, device
@@ -137,7 +137,7 @@ them.
   not, the durable delivery queue, and `muu-relay`, the stateless binary that
   forwards the ciphertext to APNs and FCM. Carries the threat model, the
   contract it needs from device sessions, and the decisions awaiting the
-  maintainers. For audit; not built.
+  maintainers. Audited and approved to build.
 - **[L3 — The Gmail-class plan](specs/L3-gmail-class-plan.md)** *(Spanish)* —
   The eleven-epic program (E0–E11) that took Muu from "a working webmail" to
   "measured against Gmail". It carries the ten technical arbitrations

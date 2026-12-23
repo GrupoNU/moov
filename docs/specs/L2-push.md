@@ -1,6 +1,6 @@
 # Spec L2 — Push desde el servidor (M2) y relay de notificaciones (M3)
 
-> **Estado:** **v2.1** (2026-12-23) — revisada tras las dos pasadas de la auditoría independiente; queda comprobar las correcciones de la segunda (§26). El registro de cambios está en §26.
+> **Estado:** v2.1, **aprobada para construir** (2026-12-23), tras una auditoría independiente en dos pasadas cuyas correcciones están incorporadas (registro de cambios al final).
 > **Fecha:** 2026-12-23 · **Nivel:** L2 · **Autor:** mantenedores de Muu
 > **Base:** `L3-mobile-app-plan.md` §2 (P2, P4, P7), §3 (A-M5, A-M7…A-M10), §4 (M2, M3, M11), §7, §8 · ADR-001 §2, §4, §5 · `L2-device-sessions.md` §5.11, §6.3, §7 · `L2-jmap-write.md` (W-A4) · `L2-sync-engine.md` §2.5 · canon `research/08` §12
 > **Hito de cierre:** un correo entregado por SMTP a una casilla de prueba aparece como notificación con remitente y asunto en un iPhone y en un Android reales, con la app cerrada, sin que el relay, Apple ni Google puedan leer nada; apagar el relay dos horas no pierde ni duplica avisos.
