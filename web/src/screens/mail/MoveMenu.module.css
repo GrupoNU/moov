@@ -17,7 +17,11 @@
   top: calc(100% + var(--space-1));
   left: 0;
   z-index: 20;
+  /* `max-content`, so a button near the right edge does not squeeze the menu
+   * against it: `PopupMenu` moves the menu, and needs its real width to do so. */
+  width: max-content;
   min-width: 13rem;
+  max-width: min(20rem, calc(100vw - 1rem));
   max-height: 20rem;
   overflow-y: auto;
   margin: 0;
