@@ -104,6 +104,10 @@ describe("the focus ring", () => {
         if (value === "none") return;
         if (value.includes("var(--focus-ring-width)")) return;
         if (inForcedColors) return;
+        // The quiet ring has one user, by name: see tokens.css.
+        if (value.includes("var(--focus-ring-quiet-width)") && file.endsWith("BodyEditor.module.css")) {
+          return;
+        }
         offenders.push(`${file}:${index + 1} → ${value}`);
       });
     }

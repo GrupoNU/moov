@@ -94,10 +94,15 @@
   resize: none;
 }
 
+/*
+ * A hairline rather than the product's 2px accent ring: this surface IS most of
+ * the card, and it holds focus the whole time someone writes, so the full ring
+ * was a heavy frame around their text. Still an outline, still above 3:1.
+ */
 .editable:focus-visible,
 .textarea:focus-visible {
-  outline: var(--focus-ring-width) solid var(--focus-ring-color);
-  outline-offset: -2px;
+  outline: var(--focus-ring-quiet-width) solid var(--focus-ring-quiet-color);
+  outline-offset: -1px;
 }
 
 .editable :global(blockquote) {
