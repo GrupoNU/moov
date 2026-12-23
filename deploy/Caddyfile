@@ -196,7 +196,7 @@
 		#   base-uri 'none'          a smuggled <base> cannot rebase the bundle.
 		#   form-action 'self'       the login form posts nowhere else.
 		#   frame-ancestors 'none'   clickjacking (with X-Frame-Options above).
-		header Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-FCCXZpfMSRPgwBbkHLJJPvnk7MTQYQCy6qDf01RLLUE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-src 'self'; child-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		header Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-xjzpzGU6ZNTixpxJk1VZtWvDXldV6MWp/Ugt9EkgJco='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-src 'self'; child-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 
 		# Cache policy. With no Cache-Control a browser applies heuristic
 		# freshness to index.html and keeps a tab on the previous build for
