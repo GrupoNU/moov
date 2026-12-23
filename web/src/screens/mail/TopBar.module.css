@@ -279,6 +279,23 @@
 
 /* Their presses would overlap at the phone's 4px gap: 18 + 10 + 16 is 44. */
 @media (max-width: 480px) {
+  /*
+   * A host's name beside its initial left the search box the width of its own
+   * icon. The mark stays; the name is still read aloud, and the drawer shows it.
+   */
+  .left [data-brand-name] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* A wide logo, likewise: room to be recognised, not to take the bar. */
+  .left img {
+    max-width: 96px;
+  }
+
   .right {
     gap: 10px;
   }

@@ -181,7 +181,7 @@ export function BrandMark({
             onLoad={onLoad}
             measure={measure}
           />
-          {showName && <span className={styles.name}>{branding.name}</span>}
+          {showName && <span className={styles.name} data-brand-name="">{branding.name}</span>}
         </>
       ) : ownMark ? (
         iconOnly ? (
@@ -192,7 +192,7 @@ export function BrandMark({
       ) : (
         <>
           <Monogram name={branding.name} />
-          {showName && <span className={styles.name}>{branding.name}</span>}
+          {showName && <span className={styles.name} data-brand-name="">{branding.name}</span>}
         </>
       )}
     </span>

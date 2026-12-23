@@ -137,6 +137,12 @@ describe("the phone shell", () => {
     expect(rules(bar, ".avatar::before")).toContain("inset: -6px");
   });
 
+  it("does not let a company's name take the search box's place", () => {
+    const bar = media(read("mail/TopBar.module.css"), "(max-width: 480px)");
+    expect(rules(bar, ".left [data-brand-name]")).toContain("width: 1px");
+    expect(rules(bar, ".left img")).toContain("max-width: 96px");
+  });
+
   it("leaves the comparison in advanced search as wide as its words", () => {
     const options = media(read("mail/SearchOptions.module.css"), "(max-width: 40rem)");
     expect(rules(options, ".inline > .select:first-child")).toContain("flex: none");
