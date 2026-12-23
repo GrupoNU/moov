@@ -447,3 +447,16 @@ button.row {
 .treeCollapsed .emptyTrash {
   display: none;
 }
+
+/* Finger-sized rows where the sidebar is a drawer. */
+@media (max-width: 860px) {
+  .row {
+    min-height: 48px;
+    font-size: var(--text-base);
+  }
+
+  .emptyTrash {
+    min-height: 44px;
+    font-size: var(--text-sm);
+  }
+}

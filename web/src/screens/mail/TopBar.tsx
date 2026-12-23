@@ -48,6 +48,13 @@ export interface TopBarProps {
   /** True when the left rail is collapsed to its icon width. */
   readonly sidebarCollapsed: boolean;
   readonly onToggleSidebar: () => void;
+  /** The `id` of the sidebar the button shows or hides. */
+  readonly sidebarId?: string;
+  /**
+   * True on a phone, where the button opens the sidebar as a drawer instead of
+   * collapsing it, and `sidebarCollapsed` means the drawer is closed.
+   */
+  readonly sidebarIsDrawer?: boolean;
   /** Opens the shortcuts dialog — Gmail's `?` help affordance. */
   readonly onOpenHelp: () => void;
   /** Opens the quick-settings docked panel (B2). */
@@ -71,12 +78,19 @@ export function TopBar({
   onSignOut,
   sidebarCollapsed,
   onToggleSidebar,
+  sidebarId,
+  sidebarIsDrawer = false,
   onOpenHelp,
   onOpenQuickSettings,
   quickSettingsOpen,
   children,
 }: TopBarProps): React.JSX.Element {
   const { t } = useTranslation();
+  const sidebarLabel = sidebarIsDrawer
+    ? t("shell.openMenu")
+    : sidebarCollapsed
+      ? t("shell.expandSidebar")
+      : t("shell.collapseSidebar");
   const menuId = useId();
   const [menuOpen, setMenuOpen] = useState(false);
   const avatarRef = useRef<HTMLButtonElement | null>(null);
@@ -128,11 +142,11 @@ export function TopBar({
           onClick={onToggleSidebar}
           /* The label says what the press will DO. `aria-expanded` carries the
              current state, so the two together are unambiguous. */
-          aria-label={
-            sidebarCollapsed ? t("shell.expandSidebar") : t("shell.collapseSidebar")
-          }
-          title={sidebarCollapsed ? t("shell.expandSidebar") : t("shell.collapseSidebar")}
+          aria-label={sidebarLabel}
+          title={sidebarLabel}
           aria-expanded={!sidebarCollapsed}
+          aria-controls={sidebarId}
+          aria-haspopup={sidebarIsDrawer ? "dialog" : undefined}
         >
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true" focusable="false">
             <path d="M3 5.5h14M3 10h14M3 14.5h14" />

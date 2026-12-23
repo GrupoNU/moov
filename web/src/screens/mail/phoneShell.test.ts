@@ -1,0 +1,71 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import { PHONE_MEDIA } from "../../layout/useMediaQuery";
+
+/**
+ * The phone layout's rules, asserted on the stylesheets.
+ *
+ * Static text rather than a render, for the reason `paneGrid.test.ts` gives:
+ * jsdom lays nothing out, so a rendered assertion passes whatever the CSS says.
+ */
+const read = (file: string): string =>
+  readFileSync(resolve(process.cwd(), "src/screens", file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+
+/** Every declaration block for `selector`, joined. */
+const rules = (css: string, selector: string): string =>
+  [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, selectors]) => (selectors ?? "").split(",").some((one) => one.trim() === selector))
+    .map(([, , body]) => body)
+    .join("\n");
+
+/** The text inside every `@media <query>` block. */
+function media(css: string, query: string): string {
+  let out = "";
+  const head = `@media ${query} {`;
+  for (let at = css.indexOf(head); at !== -1; at = css.indexOf(head, at + 1)) {
+    let depth = 1;
+    let end = at + head.length;
+    for (; end < css.length && depth > 0; end++) {
+      if (css[end] === "{") depth++;
+      else if (css[end] === "}") depth--;
+    }
+    out += css.slice(at + head.length, end - 1);
+  }
+  return out;
+}
+
+describe("the phone shell", () => {
+  const shell = read("mail/MailScreen.module.css");
+  const phone = media(shell, PHONE_MEDIA);
+
+  it("hides the rail in the grid at exactly the width the script swaps it for the drawer", () => {
+    // Two numbers that drift apart are a band of widths with no folders at all.
+    expect(rules(phone, ".body > .sidebar")).toContain("display: none");
+    // And only there: unscoped, the same rule would empty the drawer.
+    expect(rules(phone, ".sidebar")).not.toContain("display: none");
+  });
+
+  it("keeps the drawer off the list's full width, so there is a scrim to tap", () => {
+    const drawer = rules(read("mail/NavDrawer.module.css"), ".drawer");
+    expect(drawer).toMatch(/width:\s*min\(20rem, calc\(100vw - 3\.5rem\)\)/);
+    expect(drawer).toContain("height: 100dvh");
+  });
+
+  it("scrolls inside the drawer without dragging the page behind it", () => {
+    expect(rules(read("mail/NavDrawer.module.css"), ".content")).toContain("overscroll-behavior: contain");
+  });
+
+  it("clears the notch and the home indicator", () => {
+    expect(rules(shell, ".shell")).toContain("env(safe-area-inset-bottom");
+    expect(rules(read("mail/NavDrawer.module.css"), ".panel")).toContain("env(safe-area-inset-bottom");
+  });
+
+  it("gives folders and labels finger-sized rows on a phone only", () => {
+    for (const file of ["mail/MailboxList.module.css", "mail/LabelList.module.css"]) {
+      expect(rules(media(read(file), PHONE_MEDIA), ".row")).toContain("min-height: 48px");
+    }
+  });
+});

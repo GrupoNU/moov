@@ -184,3 +184,16 @@
   width: 14px;
   height: 14px;
 }
+
+/* Finger-sized rows where the sidebar is a drawer. */
+@media (max-width: 860px) {
+  .row {
+    min-height: 48px;
+    font-size: var(--text-base);
+  }
+
+  .create {
+    width: 44px;
+    height: 44px;
+  }
+}
