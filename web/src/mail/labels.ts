@@ -29,7 +29,7 @@
  * §1.3 records `add_label` compiling to Sieve `addflag "$label:<id>"` and notes
  * "same convention as our A6 keywords", and §5.0 documents the tag id being the
  * keyword suffix. Adopting it verbatim means a mailbox labelled in Bulwark
- * reads correctly in Moov and vice versa, which is worth far more than any
+ * reads correctly in Muu and vice versa, which is worth far more than any
  * naming we could prefer.
  *
  * # The bug this file exists to prevent

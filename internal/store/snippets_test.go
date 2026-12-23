@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The store half of SearchSnippet/get (RFC 8621 §5, L3 epic E3).

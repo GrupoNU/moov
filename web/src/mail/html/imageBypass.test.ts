@@ -10,7 +10,7 @@ import { buildSrcDoc } from "./srcdoc";
  * it — the direct remote URL must be unrepresentable in the final document.
  * Gmail's display-by-default is conditional on exactly this property ("
  * senders can't use image loading to get information about you"), so this
- * suite is the evidence that Moov's default-display is defensible.
+ * suite is the evidence that Muu's default-display is defensible.
  *
  * The pass under test is the PERMISSIVE one: `allowRemoteImages: true` with
  * a signer that happily signs every URL it is asked about — the worst case,

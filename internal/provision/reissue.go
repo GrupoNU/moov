@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // ReissueOptions narrows what Reissue mints.
@@ -21,7 +21,7 @@ type ReissueOptions struct {
 // Reissue replaces an ALREADY PROVISIONED account's stored credential with a
 // freshly minted one, through the one minting path (mint.go, §4.2).
 //
-// It is what a rotation is (`moovctl account rotate-credential`,
+// It is what a rotation is (`muuctl account rotate-credential`,
 // `migrate-credentials`) and what the accounts API's read-only transition is
 // (epic M1, contract §2.4): F0 measured that Mailcow's smtp_access:0 does NOT
 // stop submission AUTH, so the only real lock is a credential that was never
@@ -29,7 +29,7 @@ type ReissueOptions struct {
 //
 // It is a sibling of Provision rather than a branch inside it because it
 // answers a different question. Provision starts from a HUMAN credential and
-// proves the human owns the mailbox; Reissue starts from an account Moov has
+// proves the human owns the mailbox; Reissue starts from an account Muu has
 // already provisioned. It needs no user password — there is none to ask for at
 // this point in an account's life — and it never creates an account row.
 //
@@ -39,7 +39,7 @@ type ReissueOptions struct {
 // is refused with ErrAccountNotMintable before Mailcow is called.
 //
 // The superseded credential is retired here, after the swap committed and only
-// if Moov minted it; Result says what happened to it.
+// if Muu minted it; Result says what happened to it.
 func (p *Provisioner) Reissue(ctx context.Context, email string, opts ReissueOptions) (Result, error) {
 	email = NormalizeAddress(email)
 	if email == "" {

@@ -1,4 +1,4 @@
-# Moov Mail — release.
+# Muu — release.
 #
 # Triggered by pushing a tag vX.Y.Z (semver; pre-releases such as v1.1.0-rc.1
 # included). It:
@@ -7,8 +7,8 @@
 #      section (the release notes; Keep a Changelog format);
 #   2. builds both images for linux/amd64 and linux/arm64 and pushes them to
 #      GHCR, each with an SBOM and a max-mode SLSA provenance attestation:
-#        ghcr.io/<owner>/moov      moovd + moovctl   (Dockerfile)
-#        ghcr.io/<owner>/moov-web  PWA + TLS edge    (web/Dockerfile)
+#        ghcr.io/<owner>/muu      muud + muuctl   (Dockerfile)
+#        ghcr.io/<owner>/muu-web  PWA + TLS edge    (web/Dockerfile)
 #   3. signs each pushed image BY DIGEST with cosign, keyless (Sigstore,
 #      GitHub OIDC identity of this workflow), and verifies the signature;
 #   4. creates a DRAFT GitHub Release with those notes. A human publishes it.
@@ -19,7 +19,7 @@
 #
 # Verifying a release image (also printed in the release notes):
 #
-#   cosign verify ghcr.io/<owner>/moov:X.Y.Z \
+#   cosign verify ghcr.io/<owner>/muu:X.Y.Z \
 #     --certificate-identity-regexp '^https://github.com/<owner>/<repo>/\.github/workflows/release\.yml@refs/tags/v' \
 #     --certificate-oidc-issuer https://token.actions.githubusercontent.com
 #
@@ -121,12 +121,12 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          - image: moov
+          - image: muu
             dockerfile: Dockerfile
-            description: "Moov Mail: moovd (sync engine and JMAP server) and moovctl"
-          - image: moov-web
+            description: "Muu: muud (sync engine and JMAP server) and muuctl"
+          - image: muu-web
             dockerfile: web/Dockerfile
-            description: "Moov Mail: the PWA and the TLS edge (Caddy) in front of moovd"
+            description: "Muu: the PWA and the TLS edge (Caddy) in front of muud"
     env:
       IMAGE: ${{ needs.prepare.outputs.image-prefix }}/${{ matrix.image }}
       PUBLISH: ${{ needs.prepare.outputs.publish }}
@@ -187,13 +187,13 @@ jobs:
           annotations: ${{ steps.meta.outputs.annotations }}
           provenance: mode=max
           sbom: true
-          # MOOV_SOURCE_URL is this repository, so a fork's release offers
+          # MUU_SOURCE_URL is this repository, so a fork's release offers
           # the fork's source in the app footer (AGPL-3.0 §13) with no edit.
           build-args: |
             VERSION=${{ needs.prepare.outputs.version }}
             COMMIT=${{ github.sha }}
             BUILD_DATE=${{ needs.prepare.outputs.build-date }}
-            MOOV_SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
+            MUU_SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
 
       - name: Install cosign
         if: env.PUBLISH == 'true'
@@ -244,14 +244,14 @@ jobs:
             echo "Multi-arch (linux/amd64, linux/arm64), with SBOM and SLSA provenance attestations, signed with cosign (keyless):"
             echo
             echo '```'
-            echo "${PREFIX}/moov:${VERSION}"
-            echo "${PREFIX}/moov-web:${VERSION}"
+            echo "${PREFIX}/muu:${VERSION}"
+            echo "${PREFIX}/muu-web:${VERSION}"
             echo '```'
             echo
             echo "Verify a signature:"
             echo
             echo '```sh'
-            echo "cosign verify ${PREFIX}/moov:${VERSION} \\"
+            echo "cosign verify ${PREFIX}/muu:${VERSION} \\"
             echo "  --certificate-identity ${REPO_URL}/.github/workflows/release.yml@refs/tags/${TAG} \\"
             echo "  --certificate-oidc-issuer https://token.actions.githubusercontent.com"
             echo '```'
@@ -262,5 +262,5 @@ jobs:
           # shellcheck disable=SC2086 # $flags is a list of fixed options
           gh release create "$TAG" $flags \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Moov $VERSION" \
+            --title "Muu $VERSION" \
             --notes-file release-notes.md

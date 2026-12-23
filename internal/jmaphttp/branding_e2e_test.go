@@ -8,16 +8,16 @@ import (
 	"testing"
 )
 
-// TestBrandingServesWhatMoovctlWrote closes the loop the two unit suites leave
-// open: cmd/moovctl's tests prove the CLI writes a directory, and branding_test
+// TestBrandingServesWhatMuuctlWrote closes the loop the two unit suites leave
+// open: cmd/muuctl's tests prove the CLI writes a directory, and branding_test
 // proves the server reads one, but neither proves the SERVER reads what the CLI
 // WROTE. This runs against a directory produced by the real binary.
 //
 // It is env-gated so it never runs in CI without the fixture.
-func TestBrandingServesWhatMoovctlWrote(t *testing.T) {
-	dir := os.Getenv("MOOV_TEST_BRANDING_DIR")
+func TestBrandingServesWhatMuuctlWrote(t *testing.T) {
+	dir := os.Getenv("MUU_TEST_BRANDING_DIR")
 	if dir == "" {
-		t.Skip("set MOOV_TEST_BRANDING_DIR to a directory written by `moovctl branding set`")
+		t.Skip("set MUU_TEST_BRANDING_DIR to a directory written by `muuctl branding set`")
 	}
 
 	srv := brandingServer(t, dir)

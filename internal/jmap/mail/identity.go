@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // Identity — RFC 8621 §6, over the identities table (migration 0006).
@@ -50,7 +50,7 @@ import (
 // MUST reject it with the appropriate error if the user does not have
 // permission to use that email address to send from."
 //
-// Moov today has NO way to establish that permission. The account's app
+// Muu today has NO way to establish that permission. The account's app
 // password is scoped to one Mailcow mailbox; Mailcow may separately define
 // aliases for it, but this server does not read them, and Email/set already
 // enforces that every outgoing From equals the authenticated address

@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/blob"
-	"github.com/GrupoNU/moov/internal/sieve"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/blob"
+	"github.com/GrupoNU/muu/internal/sieve"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // SieveAdapter implements SieveStore, VacationStore, FilterStore and
@@ -24,7 +24,7 @@ import (
 // store's two E6 ledgers, and the blob store for script content.
 //
 // Dovecot remains the source of truth throughout: every read starts at
-// LISTSCRIPTS, and the only durable Moov-side facts are the id ledger
+// LISTSCRIPTS, and the only durable Muu-side facts are the id ledger
 // (reconstructible) and the forwarding verifications (security facts that
 // must not live in a user-editable script).
 type SieveAdapter struct {
@@ -45,7 +45,7 @@ type SieveAdapter struct {
 }
 
 // SieveConnector opens a connected ManageSieve client for one account. It is
-// cmd/moovd's seam, exactly like the sync engine's Connector: this package
+// cmd/muud's seam, exactly like the sync engine's Connector: this package
 // can never decrypt credentials.
 type SieveConnector func(ctx context.Context, account store.Account) (sieve.Client, error)
 

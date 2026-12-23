@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/jmap"
-	"github.com/GrupoNU/moov/internal/jmap/mail"
+	"github.com/GrupoNU/muu/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
 )
 
 const testOrigin = "https://webmail.example"

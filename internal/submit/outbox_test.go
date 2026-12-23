@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The outbox state machine, driven through an in-memory queue that mimics the
@@ -52,7 +52,7 @@ func (q *fakeQueue) enqueue(accountID, emailID int64, msgID string, notBefore ti
 	q.next++
 	payload, _ := json.Marshal(IntentEnvelope{
 		IdentityID: "primary",
-		MailFrom:   "moov-test@example.test",
+		MailFrom:   "muu-test@example.test",
 		RcptTo:     []string{"dest@example.test"},
 	})
 	in := &store.SendIntent{
@@ -191,7 +191,7 @@ func (q *fakeQueue) FailIntent(_ context.Context, id int64, message string, retr
 }
 
 func (q *fakeQueue) GetAccount(_ context.Context, id int64) (store.Account, error) {
-	return store.Account{ID: id, Email: "moov-test@example.test", IMAPUsername: "moov-test@example.test"}, nil
+	return store.Account{ID: id, Email: "muu-test@example.test", IMAPUsername: "muu-test@example.test"}, nil
 }
 
 // fakeTransport scripts SMTP outcomes and counts deliveries per Message-ID —
@@ -356,7 +356,7 @@ func newOutboxEnv(t *testing.T) *outboxEnv {
 	}
 	env.raws.raw[7] = []byte("Message-ID: <" + testMsgID + ">\r\n" +
 		"Date: Sat, 15 Aug 2026 10:00:00 +0000\r\n" +
-		"From: moov-test@example.test\r\nTo: dest@example.test\r\n" +
+		"From: muu-test@example.test\r\nTo: dest@example.test\r\n" +
 		"Bcc: hidden@example.test\r\nSubject: w3\r\n\r\nhello\r\n")
 
 	ob, err := NewOutbox(env.queue, env.transport, env.sent, env.raws, Options{

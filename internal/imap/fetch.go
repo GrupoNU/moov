@@ -10,10 +10,10 @@ import (
 	"github.com/emersion/go-imap/v2/imapclient"
 )
 
-// fetchOptions builds the go-imap FETCH options for a Moov FetchSpec.
+// fetchOptions builds the go-imap FETCH options for a Muu FetchSpec.
 //
 // UID and ModSeq are always requested regardless of the spec: the UID is the
-// only stable handle Moov has on a message (there is no OBJECTID on our
+// only stable handle Muu has on a message (there is no OBJECTID on our
 // Dovecot — S2 T2a), and the modseq is the cursor the next incremental fetch
 // resumes from. A fetch that returned neither would produce data the sync
 // engine cannot place.
@@ -30,7 +30,7 @@ func fetchOptions(spec FetchSpec) *goimap.FetchOptions {
 
 	// Peek is set on every body section. Without it the server sets \Seen as a
 	// side effect of syncing, which would mark a user's whole mailbox read the
-	// first time Moov backfills it.
+	// first time Muu backfills it.
 	switch {
 	case spec.Body:
 		// BODY.PEEK[] is the whole message, headers included, so a separate
@@ -192,7 +192,7 @@ func (it *messageIter) Next() (*Message, error) {
 				return msg, nil
 			}
 		default:
-			// Items Moov did not ask for. Ignored rather than an error: a
+			// Items Muu did not ask for. Ignored rather than an error: a
 			// server volunteering extra data is not a protocol violation.
 		}
 	}

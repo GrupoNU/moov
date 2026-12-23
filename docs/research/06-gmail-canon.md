@@ -17,7 +17,7 @@
    **(d) surface-area discipline** — anything Gmail killed or never built because complexity is a cost (Labs, Inbox bundles, Basic HTML, debug UIs, games).
 3. **Divergence is legitimate only when the reason found in (2) is a Google business artifact** (Chrome-only offline, no PWA install), never when it is a security/privacy stance — and it is never decided at feature level: every divergence is an arbitration recorded in the plan and accepted by the maintainers.
 
-Template case (decided 2026-08-27, plan v2 §5 bis): sender logos. Bulwark fetches DuckDuckGo favicons — attacker-controlled identity. Gmail: logos **only** via BIMI — DMARC `p=quarantine|reject` + VMC/CMC certificate, trademark required; VMC senders additionally get a checkmark; everyone else gets initials ([BIMI setup](https://knowledge.workspace.google.com/admin/security/set-up-bimi)). Moov keeps initials.
+Template case (decided 2026-08-27, plan v2 §5 bis): sender logos. Bulwark fetches DuckDuckGo favicons — attacker-controlled identity. Gmail: logos **only** via BIMI — DMARC `p=quarantine|reject` + VMC/CMC certificate, trademark required; VMC senders additionally get a checkmark; everyone else gets initials ([BIMI setup](https://knowledge.workspace.google.com/admin/security/set-up-bimi)). Muu keeps initials.
 
 ## 2. The core interaction canon
 
@@ -28,7 +28,7 @@ Tier legend: **CORE** = a daily-driver webmail must match it · **SEC** = expect
 - Grouping: replies grouped "with the latest email at the bottom of a conversation thread". Criteria: "the same recipients, senders, or subjects as a previous message" **or** "a reference header with the same IDs", **and** "sent within one week of a previous message". Split rule: "when the subject line changes, or the conversation gets to more than 100 emails". On/off setting exists; turning it off hides nudges. ([/5900](https://support.google.com/mail/answer/5900) — verified live by a reviewer)
 - Older messages render collapsed; quoted/repeated material hides behind "Show trimmed content" ([/11468381](https://support.google.com/mail/answer/11468381)). `;`/`:` expand/collapse the whole conversation; `p`/`n` navigate messages inside it ([/6594](https://support.google.com/mail/answer/6594)).
 - Reply/reply-all/forward are per-message; toolbar archive/delete/label act on the conversation. API nuance: "labels are only added to a message, and not an entire conversation"; later messages don't inherit thread labels ([labels guide](https://developers.google.com/workspace/gmail/api/guides/labels)).
-- **Moov note:** our JWZ threading (References both directions + normalized-subject fallback) is a superset of Gmail's criteria except the one-week window and the >100/subject-change split — both are presentation-split decisions, not storage decisions.
+- **Muu note:** our JWZ threading (References both directions + normalized-subject fallback) is a superset of Gmail's criteria except the one-week window and the >100/subject-change split — both are presentation-split decisions, not storage decisions.
 
 ### 2.2 Triage verbs — the complete set
 
@@ -53,7 +53,7 @@ Tier legend: **CORE** = a daily-driver webmail must match it · **SEC** = expect
 
 ### 2.3 Sending
 
-- **Undo send: 5 / 10 / 20 / 30 seconds** exactly ([/2819488](https://support.google.com/mail/answer/2819488)). Moov's clamp [5,30] is compatible; the offered values become Gmail's four.
+- **Undo send: 5 / 10 / 20 / 30 seconds** exactly ([/2819488](https://support.google.com/mail/answer/2819488)). Muu's clamp [5,30] is compatible; the offered values become Gmail's four.
 - **Schedule send:** max **100** scheduled; **cancel reverts to draft**; sent per scheduling timezone; "may be sent a few minutes after" ([/9214606](https://support.google.com/mail/answer/9214606)).
 - **Send & Archive** button-in-reply setting ([/a/users/9282734](https://support.google.com/a/users/answer/9282734)).
 - **Signatures:** up to 10,000 chars; **multiple named signatures**; per send-as address; **separate defaults for new mail vs replies/forwards**; images count ([/8395](https://support.google.com/mail/answer/8395)).
@@ -64,7 +64,7 @@ Tier legend: **CORE** = a daily-driver webmail must match it · **SEC** = expect
 ### 2.4 Inbox models, reading pane, density
 
 - **Six inbox types** ([/186531](https://support.google.com/mail/answer/186531)): Default (tabs), Important first, Unread first, Starred first, Priority Inbox (sections, customizable), Multiple Inboxes (per-section query + name + page size + position, "computer only", [/9694882](https://support.google.com/mail/answer/9694882)). Sectioned types are "X at the top, 'Everything else' at the bottom".
-- Categories: 5 fixed tabs, no custom; Reservations/Purchases search-only; **>250,000 emails → Default type unavailable** ([/3055016](https://support.google.com/mail/answer/3055016)). AI-gated → out of Moov's deterministic scope (IA phase, consent-gated).
+- Categories: 5 fixed tabs, no custom; Reservations/Purchases search-only; **>250,000 emails → Default type unavailable** ([/3055016](https://support.google.com/mail/answer/3055016)). AI-gated → out of Muu's deterministic scope (IA phase, consent-gated).
 - **Reading pane:** "No split" / "Right of inbox" / "Below inbox" + enable checkbox, also in Quick settings ([/9499937](https://support.google.com/mail/answer/9499937)).
 - Density: Default / Comfortable / Compact (labels unsourced on a fetchable page; behaviorally real). Snippets on/off. Button labels icons/text.
 - Selection chords `* a` / `* n` / `* r` / `* u` / `* s` / `* t` sourced; the "select all conversations that match this search" banner is real in-product but unsourced — cite the in-product string.
@@ -77,11 +77,11 @@ Tier legend: **CORE** = a daily-driver webmail must match it · **SEC** = expect
 
 - One primitive: **filter actions are exactly `addLabelIds[]` / `removeLabelIds[]` / `forward`** — archive = remove INBOX, mark-read = remove UNREAD, star = add STARRED, delete = add TRASH, never-spam = remove SPAM ([filter guide](https://developers.google.com/workspace/gmail/api/guides/filter_settings)). Criteria: from, to (incl. cc/bcc), subject, query, negatedQuery, hasAttachment, excludeChats, size(bytes)+comparison — **no date criterion** (filters run forward in time; dates belong to search). Forward only to **verified** addresses.
 - `labelListVisibility`: `labelShow` / **`labelShowIfUnread`** / `labelHide` (API-confirmed; verified live by a reviewer). `messageListVisibility`: show/hide. System labels enumerated (13 + "not exhaustive"). Limits: 5,000 user-creatable (Help) / 10,000 mailbox ceiling (API). Colors: closed ~98-value palette + "up to 100 custom colors" as background/text pairs (Help) — **a closed palette guaranteeing contrast, never a free picker**. Nesting via "Nest label under". Chips on rows — Gmail never tints rows.
-- **Moov structural constraint:** Maildir's **26 durable keywords per mailbox** (measured, `internal/imap/metadata.go:52`; system-ish keywords consume from the same 26) makes Gmail's everything-is-a-label impossible. Consequence: **folders carry the organizational load** (unlimited), keywords are reserved for the few cross-cutting flags (starred, unread, a handful of user labels), and the label UI must be designed around that number — honestly, in the UI.
+- **Muu structural constraint:** Maildir's **26 durable keywords per mailbox** (measured, `internal/imap/metadata.go:52`; system-ish keywords consume from the same 26) makes Gmail's everything-is-a-label impossible. Consequence: **folders carry the organizational load** (unlimited), keywords are reserved for the few cross-cutting flags (starred, unread, a handful of user labels), and the label UI must be designed around that number — honestly, in the UI.
 
 ### 2.7 Keyboard ([/6594](https://support.google.com/mail/answer/6594) — full map in report, verified current)
 
-Off by default (rationale unsourced — default state is a project arbitration for Moov). The complete Gmail map is the target vocabulary: actions (`x s e m ! # r a f z b ; : ] [ Shift+I/U _ + -`), chords (`* a/n/r/u/s/t`, `g i/s/b/t/d/a/l`, `g n/p`), application (`c d / . v l ?` ), compose (`p n Ctrl+Enter Ctrl+Shift+C/B/F Ctrl+K`), formatting. Custom shortcuts = Advanced opt-in, "one key can refer to only one action".
+Off by default (rationale unsourced — default state is a project arbitration for Muu). The complete Gmail map is the target vocabulary: actions (`x s e m ! # r a f z b ; : ] [ Shift+I/U _ + -`), chords (`* a/n/r/u/s/t`, `g i/s/b/t/d/a/l`, `g n/p`), application (`c d / . v l ?` ), compose (`p n Ctrl+Enter Ctrl+Shift+C/B/F Ctrl+K`), formatting. Custom shortcuts = Advanced opt-in, "one key can refer to only one action".
 
 ### 2.8 Vacation responder — CORE, exact anti-annoyance spec
 
@@ -113,10 +113,10 @@ Google publishes no settings spec; the API reference supplies exact types and va
 
 ### 4.1 Omissions/gates with their reasons (all cited in the research record)
 
-1. **Images display-by-default is CONDITIONAL on the proxy** — "Gmail uses Google's secure proxy servers… senders can't use image loading to get information about your computer or location… can't set or read cookies"; suspicious mail → images withheld; "Ask before displaying" is framed as bandwidth, the proxy is the privacy mechanism. **Consequence: Moov's HMAC+anti-SSRF proxy (already built) is the precondition; default-display + suspicious-mail suppression is the Gmail-shape target.**
-2. **Read receipts:** consumer Gmail refuses MDNs entirely; Workspace admin-gates them with mandatory per-recipient prompts. **Moov: never auto-answer `Disposition-Notification-To`, never request by default.**
-3. **No link wrapping** — hover-to-verify depends on untouched URLs. **Moov: never rewrite links.**
-4. **Smart features:** exactly 4 features behind one consent toggle ("you agree to let…"), **default OFF in EEA/JP/CH/UK**. Everything else in this canon is deterministic — **no AI is required for Gmail-class parity** (re-confirmed). Moov's IA phase goes behind an equivalent master consent toggle, opt-in.
+1. **Images display-by-default is CONDITIONAL on the proxy** — "Gmail uses Google's secure proxy servers… senders can't use image loading to get information about your computer or location… can't set or read cookies"; suspicious mail → images withheld; "Ask before displaying" is framed as bandwidth, the proxy is the privacy mechanism. **Consequence: Muu's HMAC+anti-SSRF proxy (already built) is the precondition; default-display + suspicious-mail suppression is the Gmail-shape target.**
+2. **Read receipts:** consumer Gmail refuses MDNs entirely; Workspace admin-gates them with mandatory per-recipient prompts. **Muu: never auto-answer `Disposition-Notification-To`, never request by default.**
+3. **No link wrapping** — hover-to-verify depends on untouched URLs. **Muu: never rewrite links.**
+4. **Smart features:** exactly 4 features behind one consent toggle ("you agree to let…"), **default OFF in EEA/JP/CH/UK**. Everything else in this canon is deterministic — **no AI is required for Gmail-class parity** (re-confirmed). Muu's IA phase goes behind an equivalent master consent toggle, opt-in.
 5. **Filter minimalism:** label algebra + verified forward, no dates, no scripts, no per-filter auto-replies. A principled "no" for every exotic filter request.
 6. **Keyboard off by default** (rationale unsourced) — default state is an arbitration.
 7. **PWA/offline Chrome coupling** — business artifacts, the two sanctioned divergences.
@@ -143,7 +143,7 @@ Gmail defaults for most settings (domains documented, defaults not) · plain-tex
 5. Send-as deprecation copy updated; live text wins.
 6. `older:`/`newer:` unverified on the current /7190.
 7. Forwarding has 2 copy dispositions, POP has 4 — never conflate.
-8. **05 §3 (Moov inventory) confirmed accurate at HEAD `b99d934` (no code drift), with four omissions:** `Mailbox/query` unregistered (RFC 8621 §2.3) · `SearchSnippet/get` entirely absent · **the public deployment is missing** — Moov's own PWA is the shipped client on 4 production hostnames since 2026-08-26 (`deploy/pilot/Caddyfile.public`), Bulwark demoted to side-by-side reference · `env.example` is the de-facto (operator-only) settings surface.
+8. **05 §3 (Muu inventory) confirmed accurate at HEAD `b99d934` (no code drift), with four omissions:** `Mailbox/query` unregistered (RFC 8621 §2.3) · `SearchSnippet/get` entirely absent · **the public deployment is missing** — Muu's own PWA is the shipped client on 4 production hostnames since 2026-08-26 (`deploy/pilot/Caddyfile.public`), Bulwark demoted to side-by-side reference · `env.example` is the de-facto (operator-only) settings surface.
 9. **New finding, verified in code by a reviewer:** the `collapseThreads` refusal (`query.go:146-149`, "this server has no thread index yet") is **stale** — migration 0004 created `messages.thread_id` NOT NULL + trigger + index, and `thread.go:13-35` documents the gap as closed. Conversation-list collapsing is a store-repertoire decision away (S3 window discipline must bless the query shape), not a schema migration away.
 10. PWA detail (supplementary audit, corrected by the adversarial pass): the reader is missing star/move/mark-unread **as props** (`runToggleFlag`/`runMove`/`runToggleRead` exist in `MailScreen` and are simply not passed down); **spam is different — no spam action kind exists anywhere in the PWA** (`web/src/mail/actions.ts` kinds: markRead/markUnread/flag/unflag/archive/delete/move), so the spam button is new-build UI+wiring, not prop plumbing; `ShortcutsDialog.tsx:133` still says "coming soon: e, #" though both work; no locale switcher (browser-detect only); persistent SSE death is silent (no disconnected indicator).
 

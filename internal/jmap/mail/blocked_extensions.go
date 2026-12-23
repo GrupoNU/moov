@@ -6,7 +6,7 @@ import "strings"
 // completing E7; canon §2.3, support.google.com/mail/answer/6590).
 //
 // E7 blocks these in the composer, which protects exactly one client: ours.
-// A message is CREATED here, in Email/set — so a non-Moov JMAP client
+// A message is CREATED here, in Email/set — so a non-Muu JMAP client
 // attaching payload.exe would sail past the client-side block and this
 // server would assemble and send what Gmail-class policy refuses. The block
 // therefore lives at the assembly chokepoint too, with the same list, the

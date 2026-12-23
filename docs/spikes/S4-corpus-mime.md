@@ -23,7 +23,7 @@
 
 ## Hallazgos de ingeniería (insumos para el parser del engine)
 
-| # | Hallazgo | Implicancia para Moov |
+| # | Hallazgo | Implicancia para Muu |
 |---|---|---|
 | H1 | **Doble parser validado**: 10/110 casos (9,1%) parseables por exactamente uno, en ambas direcciones (un `charset` duplicado voltea a enmime; headers rotos y boundaries huérfanos voltean a go-message) | Cascada **go-message → enmime → blob crudo**, probando ambos antes de declarar `failed`. Una cascada unidireccional pierde mensajes |
 | H2 | **0 panics y 0 cuelgues** en 110 inputs deliberadamente hostiles | El peor caso de R4 (crash/hang que rompe el sync) no se materializa con estas librerías; el riesgo residual es **calidad de datos, no disponibilidad** |

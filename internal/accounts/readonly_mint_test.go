@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/mailcow"
-	"github.com/GrupoNU/moov/internal/provision"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/mailcow"
+	"github.com/GrupoNU/muu/internal/provision"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The regression test of acceptance criterion 1 of
@@ -96,7 +96,7 @@ func (m *mintMailcow) CreateAppPassword(_ context.Context, req mailcow.CreateApp
 	m.nextID++
 	m.live[id] = req.Mailbox
 	m.tr.add(fmt.Sprintf("mailcow:create(%d)", id))
-	return mailcow.AppPassword{ID: id, Name: fmt.Sprintf("moov-webmail-%d", id), Mailbox: req.Mailbox}, nil
+	return mailcow.AppPassword{ID: id, Name: fmt.Sprintf("muu-webmail-%d", id), Mailbox: req.Mailbox}, nil
 }
 
 func (m *mintMailcow) DeleteAppPassword(_ context.Context, mailbox string, id int64) error {
@@ -250,7 +250,7 @@ type realMintHarness struct {
 	address string
 }
 
-// newRealMintHarness seeds one API-managed account running on Moov-minted app
+// newRealMintHarness seeds one API-managed account running on Muu-minted app
 // password 100, with imap+smtp+sieve.
 func newRealMintHarness(t *testing.T) *realMintHarness {
 	t.Helper()
@@ -278,7 +278,7 @@ func newRealMintHarness(t *testing.T) *realMintHarness {
 	})
 	st.registry = append(st.registry, store.CredentialRecord{
 		AccountID: account.ID, MailcowAppPasswordID: &oldID, Mailbox: address,
-		Scopes: []string{"imap", "smtp", "sieve"}, Source: store.CredentialSourceMoov, State: store.CredentialRowActive,
+		Scopes: []string{"imap", "smtp", "sieve"}, Source: store.CredentialSourceMuu, State: store.CredentialRowActive,
 	})
 	mc.live[oldID] = address
 	mc.mailboxes[address] = mailcow.Mailbox{Username: address, Active: 1}
@@ -331,7 +331,7 @@ func TestM1e_NothingGivesSMTPBackToAReadOnlyAccount(t *testing.T) {
 		t.Fatalf("ReadOnly: %v", err)
 	}
 
-	// What `moovctl account rotate-credential` and `migrate-credentials` call.
+	// What `muuctl account rotate-credential` and `migrate-credentials` call.
 	res, err := h.prov.Reissue(ctx, h.address, provision.ReissueOptions{})
 	if err != nil {
 		t.Fatalf("rotating a read-only account: %v", err)

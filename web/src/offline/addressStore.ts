@@ -67,7 +67,7 @@ export const ADDRESS_CAP = 2000;
  * its rows would tell the next account on this browser that its index was
  * already built, and autocomplete would start empty and stay that way.
  */
-export const ADDRESS_SCAN_DONE_KEY = "moov.addressScan.v1";
+export const ADDRESS_SCAN_DONE_KEY = "muu.addressScan.v1";
 
 /** Builds the scoping key. One place, so reads and writes cannot disagree. */
 function keyFor(accountId: string, email: string): string {

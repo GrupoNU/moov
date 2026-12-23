@@ -11,7 +11,7 @@
  * recorded where a reader will find it.
  *
  * So the labels are Gmail's (they are on the fetchable page) and the clock
- * times below are Moov's, chosen once, here, rather than scattered through a
+ * times below are Muu's, chosen once, here, rather than scattered through a
  * menu component:
  *
  *   - **Later today** — now + 3 hours, rounded UP to the next half hour, and

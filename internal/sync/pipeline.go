@@ -14,10 +14,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/GrupoNU/moov/internal/blob"
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/parser"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/blob"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/parser"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // phaseStats accumulates what one phase did.

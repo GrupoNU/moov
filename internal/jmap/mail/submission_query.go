@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // EmailSubmission/query — RFC 8621 §7.3, the SUBSET this server can answer

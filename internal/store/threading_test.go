@@ -43,13 +43,13 @@ func TestNormalizeSubject(t *testing.T) {
 			name: "a list tag is stripped but is NOT a reply marker",
 			// This is the distinction that keeps the subject fallback from
 			// joining every original post on a list into one thread.
-			in:      "[moov-dev] Quarterly report",
+			in:      "[muu-dev] Quarterly report",
 			wantKey: "quarterly report",
 			wantRe:  false,
 		},
 		{
 			name:    "stacked prefixes are all stripped",
-			in:      "Re: Fwd: [moov-dev] Re: Quarterly report",
+			in:      "Re: Fwd: [muu-dev] Re: Quarterly report",
 			wantKey: "quarterly report",
 			wantRe:  true,
 		},

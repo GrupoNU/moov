@@ -17,7 +17,7 @@ import { resolveCommit, resolveSourceUrl } from "./src/build/buildInfo";
  * runtime fetch of a version endpoint) would put a network request on the
  * critical path of the login screen to render one line of grey text.
  *
- * MOOV_COMMIT overrides git: a container build has no .git in its context, so
+ * MUU_COMMIT overrides git: a container build has no .git in its context, so
  * the image build passes the commit in (Dockerfile build argument COMMIT).
  * "dev" when neither is available — a source tarball built by a downstream
  * packager is exactly that case, and it must build.
@@ -32,7 +32,7 @@ function buildCommit(envValue: string | undefined): string {
 }
 
 /**
- * Vite configuration for the Moov PWA (W-A3: React + TypeScript + Vite, no
+ * Vite configuration for the Muu PWA (W-A3: React + TypeScript + Vite, no
  * heavy UI framework).
  *
  * # The dev proxy
@@ -45,15 +45,15 @@ function buildCommit(envValue: string | undefined): string {
  * conditions than it ships in.
  *
  * So the dev server proxies the same path set the production Caddyfile routes,
- * to MOOV_DEV_API (default: a moovd on localhost:8620). `changeOrigin` is ON: the
+ * to MUU_DEV_API (default: a muud on localhost:8620). `changeOrigin` is ON: the
  * upstream resolves branding by Host, and we want the upstream's Host, not
  * localhost's.
  */
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
-  const target = env.MOOV_DEV_API ?? "http://localhost:8620";
+  const target = env.MUU_DEV_API ?? "http://localhost:8620";
 
-  // The exact path set Caddyfile.public sends to moovd, so dev and production
+  // The exact path set Caddyfile.public sends to muud, so dev and production
   // route identically.
   const apiPaths = [
     "/.well-known/jmap",
@@ -78,11 +78,11 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     define: {
-      __MOOV_COMMIT__: JSON.stringify(buildCommit(env.MOOV_COMMIT)),
+      __MUU_COMMIT__: JSON.stringify(buildCommit(env.MUU_COMMIT)),
       // The repository the footer offers as the source. A fork's operator
-      // sets MOOV_SOURCE_URL to their own; an invalid value fails the build
+      // sets MUU_SOURCE_URL to their own; an invalid value fails the build
       // (see resolveSourceUrl) rather than shipping a broken offer.
-      __MOOV_SOURCE_URL__: JSON.stringify(resolveSourceUrl(env.MOOV_SOURCE_URL)),
+      __MUU_SOURCE_URL__: JSON.stringify(resolveSourceUrl(env.MUU_SOURCE_URL)),
     },
     server: {
       port: 5173,

@@ -30,7 +30,7 @@ import (
 // because the same `{}` is what a silently failed authentication looks like
 // — see Client.ValidateKey.
 
-// ErrIPDenied is returned when the key is valid but the source address Moov
+// ErrIPDenied is returned when the key is valid but the source address Muu
 // presented is not in the key's allow-list. Mailcow's message names the IP it
 // saw, which is the whole diagnostic; it is kept in the error text.
 var ErrIPDenied = errors.New("mailcow: API key is valid but this source address is not in its allow-list")
@@ -200,7 +200,7 @@ func errorEnvelope(body []byte) error {
 //
 // wantMsg is corroboration only. Mailcow's msg strings are localization keys
 // that have been renamed across releases; refusing a success that used a new
-// key would break Moov on a harmless upgrade. type=success is the contract.
+// key would break Muu on a harmless upgrade. type=success is the contract.
 func checkAPIResult(body []byte, wantMsg string) error {
 	trimmed := bytes.TrimSpace(body)
 	if len(trimmed) == 0 {

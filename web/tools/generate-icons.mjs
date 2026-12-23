@@ -1,5 +1,5 @@
 /*
- * Rasterizes Moov's mark to PNG with no dependencies.
+ * Rasterizes Muu's mark to PNG with no dependencies.
  *
  * The mark is simple enough to rasterize analytically: a rounded-rect plate and
  * a stroked polyline "M". Both are signed-distance functions, sampled 4x4 per

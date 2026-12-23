@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // Snooze/set, Snooze/get, Mute/set and Mute/get against fakes (L3 epic E4).
@@ -122,7 +122,7 @@ func callTriage(t *testing.T, h func(context.Context, json.RawMessage) (any, *jm
 
 // TestTriageMethodsAreRegisteredUnderTheVendorCapability holds the isolation
 // property the whole vendor-capability design rests on: a client that has never
-// heard of Moov's triage verbs must be unaffected by their existence
+// heard of Muu's triage verbs must be unaffected by their existence
 // (RFC 8620 §1.8).
 func TestTriageMethodsAreRegisteredUnderTheVendorCapability(t *testing.T) {
 	deps, _ := triageDeps(t)

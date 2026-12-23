@@ -111,7 +111,7 @@ func TestCreateAppPasswordRequestShape(t *testing.T) {
 	f.onJSON("POST /api/v1/add/app-passwd",
 		`[{"type":"success","log":["app_passwd","add",{}],"msg":"app_passwd_added"}]`)
 	f.onJSON("GET /api/v1/get/app-passwd/all/user@example.com", `[
-		{"id":7,"name":"moov-webmail-deadbeef","mailbox":"user@example.com",
+		{"id":7,"name":"muu-webmail-deadbeef","mailbox":"user@example.com",
 		 "domain":"example.com","created":"2026-08-10 17:18:16",
 		 "imap_access":1,"smtp_access":1,"sieve_access":1,"dav_access":0,
 		 "eas_access":0,"pop3_access":0,"active":1}]`)
@@ -127,7 +127,7 @@ func TestCreateAppPasswordRequestShape(t *testing.T) {
 	if ap.ID != 7 {
 		t.Errorf("returned id = %d, want 7", ap.ID)
 	}
-	if ap.Name != "moov-webmail-deadbeef" {
+	if ap.Name != "muu-webmail-deadbeef" {
 		t.Errorf("returned name = %q", ap.Name)
 	}
 
@@ -158,7 +158,7 @@ func TestCreateAppPasswordRequestShape(t *testing.T) {
 	for k, want := range map[string]string{
 		"active":      "1",
 		"username":    "user@example.com",
-		"app_name":    "moov-webmail-deadbeef",
+		"app_name":    "muu-webmail-deadbeef",
 		"app_passwd":  "s3cret-app-password",
 		"app_passwd2": "s3cret-app-password",
 	} {
@@ -194,7 +194,7 @@ func TestCreateAppPasswordRequestShape(t *testing.T) {
 	// The scopes NOT granted matter as much as the ones that are.
 	for _, denied := range []string{"dav_access", "eas_access", "pop3_access"} {
 		if got[denied] {
-			t.Errorf("protocols must not contain %q: Moov provisions imap+smtp+sieve only", denied)
+			t.Errorf("protocols must not contain %q: Muu provisions imap+smtp+sieve only", denied)
 		}
 	}
 }
@@ -245,7 +245,7 @@ func TestCreateAppPasswordReportsOrphanOnLookupFailure(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected an error")
 	}
-	if !strings.Contains(err.Error(), "moov-webmail-abc123") {
+	if !strings.Contains(err.Error(), "muu-webmail-abc123") {
 		t.Errorf("error does not name the created app password: %v", err)
 	}
 	if !strings.Contains(err.Error(), "by hand") {
@@ -330,7 +330,7 @@ func listOf(mailbox string, ids ...int64) string {
 	const fixtureHash = "{BLF-CRYPT}$2y$10$TEST-NOT-A-REAL-HASH" // secret-guard:allow — test fixture
 	rows := make([]string, 0, len(ids))
 	for _, id := range ids {
-		rows = append(rows, fmt.Sprintf(`{"id":%d,"name":"moov-webmail-%d","mailbox":%q,"domain":"example.com",
+		rows = append(rows, fmt.Sprintf(`{"id":%d,"name":"muu-webmail-%d","mailbox":%q,"domain":"example.com",
 			"password":%q,"created":"2026-12-01 10:00:00","modified":null,
 			"imap_access":1,"smtp_access":1,"sieve_access":1,"active":1}`, id, id, mailbox, fixtureHash))
 	}
@@ -491,17 +491,17 @@ func TestSetAppPasswordActiveRefusesAnIDOfAnotherMailbox(t *testing.T) {
 // --- GetMailbox -------------------------------------------------------------
 
 // realMailboxJSON is the response our live Mailcow (commit 281cf93,
-// 2026-03-31) returned for moov-test@example.test, trimmed to the fields
+// 2026-03-31) returned for muu-test@example.test, trimmed to the fields
 // this client decodes. Keeping the real shape — including the string-typed
 // booleans inside attributes — is what makes this test a regression guard for
 // the decoder rather than a test of a fixture we invented.
 const realMailboxJSON = `{
-	"username": "moov-test@example.test",
+	"username": "muu-test@example.test",
 	"active": 1,
 	"active_int": 1,
 	"domain": "example.test",
-	"name": "Moov Spike Test",
-	"local_part": "moov-test",
+	"name": "Muu Spike Test",
+	"local_part": "muu-test",
 	"quota": 1073741824,
 	"messages": 4,
 	"attributes": {
@@ -520,9 +520,9 @@ const realMailboxJSON = `{
 
 func TestGetMailbox(t *testing.T) {
 	f := newFakeMailcow(t)
-	f.onJSON("GET /api/v1/get/mailbox/moov-test@example.test", realMailboxJSON)
+	f.onJSON("GET /api/v1/get/mailbox/muu-test@example.test", realMailboxJSON)
 
-	mb, err := f.client(t).GetMailbox(context.Background(), "moov-test@example.test")
+	mb, err := f.client(t).GetMailbox(context.Background(), "muu-test@example.test")
 	if err != nil {
 		t.Fatalf("GetMailbox: %v", err)
 	}
@@ -530,7 +530,7 @@ func TestGetMailbox(t *testing.T) {
 	if req := f.last(); req.Method != http.MethodGet {
 		t.Errorf("method = %s, want GET", req.Method)
 	}
-	if mb.Username != "moov-test@example.test" {
+	if mb.Username != "muu-test@example.test" {
 		t.Errorf("Username = %q", mb.Username)
 	}
 	if mb.Domain != "example.test" {
@@ -544,7 +544,7 @@ func TestGetMailbox(t *testing.T) {
 	}
 	// The attributes are string-typed booleans in the real response; flexInt
 	// is what makes them decode.
-	if denied := mb.DeniedProtocols(MoovScopes()); len(denied) != 0 {
+	if denied := mb.DeniedProtocols(MuuScopes()); len(denied) != 0 {
 		t.Errorf("DeniedProtocols = %v for a mailbox granting imap+smtp+sieve", denied)
 	}
 }
@@ -562,7 +562,7 @@ func TestGetMailboxDeniedScopes(t *testing.T) {
 	// Since Mailcow 2026-11a these switches no longer limit app passwords
 	// (commit 6a83b9e0), so they are reported, not enforced: DeniedProtocols
 	// is what explains a failed proof on an older Mailcow.
-	denied := mb.DeniedProtocols(MoovScopes())
+	denied := mb.DeniedProtocols(MuuScopes())
 	if len(denied) != 1 || denied[0] != ProtocolIMAP {
 		t.Errorf("DeniedProtocols = %v, want [imap_access]", denied)
 	}
@@ -654,15 +654,15 @@ func TestListAppPasswordsDecodesRealShape(t *testing.T) {
 	// present, and it is a {SCHEME}hash string) without carrying the value.
 	// The client does not decode this field at all, which is the point being
 	// regression-tested.
-	f.onJSON("GET /api/v1/get/app-passwd/all/moov-test@example.test", `[{
-		"id": 1, "name": "moov-e7-probe", "mailbox": "moov-test@example.test",
+	f.onJSON("GET /api/v1/get/app-passwd/all/muu-test@example.test", `[{
+		"id": 1, "name": "muu-e7-probe", "mailbox": "muu-test@example.test",
 		"domain": "example.test",
 		"password": "{BLF-CRYPT}$2y$10$PLACEHOLDER.NOT.A.REAL.HASH.0000000000000000000000",
 		"created": "2026-08-10 17:18:16", "modified": null,
 		"imap_access": 1, "smtp_access": 1, "dav_access": 0, "eas_access": 0,
 		"pop3_access": 0, "sieve_access": 1, "active": 1}]`)
 
-	list, err := f.client(t).ListAppPasswords(context.Background(), "moov-test@example.test")
+	list, err := f.client(t).ListAppPasswords(context.Background(), "muu-test@example.test")
 	if err != nil {
 		t.Fatalf("ListAppPasswords: %v", err)
 	}
@@ -670,7 +670,7 @@ func TestListAppPasswordsDecodesRealShape(t *testing.T) {
 		t.Fatalf("got %d app passwords, want 1", len(list))
 	}
 	ap := list[0]
-	if ap.ID != 1 || ap.Name != "moov-e7-probe" {
+	if ap.ID != 1 || ap.Name != "muu-e7-probe" {
 		t.Errorf("decoded %+v", ap)
 	}
 	if ap.IMAPAccess == 0 || ap.SMTPAccess == 0 || ap.SieveAccess == 0 {

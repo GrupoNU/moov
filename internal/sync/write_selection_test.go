@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The write connection's selection cache (L3 epic E1, the W4b latency debt).

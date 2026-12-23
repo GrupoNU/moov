@@ -15,8 +15,8 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib" // database/sql driver for migrations
 
-	"github.com/GrupoNU/moov/internal/jmap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/jmap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Integration test: real HTTP Basic auth through the complete HTTP stack
@@ -26,29 +26,29 @@ import (
 // repo's established conventions (internal/imap for Dovecot, internal/store
 // for PostgreSQL):
 //
-//	MOOV_TEST_DATABASE_URL    the PostgreSQL DSN (own migrations are applied)
-//	MOOV_IMAP_TEST_HOST       Dovecot host, e.g. "dovecot" on the Mailcow network
-//	MOOV_IMAP_TEST_PORT       optional, default 143
-//	MOOV_IMAP_TEST_USER       a DEDICATED test mailbox, never a real one
-//	MOOV_IMAP_TEST_PASSWORD   environment only — never a file in this repo
-//	MOOV_IMAP_TEST_SERVERNAME optional certificate name (S1 H2)
-//	MOOV_IMAP_TEST_INSECURE   optional "1" to skip TLS verification (test nets only)
+//	MUU_TEST_DATABASE_URL    the PostgreSQL DSN (own migrations are applied)
+//	MUU_IMAP_TEST_HOST       Dovecot host, e.g. "dovecot" on the Mailcow network
+//	MUU_IMAP_TEST_PORT       optional, default 143
+//	MUU_IMAP_TEST_USER       a DEDICATED test mailbox, never a real one
+//	MUU_IMAP_TEST_PASSWORD   environment only — never a file in this repo
+//	MUU_IMAP_TEST_SERVERNAME optional certificate name (S1 H2)
+//	MUU_IMAP_TEST_INSECURE   optional "1" to skip TLS verification (test nets only)
 //
 // Optionally, a second REAL mailbox that is deliberately NOT provisioned
 // exercises the J-A1 403 path end to end:
 //
-//	MOOV_JMAP_TEST_UNPROVISIONED_USER / _PASSWORD
+//	MUU_JMAP_TEST_UNPROVISIONED_USER / _PASSWORD
 //
 // The test provisions the account row itself and removes it afterwards; it
 // performs no IMAP writes of any kind (auth is LOGIN + LOGOUT).
 func TestIntegrationJMAPOverRealDovecot(t *testing.T) {
-	dsn := os.Getenv("MOOV_TEST_DATABASE_URL")
-	host := os.Getenv("MOOV_IMAP_TEST_HOST")
-	user := os.Getenv("MOOV_IMAP_TEST_USER")
-	pass := os.Getenv("MOOV_IMAP_TEST_PASSWORD")
+	dsn := os.Getenv("MUU_TEST_DATABASE_URL")
+	host := os.Getenv("MUU_IMAP_TEST_HOST")
+	user := os.Getenv("MUU_IMAP_TEST_USER")
+	pass := os.Getenv("MUU_IMAP_TEST_PASSWORD")
 	if dsn == "" || host == "" || user == "" || pass == "" {
-		t.Skip("integration test: set MOOV_TEST_DATABASE_URL, MOOV_IMAP_TEST_HOST, " +
-			"MOOV_IMAP_TEST_USER and MOOV_IMAP_TEST_PASSWORD to run")
+		t.Skip("integration test: set MUU_TEST_DATABASE_URL, MUU_IMAP_TEST_HOST, " +
+			"MUU_IMAP_TEST_USER and MUU_IMAP_TEST_PASSWORD to run")
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
@@ -93,17 +93,17 @@ func TestIntegrationJMAPOverRealDovecot(t *testing.T) {
 
 	// --- The real HTTP stack over the real validator. ----------------------
 	port := 143
-	if v := os.Getenv("MOOV_IMAP_TEST_PORT"); v != "" {
+	if v := os.Getenv("MUU_IMAP_TEST_PORT"); v != "" {
 		port, err = strconv.Atoi(v)
 		if err != nil {
-			t.Fatalf("MOOV_IMAP_TEST_PORT: %v", err)
+			t.Fatalf("MUU_IMAP_TEST_PORT: %v", err)
 		}
 	}
 	validator := &IMAPLoginValidator{
 		Host:               host,
 		Port:               port,
-		TLSServerName:      os.Getenv("MOOV_IMAP_TEST_SERVERNAME"),
-		InsecureSkipVerify: os.Getenv("MOOV_IMAP_TEST_INSECURE") == "1",
+		TLSServerName:      os.Getenv("MUU_IMAP_TEST_SERVERNAME"),
+		InsecureSkipVerify: os.Getenv("MUU_IMAP_TEST_INSECURE") == "1",
 		Logger:             discardLogger(),
 	}
 	auth, err := NewAuthenticator(AuthConfig{
@@ -222,8 +222,8 @@ func TestIntegrationJMAPOverRealDovecot(t *testing.T) {
 
 	// --- J-A1 403: real login, unprovisioned account. ----------------------
 	t.Run("UnprovisionedRealLoginIs403", func(t *testing.T) {
-		u2 := os.Getenv("MOOV_JMAP_TEST_UNPROVISIONED_USER")
-		p2 := os.Getenv("MOOV_JMAP_TEST_UNPROVISIONED_PASSWORD")
+		u2 := os.Getenv("MUU_JMAP_TEST_UNPROVISIONED_USER")
+		p2 := os.Getenv("MUU_JMAP_TEST_UNPROVISIONED_PASSWORD")
 		if u2 == "" || p2 == "" {
 			t.Skip("no second (unprovisioned) test mailbox configured; " +
 				"the 403 path is covered by the fake-side unit tests")

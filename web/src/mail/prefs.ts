@@ -36,7 +36,7 @@
 import { CAP_CORE, type JmapClient, type JmapSession } from "../api/jmap";
 
 /** The vendor capability the preference methods live under (jmap.CapPrefs). */
-export const CAP_PREFS = "https://moov.email/ns/prefs";
+export const CAP_PREFS = "https://github.com/GrupoNU/muu/ns/prefs";
 
 /** The wire id of the singleton (RFC 8621 §8's shape). */
 export const PREFS_ID = "singleton";
@@ -186,10 +186,10 @@ export interface SignatureItem {
  * where it is stated authoritatively:
  *
  * ```
- * MOOV's own PWA, composing new mail : if signatures.forNew names an existing
+ * MUU's own PWA, composing new mail : if signatures.forNew names an existing
  *                                      item, use that item's body; otherwise
  *                                      fall back to the Identity's signature.
- * MOOV's own PWA, composing a reply  : the same, with forReply.
+ * MUU's own PWA, composing a reply  : the same, with forReply.
  * Any other JMAP client              : the Identity's signature, always.
  * ```
  *
@@ -338,7 +338,7 @@ export const DEFAULT_PREFS: Prefs = {
   offlineDepth: { headersPerMailbox: 200, bodies: 100 },
   addressAutocomplete: "auto",
   // A REGISTERED DIVERGENCE from Gmail (whose setting ships off), taken after
-  // the fact: the button already shipped visible in Moov's composer, so a
+  // the fact: the button already shipped visible in Muu's composer, so a
   // default of false would REMOVE a control users already have.
   sendAndArchive: true,
   defaultReplyBehavior: "reply",
@@ -592,7 +592,7 @@ export function parsePrefs(raw: unknown): Prefs {
  * server will refuse with `unknownProperty`. A row gated on this renders as
  * unavailable instead — the same honesty `sessionHasPrefs` buys for the whole
  * screen, at key granularity, for the deploy window in which a new PWA is
- * talking to an old moovd.
+ * talking to an old muud.
  */
 export function servesPrefsV2(raw: unknown): boolean {
   if (typeof raw !== "object" || raw === null) return false;
@@ -862,7 +862,7 @@ export async function savePrefs(
  * # The scale, and why it moved (B-11)
  *
  * It used to be 56 / 72 / 88. The side-by-side review measured Gmail's default
- * row at roughly 40 px and found ours at COMPACT was 56 — so Moov's tightest
+ * row at roughly 40 px and found ours at COMPACT was 56 — so Muu's tightest
  * setting was still 40% looser than Gmail's normal one, and the whole scale sat
  * a step and a half above the product it is benchmarked against. A user landing
  * from Gmail saw a third less mail per screen with no setting that would give

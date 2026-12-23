@@ -6,8 +6,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // runRecent is phase A: the inbox's recent window (L2 §2.5 step 2).
@@ -325,7 +325,7 @@ func (s *Syncer) markComplete(ctx context.Context, accountID int64, mb syncMailb
 //
 // # The UIDVALIDITY rule (L2 §2.5)
 //
-// A changed UIDVALIDITY means the server's UIDs no longer refer to what Moov
+// A changed UIDVALIDITY means the server's UIDs no longer refer to what Muu
 // stored: the same numbers now name different messages. Every local row for
 // this mailbox is therefore void, and continuing would attach new mail to old
 // identities — the one failure mode in this engine that produces visibly wrong

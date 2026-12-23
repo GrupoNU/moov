@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // ErrCredentialUnusable is what a dialer returns instead of logging in with a
-// credential Moov already knows Mailcow refuses. Every *StateError matches it.
+// credential Muu already knows Mailcow refuses. Every *StateError matches it.
 var ErrCredentialUnusable = errors.New("credcheck: the account's stored credential is not usable")
 
 // StateError says which state made the credential unusable, so the JMAP layer

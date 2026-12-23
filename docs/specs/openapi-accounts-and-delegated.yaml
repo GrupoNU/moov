@@ -1,18 +1,18 @@
 openapi: 3.1.0
 info:
-  title: Moov Mail — Accounts API and delegated sign-in
+  title: Muu — Accounts API and delegated sign-in
   version: 1.0.0-draft.1
   summary: Machine contract for the domain accounts API (service accounts) and the delegated sign-in exchange.
   description: |
     This file is the wire contract consumed by an external portal that manages
-    mailboxes on a Moov installation and opens Moov for its users without a
+    mailboxes on a Muu installation and opens Muu for its users without a
     password. It is published BEFORE the implementation (epics M1/M2) so consumers can build
     against a mock. The prose companion — semantics, state machine, security
     rules, mock instructions — is `docs/specs/L2-accounts-api-contract.md`.
     Where the two disagree, the prose wins and this file has a bug.
 
     Nothing here is specific to any consumer. "Service account", "delegated
-    issuer", "read-only account" are Moov concepts usable by any installation.
+    issuer", "read-only account" are Muu concepts usable by any installation.
 
     ## Conventions
     - Every request and response body is JSON (UTF-8). Timestamps are RFC 3339
@@ -27,19 +27,19 @@ info:
       invalid, the key lacks the scope, the address is outside the key's
       domain, or the account does not exist. No oracle.
     - `X-Request-Id`: echoed if the client sends one (≤ 64 chars, `[A-Za-z0-9._-]`),
-      generated otherwise. It is written to Moov's audit line for the call.
+      generated otherwise. It is written to Muu's audit line for the call.
   license:
     name: AGPL-3.0-only
     identifier: AGPL-3.0-only
   contact:
-    name: Moov Mail
-    url: https://github.com/GrupoNU/moov
+    name: Muu
+    url: https://github.com/GrupoNU/muu
 
 servers:
-  - url: https://{moovHost}
-    description: The Moov host the accounts belong to (one brand, one delegated issuer set per host).
+  - url: https://{muuHost}
+    description: The Muu host the accounts belong to (one brand, one delegated issuer set per host).
     variables:
-      moovHost:
+      muuHost:
         default: mail.example.test
         description: The hostname the browser reaches; also the `aud` of every delegated token.
 
@@ -49,7 +49,7 @@ tags:
   - name: Exports
     description: Background EML export of an account and its signed download.
   - name: Delegated sign-in
-    description: Exchange an issuer-signed JWT for a Moov session; renew, log out, revoke.
+    description: Exchange an issuer-signed JWT for a Muu session; renew, log out, revoke.
 
 security:
   - serviceAccount: []
@@ -62,7 +62,7 @@ paths:
       summary: Create a mailbox (idempotent by address)
       description: |
         Creates the mailbox in Mailcow (random password, discarded), provisions
-        it in Moov (scoped app password, encrypted), seeds the display name as
+        it in Muu (scoped app password, encrypted), seeds the display name as
         the account's identity and inherits the host's brand. The mailbox is
         usable the moment 201 is returned; the initial sync runs in the
         background (`sync.state`).
@@ -176,9 +176,9 @@ paths:
       operationId: updateAccount
       summary: Change name, quota or limits
       description: |
-        Partial update: absent fields are untouched. `name` updates the Moov
+        Partial update: absent fields are untouched. `name` updates the Muu
         identity and the Mailcow mailbox name; `quotaMB` and `limits.sendPerDay`
-        are applied in Mailcow; the other limits are enforced by Moov at
+        are applied in Mailcow; the other limits are enforced by Muu at
         submission time. Refused with 409 while the account is `deleting`.
       requestBody:
         required: true
@@ -217,8 +217,8 @@ paths:
       operationId: deleteAccount
       summary: Permanently delete the mailbox (requires the address repeated in `confirm`)
       description: |
-        Revokes every Moov session and token of the account, deletes the
-        mailbox in Mailcow (maildir included) and purges Moov's cache and blobs
+        Revokes every Muu session and token of the account, deletes the
+        mailbox in Mailcow (maildir included) and purges Muu's cache and blobs
         in the background. Answers 202 with `state: "deleting"`; once the purge
         completes the address answers 404 and MAY be created again — the
         recreation is an audited event, never silent.
@@ -273,9 +273,9 @@ paths:
     post:
       tags: [Accounts]
       operationId: suspendAccount
-      summary: Suspend (Mailcow inactive, Moov sessions revoked)
+      summary: Suspend (Mailcow inactive, Muu sessions revoked)
       description: |
-        Deactivates the mailbox in Mailcow (no IMAP/SMTP), revokes every Moov
+        Deactivates the mailbox in Mailcow (no IMAP/SMTP), revokes every Muu
         session and token, and stops the sync worker. Idempotent: suspending a
         suspended account answers 200 unchanged. Takes effect for the browser on
         its next request (well under the 60 s gate).
@@ -354,7 +354,7 @@ paths:
       operationId: setReadOnly
       summary: Enter the read-only retention phase
       description: |
-        Blocks sending with two independent locks: Moov re-issues the
+        Blocks sending with two independent locks: Muu re-issues the
         account's app password WITHOUT the SMTP protocol (the credential lock,
         effective for any client), and `EmailSubmission/set` is refused with a
         clear error while the client hides compose/reply (the explaining
@@ -514,9 +514,9 @@ paths:
     post:
       tags: [Delegated sign-in]
       operationId: exchangeDelegatedToken
-      summary: Exchange an issuer-signed JWT for a Moov session token
+      summary: Exchange an issuer-signed JWT for a Muu session token
       description: |
-        Called by the Moov PWA after the browser lands on
+        Called by the Muu PWA after the browser lands on
         `GET /auth/delegated#token=<jwt>` (the fragment never reaches the
         server; the PWA strips it before anything else runs). Third parties MAY
         call it directly (a native app, a test), with the same rules.
@@ -545,7 +545,7 @@ paths:
               token: eyJhbGciOiJFZERTQSIsImtpZCI6ImNwLTIwMjYtMDkiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL2lkLmV4YW1wbGUudGVzdCIsImF1ZCI6Im1haWwuZXhhbXBsZS50ZXN0Iiwic3ViIjoiZXhwby1kaXNlbm8tMjAyNkBldmVudG9zLmV4YW1wbGUudGVzdCIsImlhdCI6MTc5NzQyMDAwMCwiZXhwIjoxNzk3NDIwMzAwLCJqdGkiOiIzZTk0ZDE0Yi1kYjE3LTRhNzItOTQzYy0wOGE2ZDhmMjM5MWEiLCJwdXJwb3NlIjoibG9naW4ifQ.c2lnbmF0dXJlLWJ5dGVzLWdvLWhlcmU
       responses:
         '200':
-          description: A Moov session. Store the token in memory or sessionStorage; never in a URL.
+          description: A Muu session. Store the token in memory or sessionStorage; never in a URL.
           headers:
             Cache-Control:
               schema: { type: string }
@@ -590,7 +590,7 @@ paths:
                     type: about:blank
                     status: 403
                     code: notProvisioned
-                    detail: this mailbox is not provisioned in Moov
+                    detail: this mailbox is not provisioned in Muu
                 suspended:
                   value:
                     type: about:blank
@@ -694,7 +694,7 @@ paths:
       summary: Issuer-initiated revocation of every session of one subject
       description: |
         For "the user signed out of the portal": the issuer signs a JWT with
-        the SAME profile as a login token but `purpose: "revoke"`, and Moov
+        the SAME profile as a login token but `purpose: "revoke"`, and Muu
         revokes every session (and minted token) of `sub` that was created
         through THAT issuer. A revoke token is never exchangeable for a session
         and a login token is never accepted here. Idempotent; answers the
@@ -755,8 +755,8 @@ components:
       scheme: bearer
       bearerFormat: opaque
       description: |
-        A Moov service-account key, issued by
-        `moovctl service-account create -domain <d> -scopes accounts:write`,
+        A Muu service-account key, issued by
+        `muuctl service-account create -domain <d> -scopes accounts:write`,
         shown once, stored hashed. Bound to ONE domain and a scope set.
         Treat it as opaque (currently `msa1_` + 43 base64url chars). A missing,
         malformed, revoked or under-scoped key answers 404, never 401.
@@ -765,7 +765,7 @@ components:
       scheme: bearer
       bearerFormat: opaque
       description: |
-        A Moov session token returned by the delegated exchange (`mds1_…`).
+        A Muu session token returned by the delegated exchange (`mds1_…`).
         Accepted wherever HTTP Basic is accepted today (`/.well-known/jmap`,
         `/jmap/api`, `/jmap/upload/*`, `/jmap/token`, …) and on the
         renew/logout routes. Never in a query string.
@@ -871,7 +871,7 @@ components:
           example:
             reason: too many requests; try again in 12 s
     UpstreamRefused:
-      description: Mailcow answered but refused the operation. `upstream` names it; `reason` is Moov's summary, never the raw upstream body and never a credential.
+      description: Mailcow answered but refused the operation. `upstream` names it; `reason` is Muu's summary, never the raw upstream body and never a credential.
       content:
         application/json:
           schema:
@@ -909,7 +909,7 @@ components:
       description: |
         Per-mailbox limits. `sendPerDay` is applied as a Mailcow rate limit on
         the mailbox; `recipientsPerMessage` and `attachmentMB` are enforced by
-        Moov (EmailSubmission/set, Email/set and the upload endpoint; see the
+        Muu (EmailSubmission/set, Email/set and the upload endpoint; see the
         contract §2.5) as ceilings under the server's own of 100 recipients and
         25,000,000 bytes, which a larger value does not raise. Mailcow's global
         Postfix limits still apply on top and are never raised by this API.
@@ -949,7 +949,7 @@ components:
           minimum: 64
           maximum: 10240
           default: 2048
-          description: Mailbox quota, MiB. The maximum is the installation's `MOOV_ACCOUNTS_MAX_QUOTA_MB` (default 10240).
+          description: Mailbox quota, MiB. The maximum is the installation's `MUU_ACCOUNTS_MAX_QUOTA_MB` (default 10240).
         limits:
           $ref: '#/components/schemas/Limits'
 
@@ -1002,14 +1002,14 @@ components:
         state:
           type: string
           enum: [initial, ready, paused, error]
-          description: '`initial` = first sync running; `ready` = watcher connected; `paused` = suspended; `error` = see Moov logs/metrics.'
+          description: '`initial` = first sync running; `ready` = watcher connected; `paused` = suspended; `error` = see Muu logs/metrics.'
         lastSyncAt:
           type: [string, 'null']
           format: date-time
         messages:
           type: integer
           minimum: 0
-          description: Messages currently in Moov's store for the account.
+          description: Messages currently in Muu's store for the account.
 
     Quota:
       type: object
@@ -1050,7 +1050,7 @@ components:
         lastAccessAt:
           type: [string, 'null']
           format: date-time
-          description: Last authenticated request to Moov by this account (any scheme). Null until the first.
+          description: Last authenticated request to Muu by this account (any scheme). Null until the first.
         readOnlySince:
           type: [string, 'null']
           format: date-time
@@ -1232,7 +1232,7 @@ components:
 
   examples:
     AccountJustCreated:
-      summary: Right after 201 — Mailcow mailbox exists, Moov is provisioned, first sync running
+      summary: Right after 201 — Mailcow mailbox exists, Muu is provisioned, first sync running
       value:
         address: expo-diseno-2026@eventos.example.test
         domain: eventos.example.test

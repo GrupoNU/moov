@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // The per-account attachment limit of the accounts API (contract §2.5, D6;
 // security audit 2026-12-15, AUTHZ-1). Mailcow has no per-mailbox knob for
-// it, so Moov enforces it at the three points a message's attachments can
+// it, so Muu enforces it at the three points a message's attachments can
 // grow: the upload endpoint (internal/jmaphttp), Email/set create (the
 // assembly budget below), and EmailSubmission/set (checkSubmissionAttachments,
 // which also covers a message that did not come through Email/set, such as a

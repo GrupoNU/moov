@@ -1,14 +1,14 @@
 # Governance
 
-This document says who decides what in Moov Mail, how those decisions are
+This document says who decides what in Muu, how those decisions are
 recorded, and what you can expect from the people making them. It is short on
 purpose: the project is young and has one maintaining organization, and a
 governance document should describe what is true rather than what might be
 true one day.
 
-## Who maintains Moov
+## Who maintains Muu
 
-Moov Mail is maintained by **NU Desarrollos Conscientes** (Grupo NU), through
+Muu is maintained by **NU Desarrollos Conscientes** (Grupo NU), through
 the [`GrupoNU`](https://github.com/GrupoNU) GitHub organization. Grupo NU
 started the project, runs it in production for its own mail, and holds the
 copyright on the code it wrote. Contributors keep the copyright on theirs: there
@@ -44,7 +44,7 @@ nobody can safely revisit.
   [`docs/specs/`](docs/specs/), with acceptance criteria that become test
   names. Programs that span subsystems are L3 documents. A specification
   records the arbitrations it made and the alternatives it rejected.
-- **Product scope** — what belongs in Moov at all — is judged against
+- **Product scope** — what belongs in Muu at all — is judged against
   [the Gmail canon](docs/research/06-gmail-canon.md), and what was deliberately
   not built is listed with its reason in §6 of the
   [L3 plan](docs/specs/L3-gmail-class-plan.md).
@@ -63,7 +63,7 @@ anything homegrown.
 
 ## What to expect, honestly
 
-Moov is maintained by a small team alongside its other work. We would rather
+Muu is maintained by a small team alongside its other work. We would rather
 state modest commitments and keep them than publish ambitious ones and miss
 them.
 

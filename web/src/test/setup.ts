@@ -68,7 +68,7 @@ if (typeof HTMLDialogElement !== "undefined") {
 
 /**
  * jsdom does not implement pointer capture (`setPointerCapture`,
- * `releasePointerCapture`, `hasPointerCapture`), and every browser Moov
+ * `releasePointerCapture`, `hasPointerCapture`), and every browser Muu
  * supports does. Without it the PaneDivider's pointerdown handler threw an
  * uncaught TypeError on every simulated press — the tests still passed, but
  * Vitest reported the stray exceptions as errors and failed the whole run,

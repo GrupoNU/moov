@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
-	syncengine "github.com/GrupoNU/moov/internal/sync"
+	"github.com/GrupoNU/muu/internal/jmap"
+	syncengine "github.com/GrupoNU/muu/internal/sync"
 )
 
-// Snooze and Mute — Moov's vendor triage objects, served under
+// Snooze and Mute — Muu's vendor triage objects, served under
 // jmap.CapTriage (L3 epic E4, canon §2.2, arbitration GC-10).
 //
 // ===========================================================================
@@ -32,7 +32,7 @@ import (
 //   - RFC 8621 §3 gives Thread exactly two properties, both server-set, and
 //     no /set method at all. There is no update to hang `muted` on.
 //
-// So the objects are new, under a URI Moov controls, per RFC 8620 §2 — the
+// So the objects are new, under a URI Muu controls, per RFC 8620 §2 — the
 // identical argument capabilities.go makes for Prefs, applied to a different
 // question.
 //
@@ -92,7 +92,7 @@ var (
 // maxSnoozeHorizon bounds how far in the future a wake may be set.
 //
 // Gmail publishes no ceiling (canon §5 records its preset times as unsourced
-// too), so this is Moov's number and it is stated rather than inherited. Five
+// too), so this is Muu's number and it is stated rather than inherited. Five
 // years is far past any plausible "remind me later" and near enough that a
 // wake time is still a date a human recognizes rather than a rounding artifact
 // of a client sending a millisecond timestamp as seconds — which is the actual

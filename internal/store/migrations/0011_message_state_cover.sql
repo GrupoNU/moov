@@ -1,4 +1,4 @@
--- Moov Mail — migration 0011: the covering index that makes an account-wide
+-- Muu — migration 0011: the covering index that makes an account-wide
 -- label view answerable.
 --
 -- Source of truth: RFC 8621 §4.4.1 (`hasKeyword`), arbitration A6 (labels live

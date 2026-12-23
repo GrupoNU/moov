@@ -6,9 +6,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
-	"github.com/GrupoNU/moov/internal/mailhtml"
-	"github.com/GrupoNU/moov/internal/parser"
+	"github.com/GrupoNU/muu/internal/jmap"
+	"github.com/GrupoNU/muu/internal/mailhtml"
+	"github.com/GrupoNU/muu/internal/parser"
 )
 
 // Deps is everything the mail methods read through.
@@ -150,7 +150,7 @@ type Deps struct {
 	ParserLimits parser.Limits
 
 	// SanitizeHTML is layer 1 of ADR-001 §5's three: the server-side policy
-	// every text/html bodyValue passes through before it leaves moovd
+	// every text/html bodyValue passes through before it leaves muud
 	// (bodyValuesFor). nil means mailhtml.Sanitize — the secure default, so a
 	// Deps built without it can never serve raw HTML. A test that genuinely
 	// needs the sender's bytes sets parser.NoSanitize, which is conspicuous by
@@ -179,7 +179,7 @@ type StateReader interface {
 
 // RegisterGetMethods registers the get-family mail methods (J2) on a registry.
 //
-// It is the single entry point cmd/moovd calls, so adding a method is a change
+// It is the single entry point cmd/muud calls, so adding a method is a change
 // here rather than in the daemon. J3's query/changes family gets its own
 // RegisterQueryMethods alongside this one, sharing the same Deps.
 //
@@ -209,7 +209,7 @@ func RegisterGetMethods(registry *jmap.Registry, deps *Deps) {
 //
 // It is separate from RegisterGetMethods because the two epics have disjoint
 // scopes and either can be mounted without the other — which is also what lets
-// J2's tests keep registering only the get family. cmd/moovd calls both.
+// J2's tests keep registering only the get family. cmd/muud calls both.
 //
 // The /queryChanges methods are registered even though they only ever decline:
 // a client that sees unknownMethod concludes the server is partial, whereas

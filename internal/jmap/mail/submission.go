@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // EmailSubmission and Identity — RFC 8621 §6 and §7 over the outbox queue
@@ -21,7 +21,7 @@ import (
 // RFC 8621 §7.1 undoStatus: "pending: It may be possible to cancel this
 // submission. / final: The message has been relayed ... / canceled: The
 // message has been canceled". §7.5 permits the update "pending" → "canceled"
-// and names cannotUnsend for the too-late case. Moov implements exactly that,
+// and names cannotUnsend for the too-late case. Muu implements exactly that,
 // with the window being the intent row's not_before (W-A3): while it has not
 // passed, the row is uncancelable by nobody and unclaimable by the executor —
 // after it, first mover wins atomically (store.CancelSendIntent's CAS vs the
@@ -155,7 +155,7 @@ type SubmissionStore interface {
 // registration
 // ---------------------------------------------------------------------------
 
-// The undo window's contract (config: MOOV_UNDO_WINDOW_SECONDS, default 10,
+// The undo window's contract (config: MUU_UNDO_WINDOW_SECONDS, default 10,
 // clamped to [5, 30]).
 const (
 	DefaultUndoWindow = 10 * time.Second
@@ -473,7 +473,7 @@ const maxRecipients = 100
 //
 // Gmail publishes no maximum horizon (canon §2.3 cites the 100-scheduled cap
 // and the cancel-to-draft behavior; no ceiling appears on the page). 30 days is
-// Moov's number and it is chosen on operational grounds rather than product
+// Muu's number and it is chosen on operational grounds rather than product
 // ones: a queued submission pins the draft it references and holds an SMTP
 // envelope validated at create time, and a year-long hold would mean sending
 // mail from an envelope whose recipients, identity and credentials were checked
@@ -993,7 +993,7 @@ func (d *Deps) applySubmissionCreate(ctx context.Context, caller jmap.Caller, ra
 	}
 
 	// The dedupe key (ADR §4): the draft's own Message-ID when it has one —
-	// Moov-assembled drafts always do — minted here otherwise, and stored on
+	// Muu-assembled drafts always do — minted here otherwise, and stored on
 	// the row so every re-preparation after a crash reuses it.
 	if len(email.MessageID) > 0 && email.MessageID[0] != "" {
 		spec.MessageRFCID = email.MessageID[0]

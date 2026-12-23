@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 func authRequest(user, pass, remote string) (*httptest.ResponseRecorder, *http.Request) {
@@ -146,8 +146,8 @@ func TestAuthCaseInsensitiveUserShareCache(t *testing.T) {
 	}
 }
 
-// AUTH-4: a mailbox Moov does not serve is refused BEFORE Dovecot is asked.
-// Answering it after a LOGIN made Moov a password oracle for every mailbox on
+// AUTH-4: a mailbox Muu does not serve is refused BEFORE Dovecot is asked.
+// Answering it after a LOGIN made Muu a password oracle for every mailbox on
 // the Mailcow server (401 = wrong, 403 = right), outside Mailcow's own
 // netfilter; and every guess spent the global failure budget that protects
 // the real users' logins.
@@ -188,7 +188,7 @@ func TestAuthUnprovisionedIsTheSame401WithoutDovecot(t *testing.T) {
 	}
 }
 
-// AUTH-4, the budget half: guesses against mailboxes Moov does not serve
+// AUTH-4, the budget half: guesses against mailboxes Muu does not serve
 // never reach Dovecot, so they cannot spend the global failure budget that
 // stands between real users and a 429.
 func TestAuthUnprovisionedGuessesDoNotSpendTheGlobalBudget(t *testing.T) {

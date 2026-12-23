@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"sort"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // Thread/get — RFC 8621 §3.1 over the §3 Thread object.
@@ -41,7 +41,7 @@ import (
 // wishes to merge the Threads, it MUST handle this by deleting and reinserting
 // (with a new Email id) the Emails that change 'threadId'."
 //
-// Moov cannot reinsert an Email under a new id — the Email id is the store
+// Muu cannot reinsert an Email under a new id — the Email id is the store
 // message id, which anchors the IMAP identity — so ADR-001 §2 arbitrated the
 // alternative: "fusión de threads emite destroyed+created (el frontend lo
 // tolera)". The store makes that as rare as it can be by ALWAYS keeping the

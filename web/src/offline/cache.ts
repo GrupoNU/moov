@@ -123,7 +123,7 @@ export const DEFAULT_CACHE_DEPTH: CacheDepth = {
  * Prefs remain the source of truth. This is written through whenever prefs
  * load or change, and read only when they are unavailable.
  */
-const DEPTH_KEY = "moov.offlineDepth.v1";
+const DEPTH_KEY = "muu.offlineDepth.v1";
 
 /** Reads the mirrored depth. Never throws — an absent or broken one is the default. */
 export function loadCacheDepth(storage?: Storage): CacheDepth {

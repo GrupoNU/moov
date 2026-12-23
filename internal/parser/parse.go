@@ -7,7 +7,7 @@ import (
 	"unicode/utf8"
 )
 
-// Parse turns raw RFC 5322 bytes into Moov's canonical message form.
+// Parse turns raw RFC 5322 bytes into Muu's canonical message form.
 //
 // It is the contract of L2 §4.2 and the entry point of the cascade settled by
 // spike S4: go-message, then enmime, then salvage, then failure. It NEVER

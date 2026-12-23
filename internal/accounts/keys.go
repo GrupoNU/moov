@@ -11,11 +11,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Service-account keys (contract §2.1): the credential an external system
-// presents, issued by the operator with moovctl, shown once, stored hashed,
+// presents, issued by the operator with muuctl, shown once, stored hashed,
 // bound to ONE domain and a scope set.
 //
 // # Why SHA-256 and not bcrypt

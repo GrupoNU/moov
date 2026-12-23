@@ -3,8 +3,8 @@ package jmaphttp
 import (
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/jmap"
-	"github.com/GrupoNU/moov/internal/jmap/mail"
+	"github.com/GrupoNU/muu/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
 )
 
 // The Session's advertisement of the E6 capabilities: RFC 9661 §1.2.1's

@@ -14,14 +14,14 @@ const ROWS: readonly SearchableRow[] = [
     id: "language",
     sectionId: "general",
     label: "Idioma",
-    description: "El idioma en el que está escrita la interfaz de Moov.",
+    description: "El idioma en el que está escrita la interfaz de Muu.",
     keywords: ["language", "locale", "español", "english"],
   },
   {
     id: "images",
     sectionId: "general",
     label: "Imágenes remotas",
-    description: "Las imágenes siempre pasan por el proxy de Moov.",
+    description: "Las imágenes siempre pasan por el proxy de Muu.",
     keywords: ["images", "privacidad", "proxy", "tracking"],
   },
   {
@@ -35,7 +35,7 @@ const ROWS: readonly SearchableRow[] = [
     id: "theme",
     sectionId: "appearance",
     label: "Tema",
-    description: "Elegí cómo se ve Moov.",
+    description: "Elegí cómo se ve Muu.",
     keywords: ["theme", "dark", "oscuro", "claro"],
   },
 ];
@@ -79,7 +79,7 @@ describe("rowMatches", () => {
   });
 
   it("matches on the description, not only the label", () => {
-    expect(rowMatches(images, queryTerms("proxy de moov"))).toBe(true);
+    expect(rowMatches(images, queryTerms("proxy de muu"))).toBe(true);
   });
 
   it("matches on a hardcoded synonym the label never says", () => {
@@ -125,8 +125,8 @@ describe("searchSettings", () => {
   });
 
   it("can match rows across more than one section", () => {
-    // "moov" appears in the language description and the theme description.
-    const result = searchSettings(ROWS, "moov");
+    // "muu" appears in the language description and the theme description.
+    const result = searchSettings(ROWS, "muu");
     expect(result.sectionIds.size).toBe(2);
   });
 

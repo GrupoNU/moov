@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // Schedule send (L3 epic E4, canon §2.3, support.google.com/mail/answer

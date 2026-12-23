@@ -4,7 +4,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Vocabulary mapping: store roles -> JMAP roles, IMAP flags -> JMAP keywords.
@@ -122,7 +122,7 @@ func systemFlagForKeyword(keyword string) (store.Flags, bool) {
 // first use, but the standard keywords are always lowercase"). Lowercasing
 // only the "$" family is the conservative reading: it normalizes what the
 // standard fixes and preserves what belongs to the user, including the
-// "$MoovL7" label shape A6 stores.
+// "$MuuL7" label shape A6 stores.
 func jmapKeywords(flags uint64, stored []string) []string {
 	set := make(map[string]bool, len(stored)+len(systemFlagKeywords))
 

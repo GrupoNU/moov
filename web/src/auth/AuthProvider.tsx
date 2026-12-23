@@ -94,7 +94,7 @@ export type AuthState =
 export type DelegatedFailure =
   /** The single 401: one message for every token-level refusal (§3.4). */
   | { readonly kind: "invalid" }
-  /** The mailbox is not set up in Moov. Reuses the existing screen's copy. */
+  /** The mailbox is not set up in Muu. Reuses the existing screen's copy. */
   | { readonly kind: "not-provisioned" }
   /** The account exists but cannot be used (suspended, disabled). */
   | { readonly kind: "unusable"; readonly code: string }

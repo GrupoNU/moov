@@ -261,7 +261,7 @@ function backUpToTagStart(html: string, offset: number): number {
  * markup, attribute values included, and an engine that serializes `<`/`>`
  * raw inside an attribute (all before Chrome 138 / Firefox 140 / Safari 26)
  * returns `title="On x wrote: <meta …>"` from DOMPurify. A cut there, wrapped
- * by `buildSrcDoc` in `<div class="moov-quoted">`, would close the attribute
+ * by `buildSrcDoc` in `<div class="muu-quoted">`, would close the attribute
  * and turn the rest of its value into a tag the sanitizer never saw. A cut
  * at a token boundary cannot: every tag on either side is one the serializer
  * wrote, and the policy allows no raw-text element (`style`, `textarea`,

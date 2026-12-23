@@ -7,21 +7,21 @@ import (
 	"github.com/emersion/go-imap/v2/imapclient"
 )
 
-// Entry names Moov owns. RFC 5464 §3.2 reserves /private/vendor/<token> for a
-// vendor's own use, and "moov" is the token; nothing under this prefix belongs
+// Entry names Muu owns. RFC 5464 §3.2 reserves /private/vendor/<token> for a
+// vendor's own use, and "muu" is the token; nothing under this prefix belongs
 // to any other client.
 const (
 	// EntryLabels holds the label definitions of arbitrage A6: the mapping
 	// from IMAP keyword to label name, color and order. It lives in a private
 	// annotation on the account root so the definition, like the assignment,
-	// is reconstructible from Dovecot and the "Moov is a cache" invariant of
+	// is reconstructible from Dovecot and the "Muu is a cache" invariant of
 	// ADR-001 holds for labels too.
-	EntryLabels = "/private/vendor/moov/labels"
+	EntryLabels = "/private/vendor/muu/labels"
 
 	// EntrySyncState is reserved for engine state that must survive a rebuild
 	// of the local store. Nothing writes it yet; it is declared here so the
 	// namespace is documented in one place.
-	EntrySyncState = "/private/vendor/moov/syncstate"
+	EntrySyncState = "/private/vendor/muu/syncstate"
 )
 
 // MaxDurableKeywordsPerMailbox is the number of distinct IMAP keywords a
@@ -122,7 +122,7 @@ func (m metadataOps) Set(ctx context.Context, mailbox string, entries []Annotati
 
 	// go-imap spells "delete this entry" as a nil *[]byte, which is RFC 5464's
 	// NIL value. An Annotation with a nil Value means the same thing on
-	// Moov's side, so the two line up without a special case.
+	// Muu's side, so the two line up without a special case.
 	payload := make(map[string]*[]byte, len(entries))
 	for _, e := range entries {
 		if e.Value == nil {

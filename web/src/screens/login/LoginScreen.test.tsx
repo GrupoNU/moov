@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { ApiError } from "../../api/errors";
 import { AuthProvider } from "../../auth/AuthProvider";
 import { BrandingProvider } from "../../branding/BrandingProvider";
-import { MOOV_DEFAULT_BRANDING, type Branding } from "../../branding/branding";
+import { MUU_DEFAULT_BRANDING, type Branding } from "../../branding/branding";
 import { I18nProvider } from "../../i18n/I18nProvider";
 import { brandName, en } from "../../i18n/strings";
 import { LoginScreen } from "./LoginScreen";
@@ -26,7 +26,7 @@ const fakeSession: JmapSession = {
   capabilities: {},
   accounts: {},
   primaryAccounts: {},
-  username: "moov-test@example.test",
+  username: "muu-test@example.test",
   apiUrl: "/jmap/api",
   downloadUrl: "",
   uploadUrl: "",
@@ -59,7 +59,7 @@ function renderLogin(options: RenderOptions = {}) {
 
   return render(
     <I18nProvider locale="en">
-      <BrandingProvider branding={options.branding ?? MOOV_DEFAULT_BRANDING}>
+      <BrandingProvider branding={options.branding ?? MUU_DEFAULT_BRANDING}>
         <AuthProvider
           skipRestore
           storage={memoryStorage()}
@@ -126,8 +126,8 @@ describe("the login form", () => {
       expect(email).toHaveFocus();
     });
 
-    await user.keyboard("moov-test@example.test");
-    expect(email).toHaveValue("moov-test@example.test");
+    await user.keyboard("muu-test@example.test");
+    expect(email).toHaveValue("muu-test@example.test");
 
     // Tab reaches the password field, then the visibility toggle, then submit.
     await user.tab();
@@ -172,7 +172,7 @@ describe("the password visibility toggle", () => {
 
     await user.type(
       screen.getByLabelText(en["login.emailLabel"]),
-      "moov-test@example.test",
+      "muu-test@example.test",
     );
     await user.type(screen.getByLabelText(en["login.passwordLabel"]), "secret");
 
@@ -207,7 +207,7 @@ describe("client-side validation", () => {
     const authenticateImpl = vi.fn();
     renderLogin({ authenticateImpl: authenticateImpl as never });
 
-    await user.type(screen.getByLabelText(en["login.emailLabel"]), "moov-test");
+    await user.type(screen.getByLabelText(en["login.emailLabel"]), "muu-test");
     await user.type(screen.getByLabelText(en["login.passwordLabel"]), "secret");
     await user.click(screen.getByRole("button", { name: en["login.submit"] }));
 
@@ -252,7 +252,7 @@ describe("server errors reach the screen with their meaning intact", () => {
 
     await user.type(
       screen.getByLabelText(en["login.emailLabel"]),
-      "moov-test@example.test",
+      "muu-test@example.test",
     );
     await user.type(screen.getByLabelText(en["login.passwordLabel"]), "wrong");
     await user.click(screen.getByRole("button", { name: en["login.submit"] }));
@@ -278,12 +278,12 @@ describe("server errors reach the screen with their meaning intact", () => {
    */
   it("tells an unprovisioned user exactly what is wrong and who can fix it", async () => {
     await submitAndFail(
-      new ApiError("not-provisioned", "not provisioned in Moov", { status: 403 }),
+      new ApiError("not-provisioned", "not provisioned in Muu", { status: 403 }),
     );
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(en["error.notProvisioned.title"](brandName(MOOV_DEFAULT_BRANDING.name)));
-    expect(alert).toHaveTextContent(en["error.notProvisioned.body"](brandName(MOOV_DEFAULT_BRANDING.name)));
+    expect(alert).toHaveTextContent(en["error.notProvisioned.title"](brandName(MUU_DEFAULT_BRANDING.name)));
+    expect(alert).toHaveTextContent(en["error.notProvisioned.body"](brandName(MUU_DEFAULT_BRANDING.name)));
     // The remedy is named.
     expect(alert.textContent?.toLowerCase()).toContain("administrator");
     // And it is NOT the generic message.
@@ -304,7 +304,7 @@ describe("server errors reach the screen with their meaning intact", () => {
     await submitAndFail(new ApiError("server-error", "", { status: 503 }));
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(en["error.serverError.title"](brandName(MOOV_DEFAULT_BRANDING.name)));
+    expect(alert).toHaveTextContent(en["error.serverError.title"](brandName(MUU_DEFAULT_BRANDING.name)));
     expect(alert.textContent?.toLowerCase()).toContain("account");
   });
 
@@ -334,7 +334,7 @@ describe("server errors reach the screen with their meaning intact", () => {
 
     await user.type(
       screen.getByLabelText(en["login.emailLabel"]),
-      "moov-test@example.test",
+      "muu-test@example.test",
     );
     await user.type(screen.getByLabelText(en["login.passwordLabel"]), "wrong");
     await user.click(screen.getByRole("button", { name: en["login.submit"] }));
@@ -342,7 +342,7 @@ describe("server errors reach the screen with their meaning intact", () => {
     await screen.findByRole("alert");
     // Clearing the email on failure would make the user retype it every time.
     expect(screen.getByLabelText(en["login.emailLabel"])).toHaveValue(
-      "moov-test@example.test",
+      "muu-test@example.test",
     );
   });
 });
@@ -408,9 +408,9 @@ describe("branding", () => {
     expect(screen.getByRole("button", { name: en["login.submit"] })).toBeInTheDocument();
   });
 
-  it("shows Moov's own brand when nothing is configured", () => {
-    renderLogin({ branding: MOOV_DEFAULT_BRANDING });
-    expect(screen.getAllByText("Moov Mail").length).toBeGreaterThan(0);
+  it("shows Muu's own brand when nothing is configured", () => {
+    renderLogin({ branding: MUU_DEFAULT_BRANDING });
+    expect(screen.getAllByText("Muu").length).toBeGreaterThan(0);
   });
 
   it("offers the support link only when the brand configured one", async () => {
@@ -435,7 +435,7 @@ describe("branding", () => {
 
     await user.type(
       screen.getByLabelText(en["login.emailLabel"]),
-      "moov-test@example.test",
+      "muu-test@example.test",
     );
     await user.type(screen.getByLabelText(en["login.passwordLabel"]), "x");
     await user.click(screen.getByRole("button", { name: en["login.submit"] }));
@@ -459,7 +459,7 @@ describe("the submitting state", () => {
 
     await user.type(
       screen.getByLabelText(en["login.emailLabel"]),
-      "moov-test@example.test",
+      "muu-test@example.test",
     );
     await user.type(screen.getByLabelText(en["login.passwordLabel"]), "secret");
     await user.click(screen.getByRole("button", { name: en["login.submit"] }));

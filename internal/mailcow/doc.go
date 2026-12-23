@@ -1,10 +1,10 @@
 // Package mailcow is a minimal client for the Mailcow admin API, used by
-// provisioning to mint the app password Moov authenticates to Dovecot with.
+// provisioning to mint the app password Muu authenticates to Dovecot with.
 //
 // # Scope
 //
 // Deliberately three operations — create an app password, delete one, read a
-// mailbox — and nothing else. Moov's contract with Mailcow (ADR-001 §4) is that
+// mailbox — and nothing else. Muu's contract with Mailcow (ADR-001 §4) is that
 // Mailcow is never modified and barely touched: mail flows over IMAP, SMTP and
 // Sieve, and this API is used once per account, at provisioning time. A fuller
 // client would be surface area for a dependency we want as thin as possible.
@@ -60,12 +60,12 @@
 // request over IPv4 succeeds — the failure mode S1 hit and documented as H5.
 // The client therefore dials IPv4 only by default ([Config.ForceIPv4] defaults
 // to true through [Config.Normalize]), which costs nothing in the Docker
-// network Moov actually runs in and removes an entire class of "works on my
+// network Muu actually runs in and removes an entire class of "works on my
 // host" provisioning failures. It can be turned off for an IPv6-only
 // deployment.
 //
 // The related deployment note is that the allowlist must contain whatever
-// address Moov's container presents. In the Grupo NU deployment Moov reaches
+// address Muu's container presents. In the Grupo NU deployment Muu reaches
 // the API at the nginx container inside mailcowdockerized_mailcow-network,
 // which is also the only path that does not leave the host.
 //

@@ -70,7 +70,7 @@ func (s *Store) CopyMessages(ctx context.Context, msgs []NewMessage) (CopyResult
 
 	err := s.InTx(ctx, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `
-			CREATE TEMPORARY TABLE moov_copy_stage (
+			CREATE TEMPORARY TABLE muu_copy_stage (
 				seq             int         NOT NULL,
 				account_id      bigint      NOT NULL,
 				raw_sha256      bytea       NOT NULL,
@@ -122,7 +122,7 @@ func (s *Store) CopyMessages(ctx context.Context, msgs []NewMessage) (CopyResult
 		}
 
 		copied, err := tx.CopyFrom(ctx,
-			pgx.Identifier{"moov_copy_stage"},
+			pgx.Identifier{"muu_copy_stage"},
 			[]string{
 				"seq", "account_id", "raw_sha256", "raw_size",
 				"message_id", "in_reply_to", "references_ids",
@@ -146,7 +146,7 @@ func (s *Store) CopyMessages(ctx context.Context, msgs []NewMessage) (CopyResult
 		// are the same check-then-act pair as in InsertMessages, and the clause
 		// is what makes the race harmless.
 		if _, err := tx.Exec(ctx, `
-			DELETE FROM moov_copy_stage sg
+			DELETE FROM muu_copy_stage sg
 			 USING message_state ms
 			 WHERE ms.mailbox_id = sg.mailbox_id
 			   AND ms.uidvalidity = sg.uidvalidity
@@ -159,9 +159,9 @@ func (s *Store) CopyMessages(ctx context.Context, msgs []NewMessage) (CopyResult
 		// resolve two rows of the same statement against each other. Keeping the
 		// lowest seq is arbitrary but deterministic.
 		if _, err := tx.Exec(ctx, `
-			DELETE FROM moov_copy_stage sg
+			DELETE FROM muu_copy_stage sg
 			 WHERE sg.seq > (
-			     SELECT min(other.seq) FROM moov_copy_stage other
+			     SELECT min(other.seq) FROM muu_copy_stage other
 			      WHERE other.mailbox_id = sg.mailbox_id
 			        AND other.uidvalidity = sg.uidvalidity
 			        AND other.uid = sg.uid
@@ -173,7 +173,7 @@ func (s *Store) CopyMessages(ctx context.Context, msgs []NewMessage) (CopyResult
 		// COPY itself cannot report. The seq column travels with them so the
 		// state rows can be joined back to the right message.
 		if _, err := tx.Exec(ctx, `
-			CREATE TEMPORARY TABLE moov_copy_ids (seq int NOT NULL, message_id bigint NOT NULL)
+			CREATE TEMPORARY TABLE muu_copy_ids (seq int NOT NULL, message_id bigint NOT NULL)
 			ON COMMIT DROP`); err != nil {
 			return fmt.Errorf("creating copy id table: %w", err)
 		}
@@ -192,14 +192,14 @@ func (s *Store) CopyMessages(ctx context.Context, msgs []NewMessage) (CopyResult
 			           date, internal_date,
 			           mime_structure, has_attachments, preview, body_text,
 			           parse_status, parser, parser_version, defects
-			      FROM moov_copy_stage
+			      FROM muu_copy_stage
 			     ORDER BY seq
 			    RETURNING id
 			)
-			INSERT INTO moov_copy_ids (seq, message_id)
+			INSERT INTO muu_copy_ids (seq, message_id)
 			SELECT sg.seq, ins.id
 			  FROM (SELECT id, row_number() OVER () AS rn FROM inserted) ins
-			  JOIN (SELECT seq, row_number() OVER (ORDER BY seq) AS rn FROM moov_copy_stage) sg
+			  JOIN (SELECT seq, row_number() OVER (ORDER BY seq) AS rn FROM muu_copy_stage) sg
 			    ON sg.rn = ins.rn`); err != nil {
 			return fmt.Errorf("inserting copied messages: %w", err)
 		}
@@ -214,8 +214,8 @@ func (s *Store) CopyMessages(ctx context.Context, msgs []NewMessage) (CopyResult
 			    uid, uidvalidity, flags, keywords, modseq_seen)
 			SELECT ids.message_id, sg.account_id, sg.mailbox_id,
 			       sg.uid, sg.uidvalidity, sg.flags, sg.keywords, sg.modseq_seen
-			  FROM moov_copy_stage sg
-			  JOIN moov_copy_ids ids ON ids.seq = sg.seq
+			  FROM muu_copy_stage sg
+			  JOIN muu_copy_ids ids ON ids.seq = sg.seq
 			ON CONFLICT (mailbox_id, uidvalidity, uid) DO NOTHING`)
 		if err != nil {
 			return fmt.Errorf("inserting copied message state: %w", err)
@@ -227,7 +227,7 @@ func (s *Store) CopyMessages(ctx context.Context, msgs []NewMessage) (CopyResult
 		// always has state" an invariant rather than a usual case.
 		orphans, err := tx.Exec(ctx, `
 			DELETE FROM messages m
-			 USING moov_copy_ids ids
+			 USING muu_copy_ids ids
 			 WHERE m.id = ids.message_id
 			   AND NOT EXISTS (SELECT 1 FROM message_state ms WHERE ms.message_id = m.id)`)
 		if err != nil {
@@ -240,7 +240,7 @@ func (s *Store) CopyMessages(ctx context.Context, msgs []NewMessage) (CopyResult
 		// survived, keyed by the caller's own index.
 		idRows, err := tx.Query(ctx, `
 			SELECT ids.seq, ids.message_id
-			  FROM moov_copy_ids ids
+			  FROM muu_copy_ids ids
 			  JOIN message_state ms ON ms.message_id = ids.message_id
 			 ORDER BY ids.seq`)
 		if err != nil {

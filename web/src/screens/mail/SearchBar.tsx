@@ -101,7 +101,7 @@ export interface SearchBarProps {
    *
    * Gmail's box is never empty on those views: opening Destacados puts
    * `is:starred` in it with a ✕ beside it, and that single line is what tells
-   * a user which of the rail's many entries they are looking at. Moov's box
+   * a user which of the rail's many entries they are looking at. Muu's box
    * went blank, so Destacados, Pospuestos and a label view were three
    * identical unlabelled lists.
    *

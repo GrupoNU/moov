@@ -14,11 +14,11 @@ import (
 // Zero values are filled in by Normalize with the defaults documented on each
 // field, so a caller only has to set Host, Username and Password.
 type Config struct {
-	// Host is the IMAP server hostname. Inside the Moov deployment this is the
+	// Host is the IMAP server hostname. Inside the Muu deployment this is the
 	// Docker network alias of the Mailcow Dovecot container ("dovecot").
 	Host string
 
-	// Port is the IMAP port. Defaults to 143 (STARTTLS). Moov speaks STARTTLS
+	// Port is the IMAP port. Defaults to 143 (STARTTLS). Muu speaks STARTTLS
 	// on the cleartext port rather than implicit TLS on 993 because the
 	// connection never leaves the Docker network; see doc.go.
 	Port int
@@ -32,7 +32,7 @@ type Config struct {
 
 	// TLSServerName is the name the server certificate is verified against.
 	//
-	// It exists because the two are legitimately different: Moov dials the
+	// It exists because the two are legitimately different: Muu dials the
 	// container alias "dovecot", while Mailcow's certificate is issued for the
 	// public mail hostname (spike S1, finding H2). Verifying against Host
 	// would fail for a perfectly valid certificate.
@@ -48,9 +48,9 @@ type Config struct {
 	//
 	// DEVELOPMENT ONLY. NEVER SET THIS IN PRODUCTION.
 	//
-	// It exists for one narrow case: a developer pointing Moov at a throwaway
+	// It exists for one narrow case: a developer pointing Muu at a throwaway
 	// Dovecot with a self-signed certificate whose name cannot be matched.
-	// With it set, Moov cannot tell the real server from anything that
+	// With it set, Muu cannot tell the real server from anything that
 	// intercepts the connection, and it hands that impostor the account's app
 	// password on the very next command. There is no scenario where this is
 	// an acceptable production trade-off — the supported fixes are
@@ -78,8 +78,8 @@ type Config struct {
 	IdleInterval time.Duration
 
 	// ClientName is sent in the IMAP ID command, so the mailbox owner and the
-	// server admin can tell Moov's connections apart in Dovecot's logs.
-	// Default "moov".
+	// server admin can tell Muu's connections apart in Dovecot's logs.
+	// Default "muu".
 	ClientName string
 }
 
@@ -89,7 +89,7 @@ const (
 	DefaultDialTimeout    = 15 * time.Second
 	DefaultCommandTimeout = 60 * time.Second
 	DefaultIdleInterval   = 25 * time.Minute
-	DefaultClientName     = "moov"
+	DefaultClientName     = "muu"
 )
 
 // ErrInvalidConfig is returned by Normalize for a Config that cannot be used.

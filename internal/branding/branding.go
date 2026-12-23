@@ -1,5 +1,5 @@
 // Package branding owns the on-disk format of a host's brand and the ONE
-// writer of it, shared by `moovctl branding` and the authenticated brand
+// writer of it, shared by `muuctl branding` and the authenticated brand
 // administration API in internal/jmaphttp.
 //
 // # Why a package of its own
@@ -92,7 +92,7 @@ type File struct {
 
 	// BrandAdmins are the mailbox addresses (lowercased) allowed to edit this
 	// host's brand through the authenticated admin API. Granted by the
-	// operator with `moovctl branding grant`; the server's public document
+	// operator with `muuctl branding grant`; the server's public document
 	// NEVER carries it (anti-enumeration: a stranger must not learn which
 	// mailboxes exist, and a non-admin must not learn who the admins are).
 	BrandAdmins []string `json:"brandAdmins,omitempty"`
@@ -101,14 +101,14 @@ type File struct {
 	// in through this host, and ONLY through it (domains.go has the rule).
 	// Empty means this host is a generic one: it serves the mailboxes of every
 	// domain no host claims. Operator-only, like BrandAdmins: set with
-	// `moovctl branding set -domains`, never through the admin API, and never
+	// `muuctl branding set -domains`, never through the admin API, and never
 	// carried by the public document. Normalized, sorted and deduplicated by
 	// the writer, which also refuses a domain another host already declares.
 	Domains []string `json:"domains,omitempty"`
 }
 
 // Colors is the color half of the document. Each value is a CSS hex literal
-// or empty (meaning Moov's default for that token).
+// or empty (meaning Muu's default for that token).
 type Colors struct {
 	Primary    string `json:"primary,omitempty"`
 	OnPrimary  string `json:"onPrimary,omitempty"`
@@ -118,7 +118,7 @@ type Colors struct {
 
 // HasBrand reports whether the document configures anything a visitor can
 // see. A document holding only BrandAdmins is administrative state, not a
-// brand: the server serves Moov's defaults for it, flagged as such.
+// brand: the server serves Muu's defaults for it, flagged as such.
 func (f File) HasBrand() bool {
 	return f.Name != "" || f.ShortName != "" || f.Tagline != "" ||
 		f.SupportURL != "" || f.PrivacyURL != "" || f.TermsURL != "" ||
@@ -249,7 +249,7 @@ func (k AssetKind) Field(f *File) *string {
 }
 
 // FeedsIcons reports whether this kind is a source for the rendered PWA
-// icons (the chain is icon, then logo, then Moov's own). logoDark and splash
+// icons (the chain is icon, then logo, then Muu's own). logoDark and splash
 // never are, so a WebP there is fine and nothing is declared about it.
 func (k AssetKind) FeedsIcons() bool { return k == AssetLogo || k == AssetIcon }
 
@@ -260,7 +260,7 @@ func (k AssetKind) FeedsIcons() bool { return k == AssetLogo || k == AssetIcon }
 // that is not a plain hostname: no path separators, no "..", no percent
 // escapes, no empty labels, no IPv6 literal. The refusal returns "", which
 // every caller treats as "no configuration", so a hostile Host header
-// degrades to the Moov defaults rather than to a filesystem read.
+// degrades to the Muu defaults rather than to a filesystem read.
 func NormalizeHost(raw string) string {
 	h := strings.TrimSpace(raw)
 	if h == "" {
@@ -470,7 +470,7 @@ func RuneLen(s string) int { return len([]rune(s)) }
 // it, so both stops have to be dark enough for white text and far enough apart
 // to read as a gradient rather than as a flat field. 70% and 35% give a deep
 // stop and a mid stop that are recognizably the customer's hue — which is the
-// whole point of deriving them instead of falling back to Moov's violet.
+// whole point of deriving them instead of falling back to Muu's violet.
 const (
 	SplashFromMixToward = 0.70
 	SplashToMixToward   = 0.35

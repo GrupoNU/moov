@@ -7,11 +7,11 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/mailcow"
-	"github.com/GrupoNU/moov/internal/sieve"
-	"github.com/GrupoNU/moov/internal/store"
-	"github.com/GrupoNU/moov/internal/submit"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/mailcow"
+	"github.com/GrupoNU/muu/internal/sieve"
+	"github.com/GrupoNU/muu/internal/store"
+	"github.com/GrupoNU/muu/internal/submit"
 )
 
 // Errors this package returns.
@@ -23,9 +23,9 @@ var (
 	ErrInvalidCredentials = errors.New("provision: the mailbox password was rejected by the mail server")
 
 	// ErrMailboxUnusable is returned when the mailbox exists but cannot serve
-	// Moov — it is disabled, or it denies one of imap/smtp/sieve, so an app
+	// Muu — it is disabled, or it denies one of imap/smtp/sieve, so an app
 	// password would authenticate against nothing.
-	ErrMailboxUnusable = errors.New("provision: the mailbox does not permit the access Moov needs")
+	ErrMailboxUnusable = errors.New("provision: the mailbox does not permit the access Muu needs")
 
 	// ErrOrphanedAppPassword is returned when provisioning failed AND the app
 	// password it created could not be removed. It is the one error an
@@ -66,7 +66,7 @@ var (
 	// running the operation again once the other one finished is safe.
 	ErrMintInProgress = errors.New("provision: a credential is already being minted for this account")
 
-	// ErrNotProvisioned is returned by Reissue for an address Moov holds no
+	// ErrNotProvisioned is returned by Reissue for an address Muu holds no
 	// account for.
 	ErrNotProvisioned = errors.New("provision: no account is provisioned for this address")
 )
@@ -147,7 +147,7 @@ type Sealer interface {
 // Config is the non-secret configuration of a Provisioner: how to reach
 // Dovecot for the validation login.
 type Config struct {
-	// IMAPHost is the Dovecot hostname. Required. Inside the Moov deployment
+	// IMAPHost is the Dovecot hostname. Required. Inside the Muu deployment
 	// this is the Mailcow container alias "dovecot".
 	IMAPHost string
 
@@ -164,7 +164,7 @@ type Config struct {
 
 	// SieveHost and SievePort locate ManageSieve for the Sieve proof. They
 	// default to IMAPHost and sieve.DefaultPort (4190), the same defaults
-	// moovd uses; the certificate name and the verification setting are the
+	// muud uses; the certificate name and the verification setting are the
 	// IMAP ones, because it is the same Dovecot.
 	SieveHost string
 	SievePort int
@@ -223,7 +223,7 @@ type Provisioner struct {
 // against ManageSieve before it is stored - minted or operator-supplied - and
 // refused with ErrSieveAccessMissing when Sieve is not granted. It returns p.
 //
-// A deployment that does not run Sieve through Moov (MOOV_SIEVE_ENABLED=0)
+// A deployment that does not run Sieve through Muu (MUU_SIEVE_ENABLED=0)
 // installs none, and the proof is skipped with a log line that says so.
 func (p *Provisioner) WithSieveValidator(v SieveValidator) *Provisioner {
 	p.sieve = v
@@ -279,12 +279,12 @@ type Request struct {
 	Password string
 
 	// AppPassword bypasses Mailcow and registers a pre-existing app password:
-	// manual mode (decision A-7), for an installation that will not give Moov
+	// manual mode (decision A-7), for an installation that will not give Muu
 	// a Mailcow write key.
 	//
 	// The value is proven on IMAP, ManageSieve and submission, sealed, and
 	// recorded in the registry as source = operator. No Mailcow API call is
-	// made and no Mailcow id is recorded, so Moov cannot retire it later.
+	// made and no Mailcow id is recorded, so Muu cannot retire it later.
 	//
 	// When it is set, Password is not used and need not be supplied: the app
 	// password IS the credential being validated.
@@ -312,7 +312,7 @@ type Result struct {
 	// Scopes is what the stored credential was proven to carry.
 	Scopes []mailcow.Protocol
 
-	// Source is store.CredentialSourceMoov or store.CredentialSourceOperator.
+	// Source is store.CredentialSourceMuu or store.CredentialSourceOperator.
 	Source string
 
 	// Superseded is the registry row of the credential this one replaced, or
@@ -321,7 +321,7 @@ type Result struct {
 
 	// SupersededRetired reports that the superseded credential was deleted
 	// from Mailcow. It is false when there was none, when it was an
-	// operator's (Moov never deletes those, A-5), or when the delete failed -
+	// operator's (Muu never deletes those, A-5), or when the delete failed -
 	// in which case RetireErr says why and the credential is still live in
 	// Mailcow, recorded as superseded.
 	SupersededRetired bool
@@ -361,7 +361,7 @@ func (p *Provisioner) Provision(ctx context.Context, req Request) (Result, error
 	//
 	// The credential under test is the app password in direct mode, and the
 	// user's own password otherwise. Either way this is a real authenticated
-	// session against the Dovecot Moov will sync.
+	// session against the Dovecot Muu will sync.
 	credential := req.Password
 	direct := req.AppPassword != ""
 	if direct {
@@ -420,7 +420,7 @@ func (p *Provisioner) Provision(ctx context.Context, req Request) (Result, error
 	return res, nil
 }
 
-// NormalizeAddress is the one spelling of a mailbox address Moov stores:
+// NormalizeAddress is the one spelling of a mailbox address Muu stores:
 // trimmed and lower case. Mailcow lower-cases its usernames, so this is also
 // the spelling Mailcow knows the mailbox by.
 func NormalizeAddress(email string) string {

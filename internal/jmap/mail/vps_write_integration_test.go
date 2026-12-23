@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/jmap/mail"
-	"github.com/GrupoNU/moov/internal/store"
-	syncengine "github.com/GrupoNU/moov/internal/sync"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
+	"github.com/GrupoNU/muu/internal/store"
+	syncengine "github.com/GrupoNU/muu/internal/sync"
 )
 
 // The W1 end-to-end suite: Email/set operating a REAL Dovecot mailbox through
@@ -29,19 +29,19 @@ import (
 //   - the watcher's echo of our own writes converges without duplication or
 //     flapping.
 //
-// Environment: the same MOOV_IMAP_TEST_* / MOOV_TEST_DATABASE_URL variables
+// Environment: the same MUU_IMAP_TEST_* / MUU_TEST_DATABASE_URL variables
 // as every other integration suite (vps_integration_test.go documents them).
-// The test account MUST be the dedicated moov-test mailbox — it appends,
+// The test account MUST be the dedicated muu-test mailbox — it appends,
 // flags, moves and expunges real messages (its own; everything it creates is
 // removed on the way out).
 
 // w1Message renders a minimal unique test message.
 func w1Message(subject string) []byte {
 	return []byte(fmt.Sprintf(
-		"Message-ID: <%d@moov-w1.test>\r\n"+
+		"Message-ID: <%d@muu-w1.test>\r\n"+
 			"Date: %s\r\n"+
-			"From: W1 Suite <w1@moov-w1.test>\r\n"+
-			"To: Moov Test <moov-test@example.test>\r\n"+
+			"From: W1 Suite <w1@muu-w1.test>\r\n"+
+			"To: Muu Test <muu-test@example.test>\r\n"+
 			"Subject: %s\r\n"+
 			"MIME-Version: 1.0\r\n"+
 			"Content-Type: text/plain; charset=utf-8\r\n"+
@@ -51,7 +51,7 @@ func w1Message(subject string) []byte {
 }
 
 // rawMessageFlags reads a message's flags and keywords over a raw IMAP
-// connection, bypassing Moov entirely — the ground truth every "visible via
+// connection, bypassing Muu entirely — the ground truth every "visible via
 // raw IMAP" assertion compares against. ok is false when the UID is gone.
 func rawMessageFlags(ctx context.Context, t *testing.T, c imap.Client, mailbox string, uid imap.UID) (flags, keywords []string, ok bool) {
 	t.Helper()
@@ -121,7 +121,7 @@ func TestVPSIntegrationEmailSetWriteCore(t *testing.T) {
 	}
 
 	// One connector serves the syncer, the watcher and the write executor —
-	// the same topology cmd/moovd wires, minus the keyring (the test holds
+	// the same topology cmd/muud wires, minus the keyring (the test holds
 	// the password directly, environment-only).
 	connector := syncengine.ConnectorFunc(
 		func(cctx context.Context, _ store.Account, n int) ([]imap.Client, error) {
@@ -151,7 +151,7 @@ func TestVPSIntegrationEmailSetWriteCore(t *testing.T) {
 	}
 
 	// The fixture message, appended before the sync so one Run ingests it.
-	subject := fmt.Sprintf("moov-w1 fixture %d", time.Now().UnixNano())
+	subject := fmt.Sprintf("muu-w1 fixture %d", time.Now().UnixNano())
 	inboxUID, err := mut.Append(ctx, "INBOX", w1Message(subject), nil, time.Now())
 	if err != nil {
 		t.Fatalf("APPEND fixture: %v", err)
@@ -184,7 +184,7 @@ func TestVPSIntegrationEmailSetWriteCore(t *testing.T) {
 		t.Fatalf("initial sync: %v", err)
 	}
 
-	// The write path, wired exactly as cmd/moovd does.
+	// The write path, wired exactly as cmd/muud does.
 	exec, err := syncengine.NewWriteExecutor(f.store, connector, syncengine.WriteOptions{Logger: logger})
 	if err != nil {
 		t.Fatalf("NewWriteExecutor: %v", err)
@@ -195,7 +195,7 @@ func TestVPSIntegrationEmailSetWriteCore(t *testing.T) {
 		t.Fatalf("NewWriterAdapter: %v", err)
 	}
 	f.deps.Writer = writer
-	// One adapter serves every write contract, exactly as cmd/moovd wires it.
+	// One adapter serves every write contract, exactly as cmd/muud wires it.
 	// (Without Mailboxer, RegisterSetMethods panics since W2 — this fixture
 	// predates that panic and was caught by W3's full VPS rerun.)
 	f.deps.Mailboxer = writer
@@ -217,7 +217,7 @@ func TestVPSIntegrationEmailSetWriteCore(t *testing.T) {
 
 	// ---- AC: UNCHANGEDSINCE conflict surfaced as a per-record SetError -----
 	//
-	// A raw client changes the message AFTER Moov's snapshot and BEFORE any
+	// A raw client changes the message AFTER Muu's snapshot and BEFORE any
 	// sync pass, so the store's modseq is stale and the content genuinely
 	// differs — the exact race the conditional STORE exists for.
 	if _, err := rawClient.SelectQResync(ctx, "INBOX", 0, 0); err != nil {

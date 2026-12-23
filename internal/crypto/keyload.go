@@ -19,13 +19,13 @@ const (
 	// requires. Mixing the two forms in one list is rejected, because
 	// "<base64>,2:<base64>" reads as if the bare one were also id 2's peer
 	// while it is silently id 1.
-	EnvMasterKey = "MOOV_MASTER_KEY"
+	EnvMasterKey = "MUU_MASTER_KEY"
 
 	// EnvMasterKeyFile points at a file holding what EnvMasterKey would hold.
 	// It is the form to prefer in production: a Docker secret or a mounted
 	// file does not appear in `docker inspect`, in a crash dump of the
 	// environment, or in a child process's /proc/<pid>/environ.
-	EnvMasterKeyFile = "MOOV_MASTER_KEY_FILE"
+	EnvMasterKeyFile = "MUU_MASTER_KEY_FILE"
 )
 
 // LoadKeyring builds the process keyring from the environment.
@@ -36,7 +36,7 @@ const (
 // it matters.
 //
 // Setting neither is also an error. There is no default key, no key generated
-// at startup and no unencrypted fallback: Moov holds credentials that let it
+// at startup and no unencrypted fallback: Muu holds credentials that let it
 // read someone's mail, and starting without the means to protect them is not a
 // degraded mode worth having.
 func LoadKeyring() (*Keyring, error) {
@@ -66,7 +66,7 @@ func LoadKeyring() (*Keyring, error) {
 		}
 		return kr, nil
 	default:
-		return nil, fmt.Errorf("%w: set %s or %s (generate one with `moovctl key generate`)",
+		return nil, fmt.Errorf("%w: set %s or %s (generate one with `muuctl key generate`)",
 			ErrNoKey, EnvMasterKey, EnvMasterKeyFile)
 	}
 }
@@ -125,7 +125,7 @@ func ParseKeyring(s string) (*Keyring, error) {
 }
 
 // EncodeKey renders key material in the form the environment expects. Used by
-// `moovctl key generate` and by tests; never used on a loaded key, whose
+// `muuctl key generate` and by tests; never used on a loaded key, whose
 // material this package does not keep.
 func EncodeKey(material []byte) string {
 	return base64.StdEncoding.EncodeToString(material)

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 
 import { BrandingProvider } from "../../branding/BrandingProvider";
 import { I18nProvider } from "../../i18n/I18nProvider";
-import { MOOV_DEFAULT_BRANDING } from "../../branding/branding";
+import { MUU_DEFAULT_BRANDING } from "../../branding/branding";
 import { derivePalette, deriveSplashColors, hexToOklch } from "../../branding/palette";
 import type { BrandAdminDoc, BrandColorField } from "../../branding/adminApi";
 import { BrandSection, type BrandSectionProps } from "./BrandSection";
@@ -79,7 +79,7 @@ function renderSection(
   render(
     /* An explicit `branding` short-circuits the provider's fetch, so these
        tests exercise the SECTION rather than the transport. */
-    <BrandingProvider branding={MOOV_DEFAULT_BRANDING}>
+    <BrandingProvider branding={MUU_DEFAULT_BRANDING}>
       <I18nProvider locale="es">
         <BrandSection
           doc={{ ...DOC, ...docOverrides }}
@@ -323,7 +323,7 @@ describe("the colour picker, and the preview that must not escape its box", () =
     const hex = screen.getByLabelText("Color principal, en hexadecimal");
     await user.clear(hex);
     await user.type(hex, "#5b5bd6");
-    // Moov's own primary passes in light and is lifted in dark; the light
+    // Muu's own primary passes in light and is lifted in dark; the light
     // notice must not appear, or the notice means nothing.
     expect(screen.queryByText(/se oscureció a/)).not.toBeInTheDocument();
   });
@@ -463,7 +463,7 @@ describe("the gradient follows the primary until somebody chooses otherwise", ()
     await user.tab();
 
     // An empty primary is a half-typed hex, not an instruction — clearing it
-    // would silently hand the whole brand back to Moov's indigo.
+    // would silently hand the whole brand back to Muu's indigo.
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByText("Ingresá un color como #5b5bd6.")).toBeInTheDocument();
   });
@@ -561,7 +561,7 @@ describe("the effective accents, beside the colour that was chosen", () => {
      * never render: the two themes pull in opposite directions — the accent
      * must clear 4.5:1 against white AND against #151824 — and an exhaustive
      * sweep of the sRGB cube at 17-step resolution found ZERO colours that
-     * satisfy both untouched. Moov's own #5b5bd6 reads at 3.29:1 on the dark
+     * satisfy both untouched. Muu's own #5b5bd6 reads at 3.29:1 on the dark
      * surfaces and is raised to #6f73f0.
      *
      * So EVERY brand sees at least one adjustment sentence, which is why the

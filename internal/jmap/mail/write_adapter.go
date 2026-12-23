@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	syncengine "github.com/GrupoNU/moov/internal/sync"
+	syncengine "github.com/GrupoNU/muu/internal/sync"
 )
 
 // The sync-engine-backed implementation of EmailWriter.

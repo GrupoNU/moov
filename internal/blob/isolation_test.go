@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Test isolation for a SHARED database.
@@ -78,7 +78,7 @@ func (a *atomic64) next() int64 {
 	return a.n
 }
 
-// isolatedSchemaDSN creates a dedicated schema for one test, migrates the Moov
+// isolatedSchemaDSN creates a dedicated schema for one test, migrates the Muu
 // schema into it, and returns a DSN whose connections default to it.
 //
 // The schema is dropped when the test finishes, so a run leaves the database as
@@ -161,7 +161,7 @@ func uniqueSchemaName(t *testing.T) string {
 	if len(safe) > maxBase {
 		safe = safe[:maxBase]
 	}
-	return fmt.Sprintf("moovtest_%s_%d_%d", safe, time.Now().UnixNano(), schemaCounter.next())
+	return fmt.Sprintf("muutest_%s_%d_%d", safe, time.Now().UnixNano(), schemaCounter.next())
 }
 
 // dsnWithSearchPath returns dsn with search_path pinned to schema.

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/GrupoNU/moov/internal/branding"
+	"github.com/GrupoNU/muu/internal/branding"
 )
 
 // Host binding: each mail domain has exactly one door.
@@ -24,7 +24,7 @@ import (
 // Because it runs per request against the CURRENT binding, a session obtained
 // through the wrong host before the binding existed stops working on its next
 // request. The binding rides the branding store's cache (same TTL, dropped on
-// every admin write), so `moovctl branding set -domains` takes effect within
+// every admin write), so `muuctl branding set -domains` takes effect within
 // a minute without a restart, like every other branding change.
 //
 // The order is what keeps the mapping private: Basic validates the password

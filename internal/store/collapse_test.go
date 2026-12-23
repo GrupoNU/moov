@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The collapsed repertoire (L3 epic E1): correctness, paging, and the plan

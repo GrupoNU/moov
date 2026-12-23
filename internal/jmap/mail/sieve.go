@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // SieveScript (RFC 9661) — the standard surface over the account's script
@@ -27,7 +27,7 @@ import (
 //     unknownMethod (the J3 rule). Never silent: this paragraph and the
 //     conformance test are the record.
 //   - SieveScript/queryChanges: same refusal, same reason (§5.6).
-//   - The managed script ("moov") is served by /get and may be activated or
+//   - The managed script ("muu") is served by /get and may be activated or
 //     deactivated, but update and destroy answer `forbidden` — RFC 9661 §4:
 //     the script materializing the VacationResponse "MUST NOT ... be
 //     destroyed or have its content updated by the SieveScript/set method".
@@ -329,7 +329,7 @@ func (d *Deps) sieveUpdateOne(ctx context.Context, accountID int64, rawID string
 		// be destroyed or have its content updated ... Any such request MUST
 		// be rejected with a 'forbidden' SetError."
 		return &setError{Type: setErrForbidden,
-			Description: "the moov script is server-managed (RFC 9661 §4): " +
+			Description: "the muu script is server-managed (RFC 9661 §4): " +
 				"edit filters and the vacation response through their own settings"}
 	}
 	var args sieveCreateArgs
@@ -367,7 +367,7 @@ func (d *Deps) sieveDestroyOne(ctx context.Context, accountID int64, rawID strin
 	}
 	if managedExists && id == managedID {
 		return &setError{Type: setErrForbidden,
-			Description: "the moov script is server-managed (RFC 9661 §4) and cannot be destroyed"}
+			Description: "the muu script is server-managed (RFC 9661 §4) and cannot be destroyed"}
 	}
 	if err := d.Sieve.DestroyScript(ctx, accountID, id); err != nil {
 		return sieveSetError(err)
@@ -454,7 +454,7 @@ func sieveSetError(err error) *setError {
 	switch {
 	case errors.Is(err, ErrSieveManaged):
 		return &setError{Type: setErrForbidden,
-			Description: "the moov script is server-managed (RFC 9661 §4)"}
+			Description: "the muu script is server-managed (RFC 9661 §4)"}
 	case errors.Is(err, ErrSieveScriptActive):
 		// §2.4 sieveIsActive, plus its rule: "The active SieveScript MUST
 		// NOT be destroyed unless it is first deactivated in a separate

@@ -216,7 +216,7 @@
  * The heights are mirrored in BrandMark.tsx as SIZE_HEIGHTS, for the `height`
  * attribute that reserves the box pre-load. A test pins the two together.
  *
- * The GLYPH is deliberately not shape-driven: Moov's own mark is square by
+ * The GLYPH is deliberately not shape-driven: Muu's own mark is square by
  * construction and is drawn beside its name already, so it keeps the sizes it
  * has always had. Changing them would restyle the default brand — what MOST
  * installations see — to fix a problem the default does not have.

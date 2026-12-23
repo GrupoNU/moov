@@ -1,5 +1,5 @@
 <!--
-Thanks for contributing to Moov Mail.
+Thanks for contributing to Muu.
 
 Keep the pull request focused: one logical change. A refactor bundled with a bug
 fix is two pull requests.
@@ -34,7 +34,7 @@ that is the project's testing policy, not a formality.
 <!-- Tick these deliberately. They are the rules a reviewer will check first. -->
 
 - [ ] Mailcow is not modified and its mail store on disk is not touched — everything goes through IMAP, SMTP, Sieve or the API
-- [ ] Moov's store remains reconstructible from Dovecot
+- [ ] Muu's store remains reconstructible from Dovecot
 - [ ] `go-imap` is not imported outside `internal/imap`
 - [ ] N/A — this change does not touch the engine
 

@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/branding"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/branding"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Tests for the host binding (hostbinding.go): each mail domain has exactly
@@ -165,12 +165,12 @@ func TestSessionAdvertisesTheDeclaredHost(t *testing.T) {
 		host, user string
 		wantPrefix string
 	}{
-		{"declared host", true, hbAcmeHost, hbAna, "https://mail.acme.example/moov/"},
-		{"generic host", true, hbDemoHost, "user@example.com", "https://demo.example/moov/"},
-		{"nothing bound: configuration as before", false, hbAcmeHost, hbAna, "https://demo.example/moov/"},
+		{"declared host", true, hbAcmeHost, hbAna, "https://mail.acme.example/muu/"},
+		{"generic host", true, hbDemoHost, "user@example.com", "https://demo.example/muu/"},
+		{"nothing bound: configuration as before", false, hbAcmeHost, hbAna, "https://demo.example/muu/"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			fx := newHostBindingServer(t, tc.bind, func(c *Config) { c.BaseURL = "https://demo.example/moov" })
+			fx := newHostBindingServer(t, tc.bind, func(c *Config) { c.BaseURL = "https://demo.example/muu" })
 			w := fx.req(http.MethodGet, PathWellKnown, tc.host, tc.user, testPassword, "")
 			if w.Code != http.StatusOK {
 				t.Fatalf("status = %d\n%s", w.Code, w.Body.String())

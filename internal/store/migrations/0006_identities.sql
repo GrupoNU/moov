@@ -1,4 +1,4 @@
--- Moov Mail — migration 0006: editable identities (RFC 8621 §6).
+-- Muu — migration 0006: editable identities (RFC 8621 §6).
 --
 -- W3 served ONE identity per account, computed on the fly from the caller's
 -- address: `{id:"primary", name: <email>, email: <email>, signatures: ""}`.
@@ -63,7 +63,7 @@
 -- internal/store's).
 --
 -- Making the DDL idempotent is the narrow fix: it costs nothing in production,
--- where migrations run once at moovd startup, and it removes a flaky failure
+-- where migrations run once at muud startup, and it removes a flaky failure
 -- that has nothing to teach. The backfill below is guarded separately, by the
 -- NOT EXISTS predicate in its SELECT.
 CREATE TABLE IF NOT EXISTS identities (
@@ -94,7 +94,7 @@ CREATE TABLE IF NOT EXISTS identities (
     -- §6 textSignature / htmlSignature, both "String (default: "")".
     --
     -- html_signature is stored SANITIZED, never raw (identity.go documents the
-    -- threat model: this is content Moov transmits, so the sanitizer runs on
+    -- threat model: this is content Muu transmits, so the sanitizer runs on
     -- the way IN and the database never holds a script the send path could
     -- pick up).
     text_signature text       NOT NULL DEFAULT '',

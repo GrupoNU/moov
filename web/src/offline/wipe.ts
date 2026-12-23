@@ -6,7 +6,7 @@
  *
  * `auth/session.ts` keeps the credential in sessionStorage precisely so a user
  * on a shared machine leaves nothing behind. The offline layer then undid that:
- * the `moov-offline` database held mailbox lists, 200 headers per folder, the
+ * the `muu-offline` database held mailbox lists, 200 headers per folder, the
  * last 100 message bodies, the address index and the outbox — in clear, on
  * disk, with no TTL — and sign-out erased only the credential. The next person
  * at a kiosk could read it all from DevTools.
@@ -62,12 +62,12 @@ import { DB_NAME, defaultFactory, deleteDatabase, type IdbFactory } from "./idb"
  */
 export const ACCOUNT_LOCAL_KEYS: readonly string[] = [
   // Free-text queries: "from:lawyer@…", a colleague's name. Account content.
-  "moov.search.recent",
+  "muu.search.recent",
   // Label names and colours, plus labels created on this browser. Account
   // content, and the prefs migration would push them into the NEXT account.
-  "moov.labels.v1",
+  "muu.labels.v1",
   // The autocomplete opt-out mirror. Same migration hazard as the labels.
-  "moov.addressAutocomplete.v1",
+  "muu.addressAutocomplete.v1",
   // "The Sent scan already ran" — false the moment the index is deleted.
   ADDRESS_SCAN_DONE_KEY,
 ];
@@ -90,7 +90,7 @@ export interface WipeTargets {
 }
 
 /** The service worker's own cache-name prefix (`public/sw.js`). */
-const SW_CACHE_PREFIX = "moov-";
+const SW_CACHE_PREFIX = "muu-";
 
 /** The shell and offline page the worker precaches; see `public/sw.js`. */
 const SHELL_PATHS = new Set(["/index.html", "/offline.html"]);

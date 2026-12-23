@@ -11,10 +11,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/blob"
-	"github.com/GrupoNU/moov/internal/jmap"
-	"github.com/GrupoNU/moov/internal/parser"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/blob"
+	"github.com/GrupoNU/muu/internal/jmap"
+	"github.com/GrupoNU/muu/internal/parser"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The store-backed implementation of the reader contracts.
@@ -57,7 +57,7 @@ func NewDeps(st *store.Store, blobs *blob.Store, limits jmap.Limits) (*Deps, err
 	// The identity surface (RFC 8621 §6) is its own adapter rather than another
 	// face of `a`, because it is the one reader that also WRITES (Identity/set
 	// stores a signature) and so takes a change notifier. Constructed without
-	// one here; cmd/moovd builds its own with the broker attached so a save
+	// one here; cmd/muud builds its own with the broker attached so a save
 	// pushes an SSE StateChange.
 	identities, err := NewIdentityAdapter(st, nil)
 	if err != nil {
@@ -65,7 +65,7 @@ func NewDeps(st *store.Store, blobs *blob.Store, limits jmap.Limits) (*Deps, err
 	}
 	// The preference surface (L3 epic E0), for the same reason and with the
 	// same shape: a reader that also writes, so it takes a notifier, and
-	// cmd/moovd replaces this one with a broker-attached build.
+	// cmd/muud replaces this one with a broker-attached build.
 	prefs, err := NewPrefsAdapter(st, nil)
 	if err != nil {
 		return nil, err

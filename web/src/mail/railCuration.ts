@@ -108,7 +108,7 @@ const HIDDEN_BY_DEFAULT: readonly string[] = [
   "junk e-mail",
   "junk email",
   "correo no deseado",
-  // Outlook's "detected items", and the leftover an early Moov snooze made.
+  // Outlook's "detected items", and the leftover an early Muu snooze made.
   "elementos detectados",
   "pospuesto",
 ].map(normalizeFolderName);

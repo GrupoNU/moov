@@ -1,10 +1,10 @@
 // Package credcheck decides what to do when Mailcow refuses the credential
-// Moov stored for an account (docs/specs/L2-credential-lifecycle.md §4.3,
+// Muu stored for an account (docs/specs/L2-credential-lifecycle.md §4.3,
 // decision A-3: diagnose, do not self-heal).
 //
 // # Why a protocol refusal is never enough
 //
-// Every protocol Moov speaks with the stored app password — IMAP for sync and
+// Every protocol Muu speaks with the stored app password — IMAP for sync and
 // writes, SMTP for the outbox, ManageSieve for filters — can answer "no". The
 // answer is weak evidence: Mailcow's Lua passdb
 // (data/conf/dovecot/auth/passwd-verify.lua) turns most backend failures (an
@@ -24,7 +24,7 @@
 //     the answer in accounts.credential_state. It NEVER mints:
 //     registered app password gone or deactivated → revoked (the sessions
 //     end; it was an administrator's revocation); a scope missing →
-//     needs-scope (the fix is `moovctl account rotate-credential`); the
+//     needs-scope (the fix is `muuctl account rotate-credential`); the
 //     mailbox disabled → mailbox-inactive; the API unreachable → unknown,
 //     and nothing changes. A credential the API says is fine is left alone.
 //
@@ -35,7 +35,7 @@
 // password) brings the account back without an operator command.
 //
 // The Gate is the other half: dialers ask it before they log in, so an
-// account Moov already knows to be revoked stops logging in — the account
+// account Muu already knows to be revoked stops logging in — the account
 // stops syncing and Mailcow's fail2ban is not fed one refused login per
 // reconnect.
 package credcheck

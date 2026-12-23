@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 import { BrandingProvider } from "../branding/BrandingProvider";
-import { MOOV_DEFAULT_BRANDING, type Branding } from "../branding/branding";
+import { MUU_DEFAULT_BRANDING, type Branding } from "../branding/branding";
 import { I18nProvider, useTranslation } from "./I18nProvider";
 
 /**
@@ -16,7 +16,7 @@ import { I18nProvider, useTranslation } from "./I18nProvider";
  */
 
 const AREA: Branding = {
-  ...MOOV_DEFAULT_BRANDING,
+  ...MUU_DEFAULT_BRANDING,
   name: "Área Mail",
   shortName: "Área",
   isDefault: false,
@@ -44,7 +44,7 @@ function renderIn(branding: Branding, locale: "en" | "es"): void {
 }
 
 describe("t is bound to the host's brand", () => {
-  it("says the customer's name in Spanish, not Moov", () => {
+  it("says the customer's name in Spanish, not Muu", () => {
     renderIn(AREA, "es");
 
     expect(screen.getByTestId("out")).toHaveTextContent(
@@ -53,10 +53,10 @@ describe("t is bound to the host's brand", () => {
     expect(screen.getByTestId("rules")).toHaveTextContent(
       "Activar las reglas de Área Mail",
     );
-    expect(screen.getByTestId("out").textContent).not.toContain("Moov");
+    expect(screen.getByTestId("out").textContent).not.toContain("Muu");
   });
 
-  it("says the customer's name in English, not Moov", () => {
+  it("says the customer's name in English, not Muu", () => {
     renderIn(AREA, "en");
 
     expect(screen.getByTestId("out")).toHaveTextContent("Área Mail is not answering right now");
@@ -70,27 +70,27 @@ describe("t is bound to the host's brand", () => {
 
   /**
    * The login screen's outer `I18nProvider` renders ABOVE `BrandingProvider`,
-   * so `t` has to work with no brand in scope. It resolves to Moov's own name
-   * there, which is right: an unbranded install IS Moov.
+   * so `t` has to work with no brand in scope. It resolves to Muu's own name
+   * there, which is right: an unbranded install IS Muu.
    */
-  it("falls back to Moov's own name when no brand is mounted", () => {
+  it("falls back to Muu's own name when no brand is mounted", () => {
     render(
       <I18nProvider locale="en">
         <Probe />
       </I18nProvider>,
     );
-    expect(screen.getByTestId("out")).toHaveTextContent("Moov Mail is not answering right now");
+    expect(screen.getByTestId("out")).toHaveTextContent("Muu is not answering right now");
   });
 
   it("re-renders the strings when the brand changes", () => {
     const { rerender } = render(
       <I18nProvider locale="en">
-        <BrandingProvider branding={MOOV_DEFAULT_BRANDING}>
+        <BrandingProvider branding={MUU_DEFAULT_BRANDING}>
           <Probe />
         </BrandingProvider>
       </I18nProvider>,
     );
-    expect(screen.getByTestId("out")).toHaveTextContent("Moov Mail");
+    expect(screen.getByTestId("out")).toHaveTextContent("Muu");
 
     rerender(
       <I18nProvider locale="en">
@@ -100,6 +100,6 @@ describe("t is bound to the host's brand", () => {
       </I18nProvider>,
     );
     expect(screen.getByTestId("out")).toHaveTextContent("Área Mail");
-    expect(screen.getByTestId("out").textContent).not.toContain("Moov");
+    expect(screen.getByTestId("out").textContent).not.toContain("Muu");
   });
 });

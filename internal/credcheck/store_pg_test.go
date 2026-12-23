@@ -12,11 +12,11 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib" // database/sql driver for the migrations
 
-	"github.com/GrupoNU/moov/internal/credcheck"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/credcheck"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
-const testDBEnv = "MOOV_TEST_DATABASE_URL"
+const testDBEnv = "MUU_TEST_DATABASE_URL"
 
 func openStore(t *testing.T) *store.Store {
 	t.Helper()

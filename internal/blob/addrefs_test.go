@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/GrupoNU/moov/internal/blob"
+	"github.com/GrupoNU/muu/internal/blob"
 )
 
 // AddRefs: the batched reference path E6 added.

@@ -6,7 +6,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The account_prefs table (migration 0007) against a real PostgreSQL 17, plus

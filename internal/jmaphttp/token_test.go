@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Tests for the scoped short-lived token mechanism (token.go).

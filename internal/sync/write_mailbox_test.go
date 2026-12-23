@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The folder half of the write executor (W2). Same split as W1's suite — fake

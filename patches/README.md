@@ -1,12 +1,12 @@
 # go-imap patch set
 
-Moov vendors `github.com/emersion/go-imap/v2` and carries three local patches
+Muu vendors `github.com/emersion/go-imap/v2` and carries three local patches
 against it. This directory holds them, records where each one came from, and
 documents the procedure for bumping the pin without losing them.
 
 The rule this implements is L2 §2.2. The evidence behind every patch is spike
 S2 (`spikes/s2-goimap/RESULTS.md`), which validated the library against the
-production Mailcow/Dovecot 2.3.21.1 that Moov actually targets.
+production Mailcow/Dovecot 2.3.21.1 that Muu actually targets.
 
 ## The pin
 
@@ -26,7 +26,7 @@ with the major-version path suffix (S2 H2):
 go: github.com/emersion/go-imap/v2@v2: no matching versions for query "v2"
 ```
 
-There is no released tag with the client-side extensions Moov needs, so the
+There is no released tag with the client-side extensions Muu needs, so the
 branch tip is the only option and it must be named by commit.
 
 ## The patches
@@ -34,8 +34,8 @@ branch tip is the only option and it must be named by commit.
 | # | Patch | Origin | Upstream status |
 |---|---|---|---|
 | 0001 | `0001-pr757-imapclient-qresync.patch` | Upstream [PR #757](https://github.com/emersion/go-imap/pull/757) | **Open**, not merged |
-| 0002 | `0002-notify-encoder-rfc5465.patch` | Written by Moov | **Not yet submitted** — submission package prepared, awaiting maintainer review: `docs/upstream/go-imap-0002-notify.md` |
-| 0003 | `0003-expose-condstore-modified.patch` | Written by Moov | **Not yet submitted** — submission package prepared, awaiting maintainer review: `docs/upstream/go-imap-0003-modified.md` |
+| 0002 | `0002-notify-encoder-rfc5465.patch` | Written by Muu | **Not yet submitted** — submission package prepared, awaiting maintainer review: `docs/upstream/go-imap-0002-notify.md` |
+| 0003 | `0003-expose-condstore-modified.patch` | Written by Muu | **Not yet submitted** — submission package prepared, awaiting maintainer review: `docs/upstream/go-imap-0003-modified.md` |
 
 The two `docs/upstream/` notes are the handoff for the actual submission: the
 problem stated against the RFC, the reproduction against a real Dovecot, the
@@ -53,7 +53,7 @@ and `imapclient/fetch.go`, and 0003 touches `imapclient/fetch.go` again. Applyin
 `UTF8=ACCEPT`, `METADATA` and `METADATA-SERVER`, so `Enable(CapQResync)` fails
 client-side before a single byte reaches the server (S2 T2e). Without QRESYNC
 there is no `SELECT (QRESYNC …)` and no `VANISHED`, which means no incremental
-resync — the core of the Moov sync engine.
+resync — the core of the Muu sync engine.
 
 **What it adds.** `FetchOptions.Vanished`, `SelectOptions.QResync`,
 `QResyncOptions`, `SeqMatchData`, `SelectData.VanishedUIDs`,
@@ -69,7 +69,7 @@ delta, `SelectData.VanishedUIDs` correct, and the `Vanished` handler firing for
 
 **Risk.** This is an unmerged PR carrying a core code path. If upstream merges
 it in a different shape, patch 0001 disappears and the code in `internal/imap`
-adapts to the merged API. If upstream rejects it, Moov keeps carrying it.
+adapts to the merged API. If upstream rejects it, Muu keeps carrying it.
 Either way the encapsulation rule (ADR-001, `internal/imap/doc.go`) is what
 keeps the blast radius to one package.
 
@@ -97,7 +97,7 @@ all**. Toggling `\Flagged` moves neither `MESSAGES` nor `UNSEEN`, so with no
 report. S2 T4 measured it directly: `HIGHESTMODSEQ` present 3/3 with the
 keyword, 0/2 without, and the flag-change event missing entirely in the second
 case. Shipping on the stock encoder means another client marking a message read
-is invisible to Moov until an unrelated event happens to reveal it.
+is invisible to Muu until an unrelated event happens to reveal it.
 
 **Verified wire forms.** Both patched outputs are byte-identical to the
 commands S2 confirmed by hand against Dovecot 2.3.21.1:
@@ -123,7 +123,7 @@ the `default` branch that discards unknown codes. The caller sees `err == nil`
 and zero FETCH responses — indistinguishable from complete success (S2 T2b).
 
 For a mail sync engine that is a data-corruption bug, not an inconvenience: the
-optimistic-concurrency write silently no-ops, Moov records the flag as applied,
+optimistic-concurrency write silently no-ops, Muu records the flag as applied,
 and its state diverges from Dovecot's. It only happens under concurrent
 modification, so ordinary testing does not surface it.
 
@@ -206,7 +206,7 @@ asserting bytes that Dovecot rejects.
    git clone --branch v2 https://github.com/emersion/go-imap.git /tmp/goimap
    cd /tmp/goimap && git checkout <new commit>
    # apply the old patch, resolve, then:
-   git diff -- <touched files> > /path/to/moov/patches/000N-....patch
+   git diff -- <touched files> > /path/to/muu/patches/000N-....patch
    ```
 
 4. **Re-run the unit gate.** `go test ./internal/imap/...` — the patch-set test
@@ -219,7 +219,7 @@ asserting bytes that Dovecot rejects.
    variables; the S2 scenarios are Go tests there now.
 
    ```sh
-   MOOV_IMAP_TEST_HOST=dovecot MOOV_IMAP_TEST_USER=… MOOV_IMAP_TEST_PASSWORD=… \
+   MUU_IMAP_TEST_HOST=dovecot MUU_IMAP_TEST_USER=… MUU_IMAP_TEST_PASSWORD=… \
      go test ./internal/imap/ -run Integration -v
    ```
 

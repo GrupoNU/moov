@@ -13,12 +13,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/accounts"
-	"github.com/GrupoNU/moov/internal/blob"
-	"github.com/GrupoNU/moov/internal/jmap"
-	"github.com/GrupoNU/moov/internal/mailcow"
-	"github.com/GrupoNU/moov/internal/provision"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/accounts"
+	"github.com/GrupoNU/muu/internal/blob"
+	"github.com/GrupoNU/muu/internal/jmap"
+	"github.com/GrupoNU/muu/internal/mailcow"
+	"github.com/GrupoNU/muu/internal/provision"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The TRANSPORT half of contract §6 M1. The state machine's own criteria are
@@ -777,7 +777,7 @@ func TestBodyLimitsOfSection22(t *testing.T) {
 
 // TestRequestIDIsEchoedOrMintedAndReachesTheAudit is §2.2's correlation rule,
 // and it is checked on BOTH sides: a consumer chasing a request needs the id
-// in the response AND in Moov's audit row, or the two logs cannot be joined.
+// in the response AND in Muu's audit row, or the two logs cannot be joined.
 func TestRequestIDIsEchoedOrMintedAndReachesTheAudit(t *testing.T) {
 	t.Parallel()
 	h := newAccountsServer(t)
@@ -1172,7 +1172,7 @@ func TestM1e_TheSessionCarriesReadOnlyInBothPlaces(t *testing.T) {
 				if acct.IsReadOnly != tc.readOnly {
 					t.Errorf("isReadOnly = %t, want %t", acct.IsReadOnly, tc.readOnly)
 				}
-				raw, ok := acct.AccountCapabilities["https://moov.email/ns/prefs"]
+				raw, ok := acct.AccountCapabilities["https://github.com/GrupoNU/muu/ns/prefs"]
 				if !ok {
 					t.Fatal("the prefs account capability is missing")
 				}

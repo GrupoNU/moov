@@ -3,16 +3,16 @@ package credcheck
 import (
 	"errors"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/sieve"
-	"github.com/GrupoNU/moov/internal/submit"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/sieve"
+	"github.com/GrupoNU/muu/internal/submit"
 )
 
 // Protocol is the protocol on which a refusal was observed. The values are
 // also the registry's scope names.
 type Protocol string
 
-// The protocols Moov speaks with an account's stored credential.
+// The protocols Muu speaks with an account's stored credential.
 const (
 	ProtocolIMAP  Protocol = "imap"
 	ProtocolSMTP  Protocol = "smtp"

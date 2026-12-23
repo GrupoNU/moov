@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // VacationResponse (RFC 8621 §8) — the singleton, materialized as the
@@ -25,7 +25,7 @@ import (
 //   - restrictToContacts does NOT exist on this surface. RFC 8621 §8 defines
 //     exactly seven properties (id, isEnabled, fromDate, toDate, subject,
 //     textBody, htmlBody) — Gmail's contacts-only option is an extension,
-//     and Moov has no contacts subsystem to honor it with. The property is
+//     and Muu has no contacts subsystem to honor it with. The property is
 //     therefore neither advertised nor accepted: a client sending it gets
 //     §5.3's invalidProperties, never store-and-ignore. Recorded decision.
 //   - Timezone: fromDate/toDate are §8 UTCDates, honored to the second in
@@ -296,7 +296,7 @@ func applyVacationPatch(current VacationValue, raw json.RawMessage) (*VacationVa
 			fail(property, `id is server-set: the VacationResponse object is "`+vacationID+`"`)
 		case "restrictToContacts":
 			// The recorded decision (package comment): not an RFC 8621 §8
-			// property, and Moov has no contacts subsystem — refused, never
+			// property, and Muu has no contacts subsystem — refused, never
 			// silently absorbed.
 			fail(property, "restrictToContacts is not part of RFC 8621 §8 and this server has no "+
 				"contacts subsystem to honor it; the property is not supported")

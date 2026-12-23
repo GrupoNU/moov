@@ -63,7 +63,7 @@ func NormalizeSubject(subject string) (key string, isReply bool) {
 			break
 		}
 		s = stripped
-		// A list tag is NOT a reply marker: "[moov-dev] release plan" is an
+		// A list tag is NOT a reply marker: "[muu-dev] release plan" is an
 		// original post. Only Re:/Fwd:-class tokens mark a reply.
 		if marker {
 			isReply = true
@@ -85,7 +85,7 @@ func NormalizeSubject(subject string) (key string, isReply bool) {
 // replyPrefixes are the reply/forward tokens, lowercased and without their
 // trailing colon.
 //
-// The list is multilingual on purpose. Moov's reference installation is
+// The list is multilingual on purpose. Muu's reference installation is
 // Spanish/English (the same reason the FTS configuration is 'simple' rather
 // than a single stemmer, migration 0002), and a Spanish "RV:" or a German
 // "AW:" is exactly as automatic as "Re:". Missing one costs a split thread,
@@ -117,7 +117,7 @@ func stripOnePrefix(s string) (rest string, replyMarker bool, ok bool) {
 		return s, false, false
 	}
 
-	// A bracketed list tag: "[moov-dev] subject". Only at the very start, and
+	// A bracketed list tag: "[muu-dev] subject". Only at the very start, and
 	// only when it closes — an unmatched "[" is part of the subject.
 	if s[0] == '[' {
 		if end := strings.IndexByte(s, ']'); end > 0 {

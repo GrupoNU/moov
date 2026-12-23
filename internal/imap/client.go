@@ -55,7 +55,7 @@ type Client interface {
 	// SelectResult.VanishedUIDs, and the changed ones as unilateral FETCHes.
 	//
 	// Passing uidValidity 0 or modSeq 0 selects the mailbox plainly, which is
-	// the correct call for a mailbox Moov has never synced.
+	// the correct call for a mailbox Muu has never synced.
 	//
 	// A UIDVALIDITY that no longer matches is reported in the result rather
 	// than as an error: it is an expected, recoverable condition that means
@@ -242,7 +242,7 @@ const (
 // NOTIFY, METADATA, SPECIAL-USE and LIST-STATUS are deliberately NOT required:
 // each has a documented, correct degradation (per-mailbox IDLE, labels in the
 // store, heuristic role detection, a second STATUS round trip), and requiring
-// them would lock Moov to Dovecot when the protocol does not.
+// them would lock Muu to Dovecot when the protocol does not.
 var requiredCapabilities = []string{CapCondStore, CapQResync, CapIdle}
 
 // Errors this package returns. They are sentinels so the sync engine can

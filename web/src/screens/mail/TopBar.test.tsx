@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
  * check over the exact regression it was written to catch.
  *
  * So the invariant is asserted where it is true: the three numbers Gmail's
- * geometry is built from must be in the file. The review measured Moov's box
+ * geometry is built from must be in the file. The review measured Muu's box
  * at x215-640 (~425 px, flush against the wordmark) against Gmail's x250-810
  * (~560 px, a gap after the brand), and the fix is a ratio with a floor and a
  * ceiling rather than a fixed width.

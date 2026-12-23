@@ -8,13 +8,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Migration 0012 and the store methods behind the accounts API (epic M1),
 // against a real PostgreSQL 17. What is proven here is what the Go API cannot
 // see: the schema objects exist with the shape the store expects, the
-// replay-safety of the migration (moovd runs Migrate on every start), the
+// replay-safety of the migration (muud runs Migrate on every start), the
 // compare-and-set semantics of MarkAccountDeleting, and the survival of an
 // export row after its account is gone.
 
@@ -116,7 +116,7 @@ func TestAccountFactsAndTransitions(t *testing.T) {
 		Record: store.CredentialRecord{
 			MailcowAppPasswordID: &appID, Mailbox: acct.Email,
 			Scopes: []string{store.ScopeIMAP, store.ScopeSMTP, store.ScopeSieve},
-			Source: store.CredentialSourceMoov,
+			Source: store.CredentialSourceMuu,
 		},
 	}); err != nil {
 		t.Fatalf("SwapCredential: %v", err)
@@ -472,7 +472,7 @@ func TestForEachAccountMessageOrdersByMailboxThenUID(t *testing.T) {
 
 // AUTHZ-6 (security audit 2026-12-15): which accounts the accounts API may
 // act on at all. Migration 0014 adds the fact; an account provisioned by
-// `moovctl account add` - a human mailbox - must read as NOT managed, and
+// `muuctl account add` - a human mailbox - must read as NOT managed, and
 // only the API's own create (or an operator's explicit grant) flips it.
 func TestAccountAPIManagedFact(t *testing.T) {
 	s := testStore(t)

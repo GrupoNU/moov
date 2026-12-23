@@ -66,7 +66,7 @@ export function collectLicenses({ packageDirs, outDir }) {
   writeFileSync(
     join(outDir, "PACKAGES.txt"),
     [
-      "# npm packages bundled into the Moov PWA (name version license),",
+      "# npm packages bundled into the Muu PWA (name version license),",
       "# with the license files shipped next to this file.",
       ...rows,
       "",

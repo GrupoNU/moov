@@ -21,7 +21,7 @@ type ScriptInfo struct {
 	Active bool
 }
 
-// Client is the ManageSieve surface the rest of Moov sees. One command
+// Client is the ManageSieve surface the rest of Muu sees. One command
 // stream; NOT safe for concurrent use (doc.go).
 type Client interface {
 	// Connect dials the server, negotiates STARTTLS (refusing a server that

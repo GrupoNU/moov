@@ -16,12 +16,12 @@
 | Bulwark source | **Full clone of `github.com/bulwarkmail/webmail`** (v1.9.2, `5dcef71`), read exhaustively: `lib/jmap/client.ts` (320 KB / 8,042 lines), `stores/email-store.ts` (210 KB / 4,690 lines), all 33 `components/settings/*.tsx`, `stores/settings-store.ts` (63 KB), `lib/sieve/{generator,parser}.ts`, all hooks, `public/sw.js`, `locales/`, `e2e/`, `integration/`, `CHANGELOG.md`, `FEATURES.md` | **High** — direct source |
 | Bulwark runtime | Playwright against the pilot's Bulwark instance + `curl` of `/api/config` | **Partial** — see 0.2 |
 | Gmail | Google's own help documentation (`support.google.com/mail`), fetched live | **High** where cited; gaps marked |
-| Moov PWA | Full read of `web/src` (90 TS/TSX files, 20,377 lines incl. tests; 14,015 non-test) | **High** — direct source |
-| Moov server | `internal/jmap/**`, `internal/jmaphttp/**`, `internal/store/migrations`, `docs/specs/L2-*.md` | **High** — direct source |
+| Muu PWA | Full read of `web/src` (90 TS/TSX files, 20,377 lines incl. tests; 14,015 non-test) | **High** — direct source |
+| Muu server | `internal/jmap/**`, `internal/jmaphttp/**`, `internal/store/migrations`, `docs/specs/L2-*.md` | **High** — direct source |
 
 ### 0.2 What could NOT be verified, and why — stated plainly
 
-1. **I could not log into Bulwark's authenticated UI.** The brief said credentials would be in `MOOV_TEST_USER` / `MOOV_TEST_PASSWORD`. **They are absent from the environment** (verified: `env | grep -i moov` returns nothing; 86 env vars, none matching). Per the brief's own instruction I did **not** read any credentials file and did **not** touch the three real accounts (one of the maintainers' and two of a customer's).
+1. **I could not log into Bulwark's authenticated UI.** The brief said credentials would be in `MUU_TEST_USER` / `MUU_TEST_PASSWORD`. **They are absent from the environment** (verified: `env | grep -i muu` returns nothing; 86 env vars, none matching). Per the brief's own instruction I did **not** read any credentials file and did **not** touch the three real accounts (one of the maintainers' and two of a customer's).
    - **Consequence:** every Bulwark settings screenshot of an *authenticated* screen is missing. Bulwark's `/es/settings` **redirects to `/es/login`** when unauthenticated (verified).
    - **Demo mode is off** — `GET /api/config` returns `"demoMode":false`, so the fixture-data path that would have rendered the UI without a server is unavailable.
    - **Mitigation:** the entire settings inventory in §1 is derived from **source code**, which is strictly more complete than a UI walk (it includes conditionally-gated tabs a walk would never reveal). What is genuinely lost is *visual* evidence and *observed network traffic*. Network traffic was recovered analytically by reading the JMAP client's call sites.
@@ -37,7 +37,7 @@
 
 ## 1. Bulwark, exhaustively
 
-**What it is.** Next.js 16 + React 19 + TypeScript + Tailwind v4 + zustand 5, AGPL-3.0, built for **Stalwart**. ~12,300 lines in `app/components/contexts/hooks/lib/stores` plus a 320 KB JMAP client. **25 locales × 2,951 leaf strings each — 100 % key parity, verified by leaf-key diff (README and FEATURES.md both say 24; `mn` Mongolian ships unlisted).** For scale: Moov's PWA has **2 locales, 228 keys**.
+**What it is.** Next.js 16 + React 19 + TypeScript + Tailwind v4 + zustand 5, AGPL-3.0, built for **Stalwart**. ~12,300 lines in `app/components/contexts/hooks/lib/stores` plus a 320 KB JMAP client. **25 locales × 2,951 leaf strings each — 100 % key parity, verified by leaf-key diff (README and FEATURES.md both say 24; `mn` Mongolian ships unlisted).** For scale: Muu's PWA has **2 locales, 228 keys**.
 
 **The single most important architectural fact:** Bulwark is a **stateless proxy over a capable server**. It has no sync engine, no local index, no delta sync, and no offline store. Its speed is borrowed from Stalwart. This is exactly the contraposition ADR-001 §2 relied on — and it means **several of its weaknesses are ours to beat, not ours to copy.**
 
@@ -89,7 +89,7 @@ Registry: `components/settings/settings-app.tsx` (1,193 lines). Group order: `ge
 | ⚠️ `urn:stalwart:jmap` | entire Security tab | **vendor** |
 | ⚠️ `https://bulwarkmail.com/ns/jmap/keywords` | fast tag counts | **Bulwark vendor** |
 
-Moov advertises **exactly three**: `core`, `mail`, `submission`. That is *why* a Bulwark pointed at Moov would show a reduced settings panel — but note it would still show **~20 tabs**, because most are client-local.
+Muu advertises **exactly three**: `core`, `mail`, `submission`. That is *why* a Bulwark pointed at Muu would show a reduced settings panel — but note it would still show **~20 tabs**, because most are client-local.
 
 **An admin policy layer sits on top:** 22 `FeatureGates` flags from `/api/admin/policy`, with three independent mechanisms — `isFeatureEnabled` (hide tab), `isSettingLocked` (render at 60 % opacity with a lock icon, `pointer-events-none`), `isSettingHidden` (omit row). The server **re-validates on write** (`/api/settings` POST strips locked keys, enforces `allowedValues`/`min`/`max`) — client-side locking is not the only defense.
 
@@ -108,7 +108,7 @@ Moov advertises **exactly three**: `core`, `mail`, `submission`. That is *why* a
 
 **Migration chain** (`migrateSettings`, →v7) handles renames (`listDensity`→`density`), repurposed enums (`dateFormat`), a global→per-account restructure, and value sanitization. `onRehydrateStorage` defensively coerces non-record maps to `{}` and **re-sanitizes `messageListOrder`** — because an unknown sort criterion triggers `unsupportedSort` and **empties the folder**. That is exactly the class of bug worth pre-empting.
 
-> **Judgment for Moov:** the encrypted-file-per-user scheme is a *workaround for not having a server*. We have PostgreSQL. A `settings` JSONB keyed by account is strictly better — queryable, backed up, transactional, no `SESSION_SECRET`-derived key, no 403-disables-sync failure mode. **Copy the IA and the per-account merge semantics; reject the storage mechanism.**
+> **Judgment for Muu:** the encrypted-file-per-user scheme is a *workaround for not having a server*. We have PostgreSQL. A `settings` JSONB keyed by account is strictly better — queryable, backed up, transactional, no `SESSION_SECRET`-derived key, no 403-disables-sync failure mode. **Copy the IA and the per-account merge semantics; reject the storage mechanism.**
 
 ### 1.3 Full settings inventory
 
@@ -224,7 +224,7 @@ Drag-reorder + drag-to-nest → `Mailbox/set` (`sortOrder`, `parentId`); create/
 #### ⚠️ Security (`security`) — **Stalwart-proprietary, must be rebuilt for Mailcow**
 Transport is a **Bulwark server-side passthrough** (`POST /api/account/stalwart/jmap`) that injects basic auth from an httpOnly cookie, `using: [core, urn:stalwart:jmap]` — deliberately never from the browser. Sub-blocks: change password (`x:AccountPassword/set`) · display name (`x:Account`) · **TOTP 2FA** (QR + verify, requires current password) · **app passwords** (`x:AppPassword/*` with `expiresAt`, `allowedIps`, one-time secret reveal) · API keys (`x:ApiKey/*`) · at-rest encryption (`x:PublicKey/*` + `x:AccountSettings/*`) · email-client setup info · **link device** (QR pairing, countdown expiry).
 
-> Moov already provisions app passwords through the Mailcow API, so 1 of these 7 is effectively done. The rest map to Mailcow's API or have no Dovecot analogue.
+> Muu already provisions app passwords through the Mailcow API, so 1 of these 7 is effectively done. The rest map to Mailcow's API or have no Dovecot analogue.
 
 #### Content & senders (`content_senders`)
 `externalContentPolicy` (**ask**(d)/block/allow) · `emailAlwaysLightMode` · `trustedSenders` list · `trustedSendersAddressBook` — a **tri-state `boolean|null`** that resolves to `true` on first connect if contacts are supported, then never auto-changes, storing trusted senders in a real JMAP address book so they sync.
@@ -289,7 +289,7 @@ The message is created **in Drafts** and the **server** moves it to Sent *after*
 | `patch-pointer.ts` | 29 | PatchObject keys are **JSON Pointers**: a nested tag `$label:work/clients` makes `keywords/$label:work/clients` address the `clients` member of `$label:work` — **the tag silently never lands.** RFC 6901 escaping (`~`→`~0`, `/`→`~1`, decoded in that exact order) |
 | `first-touch-gate.ts` | 101 | Stalwart lazily creates a default calendar guarded only by a per-node cache; Bulwark's login fans out `Calendar/get` + `CalendarEvent/query` within milliseconds, so clustered deployments create **two undeletable "Personal" calendars** (#907) |
 
-**And a related trap:** `mailboxIdsReplacement()` never patches `mailboxIds` by pointer, because Stalwart rejects a pointer token that is purely numeric (it reads the digits as a JSON-Pointer array index), which **silently stranded delivered mail in Drafts** for accounts whose mailbox id happened to be all digits. *Moov is immune by construction* — our ids are prefixed (`m`/`e`/`t`/`a` + base36, `internal/jmap/mail/id.go`) precisely so they never start with a digit, per RFC 8620 §1.2.
+**And a related trap:** `mailboxIdsReplacement()` never patches `mailboxIds` by pointer, because Stalwart rejects a pointer token that is purely numeric (it reads the digits as a JSON-Pointer array index), which **silently stranded delivered mail in Drafts** for accounts whose mailbox id happened to be all digits. *Muu is immune by construction* — our ids are prefixed (`m`/`e`/`t`/`a` + base36, `internal/jmap/mail/id.go`) precisely so they never start with a digit, per RFC 8620 §1.2.
 
 **Capability adaptation** — the most sophisticated piece is the **`hasKeyword` sort polarity probe** (#718): servers disagree on how `isAscending` reads for a `hasKeyword` comparator, so Bulwark fires 3 calls in one request (asc, desc, and a back-referenced `Email/get`) and infers polarity from which top id wins; inconclusive results are cached with a 5-minute retry. Three-layer degradation: check advertised `emailQuerySortOptions` → honour a cached `unsupportedSort` refusal → **retry the whole query without keyword comparators** rather than showing an empty folder.
 
@@ -497,7 +497,7 @@ Proprietary but **not** AI (platform lock-in): Confidential mode, Drive large-fi
 
 ---
 
-## 3. Moov today, honestly
+## 3. Muu today, honestly
 
 ### 3.1 The PWA — three destinations, one setting
 
@@ -561,7 +561,7 @@ Absent: signature editor, display name, reply-to, vacation, filters, forwarding,
 
 **Store schema (6 migrations):** `accounts` · `mailboxes` · `messages` (+`thread_id`, GIN `tsv`) · `message_state` · `blobs`/`blob_refs` · `sync_log` · `intents` (outbox) · `thread_subject_keys` · `identities`. **Nothing for** Sieve, vacation, quota, contacts, calendar, **or per-user preferences**.
 
-**Where preferences could live today:** only the `identities` table (name, reply_to, bcc, signatures) via the conforming `Identity/set`, plus one `localStorage` key (`moov.theme.v1`). Everything else needs new design.
+**Where preferences could live today:** only the `identities` table (name, reply_to, bcc, signatures) via the conforming `Identity/set`, plus one `localStorage` key (`muu.theme.v1`). Everything else needs new design.
 
 ---
 
@@ -572,7 +572,7 @@ Size: **XS** ≤ ½ day · **S** 1–2 d · **M** 3–5 d · **L** 1–2 wk · *
 
 ### 4.1 Category (a) — the server already does it; only the PWA is missing. **The cheapest wins in the product.**
 
-| Feature | Bulwark | Gmail | Moov PWA | Moov server | Cat | Size | Exact server surface |
+| Feature | Bulwark | Gmail | Muu PWA | Muu server | Cat | Size | Exact server surface |
 |---|---|---|---|---|---|---|---|
 | **Signature editing (text + HTML)** | ✅ | ✅ | ❌ | ✅ | **a** | **XS** | `Identity/set` update `textSignature`/`htmlSignature` — sanitized server-side. PWA already *reads* it to prefill compose |
 | **Display name / Reply-To / default Bcc** | ✅ | ✅ | ❌ | ✅ | **a** | **XS** | `Identity/set` `name`, `replyTo`, `bcc` |
@@ -594,7 +594,7 @@ Size: **XS** ≤ ½ day · **S** 1–2 d · **M** 3–5 d · **L** 1–2 wk · *
 
 ### 4.2 Category (b) — an RFC/draft defines it; our server does not implement it
 
-| Feature | Bulwark | Gmail | Moov PWA | Moov server | Cat | Size | Spec |
+| Feature | Bulwark | Gmail | Muu PWA | Muu server | Cat | Size | Spec |
 |---|---|---|---|---|---|---|---|
 | **Vacation / auto-responder** | ✅ | ✅ | ❌ | ❌ | **b** | **M** | **RFC 8621 §8** `VacationResponse/get`+`/set`, singleton. Advertising `urn:…:vacationresponse` alone unlocks Bulwark's tab |
 | **Filters / rules (server-side)** | ✅ | ✅ | ❌ | ❌ | **b** | **XL** | **RFC 9661** `SieveScript/get`/`set`/`validate` + blob upload. Needs ManageSieve/Dovecot plumbing |
@@ -615,7 +615,7 @@ Size: **XS** ≤ ½ day · **S** 1–2 d · **M** 3–5 d · **L** 1–2 wk · *
 
 ### 4.3 Category (c) — neither has it; needs new design
 
-| Feature | Bulwark | Gmail | Moov | Cat | Size | Note |
+| Feature | Bulwark | Gmail | Muu | Cat | Size | Note |
 |---|---|---|---|---|---|---|
 | **A settings persistence mechanism at all** | ✅ (localStorage + encrypted file BFF) | ✅ | ❌ | **c** | **M** | **The foundational gap.** JMAP has no generic preferences object. We have PostgreSQL — a `settings` JSONB on `accounts` beats Bulwark's scheme outright |
 | **Settings IA (sections, rows, primitives)** | ✅ 26 tabs | ✅ 10 tabs | ❌ 1 row | **c** | **M** | The `SettingsSection`/`SettingRow` scaffold already exists — literally one row and a "next setting goes here" comment |
@@ -726,5 +726,5 @@ Three of the gaps in §4 are places where **nobody in this comparison is strong*
 
 - Bulwark source: `github.com/bulwarkmail/webmail` @ `5dcef71`, `VERSION` = 1.9.2, AGPL-3.0-only. Cloned to a scratch dir, not vendored.
 - Deployed Bulwark: **v1.8.1**, build `a066108`, with an unpatched **GHSA-24w9-8r42-8jwm** advisory shown on its own login page.
-- Bulwark runtime config observed: `jmapServerUrl: <the pilot's Moov URL>`, `stalwartFeaturesEnabled: true`, `settingsSyncEnabled: false`, `demoMode: false`, `oauthEnabled: false`.
-- Moov PWA/server facts are from the working tree at `542250c`; no files were modified.
+- Bulwark runtime config observed: `jmapServerUrl: <the pilot's Muu URL>`, `stalwartFeaturesEnabled: true`, `settingsSyncEnabled: false`, `demoMode: false`, `oauthEnabled: false`.
+- Muu PWA/server facts are from the working tree at `542250c`; no files were modified.

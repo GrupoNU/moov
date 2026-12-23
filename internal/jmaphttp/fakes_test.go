@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap/mail"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Test doubles for the auth layer: a scriptable validator, an in-memory

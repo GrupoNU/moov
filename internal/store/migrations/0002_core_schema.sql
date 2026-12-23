@@ -1,4 +1,4 @@
--- Moov Mail — migration 0002: the core schema.
+-- Muu — migration 0002: the core schema.
 --
 -- Source of truth: docs/specs/L2-sync-engine.md §2.3 (data model + arbitration
 -- A5) and spike S3 (spikes/s3-fts/schema.sql + indexes.sql), whose measured
@@ -391,7 +391,7 @@ CREATE INDEX message_state_acct_updated ON message_state (account_id, updated_at
 CREATE INDEX message_state_unread ON message_state (account_id, mailbox_id)
     WHERE (flags & 1) = 0 AND deleted_at IS NULL;
 
--- Keyword/label membership (A6): "every message carrying $MoovL7".
+-- Keyword/label membership (A6): "every message carrying $MuuL7".
 CREATE INDEX message_state_keywords ON message_state USING gin (keywords);
 
 -- +goose StatementEnd

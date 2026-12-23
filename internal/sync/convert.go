@@ -3,7 +3,7 @@ package sync
 import (
 	"math"
 
-	"github.com/GrupoNU/moov/internal/imap"
+	"github.com/GrupoNU/muu/internal/imap"
 )
 
 // Numeric conversions between the IMAP wire types and the store's columns.

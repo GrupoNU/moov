@@ -3,26 +3,26 @@
 > Status: **PUBLISHED FOR CONSUMERS 2026-09-15, ahead of the implementation.** This is the
 > wire contract for epics M1 (service accounts + accounts API) and M2 (delegated sign-in) of
 > the accounts-API program, frozen so an external portal can be
-> built against a mock while Moov builds the real thing. The machine-readable half is
+> built against a mock while Muu builds the real thing. The machine-readable half is
 > `docs/specs/openapi-accounts-and-delegated.yaml` (OpenAPI 3.1, with response examples for
 > every status). Where the two disagree, THIS document wins and the YAML has a bug.
 > Changes after publication are logged in §9; a consumer only needs to re-read that section.
 >
 > Nothing in this contract names a consumer. "Service account", "delegated issuer",
-> "read-only account" are general Moov features, usable by any installation, documented for
+> "read-only account" are general Muu features, usable by any installation, documented for
 > the operator in `deploy/README.md` (epic M3).
 
 ## 1. What this contract is for
 
-An external system (a portal, a CRM, an event platform) needs two things from a Moov
+An external system (a portal, a CRM, an event platform) needs two things from a Muu
 installation:
 
 1. **To manage mailboxes of ONE domain without ever touching Mailcow**: create a mailbox
    for a resource it owns, read its usage, suspend it, move it into a read-only retention
    phase, export it, delete it. This is the **accounts API** (§2), authenticated with a
-   **service-account key** the Moov operator issues for that domain.
-2. **To open Moov for one of those mailboxes without a password**: the external system signs
-   a short-lived JWT, the browser lands on Moov with it in the URL fragment, and Moov turns it
+   **service-account key** the Muu operator issues for that domain.
+2. **To open Muu for one of those mailboxes without a password**: the external system signs
+   a short-lived JWT, the browser lands on Muu with it in the URL fragment, and Muu turns it
    into a session. This is **delegated sign-in** (§3), enabled per host by configuring a
    **delegated issuer**.
 
@@ -41,9 +41,9 @@ and `accounts:write` (everything; implies read).
 The key is issued and managed by the operator:
 
 ```
-moovctl service-account create -domain eventos.example.test -scopes accounts:write -name "portal"
-moovctl service-account list
-moovctl service-account revoke -id sa_…
+muuctl service-account create -domain eventos.example.test -scopes accounts:write -name "portal"
+muuctl service-account list
+muuctl service-account revoke -id sa_…
 ```
 
 **The no-oracle rule.** Whatever the caller is not entitled to see answers the same
@@ -57,7 +57,7 @@ Content-Type: application/problem+json
 ```
 
 That covers: the accounts API is off on this installation (no Mailcow write key — see the
-erratum in §9; the draft named a `MOOV_ACCOUNTS_API` variable that was never built), no
+erratum in §9; the draft named a `MUU_ACCOUNTS_API` variable that was never built), no
 `Authorization` header, a malformed or revoked key, a key without the
 needed scope, an address whose domain is not the key's domain, an address of the key's domain
 that the API does not manage (a mailbox it did not create — see the 2026-12-15 entry in §9),
@@ -76,12 +76,12 @@ Three body shapes, selected by status, the same ones the existing brand-admin AP
 | 409 | `{"reason": "…", "state": "deleting"}` | The operation is not allowed in the account's current state. In this version the only such state is `deleting`. |
 | 413 / 415 | `{"reason": "…"}` | Body over 16 KiB; `Content-Type` not `application/json`. |
 | 429 | `{"reason": "…"}` + `Retry-After` | Budget exhausted: 120 requests per minute per key, burst 30. |
-| 502 | `{"reason": "…", "upstream": "mailcow"}` | Mailcow answered and refused. `reason` is Moov's summary, never the raw upstream body, never a credential. Nothing was left half-done: Moov rolls back what it created (the same guarantee `provision` gives today). |
+| 502 | `{"reason": "…", "upstream": "mailcow"}` | Mailcow answered and refused. `reason` is Muu's summary, never the raw upstream body, never a credential. Nothing was left half-done: Muu rolls back what it created (the same guarantee `provision` gives today). |
 | 503 | `{"reason": "…", "upstream": "mailcow"\|"dovecot"}` + `Retry-After` | Mailcow (or Dovecot, for the validation login) did not answer. Nothing changed; retry. |
 
 `X-Request-Id`: if the client sends one (≤ 64 chars, `[A-Za-z0-9._-]`) it is echoed, otherwise
-one is generated; either way it appears in the response and in Moov's audit line for the call,
-so the consumer's own log and Moov's audit can be joined.
+one is generated; either way it appears in the response and in Muu's audit line for the call,
+so the consumer's own log and Muu's audit can be joined.
 
 ### 2.3 The account resource
 
@@ -112,7 +112,7 @@ so the consumer's own log and Moov's audit can be joined.
   the facts are separate fields: the portal never has to remember what the account was
   before a suspension.
 - `quota.usedBytes` and `quota.messages` are what Mailcow reports (real disk usage);
-  `sync.messages` is what Moov's store holds. They differ during the initial sync and by
+  `sync.messages` is what Muu's store holds. They differ during the initial sync and by
   a small margin at any moment; the portal shows `quota`.
 - `lastAccessAt` is the last authenticated request by the mailbox, any scheme (Basic or
   delegated session). It is the field a retention job would use for "is anyone still
@@ -134,13 +134,13 @@ so the consumer's own log and Moov's audit can be joined.
       └────────────────┘
 ```
 
-| Transition | Route | Idempotent | Effect in Mailcow | Effect in Moov |
+| Transition | Route | Idempotent | Effect in Mailcow | Effect in Muu |
 |---|---|---|---|---|
 | create | `POST /admin/accounts` | yes, by `address` (200 with the current resource, body differences ignored) | mailbox created with a random password that is discarded; quota + rate limit set | provisioned (scoped app password, AES-256-GCM), identity name seeded, initial sync started, host brand inherited |
-| update | `PATCH /admin/accounts/{a}` | yes | name, quota, rate limit updated | identity name updated; Moov-enforced limits updated |
+| update | `PATCH /admin/accounts/{a}` | yes | name, quota, rate limit updated | identity name updated; Muu-enforced limits updated |
 | suspend | `POST …/suspend` | yes | mailbox inactive (no IMAP/SMTP) | every session and token revoked; sync worker stopped (`sync.state: paused`); next request by the browser fails |
 | resume | `POST …/resume` | yes | mailbox active | sync restarted; returns to `readonly` if `readOnly` was true, else `active` |
-| readonly | `POST …/readonly` | yes; **one-way in this version** | the account's app password is **re-issued without SMTP** (`protocols: ["imap_access","sieve_access"]`), the old one deleted; `smtp_access: 0` is also set but NOT relied on — F0 measured that Mailcow saves it and still accepts submission AUTH (`functions.auth.inc.php` skips the check when the service is `NONE`; no Postfix SQL map reads it) | `EmailSubmission/set` refused with a clear `forbidden`-class error; JMAP session and the delegated session carry `readOnly: true` so the client hides compose/reply/forward; drafts still open. Two independent locks: the UI one explains, the credential one enforces even for a non-Moov client |
+| readonly | `POST …/readonly` | yes; **one-way in this version** | the account's app password is **re-issued without SMTP** (`protocols: ["imap_access","sieve_access"]`), the old one deleted; `smtp_access: 0` is also set but NOT relied on — F0 measured that Mailcow saves it and still accepts submission AUTH (`functions.auth.inc.php` skips the check when the service is `NONE`; no Postfix SQL map reads it) | `EmailSubmission/set` refused with a clear `forbidden`-class error; JMAP session and the delegated session carry `readOnly: true` so the client hides compose/reply/forward; drafts still open. Two independent locks: the UI one explains, the credential one enforces even for a non-Muu client |
 | delete | `DELETE /admin/accounts/{a}` with `{"confirm": "<a>"}` | no (202 once; then 409 while deleting; then 404) | mailbox deleted (synchronous API answer, app passwords cascade — F0 verified); **maildir removal on disk not yet verified** for a mailbox that received mail, so `deleting` must not be assumed instantaneous until F3/F5 closes it | sessions and tokens revoked immediately; store rows and blobs purged in the background |
 | export | `POST …/export` / `GET …/export` | POST is idempotent while a job is pending/running | — | see §2.6 |
 
@@ -154,16 +154,16 @@ in the body. Recreating an address after deletion is allowed and is an audited e
 - `address`: lower-cased by the server; local part `^[a-z0-9]([a-z0-9._-]{0,62}[a-z0-9])?$`
   with no consecutive dots; the domain MUST equal the key's domain (else 404, per §2.1).
   Maximum 254 characters.
-- `name`: 1–128 characters, no control characters. Becomes the Moov identity's name and
+- `name`: 1–128 characters, no control characters. Becomes the Muu identity's name and
   the Mailcow mailbox name.
-- `quotaMB`: 64 … `MOOV_ACCOUNTS_MAX_QUOTA_MB` (default 10240). Default 2048.
+- `quotaMB`: 64 … `MUU_ACCOUNTS_MAX_QUOTA_MB` (default 10240). Default 2048.
 - `limits.sendPerDay` (default 300): applied as the Mailcow per-mailbox rate limit —
   **F0 confirmed** `POST /edit/rl-mbox` with `{"rl_value": 300, "rl_frame": "d"}` on our
   version (frames `s/m/h/d`). A domain-level limit is inherited by every new mailbox
-  (`rl_scope: "domain"`), so Moov writes the per-mailbox value only when it differs from the
+  (`rl_scope: "domain"`), so Muu writes the per-mailbox value only when it differs from the
   requested one; the resource always reports the effective value.
   `limits.recipientsPerMessage` (default 50) and `limits.attachmentMB` (default 25, MiB):
-  enforced by **Moov**, because Mailcow has no per-mailbox knob for them; Mailcow's global
+  enforced by **Muu**, because Mailcow has no per-mailbox knob for them; Mailcow's global
   Postfix limits still apply and this API never raises them. Where and how:
   - `recipientsPerMessage`: `EmailSubmission/set` create refuses an envelope (given or
     derived) with more recipients with RFC 8621 §7.5 `tooManyRecipients`, carrying
@@ -216,7 +216,7 @@ path (`INBOX/`, `Sent/`, …, IMAP names with `/` as separator), plus `manifest.
   expired signature answers 404; a purged export answers 410.
 - `manifest.sha256` in the API response is the SHA-256 of the zip file itself; the
   per-message hashes are inside the zip. Gate criterion 6 ("all messages, counts and hashes
-  against the store") is verified by comparing `entries` with Moov's `messages` table.
+  against the store") is verified by comparing `entries` with Muu's `messages` table.
 
 Why POST + GET and not the single `GET …/export` the L2 spec sketched: a GET that starts
 work in the background is neither cacheable nor safely retryable, and a portal's retry
@@ -276,22 +276,22 @@ afterwards. `{"confirm": "other@…"}` → `400 {"field":"confirm","reason":"mus
 ### 3.1 Flow
 
 ```
-portal backend ──(signs JWT, 5 min)──► browser ──GET /auth/delegated#token=<jwt>──► Moov PWA
+portal backend ──(signs JWT, 5 min)──► browser ──GET /auth/delegated#token=<jwt>──► Muu PWA
                                                                                      │ strips the fragment,
                                                                                      │ POST /auth/delegated/exchange {"token"}
                                                                                      ▼
-                                                                                   moovd ──verifies──► session token (12 h)
+                                                                                   muud ──verifies──► session token (12 h)
                                                                                      │
                                                           PWA stores it in sessionStorage, uses `Authorization: Bearer` everywhere
 ```
 
 1. The portal's backend builds and signs the JWT (§3.2) and sends the browser to
-   `https://<moov-host>/auth/delegated#token=<jwt>` — **fragment, never query**: the fragment
+   `https://<muu-host>/auth/delegated#token=<jwt>` — **fragment, never query**: the fragment
    is not sent to the server, so it reaches no access log, no proxy log and no `Referer`.
 2. The PWA shell serves that route like any other SPA route. The client reads
    `location.hash`, immediately replaces the URL (`history.replaceState`) so the token is gone
    from the address bar and history before anything else runs, and calls the exchange.
-3. `POST /auth/delegated/exchange` returns a **Moov session** (§3.4). The PWA stores it the
+3. `POST /auth/delegated/exchange` returns a **Muu session** (§3.4). The PWA stores it the
    way it stores Basic credentials today (sessionStorage, tab-scoped) and sends it as
    `Authorization: Bearer <session>` on every request. Everything downstream — the JMAP
    session object, push/blob tokens, uploads — works unchanged, because the Bearer path is
@@ -318,12 +318,12 @@ Claims:
 | Claim | Rule |
 |---|---|
 | `iss` | Exactly one of the issuers configured for THIS host. String equality. |
-| `aud` | The Moov host the browser reaches, e.g. `mail.example.test` (no scheme, no port). A string, or an array containing it. |
+| `aud` | The Muu host the browser reaches, e.g. `mail.example.test` (no scheme, no port). A string, or an array containing it. |
 | `sub` | The mailbox address, lower-case. Must be a provisioned account in one of the `domains` configured for this issuer on this host (§3.3); outside them it is answered exactly like a mailbox that is not provisioned (403 `notProvisioned`). |
 | `iat` | Required. |
 | `exp` | Required. `exp − iat ≤ 300` s and `exp > now − 30` s (30 s clock skew each way). Tokens that live longer are refused even if not yet expired. |
 | `nbf` | Optional; honoured with the same skew. |
-| `jti` | Required. Unique per token, ≥ 128 bits of entropy (a UUIDv4 is fine). Moov remembers every accepted `jti` until `exp` + 30 s — the whole window in which it would still accept the token: a second presentation is refused. |
+| `jti` | Required. Unique per token, ≥ 128 bits of entropy (a UUIDv4 is fine). Muu remembers every accepted `jti` until `exp` + 30 s — the whole window in which it would still accept the token: a second presentation is refused. |
 | `purpose` | Required. `"login"` for the exchange, `"revoke"` for §3.6. A token is valid for exactly one route. |
 
 No other claims are read. A `name` claim, for instance, is ignored: the display name comes
@@ -344,7 +344,7 @@ never reuse a `kid`.
 ### 3.3 Issuer configuration (operator side)
 
 ```
-MOOV_DELEGATED_ISSUERS='[{"host":"mail.example.test","issuer":"https://id.example.test","jwksUrl":"https://id.example.test/.well-known/jwks.json","domains":["example.test"]}]'
+MUU_DELEGATED_ISSUERS='[{"host":"mail.example.test","issuer":"https://id.example.test","jwksUrl":"https://id.example.test/.well-known/jwks.json","domains":["example.test"]}]'
 ```
 
 `host` is what the browser reaches and what `aud` must equal; several issuers may serve one
@@ -388,7 +388,7 @@ Content-Type: application/json; charset=utf-8
 
 - The session token is opaque (`mds1_…`), random, stored hashed server-side with the account
   id, the issuer and the expiry. **TTL 12 h**, renewable (§3.5) up to an **absolute lifetime
-  of 7 days** from the exchange (`MOOV_DELEGATED_SESSION_MAX`, default `168h`); after that
+  of 7 days** from the exchange (`MUU_DELEGATED_SESSION_MAX`, default `168h`); after that
   the user goes through the portal again. Revocable (§3.6). Account state is re-checked from
   the store on every request, exactly as the Basic path does: a suspension takes effect on
   the very next request, not after a TTL.
@@ -407,7 +407,7 @@ the ACCOUNT says which screen to show:
 |---|---|---|
 | 400 | `{"field":"token","reason":"required"}` | No token / not a JSON object. |
 | 401 | `{"type":"about:blank","status":401,"detail":"invalid delegated token"}` | Bad signature, unknown issuer for this host, unknown `kid`, wrong `aud`, expired, too-long lifetime, `nbf` in the future, replayed `jti`, wrong `purpose`, malformed. **One message for all.** The PWA shows "this link has expired or is not valid; open the mail again from the portal". |
-| 403 | problem + `"code":"notProvisioned"` | Signature fine, mailbox not provisioned in Moov. The PWA shows the existing not-provisioned screen. |
+| 403 | problem + `"code":"notProvisioned"` | Signature fine, mailbox not provisioned in Muu. The PWA shows the existing not-provisioned screen. |
 | 403 | problem + `"code":"suspended"` / `"disabled"` | Signature fine, account cannot be used. |
 | 404 | generic | No issuer configured for this host. |
 | 429 | `{"reason": …}` + `Retry-After` | 30 exchanges per minute per client IP. |
@@ -424,7 +424,7 @@ the ACCOUNT says which screen to show:
 
 ### 3.6 Revocation by the issuer
 
-"The user signed out of the portal" must end the Moov session too. The portal's backend
+"The user signed out of the portal" must end the Muu session too. The portal's backend
 signs a token with the §3.2 profile and `purpose: "revoke"` and posts it:
 
 ```http
@@ -458,7 +458,7 @@ does have a key.
 
 - A service-account key can create mailboxes in its domain, and suspend, export and delete
   **the mailboxes the API created there** (or that the operator handed to it with
-  `moovctl account manage`) — never the other mailboxes of the same domain — and it can
+  `muuctl account manage`) — never the other mailboxes of the same domain — and it can
   **read no mail**: the export is the only route that touches content, and it produces a
   file for the account's owner, never a JSON body with messages.
 - A delegated session is the mailbox user's session: it can read and write mail like a
@@ -467,10 +467,10 @@ does have a key.
 - Keys and tokens never appear in URLs (except the signed export download, which is a
   capability with a 24 h life and no access beyond one zip), never in logs (the request logger
   already never logs query strings or `Authorization`), never in error bodies.
-- Every write is audited on Moov's side; the consumer is expected to audit on its side too
+- Every write is audited on Muu's side; the consumer is expected to audit on its side too
   (spec §5), and `X-Request-Id` joins the two.
-- Mailcow's write key (`MOOV_MAILCOW_WRITE_KEY`) is the new trust boundary: Mailcow does not
-  scope keys by domain, so Moov checks the domain BEFORE every call and refuses anything
+- Mailcow's write key (`MUU_MAILCOW_WRITE_KEY`) is the new trust boundary: Mailcow does not
+  scope keys by domain, so Muu checks the domain BEFORE every call and refuses anything
   outside the service account's domain. That check is pinned by test and is the reason the
   API is per-domain and not per-installation.
 
@@ -499,13 +499,13 @@ ship; the mock is for building, the pilot is for verifying.
 M1: (a) scope — a key of domain A answers 404 for any address of domain B, byte-identical
 to a missing route; (b) idempotency — two identical creates give 201 then 200 with equal
 bodies and ONE Mailcow mailbox; (c) rollback — a Mailcow failure after mailbox creation
-leaves no Moov account and no orphaned app password; (d) audit — one line per write with
+leaves no Muu account and no orphaned app password; (d) audit — one line per write with
 `actor, action, address, result, requestId`; (e) read-only — `EmailSubmission/set` refused
 and the JMAP session carries `readOnly`; (f) suspend — a live session gets 401/403 on its next
 request; (g) delete — sessions revoked, Mailcow mailbox gone, store and blobs purged, GET
 404, recreation audited; (h) export — manifest counts and hashes equal the store; download
 URL unusable after `exp`, after tampering, and after purge (410); (i) Mailcow client against
-a fake plus one integration test against the real Mailcow when `MOOV_MAILCOW_TEST_*` is set.
+a fake plus one integration test against the real Mailcow when `MUU_MAILCOW_TEST_*` is set.
 
 M2: (a) the verification matrix — every row of §3.2 refused with the single 401 message, and
 the good token accepted; (b) replay — the same `jti` twice → 401; (c) `aud` of another host
@@ -532,7 +532,7 @@ mechanisms did.
    refusal stays as the explaining lock. `rl_value: 0` as an MTA-level block is unverified
    and not used.
 4. **IP allow-list on API keys: YES, strict**, with a distinct error
-   (`api access denied for ip <IP>`, which names the IP Mailcow sees). Moov's client
+   (`api access denied for ip <IP>`, which names the IP Mailcow sees). Muu's client
    reports it apart from `authentication failed`: different cause, different fix.
 
 Two more F0 facts the M1 client is built on (note §3): Mailcow reports **almost every
@@ -542,7 +542,7 @@ BOTH failures, an empty body is a failure, and `{}` on a GET means "does not exi
 indistinguishable from a silently failed authentication. The client validates the key at
 startup and never infers "no such mailbox" from a `{}` it cannot trust — otherwise the
 idempotent create of §2.4 would mint duplicates. The API does not throttle itself; the
-budget in §2.2 is Moov's.
+budget in §2.2 is Muu's.
 
 ## 8. Deviations from the L2 integration spec (§4.1/§4.2), for the record
 
@@ -555,7 +555,7 @@ budget in §2.2 is Moov's.
   service-account key, so delegated sign-in stands alone.
 - **D5 — Renew/logout routes** exist for the client (`renewable, revocable` in the spec
   implied them; here they have names and rules).
-- **D6 — `recipientsPerMessage` and `attachmentMB` are enforced by Moov**, not Mailcow (no
+- **D6 — `recipientsPerMessage` and `attachmentMB` are enforced by Muu**, not Mailcow (no
   per-mailbox knob exists); the spec's "applied in Mailcow" holds for quota and sendPerDay.
   Enforcement points and errors in §2.5.
 
@@ -594,11 +594,11 @@ correctly identified that the decision belongs to the contract, not to them.
 
 - 2026-12-15 — **Change: a key reaches only the mailboxes the API manages, not its whole
   domain.** Through this date the domain was the entire boundary: a key for a domain could
-  read, change, suspend, **export** (a zip of all the mail) and delete *every* mailbox Moov
-  serves in it, including people's mailboxes provisioned by `moovctl account add` (security
+  read, change, suspend, **export** (a zip of all the mail) and delete *every* mailbox Muu
+  serves in it, including people's mailboxes provisioned by `muuctl account add` (security
   audit 2026-12-15, AUTHZ-6). The pilot was safe only because its portal mailboxes live in a
   domain of their own (D-1). Now each account carries an `api_managed` fact: the API's create
-  sets it; `moovctl account manage <address>` is the operator's explicit grant for any other
+  sets it; `muuctl account manage <address>` is the operator's explicit grant for any other
   account (and `-release` takes it back). A mailbox that is not managed answers **every**
   route — create included — with the generic 404 of §2.1, with no Mailcow call and no audit
   row naming it. **Nothing changes for a consumer that only touches mailboxes it created**:
@@ -613,7 +613,7 @@ correctly identified that the decision belongs to the contract, not to them.
   `sub` "must be a provisioned account of this host", but the code had no notion of "an
   account of this host": any provisioned mailbox of the installation was reachable by any
   configured issuer, so one organisation's portal could open another organisation's mailbox
-  (security audit 2026-12-15, AUTH-1/AUTHZ-3). Each `MOOV_DELEGATED_ISSUERS` entry now
+  (security audit 2026-12-15, AUTH-1/AUTHZ-3). Each `MUU_DELEGATED_ISSUERS` entry now
   carries a **required** `domains` array (§3.3); an entry without it is a startup error, so
   an existing configuration must add it before upgrading. **For the issuer nothing changes on
   the wire** as long as it signs only its own domain's mailboxes: a `sub` outside the list
@@ -632,9 +632,9 @@ correctly identified that the decision belongs to the contract, not to them.
 
 - 2026-09-15 — `1.0.0-draft.1` published. Consumers may build against it; breaking changes
   before M1/M2 ship will bump the draft number and be listed here with a migration note.
-- 2026-09-16 — **Erratum, no wire change.** §2.1 named `MOOV_ACCOUNTS_API` as a switch for
+- 2026-09-16 — **Erratum, no wire change.** §2.1 named `MUU_ACCOUNTS_API` as a switch for
   the feature. **That variable was never built and does not exist.** The accounts API's only
-  switch is the Mailcow write key (`MOOV_MAILCOW_WRITE_KEY` or `MOOV_MAILCOW_WRITE_KEY_FILE`):
+  switch is the Mailcow write key (`MUU_MAILCOW_WRITE_KEY` or `MUU_MAILCOW_WRITE_KEY_FILE`):
   absent, `buildAccountsAPI` returns nothing and every route answers the generic 404 —
   exactly the behaviour §2.1 describes, reached by one condition instead of two. Nothing a
   consumer sees changes; the erratum is recorded rather than edited away because the draft

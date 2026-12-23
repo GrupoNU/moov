@@ -55,7 +55,7 @@ export interface Suggestion {
  */
 export const MAX_RECENT_SEARCHES = 10;
 
-const STORAGE_KEY = "moov.search.recent";
+const STORAGE_KEY = "muu.search.recent";
 
 /** Reads the recent-search list, tolerating anything in storage. */
 export function loadRecentSearches(storage?: Storage): readonly string[] {

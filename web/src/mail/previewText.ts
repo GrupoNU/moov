@@ -3,7 +3,7 @@
  *
  * # The defect
  *
- * The side-by-side review measured Moov's preview line running roughly 500px
+ * The side-by-side review measured Muu's preview line running roughly 500px
  * longer than Gmail's, and found the extra length was not content: it was
  * tracking URLs. Marketing mail opens with them, and the server's `preview`
  * property is the first N characters of the body text, so a row that should

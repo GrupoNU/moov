@@ -134,13 +134,13 @@ export interface Email {
   readonly htmlBody?: readonly EmailBodyPart[];
   readonly attachments?: readonly EmailBodyPart[];
   /**
-   * E10 (canon §4.1.15): Moov's vendor property — true when the delivery
+   * E10 (canon §4.1.15): Muu's vendor property — true when the delivery
    * scanner (Rspamd on Mailcow) declared the message spam, wherever it ended
    * up filed. Computed SERVER-side in one documented place
    * (`internal/jmap/mail/suspicious.go`); this client never parses verdict
    * headers itself. Only present when requested by name (DETAIL_PROPERTIES).
    */
-  readonly "moov:suspicious"?: boolean;
+  readonly "muu:suspicious"?: boolean;
 }
 
 /**
@@ -153,7 +153,7 @@ export interface Email {
  * in the hostile direction.
  */
 export function isSuspicious(email: Email): boolean {
-  return email["moov:suspicious"] === true;
+  return email["muu:suspicious"] === true;
 }
 
 /** RFC 8621 §3 — a Thread. `emailIds` is oldest-first. */
@@ -233,5 +233,5 @@ export const DETAIL_PROPERTIES: readonly string[] = [
    * row in LIST_PROPERTIES. It drives the suspicious-mail banner and the
    * remote-image suppression in the reader (canon §4.1.15).
    */
-  "moov:suspicious",
+  "muu:suspicious",
 ];

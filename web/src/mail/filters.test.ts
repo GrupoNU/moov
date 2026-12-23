@@ -148,7 +148,7 @@ describe("feature detection — four capabilities, probed separately", () => {
   });
 
   it("names the four URIs the server registers them under", () => {
-    expect(CAP_FILTERS).toBe("https://moov.email/ns/filters");
+    expect(CAP_FILTERS).toBe("https://github.com/GrupoNU/muu/ns/filters");
     expect(CAP_VACATION).toBe("urn:ietf:params:jmap:vacationresponse");
     expect(CAP_QUOTA).toBe("urn:ietf:params:jmap:quota");
     expect(CAP_SIEVE).toBe("urn:ietf:params:jmap:sieve");
@@ -532,12 +532,12 @@ describe("Quota/get (RFC 9425)", () => {
 describe("SieveScript — activation, the fix the banner offers", () => {
   it("lists scripts with their active flag", async () => {
     const { client, sent } = stub({
-      s: { list: [{ id: "S1", name: "moov", isActive: false }, { id: "S2", name: "roundcube", isActive: true }] },
+      s: { list: [{ id: "S1", name: "muu", isActive: false }, { id: "S2", name: "roundcube", isActive: true }] },
     });
     const scripts = await fetchSieveScripts(client, ACCOUNT);
     expect(sent[0]?.[1]).toMatchObject({ ids: null, properties: ["name", "isActive"] });
     expect(scripts).toEqual([
-      { id: "S1", name: "moov", isActive: false },
+      { id: "S1", name: "muu", isActive: false },
       { id: "S2", name: "roundcube", isActive: true },
     ]);
   });
@@ -596,12 +596,12 @@ describe("filters import/export (F-42)", () => {
   it("strips the server-set ids, so the file is portable rather than account-bound", () => {
     const doc = exportFilters([rule]);
     expect(JSON.stringify(doc)).not.toContain(rule.id);
-    expect(doc.kind).toBe("moov.filters");
+    expect(doc.kind).toBe("muu.filters");
   });
 
   it("names the file with the date, so two exports do not overwrite each other", () => {
     expect(filtersExportFilename(new Date("2026-09-09T12:00:00Z"))).toBe(
-      "moov-filtros-2026-09-09.json",
+      "muu-filtros-2026-09-09.json",
     );
   });
 

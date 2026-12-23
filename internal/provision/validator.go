@@ -7,9 +7,9 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/sieve"
-	"github.com/GrupoNU/moov/internal/submit"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/sieve"
+	"github.com/GrupoNU/muu/internal/submit"
 )
 
 // imapValidator is the production IMAPValidator: it opens a real connection to
@@ -44,7 +44,7 @@ func (v *imapValidator) Validate(ctx context.Context, cfg imap.Config) error {
 		// A missing capability is a server problem, not a credential one, and
 		// must not be reported to a user as "wrong password".
 		if errors.Is(err, imap.ErrMissingCapability) {
-			return fmt.Errorf("the mail server lacks an extension Moov requires: %w", err)
+			return fmt.Errorf("the mail server lacks an extension Muu requires: %w", err)
 		}
 		if isAuthFailure(err) {
 			// The underlying error is dropped rather than wrapped here: it is

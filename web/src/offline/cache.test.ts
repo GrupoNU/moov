@@ -338,13 +338,13 @@ describe("the depth mirror — the value an offline cold boot reads", () => {
   });
 
   it("survives a corrupted mirror rather than throwing on a mail screen", () => {
-    window.localStorage.setItem("moov.offlineDepth.v1", "{not json");
+    window.localStorage.setItem("muu.offlineDepth.v1", "{not json");
     expect(loadCacheDepth()).toEqual({ headersPerMailbox: HEADER_CAP, bodies: BODY_CAP });
   });
 
   it("falls back per FIELD, so a half-written mirror keeps the half that read", () => {
     window.localStorage.setItem(
-      "moov.offlineDepth.v1",
+      "muu.offlineDepth.v1",
       JSON.stringify({ headersPerMailbox: 500, bodies: "lots" }),
     );
     expect(loadCacheDepth()).toEqual({ headersPerMailbox: 500, bodies: BODY_CAP });

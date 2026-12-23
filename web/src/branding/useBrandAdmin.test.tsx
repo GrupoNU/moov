@@ -124,7 +124,7 @@ describe("the probe", () => {
 
   it("answers 'no document' on a 404, and calls it no error", async () => {
     const { fetchImpl, calls } = routedFetch({
-      "/branding": () => json({ name: "Moov Mail", default: true }),
+      "/branding": () => json({ name: "Muu", default: true }),
     });
     renderProbe(fetchImpl);
     await waitFor(() => {
@@ -137,11 +137,11 @@ describe("the probe", () => {
 
   it("does NOTHING at all without a credential — never on the login screen", async () => {
     const { fetchImpl, calls } = routedFetch({
-      "/branding": () => json({ name: "Moov Mail", default: true }),
+      "/branding": () => json({ name: "Muu", default: true }),
     });
     renderProbe(fetchImpl, "");
     await waitFor(() => {
-      expect(screen.getByTestId("applied")).toHaveTextContent("Moov Mail");
+      expect(screen.getByTestId("applied")).toHaveTextContent("Muu");
     });
     /*
      * An unauthenticated probe of an admin route is an enumeration oracle for
@@ -167,7 +167,7 @@ describe("the probe", () => {
   it("reports a real failure rather than reading a broken server as 'no access'", async () => {
     const { fetchImpl } = routedFetch({
       "/branding/admin": () => new Response("", { status: 500 }),
-      "/branding": () => json({ name: "Moov Mail", default: true }),
+      "/branding": () => json({ name: "Muu", default: true }),
     });
     renderProbe(fetchImpl);
     await waitFor(() => {

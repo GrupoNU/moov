@@ -256,7 +256,7 @@ func (a *assembler) writeDispositionAndCID(b *bytes.Buffer, p *mimePart) {
 // quoted-printable output, the classic guard against boundary collisions.
 func (a *assembler) nextBoundary() string {
 	a.boundary++
-	return fmt.Sprintf("=_moov_%s_%03d", a.boundarySeed, a.boundary)
+	return fmt.Sprintf("=_muu_%s_%03d", a.boundarySeed, a.boundary)
 }
 
 // newMessageID mints an RFC 5322 §3.6.4 msg-id in the account's domain.
@@ -265,11 +265,11 @@ func (a *assembler) newMessageID(accountEmail string) (string, error) {
 	if err := a.random(buf[:]); err != nil {
 		return "", fmt.Errorf("mail: minting a Message-ID: %w", err)
 	}
-	domain := "moov.invalid"
+	domain := "muu.invalid"
 	if _, d, ok := strings.Cut(accountEmail, "@"); ok && d != "" {
 		domain = d
 	}
-	return fmt.Sprintf("%x.moov@%s", buf, domain), nil
+	return fmt.Sprintf("%x.muu@%s", buf, domain), nil
 }
 
 // rfc5322DateLayout is the §3.3 date-time, numeric zone.

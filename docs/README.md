@@ -1,7 +1,7 @@
-# The Moov documentation
+# The Muu documentation
 
 This directory holds the project's reasoning, not its reference manual. If you
-want to *run* Moov, go to [`deploy/README.md`](../deploy/README.md); if you want
+want to *run* Muu, go to [`deploy/README.md`](../deploy/README.md); if you want
 to work on the PWA, [`web/README.md`](../web/README.md); if you want to
 contribute, [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
@@ -9,11 +9,11 @@ The project documents at the root of the repository:
 
 | Document | Content |
 |---|---|
-| [`README.md`](../README.md) | What Moov is, what it does, and its status |
+| [`README.md`](../README.md) | What Muu is, what it does, and its status |
 | [`CHANGELOG.md`](../CHANGELOG.md) | What each release contains, and its known limitations |
 | [`SECURITY.md`](../SECURITY.md) | Supported versions, how to report a vulnerability, how to verify the release images, and the security invariants |
 | [`CONTRIBUTING.md`](../CONTRIBUTING.md) | Development setup, testing policy, commit conventions |
-| [`GOVERNANCE.md`](../GOVERNANCE.md) | Who maintains Moov, how decisions are made, how to become a maintainer |
+| [`GOVERNANCE.md`](../GOVERNANCE.md) | Who maintains Muu, how decisions are made, how to become a maintainer |
 | [`CODE_OF_CONDUCT.md`](../CODE_OF_CONDUCT.md) | The Contributor Covenant 2.1, and how to report a violation |
 | [`LICENSE`](../LICENSE) | AGPL-3.0 |
 
@@ -40,7 +40,7 @@ cannot be traced from the code is a decision nobody can safely revisit.
 One document, and it is the one to read first.
 
 - **[ADR-001 — Architecture](adr/ADR-001-arquitectura.md)** *(Spanish)* — Why
-  Moov is a sync engine with its own store rather than an IMAP-direct client or
+  Muu is a sync engine with its own store rather than an IMAP-direct client or
   a migration to a JMAP-native server; the stack; how it integrates with Mailcow
   without touching it; the security posture; and the measurable acceptance
   criteria for "Gmail-class" (§6) that every later document is held to.
@@ -64,7 +64,7 @@ where the sourcing lives.
 - **[08 — The Gmail mobile canon](research/08-gmail-mobile-canon.md)** *(English)* —
   The same method applied to the Gmail apps for Android and iOS, with the
   platform differences, the account and notification model, and the
-  maintainers' arbitrations for a native Moov client.
+  maintainers' arbitrations for a native Muu client.
 - **[05 — The Gmail-class surface](research/05-gmail-class-surface.md)**
   *(Spanish)* — The earlier study of a modern JMAP client's surface. Superseded
   as a product criterion by 06; it survives as a catalogue of *mechanisms*
@@ -93,7 +93,7 @@ them.
   volatile state, the hybrid label model, and the two initial-sync paths.
 - **[L2 — JMAP server](specs/L2-jmap-server.md)** *(Spanish)* — Epics J1–J4:
   the read-only JMAP surface, HTTP, authentication. Its closing milestone was a
-  third-party JMAP client reading real mail through Moov.
+  third-party JMAP client reading real mail through Muu.
 - **[L2 — JMAP write](specs/L2-jmap-write.md)** *(Spanish)* — Writes, mailbox
   mutation, submission with an undo window, and SSE push.
 - **[L2 — The PWA](specs/L2-pwa.md)** *(Spanish)* — The client: foundations,
@@ -102,7 +102,7 @@ them.
   *(English)* — The wire contract an external portal builds against: a per-domain
   accounts API behind service-account keys (create / suspend / read-only / export /
   delete, no-oracle 404s, the `{field, reason}` error vocabulary) and delegated
-  sign-in (issuer-signed JWT in the URL fragment → Moov session). Published ahead
+  sign-in (issuer-signed JWT in the URL fragment → Muu session). Published ahead
   of the implementation so consumers can start on a mock; the machine-readable half
   is [openapi-accounts-and-delegated.yaml](specs/openapi-accounts-and-delegated.yaml)
   with a response example for every status. The **operator's** half — issuing and
@@ -110,7 +110,7 @@ them.
   configuring issuers, and what the export and deletion clocks really promise —
   is [`deploy/README.md`](../deploy/README.md), "Managing a domain's mailboxes
   from outside".
-- **[L2 — Credential lifecycle](specs/L2-credential-lifecycle.md)** — How Moov
+- **[L2 — Credential lifecycle](specs/L2-credential-lifecycle.md)** — How Muu
   holds the Mailcow app password each account runs on: one minting path, scopes
   derived from the account's state, a registry of every credential, two-step
   retirement, and diagnosis of a refused credential without healing it. Phase A
@@ -122,12 +122,12 @@ them.
   designed, not built), the authenticated `/branding/admin` API, and its
   no-oracle and audit rules.
 - **[L3 — The Gmail-class plan](specs/L3-gmail-class-plan.md)** *(Spanish)* —
-  The eleven-epic program (E0–E11) that took Moov from "a working webmail" to
+  The eleven-epic program (E0–E11) that took Muu from "a working webmail" to
   "measured against Gmail". It carries the ten technical arbitrations
   (GC-1…GC-10), the eight product decisions signed off (D-1…D-8), and — §6 —
   everything deliberately **not** built, each item with its size, its reason and
-  its risk. Read §6 if you want to know what Moov does not do.
-- **[L3 — Moov for the phone](specs/L3-mobile-app-plan.md)** *(Spanish)* — The
+  its risk. Read §6 if you want to know what Muu does not do.
+- **[L3 — Muu for the phone](specs/L3-mobile-app-plan.md)** *(Spanish)* — The
   plan for the native Android and iOS app (epics M0–M14): device sessions and
   account discovery, encrypted push through a relay, the app itself, and store
   publication, with the decisions awaiting approval.
@@ -163,7 +163,7 @@ changed the plan.
 
 ## `upstream/` — what we owe back
 
-Notes on the patches Moov carries against its vendored `go-imap/v2`, written so
+Notes on the patches Muu carries against its vendored `go-imap/v2`, written so
 they can be upstreamed rather than kept.
 
 - [`go-imap-0002-notify.md`](upstream/go-imap-0002-notify.md) — a NOTIFY encoder fix.

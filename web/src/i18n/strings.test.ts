@@ -7,16 +7,16 @@ import { brandName, en, es, type BrandName, type StringKey } from "./strings";
 
 /**
  * The product is installed under the HOST's name, so a user-visible string
- * that says "Moov" on mail.acme.example is wrong — the reader has never
- * heard of Moov and is looking at Acme Mail.
+ * that says "Muu" on mail.acme.example is wrong — the reader has never
+ * heard of Muu and is looking at Acme Mail.
  *
  * This is the test that keeps it that way. It walks both locale tables and
- * fails on any string that names the product, so the next hardcoded "Moov"
+ * fails on any string that names the product, so the next hardcoded "Muu"
  * dies at the gate rather than in front of a customer.
  */
 
 /**
- * The keys that may legitimately say "Moov", each with its reason.
+ * The keys that may legitimately say "Muu", each with its reason.
  *
  * Written as a record and not a set so the reason is impossible to omit: a
  * future exception has to be argued in the same commit that adds it.
@@ -33,7 +33,7 @@ const ALLOWED: Readonly<Partial<Record<StringKey, string>>> = {
  *
  * A plain string is itself. A function is called with the brand in EVERY
  * argument slot — its arity is whatever it is, and a format string of three
- * numbers must not blow up a scan that is only looking for a leftover "Moov".
+ * numbers must not blow up a scan that is only looking for a leftover "Muu".
  * Passing the brand everywhere also means a brand string is exercised no
  * matter which position the brand sits in.
  */
@@ -56,7 +56,7 @@ describe("no locale string names the product", () => {
     ["es", es],
   ];
 
-  it.each(tables)("%s says the host's brand, never Moov", (_locale, table) => {
+  it.each(tables)("%s says the host's brand, never Muu", (_locale, table) => {
     // A name that could not be mistaken for anything already in the table,
     // so a leftover literal cannot hide behind a coincidence.
     const brand = brandName("Área Mail");
@@ -64,10 +64,10 @@ describe("no locale string names the product", () => {
 
     for (const [key, value] of Object.entries(table)) {
       if (key in ALLOWED) continue;
-      if (render(value, brand).includes("Moov")) offenders.push(key);
+      if (render(value, brand).includes("Muu")) offenders.push(key);
     }
 
-    expect(offenders, `these keys hardcode "Moov"`).toEqual([]);
+    expect(offenders, `these keys hardcode "Muu"`).toEqual([]);
   });
 
   it.each(tables)("%s substitutes the brand wherever the product is named", (_locale, table) => {
@@ -84,12 +84,12 @@ describe("no locale string names the product", () => {
     }
   });
 
-  it("keeps the allowlist honest — every allowed key exists and does say Moov", () => {
+  it("keeps the allowlist honest — every allowed key exists and does say Muu", () => {
     for (const key of Object.keys(ALLOWED) as StringKey[]) {
       for (const [, table] of tables) {
         const value = table[key];
         expect(value, `${key} is not in the table`).toBeDefined();
-        expect(render(value, brandName("Área Mail"))).toContain("Moov");
+        expect(render(value, brandName("Área Mail"))).toContain("Muu");
       }
     }
   });

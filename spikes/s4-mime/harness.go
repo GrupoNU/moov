@@ -1,4 +1,4 @@
-// Command harness runs the Moov pathological MIME corpus through both
+// Command harness runs the Muu pathological MIME corpus through both
 // candidate Go parsers and records, for every (case x parser) pair, how the
 // parser behaved.
 //

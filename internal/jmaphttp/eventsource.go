@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // The EventSource push endpoint — RFC 8620 §7.3, arbitration W-A4.
@@ -125,7 +125,7 @@ type IdentityStateSource interface {
 // wider element type here would invite a future reader to push a state string
 // through this channel, which is the one thing that must not happen.
 //
-// internal/sync's Broker does not satisfy this directly; cmd/moovd adapts it
+// internal/sync's Broker does not satisfy this directly; cmd/muud adapts it
 // in a few lines. That is deliberate: the adapter is where the "ignore the
 // payload" decision is visible, instead of being buried in a type assertion.
 type StateNotifier interface {

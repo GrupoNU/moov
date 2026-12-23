@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // recordingWatcher stands in for E6 so the supervisor's hand-off can be tested
@@ -247,7 +247,7 @@ func waitFor(t *testing.T, limit time.Duration, cond func() bool, msg string) {
 // finished its startup round.
 //
 // The symptom is the worst kind: silent. The mailbox existed in Mailcow and
-// received mail; Moov just never showed it, and nothing anywhere said why.
+// received mail; Muu just never showed it, and nothing anywhere said why.
 //
 // # What this test pins
 //
@@ -297,7 +297,7 @@ func TestSupervisorWatchesEveryAccountBeyondConcurrency(t *testing.T) {
 // forever. The set of supervised accounts was therefore frozen at the instant
 // the process started. An account created a second later — by the accounts API,
 // on behalf of an organizer who is watching a spinner — was invisible to the
-// engine until somebody restarted moovd.
+// engine until somebody restarted muud.
 //
 // The symptom is the same silent shape as the concurrency-slot leak above, and
 // worse, because nothing about it looks broken: the API returned 201, the
@@ -355,7 +355,7 @@ func TestSupervisorAdoptsAnAccountCreatedAfterStartup(t *testing.T) {
 		}
 		return false
 	}, "an account created after startup was never synced or watched — it is invisible to the "+
-		"supervisor until moovd restarts, exactly as unidos@events.example.test was")
+		"supervisor until muud restarts, exactly as unidos@events.example.test was")
 
 	// Adoption must not double-supervise anything: the pre-existing account
 	// must still have been handed to the watcher exactly once, however many

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // Email/query — RFC 8620 §5.5 as extended by RFC 8621 §4.4.
@@ -1232,7 +1232,7 @@ func translateCondition(props map[string]json.RawMessage) (searchFilter, *jmap.M
 			// That is over-matching, not under-matching, and this server
 			// accepts it deliberately: the alternative is refusing the three
 			// most common searches a mail client issues. It is recorded as the
-			// one place Moov is broader than the RFC, it is what S3 measured
+			// one place Muu is broader than the RFC, it is what S3 measured
 			// (shape #6 is "remitente" over the same single tsv), and the
 			// per-field indexes that would make it exact are named in the J3
 			// report.
@@ -1378,7 +1378,7 @@ func translateCondition(props map[string]json.RawMessage) (searchFilter, *jmap.M
 			// §4.4.1: "inMailboxOtherThan: Id[] — A list of Mailbox ids. The
 			// Email must be in at least one Mailbox not in this list."
 			//
-			// In Moov a message is in EXACTLY ONE mailbox (session.go advertises
+			// In Muu a message is in EXACTLY ONE mailbox (session.go advertises
 			// maxMailboxesPerEmail:1, and W1 enforces it), so "in at least one
 			// mailbox not in this list" reduces to "its mailbox is not in this
 			// list" — an exclusion, which is the predicate the store implements.
@@ -1449,7 +1449,7 @@ func translateCondition(props map[string]json.RawMessage) (searchFilter, *jmap.M
 // because they are a fixed closed set and a bitmask filter costs nothing
 // (migration 0002 says so where the column is declared).
 //
-// So `hasKeyword:"$flagged"` and `hasKeyword:"$MoovL7"` are the same JMAP
+// So `hasKeyword:"$flagged"` and `hasKeyword:"$MuuL7"` are the same JMAP
 // condition over two different physical representations, and translating both
 // to the array predicate would answer "no" for every system flag — silently,
 // with a list that quietly ignores the condition the user typed.
@@ -1504,7 +1504,7 @@ func (f *searchFilter) applyHasKeyword(kw string) *jmap.MethodError {
 // extends it to the other three SYSTEM flags through the same bitmask
 // predicate that hasKeyword now uses.
 //
-// It stops there. A negated USER keyword (`notKeyword:"$MoovL7"`) stays refused,
+// It stops there. A negated USER keyword (`notKeyword:"$MuuL7"`) stays refused,
 // and the reason is the boundedness rule rather than effort: the keywords array
 // has a GIN index that answers containment, and NOT containment is its
 // complement — a set the index cannot produce, so the predicate degrades to a

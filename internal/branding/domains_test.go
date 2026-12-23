@@ -160,7 +160,7 @@ func TestLoadBindingReadsTheRoot(t *testing.T) {
 	}
 }
 
-// The writer — shared by moovctl and the admin API — refuses a domain another
+// The writer — shared by muuctl and the admin API — refuses a domain another
 // host already declares, and the refusal names that host.
 func TestWriteRefusesADomainAnotherHostClaims(t *testing.T) {
 	root := t.TempDir()

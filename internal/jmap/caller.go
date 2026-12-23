@@ -27,13 +27,13 @@ type Caller struct {
 	// The two locks are deliberately independent. F0 measured that Mailcow's
 	// smtp_access:0 does NOT block submission, so the credential lock is the
 	// one that actually enforces; this one exists so the product can EXPLAIN,
-	// and so a non-Moov IMAP client is still stopped by the credential even
+	// and so a non-Muu IMAP client is still stopped by the credential even
 	// though it never sees this flag.
 	ReadOnly bool
 
 	// RecipientsPerMessage and AttachmentBytes are the per-account sending
 	// limits of the accounts API (contract §2.5 and D6: Mailcow has no
-	// per-mailbox knob for either, so Moov enforces them). Zero means "no
+	// per-mailbox knob for either, so Muu enforces them). Zero means "no
 	// per-account limit": a mailbox the accounts API never wrote limits for —
 	// every human mailbox — keeps exactly the server-wide ceilings it had
 	// before, and is never more restricted than they are.

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/parser"
+	"github.com/GrupoNU/muu/internal/parser"
 )
 
 // Tests for the per-part blob ids (partblob.go) — the closure of web/README.md

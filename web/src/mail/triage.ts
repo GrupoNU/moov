@@ -1,5 +1,5 @@
 /**
- * Snooze and mute — the client half of Moov's vendor triage capability
+ * Snooze and mute — the client half of Muu's vendor triage capability
  * (L3 E4, canon §2.2, arbitration GC-10).
  *
  * # The contract this file consumes, read off the server
@@ -44,7 +44,7 @@ import { MailApiError, isMethodError } from "./api";
 import { readSetResponse, type SetOutcome } from "./write";
 
 /** The vendor capability the triage methods live under (jmap.CapTriage). */
-export const CAP_TRIAGE = "https://moov.email/ns/triage";
+export const CAP_TRIAGE = "https://github.com/GrupoNU/muu/ns/triage";
 
 /** The `using` array every triage call sends. */
 const TRIAGE_CAPS = [CAP_CORE, CAP_TRIAGE];

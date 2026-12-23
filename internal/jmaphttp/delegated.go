@@ -17,8 +17,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/branding"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/branding"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Delegated sign-in (epic M2; contract docs/specs/L2-accounts-api-contract.md
@@ -31,10 +31,10 @@ import (
 // right for a user who HAS a password. An external system that owns a mailbox
 // — a portal that created it through the accounts API for an event, a CRM
 // for a shared inbox — has a user who does not: the portal authenticated them
-// its own way and wants to open Moov for them without a second login. So the
+// its own way and wants to open Muu for them without a second login. So the
 // portal signs a short-lived JWT, the browser carries it in the URL FRAGMENT
 // (never sent to any server), the PWA posts it to /auth/delegated/exchange,
-// and this file turns it into an opaque Moov session token the PWA then sends
+// and this file turns it into an opaque Muu session token the PWA then sends
 // as `Authorization: Bearer` everywhere Basic is accepted.
 //
 // The Bearer path resolves to the same Identity the Basic path does, through
@@ -47,7 +47,7 @@ import (
 // # Why an opaque session token and not the JWT itself
 //
 // The JWT is a five-minute, single-use capability signed by someone else. The
-// session is Moov's own: random, stored hashed with the account it grants,
+// session is Muu's own: random, stored hashed with the account it grants,
 // checked against the store on every request (revocation is immediate, as a
 // disabled account's password is), renewable up to an absolute lifetime,
 // revocable by the user (logout), by the issuer (§3.6) and by the accounts
@@ -107,7 +107,7 @@ const (
 	// DefaultDelegatedSessionTTL is the sliding session lifetime (§3.4).
 	DefaultDelegatedSessionTTL = 12 * time.Hour
 	// DefaultDelegatedSessionMax is the absolute lifetime (§3.4,
-	// MOOV_DELEGATED_SESSION_MAX).
+	// MUU_DELEGATED_SESSION_MAX).
 	DefaultDelegatedSessionMax = 168 * time.Hour
 	// delegatedRenewLead is how long before expiry the client is told to
 	// renew: renewAfter = expiresAt − lead.
@@ -136,7 +136,7 @@ const (
 )
 
 // The exchange outcomes DelegatedObserver counts. Constants, not free
-// strings, and pinned against internal/metrics by test (cmd/moovd) because the
+// strings, and pinned against internal/metrics by test (cmd/muud) because the
 // agreement is not something the compiler checks.
 const (
 	// DelegatedExchangeOK is a session issued.
@@ -181,7 +181,7 @@ type AccountStatus struct {
 // this layer. nil in DelegatedConfig means: name = the address, read-only
 // false, suspended false — the truth before M1 lands, and the truth on an
 // installation that never uses the accounts API. Wiring M1 is one line in
-// cmd/moovd/delegated.go.
+// cmd/muud/delegated.go.
 type AccountStatusSource interface {
 	AccountStatus(ctx context.Context, accountID int64) (AccountStatus, error)
 }
@@ -196,7 +196,7 @@ type DelegatedObserver interface {
 // default) leaves every /auth/delegated/* route answering 404 and the Bearer
 // scheme refused everywhere.
 type DelegatedConfig struct {
-	// Issuers is the MOOV_DELEGATED_ISSUERS list. Required, non-empty.
+	// Issuers is the MUU_DELEGATED_ISSUERS list. Required, non-empty.
 	Issuers []DelegatedIssuer
 	// Sessions persists sessions and accepted jtis. Required.
 	Sessions DelegatedSessionStore
@@ -727,7 +727,7 @@ func (s *Server) handleDelegatedExchange(w http.ResponseWriter, r *http.Request)
 	switch {
 	case errors.Is(err, store.ErrNotFound):
 		d.observe(DelegatedExchangeAccount)
-		writeAccountProblem(w, "notProvisioned", "this mailbox is not provisioned in Moov")
+		writeAccountProblem(w, "notProvisioned", "this mailbox is not provisioned in Muu")
 		return
 	case err != nil:
 		d.log.Error("delegated: account lookup failed", "error", err)
@@ -864,7 +864,7 @@ func (s *Server) handleDelegatedRevoke(w http.ResponseWriter, r *http.Request) {
 // ipRateLimiter is a token bucket per key (a client IP), `rate` tokens per
 // `window`, refilling continuously. It is the shape lockoutTable's global
 // budget has, applied per client. The key is clientIP, which is the real
-// client only when MOOV_TRUSTED_PROXIES names the proxy in front; without it
+// client only when MUU_TRUSTED_PROXIES names the proxy in front; without it
 // every client behind that proxy shares one bucket (clientip.go).
 type ipRateLimiter struct {
 	mu       sync.Mutex

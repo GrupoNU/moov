@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The push watcher's behaviors: event → pass, overflow → resync, failure →
@@ -493,7 +493,7 @@ func TestWatcherUsesOneWatchConnectionPerAccount(t *testing.T) {
 // with counts of 17-50 and last_success_at 5-14 days stale, each getting ONE
 // connection attempt per 15-minute cooldown instead of a live watcher. Between
 // those attempts nothing observed the account, so 620 messages expunged by
-// another client stayed visible in Moov indefinitely.
+// another client stayed visible in Muu indefinitely.
 //
 // # What this test pins
 //
@@ -570,7 +570,7 @@ func TestWatcherClearsTheErrorCountOnASuccessfulSession(t *testing.T) {
 // reconnect/backoff loop is never entered, and the breaker never counts a
 // failure. Every observable the engine has stays quiet: the last watcher line
 // on the pilot was an incremental pass at 18:09 UTC, and nothing followed it
-// for two hours while Postfix delivered mail that Dovecot stored and Moov never
+// for two hours while Postfix delivered mail that Dovecot stored and Muu never
 // saw. A restart fixed it instantly. Silence, not error, was the symptom.
 //
 // # What this test pins

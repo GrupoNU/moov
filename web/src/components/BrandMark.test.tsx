@@ -261,20 +261,20 @@ describe("a customer logo", () => {
 });
 
 describe("the fallback glyph keeps the text name", () => {
-  it("draws Moov's own glyph beside the name, and no broken image", () => {
+  it("draws Muu's own glyph beside the name, and no broken image", () => {
     // The default case: most installations never configure a brand. An <img>
     // with an empty src would be a broken-image icon on every one of those
     // screens, and the glyph names nothing on its own — so here the text IS
     // the brand and must stay.
-    const { container } = render(<BrandMark branding={branding({ name: "Moov Mail" })} />);
+    const { container } = render(<BrandMark branding={branding({ name: "Muu" })} />);
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector("svg")).not.toBeNull();
-    expect(screen.getByText("Moov Mail")).toBeInTheDocument();
+    expect(screen.getByText("Muu")).toBeInTheDocument();
   });
 
   it("drops the text name when asked for the icon alone", () => {
-    render(<BrandMark branding={branding({ name: "Moov Mail" })} iconOnly />);
-    expect(screen.queryByText("Moov Mail")).not.toBeInTheDocument();
+    render(<BrandMark branding={branding({ name: "Muu" })} iconOnly />);
+    expect(screen.queryByText("Muu")).not.toBeInTheDocument();
   });
 });
 

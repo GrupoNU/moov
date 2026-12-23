@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // THE SMOKE BENCHMARK (E3 acceptance criterion) — a CANARY, NOT A BENCHMARK.
@@ -413,9 +413,9 @@ func ms(d time.Duration) float64 {
 }
 
 // effectiveBudget is smokeBudget, unless an operator loosened it for a slow or
-// heavily shared runner: MOOV_SMOKE_BUDGET_MS=500.
+// heavily shared runner: MUU_SMOKE_BUDGET_MS=500.
 func effectiveBudget() time.Duration {
-	if v := os.Getenv("MOOV_SMOKE_BUDGET_MS"); v != "" {
+	if v := os.Getenv("MUU_SMOKE_BUDGET_MS"); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n > 0 {
 			return time.Duration(n) * time.Millisecond
 		}

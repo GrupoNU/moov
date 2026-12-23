@@ -1,4 +1,4 @@
-// Package store is Moov's PostgreSQL persistence layer: schema, migrations and
+// Package store is Muu's PostgreSQL persistence layer: schema, migrations and
 // the complete repertoire of queries the rest of the engine may run.
 //
 // # Contract

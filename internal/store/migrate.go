@@ -12,7 +12,7 @@ import (
 
 // migrationsFS holds the SQL migrations, embedded in the binary.
 //
-// Embedding rather than shipping a directory is deliberate: a moovd binary
+// Embedding rather than shipping a directory is deliberate: a muud binary
 // carries the exact schema it was built against, so a container image can never
 // be deployed alongside the wrong migration set, and running migrations needs
 // no volume mount and no second image.
@@ -26,7 +26,7 @@ const MigrationsDir = "migrations"
 // Migrate applies every pending migration to db, in order.
 //
 // It is idempotent: goose records applied versions in its own table, so running
-// it on every start — which is what moovd does — is safe and is how a deploy
+// it on every start — which is what muud does — is safe and is how a deploy
 // stays in step with its schema.
 func Migrate(ctx context.Context, db *sql.DB) error {
 	provider, err := newProvider(db)

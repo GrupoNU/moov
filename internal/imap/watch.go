@@ -51,7 +51,7 @@ func (w *watchState) doneClosing() <-chan struct{} { return w.finished }
 // Without it, a flag change in a non-selected folder produces no notification
 // at all — MESSAGES and UNSEEN do not move when \Flagged is toggled, so with
 // no HIGHESTMODSEQ there is nothing to report and the server stays silent
-// (S2 T4). Another client marking a message read would be invisible to Moov
+// (S2 T4). Another client marking a message read would be invisible to Muu
 // until an unrelated event or the reconciler happened to reveal it. Stock
 // go-imap cannot emit the keyword at all (it encodes "(STATUS)", which Dovecot
 // rejects outright); patch 0002 is what makes this correct.

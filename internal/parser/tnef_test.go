@@ -734,7 +734,7 @@ func buildTNEFMessage(t *testing.T, stream []byte) []byte {
 	}
 
 	return []byte("From: Outlook User <outlook@example.com>\r\n" +
-		"To: Moov Tester <moov-test@example.org>\r\n" +
+		"To: Muu Tester <muu-test@example.org>\r\n" +
 		"Subject: TNEF test\r\n" +
 		"MIME-Version: 1.0\r\n" +
 		`Content-Type: multipart/mixed; boundary="=_t_="` + "\r\n\r\n" +

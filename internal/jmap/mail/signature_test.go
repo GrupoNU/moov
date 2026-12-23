@@ -11,7 +11,7 @@ import (
 // HTML signature sanitization (signature.go).
 //
 // These are the tests that matter most in this epic: htmlSignature is the one
-// string in Moov that is attacker-supplied AND transmitted in outgoing mail
+// string in Muu that is attacker-supplied AND transmitted in outgoing mail
 // under our DKIM signature. Every case below is a thing that must not survive
 // into a message we send.
 

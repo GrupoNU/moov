@@ -59,7 +59,7 @@ describe("persistence", () => {
   });
 
   it("survives malformed JSON rather than throwing on boot", () => {
-    storage.setItem("moov.labels.v1", "{not json");
+    storage.setItem("muu.labels.v1", "{not json");
     expect(loadLabelState(storage)).toEqual(EMPTY_LABEL_STATE);
   });
 

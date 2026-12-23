@@ -81,8 +81,8 @@ export function useTranslation(): Translation {
   const { locale, strings } = useI18nContext();
   // `useBranding` reads a context with a real default, so this works at any
   // depth — including ABOVE <BrandingProvider>, where the login screen's outer
-  // I18nProvider lives. It resolves to Moov's own name there, which is correct:
-  // an unbranded install is Moov.
+  // I18nProvider lives. It resolves to Muu's own name there, which is correct:
+  // an unbranded install is Muu.
   const { name } = useBranding();
 
   return useMemo<Translation>(

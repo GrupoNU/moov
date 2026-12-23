@@ -537,7 +537,7 @@ describe("paneLayout", () => {
 describe("parsePrefs — the v2 keys", () => {
   it("tolerates their complete absence, which is a v1 server mid-deploy", () => {
     /*
-     * The realistic failure this guards: a PWA newer than the moovd it is
+     * The realistic failure this guards: a PWA newer than the muud it is
      * talking to. Every v2 key must fall back to its own default while the
      * v1 keys the old server DID send survive intact.
      */

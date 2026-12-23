@@ -13,18 +13,18 @@ import (
 
 // The credential registry (migration 0015, L2-credential-lifecycle §4.1).
 //
-// It answers the one question nothing else in Moov could: WHICH Mailcow app
+// It answers the one question nothing else in Muu could: WHICH Mailcow app
 // password does this account run on, who made it, and what is it allowed to
 // do. Every decision about deleting a credential in Mailcow is taken from
 // these rows and never from a name (decision A-1).
 
 // The sources of a credential.
 const (
-	// CredentialSourceMoov marks a credential Moov minted through the Mailcow
-	// API. It is the only kind Moov retires on its own (A-5).
-	CredentialSourceMoov = "moov"
+	// CredentialSourceMuu marks a credential Muu minted through the Mailcow
+	// API. It is the only kind Muu retires on its own (A-5).
+	CredentialSourceMuu = "muu"
 	// CredentialSourceOperator marks a credential a person created in
-	// Mailcow and handed to Moov. Moov never deletes it unasked.
+	// Mailcow and handed to Muu. Muu never deletes it unasked.
 	CredentialSourceOperator = "operator"
 )
 
@@ -41,7 +41,7 @@ const (
 	CredentialRowRetired = "retired"
 )
 
-// The protocol scopes a registry row names. They are Moov's own vocabulary,
+// The protocol scopes a registry row names. They are Muu's own vocabulary,
 // deliberately not Mailcow's ("imap_access"): the registry outlives any one
 // upstream's spelling.
 const (
@@ -51,7 +51,7 @@ const (
 )
 
 // ErrCredentialMintBusy is returned by TryLockCredentialMint when another
-// session - a second moovctl, or the daemon - is minting for the same account.
+// session - a second muuctl, or the daemon - is minting for the same account.
 var ErrCredentialMintBusy = errors.New("store: a credential is already being minted for this account")
 
 // ErrCredentialRefused is returned by SwapCredential when the account's state
@@ -65,7 +65,7 @@ type CredentialRecord struct {
 	MailcowAppPasswordID *int64
 	Mailbox, Name        string
 	Scopes               []string // "imap","smtp","sieve"
-	Source, State        string   // source: moov|operator ; state: active|superseded|deactivated|retired
+	Source, State        string   // source: muu|operator ; state: active|superseded|deactivated|retired
 	CreatedAt            time.Time
 	VerifiedAt           *time.Time
 }
@@ -95,7 +95,7 @@ func (s *Store) ActiveCredential(ctx context.Context, accountID int64) (Credenti
 }
 
 // ActiveCredentials returns every active registry row keyed by account id, in
-// one query. It is what `moovctl account list` joins against.
+// one query. It is what `muuctl account list` joins against.
 func (s *Store) ActiveCredentials(ctx context.Context) (map[int64]CredentialRecord, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT `+credentialColumns+` FROM account_credentials WHERE state = 'active'`)
@@ -183,10 +183,10 @@ func (s *Store) SwapCredential(ctx context.Context, p SwapCredentialParams) (*Cr
 		return nil, errors.New("swapping credential: the sealed secret is empty")
 	case rec.Mailbox == "":
 		return nil, errors.New("swapping credential: the mailbox is required")
-	case rec.Source != CredentialSourceMoov && rec.Source != CredentialSourceOperator:
+	case rec.Source != CredentialSourceMuu && rec.Source != CredentialSourceOperator:
 		return nil, fmt.Errorf("swapping credential: unknown source %q", rec.Source)
-	case rec.Source == CredentialSourceMoov && rec.MailcowAppPasswordID == nil:
-		return nil, errors.New("swapping credential: a credential Moov minted must carry its Mailcow id")
+	case rec.Source == CredentialSourceMuu && rec.MailcowAppPasswordID == nil:
+		return nil, errors.New("swapping credential: a credential Muu minted must carry its Mailcow id")
 	}
 	if rec.Scopes == nil {
 		rec.Scopes = []string{}
@@ -242,9 +242,9 @@ func (s *Store) SwapCredential(ctx context.Context, p SwapCredentialParams) (*Cr
 		}
 
 		// accounts.mailcow_app_password_id keeps its 0012 meaning - "the id of
-		// the app password MOOV minted" - so it is NULL for an operator's.
+		// the app password MUU minted" - so it is NULL for an operator's.
 		var minted *int64
-		if rec.Source == CredentialSourceMoov {
+		if rec.Source == CredentialSourceMuu {
 			minted = rec.MailcowAppPasswordID
 		}
 		if _, err := tx.Exec(ctx, `
@@ -291,7 +291,7 @@ func (s *Store) SetCredentialState(ctx context.Context, accountID, appPasswordID
 
 // RecordRetirementStep records a step of the two-step retirement (A-4) for an
 // app password that may not be in the registry yet - the operator-made
-// leftovers on a mailbox, which Moov never held and so never recorded.
+// leftovers on a mailbox, which Muu never held and so never recorded.
 //
 // An existing live row for the id is moved to the state; otherwise a row is
 // inserted with the facts given. The active row is refused with
@@ -433,7 +433,7 @@ func (s *Store) GetAccountByEmailFold(ctx context.Context, email string) (Accoun
 // returns the function that releases it.
 //
 // It is a PostgreSQL SESSION advisory lock, which is what makes it hold across
-// processes: two `moovctl` runs, or `moovctl` racing the daemon, contend on the
+// processes: two `muuctl` runs, or `muuctl` racing the daemon, contend on the
 // same key in the same database, where an in-process mutex would see nothing.
 // It is taken with pg_try_advisory_lock, so the loser gets ErrCredentialMintBusy
 // at once instead of queueing behind a mint and then minting a second
@@ -483,4 +483,4 @@ func (s *Store) TryLockCredentialMint(ctx context.Context, accountID int64) (rel
 // The text prefix namespaces it away from any other advisory lock this
 // database may ever hold; hashtextextended gives the full 64-bit key space,
 // so account ids are not truncated to 32 bits.
-const credentialLockKey = `hashtextextended('moov.credential_mint.' || $1::bigint::text, 0)`
+const credentialLockKey = `hashtextextended('muu.credential_mint.' || $1::bigint::text, 0)`

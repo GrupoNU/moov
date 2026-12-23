@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // L3 epic E3: the filter conditions Email/query gained, the operators it now
@@ -137,8 +137,8 @@ func TestQuerySystemFlagsBecomeBitmaskPredicates(t *testing.T) {
 // distinction, asserted so a future refactor cannot collapse the two paths.
 func TestQueryUserKeywordStillUsesTheArray(t *testing.T) {
 	f := newFakeReaders()
-	got := runQuery(t, f, `{"text":"x","hasKeyword":"$MoovL7"}`)
-	if got.keyword != "$MoovL7" {
+	got := runQuery(t, f, `{"text":"x","hasKeyword":"$MuuL7"}`)
+	if got.keyword != "$MuuL7" {
 		t.Errorf("keyword = %q, want the label", got.keyword)
 	}
 	if got.flagsAll != 0 {
@@ -420,7 +420,7 @@ func TestSystemFlagBitsAreTheOnesTheStoreUses(t *testing.T) {
 			t.Errorf("systemFlagBit(%q) = %b, want %b", kw, got, want)
 		}
 	}
-	if _, ok := systemFlagBit("$MoovL7"); ok {
+	if _, ok := systemFlagBit("$MuuL7"); ok {
 		t.Error("a user label must not map to a system flag bit")
 	}
 }

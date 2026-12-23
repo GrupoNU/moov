@@ -144,7 +144,7 @@ func TestListScripts(t *testing.T) {
 	f := startFake(t, true, []fakeStep{{
 		expect: "LISTSCRIPTS\r\n",
 		respond: "\"summer\"\r\n" +
-			"{4}\r\nmoov ACTIVE\r\n" +
+			"{4}\r\nmuu ACTIVE\r\n" +
 			"OK \"Listscripts completed.\"\r\n",
 	}})
 	c := connectFake(t, f)
@@ -153,7 +153,7 @@ func TestListScripts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListScripts: %v", err)
 	}
-	want := []ScriptInfo{{Name: "summer"}, {Name: "moov", Active: true}}
+	want := []ScriptInfo{{Name: "summer"}, {Name: "muu", Active: true}}
 	if len(scripts) != len(want) {
 		t.Fatalf("scripts = %+v, want %+v", scripts, want)
 	}
@@ -185,11 +185,11 @@ func TestListScriptsRefusesTwoActive(t *testing.T) {
 func TestGetScript(t *testing.T) {
 	content := "require [\"fileinto\"];\r\nif true { fileinto \"X\"; }\r\n"
 	f := startFake(t, true, []fakeStep{{
-		expect:  "GETSCRIPT \"moov\"\r\n",
+		expect:  "GETSCRIPT \"muu\"\r\n",
 		respond: "{" + itoa(len(content)) + "}\r\n" + content + "\r\nOK\r\n",
 	}})
 	c := connectFake(t, f)
-	got, err := c.GetScript(testCtx(t), "moov")
+	got, err := c.GetScript(testCtx(t), "muu")
 	if err != nil {
 		t.Fatalf("GetScript: %v", err)
 	}
@@ -220,11 +220,11 @@ func TestGetScriptNotFound(t *testing.T) {
 func TestPutScriptWithWarnings(t *testing.T) {
 	content := "#comment\r\nkeep;\r\n"
 	f := startFake(t, true, []fakeStep{{
-		expect:  "PUTSCRIPT \"moov\" {" + itoa(len(content)) + "+}\r\n" + content + "\r\n",
+		expect:  "PUTSCRIPT \"muu\" {" + itoa(len(content)) + "+}\r\n" + content + "\r\n",
 		respond: "OK (WARNINGS) \"line 1: something looks off\"\r\n",
 	}})
 	c := connectFake(t, f)
-	warnings, err := c.PutScript(testCtx(t), "moov", []byte(content))
+	warnings, err := c.PutScript(testCtx(t), "muu", []byte(content))
 	if err != nil {
 		t.Fatalf("PutScript: %v", err)
 	}
@@ -238,11 +238,11 @@ func TestPutScriptWithWarnings(t *testing.T) {
 
 func TestPutScriptInvalidIsScriptError(t *testing.T) {
 	f := startFake(t, true, []fakeStep{{
-		expect:  "PUTSCRIPT \"moov\" {9+}\r\nnot sieve\r\n",
+		expect:  "PUTSCRIPT \"muu\" {9+}\r\nnot sieve\r\n",
 		respond: "NO \"line 1: error: unknown command 'not'\"\r\n",
 	}})
 	c := connectFake(t, f)
-	_, err := c.PutScript(testCtx(t), "moov", []byte("not sieve"))
+	_, err := c.PutScript(testCtx(t), "muu", []byte("not sieve"))
 	var serr *ScriptError
 	if !errors.As(err, &serr) {
 		t.Fatalf("error = %v, want *ScriptError", err)
@@ -257,11 +257,11 @@ func TestPutScriptInvalidIsScriptError(t *testing.T) {
 
 func TestPutScriptQuota(t *testing.T) {
 	f := startFake(t, true, []fakeStep{{
-		expect:  "PUTSCRIPT \"moov\" {5+}\r\nkeep;\r\n",
+		expect:  "PUTSCRIPT \"muu\" {5+}\r\nkeep;\r\n",
 		respond: "NO (QUOTA/MAXSIZE) \"Script too large.\"\r\n",
 	}})
 	c := connectFake(t, f)
-	_, err := c.PutScript(testCtx(t), "moov", []byte("keep;"))
+	_, err := c.PutScript(testCtx(t), "muu", []byte("keep;"))
 	var qerr *QuotaError
 	if !errors.As(err, &qerr) || qerr.Code != "QUOTA/MAXSIZE" {
 		t.Fatalf("error = %v, want *QuotaError with QUOTA/MAXSIZE", err)
@@ -274,11 +274,11 @@ func TestPutScriptQuota(t *testing.T) {
 // SetActive: including the §2.8 empty-string deactivation.
 func TestSetActiveAndDeactivate(t *testing.T) {
 	f := startFake(t, true, []fakeStep{
-		{expect: "SETACTIVE \"moov\"\r\n", respond: "OK\r\n"},
+		{expect: "SETACTIVE \"muu\"\r\n", respond: "OK\r\n"},
 		{expect: "SETACTIVE \"\"\r\n", respond: "OK\r\n"},
 	})
 	c := connectFake(t, f)
-	if err := c.SetActive(testCtx(t), "moov"); err != nil {
+	if err := c.SetActive(testCtx(t), "muu"); err != nil {
 		t.Fatalf("SetActive: %v", err)
 	}
 	if err := c.SetActive(testCtx(t), ""); err != nil {
@@ -291,11 +291,11 @@ func TestSetActiveAndDeactivate(t *testing.T) {
 
 func TestDeleteActiveScript(t *testing.T) {
 	f := startFake(t, true, []fakeStep{{
-		expect:  "DELETESCRIPT \"moov\"\r\n",
+		expect:  "DELETESCRIPT \"muu\"\r\n",
 		respond: "NO (ACTIVE) \"You may not delete an active script\"\r\n",
 	}})
 	c := connectFake(t, f)
-	if err := c.DeleteScript(testCtx(t), "moov"); !errors.Is(err, ErrScriptActive) {
+	if err := c.DeleteScript(testCtx(t), "muu"); !errors.Is(err, ErrScriptActive) {
 		t.Fatalf("error = %v, want ErrScriptActive", err)
 	}
 	if err := f.wait(); err != nil {

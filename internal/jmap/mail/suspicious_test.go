@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/parser"
+	"github.com/GrupoNU/muu/internal/parser"
 )
 
 // E10 (canon §4.1.15): the suspicious-mail vendor property. The unit half
@@ -64,7 +64,7 @@ func TestSuspiciousVerdictReadsTheRspamdHeaders(t *testing.T) {
 		// A sender cannot smuggle a verdict into an unrelated header.
 		{"verdict text in subject only", "Subject: X-Spam-Flag: YES\r\n", false},
 		// No scanner headers at all (mail that never crossed Rspamd — e.g. a
-		// Sent copy Moov appended itself): no verdict is not a verdict.
+		// Sent copy Muu appended itself): no verdict is not a verdict.
 		{"no scanner headers", "Subject: hola\r\n", false},
 		// "True" must be the verdict token, not a substring elsewhere.
 		{"spamd-result false with true in symbols", "X-Spamd-Result: default: False [1.00 / 15.00]; TRUEISH(0.0)[];\r\n", false},
@@ -101,7 +101,7 @@ func TestEmailGetSuspiciousProperty(t *testing.T) {
 
 	got := callGet(t, d.handleEmailGet,
 		`{"accountId":"`+testAccountJMAPID()+`","ids":["`+EncodeEmailID(1)+`","`+EncodeEmailID(2)+`"],`+
-			`"properties":["id","moov:suspicious"]}`)
+			`"properties":["id","muu:suspicious"]}`)
 
 	spam := firstObject(t, got, 0)
 	if spam[PropSuspicious] != true {
@@ -123,7 +123,7 @@ func TestEmailGetSuspiciousMissingBlobIsFalse(t *testing.T) {
 
 	got := callGet(t, d.handleEmailGet,
 		`{"accountId":"`+testAccountJMAPID()+`","ids":["`+EncodeEmailID(1)+`"],`+
-			`"properties":["id","moov:suspicious"]}`)
+			`"properties":["id","muu:suspicious"]}`)
 
 	e := firstObject(t, got, 0)
 	if e[PropSuspicious] != false {

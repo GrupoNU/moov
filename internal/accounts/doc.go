@@ -6,7 +6,7 @@
 // # What lives here and what does not
 //
 // This package is the DOMAIN layer: it owns the state machine (§2.4), the
-// field rules (§2.5), the ordering of the Mailcow and Moov writes, the
+// field rules (§2.5), the ordering of the Mailcow and Muu writes, the
 // rollback on a half-done create, and the audit line every write leaves. It
 // owns no HTTP: statuses, bodies and the no-oracle 404 are
 // internal/jmaphttp's (admin_accounts.go), which translates the typed errors
@@ -16,7 +16,7 @@
 // # The domain check is the security boundary
 //
 // Mailcow does not scope an API key by domain (contract §4): the write key
-// Moov holds can create a mailbox on ANY domain of the installation. The only
+// Muu holds can create a mailbox on ANY domain of the installation. The only
 // thing standing between a service account and someone else's domain is the
 // check in Service.resolve, which runs BEFORE any Mailcow call and is pinned
 // by TestDomainIsCheckedBeforeAnyMailcowCall. Every route funnels through it;

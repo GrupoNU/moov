@@ -16,9 +16,9 @@ import (
 // an app password without SMTP, and delete it — every write the accounts API
 // performs, in the order it performs them.
 //
-// The mailbox is CREATED by the test under a `moov-test-` local part in the
-// domain of MOOV_MAILCOW_TEST_MAILBOX, and deleted again on every path. It
-// is skipped, like the other integration tests, unless the MOOV_MAILCOW_TEST_*
+// The mailbox is CREATED by the test under a `muu-test-` local part in the
+// domain of MUU_MAILCOW_TEST_MAILBOX, and deleted again on every path. It
+// is skipped, like the other integration tests, unless the MUU_MAILCOW_TEST_*
 // variables are set.
 func TestIntegrationMailboxLifecycle(t *testing.T) {
 	c, existing := testClient(t)
@@ -31,7 +31,7 @@ func TestIntegrationMailboxLifecycle(t *testing.T) {
 	if _, err := rand.Read(suffix[:]); err != nil {
 		t.Fatal(err)
 	}
-	localPart := "moov-test-" + hex.EncodeToString(suffix[:])
+	localPart := "muu-test-" + hex.EncodeToString(suffix[:])
 	address := localPart + "@" + domain
 
 	password, err := GeneratePassword()
@@ -43,7 +43,7 @@ func TestIntegrationMailboxLifecycle(t *testing.T) {
 	password += "!1"
 
 	if err := c.CreateMailbox(ctx, CreateMailboxRequest{
-		LocalPart: localPart, Domain: domain, Name: "Moov integration test",
+		LocalPart: localPart, Domain: domain, Name: "Muu integration test",
 		Password: password, QuotaMB: 64, Active: true,
 	}); err != nil {
 		t.Fatalf("CreateMailbox(%s): %v", address, err)
@@ -77,7 +77,7 @@ func TestIntegrationMailboxLifecycle(t *testing.T) {
 	}
 	t.Logf("rl=%+v scope=%q quota_used=%d", mb.RL, mb.RLScope, mb.QuotaUsed)
 
-	name, quota := "Moov integration test (edited)", 128
+	name, quota := "Muu integration test (edited)", 128
 	if err := c.EditMailbox(ctx, address, MailboxEdit{Name: &name, QuotaMB: &quota}); err != nil {
 		t.Fatalf("EditMailbox: %v", err)
 	}

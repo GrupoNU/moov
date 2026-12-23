@@ -240,7 +240,7 @@ func TestAccountAADIsUnambiguous(t *testing.T) {
 	// Distinct ids must produce distinct, non-prefix-colliding contexts:
 	// AAD is length-covered by GCM, but the values should be plainly
 	// different rather than relying on that.
-	if got, want := string(AccountAAD(12)), "moov:account:12"; got != want {
+	if got, want := string(AccountAAD(12)), "muu:account:12"; got != want {
 		t.Errorf("AccountAAD(12) = %q, want %q", got, want)
 	}
 	seen := map[string]bool{}

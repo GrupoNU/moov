@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // Email/changes and Mailbox/changes over the fakes: the RFC 8620 §5.2

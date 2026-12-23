@@ -16,7 +16,7 @@
  * API: Safari private browsing has historically thrown on `open`, Firefox with
  * cookies blocked throws a `SecurityError`, a full quota aborts transactions
  * mid-write, and a browser can evict the whole database between two calls. None
- * of that may ever break the app — Moov works online without a single byte of
+ * of that may ever break the app — Muu works online without a single byte of
  * this, so the cache is an optimisation and an optimisation that throws is a
  * bug.
  *
@@ -36,7 +36,7 @@
  */
 
 /** The database name. One per origin; the account id scopes the rows inside it. */
-export const DB_NAME = "moov-offline";
+export const DB_NAME = "muu-offline";
 
 /**
  * The schema version.

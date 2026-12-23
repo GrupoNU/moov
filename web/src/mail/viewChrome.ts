@@ -37,11 +37,11 @@
  */
 
 /** The storage keys, prefixed so they cannot collide with another app's. */
-const SIDEBAR_KEY = "moov.chrome.sidebarCollapsed";
-const PANE_WIDTH_KEY = "moov.chrome.readerWidth";
-const PANE_HEIGHT_KEY = "moov.chrome.readerHeight";
-const RAIL_MORE_KEY = "moov.chrome.railMoreOpen";
-const FORMAT_BAR_KEY = "moov.chrome.composeFormatBar";
+const SIDEBAR_KEY = "muu.chrome.sidebarCollapsed";
+const PANE_WIDTH_KEY = "muu.chrome.readerWidth";
+const PANE_HEIGHT_KEY = "muu.chrome.readerHeight";
+const RAIL_MORE_KEY = "muu.chrome.railMoreOpen";
+const FORMAT_BAR_KEY = "muu.chrome.composeFormatBar";
 
 /**
  * The reading pane's size limits, in pixels.

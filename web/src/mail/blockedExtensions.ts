@@ -1,5 +1,5 @@
 /**
- * Attachment extensions Moov refuses to send (L3 E7; canon §2.3, /mail/answer/6590).
+ * Attachment extensions Muu refuses to send (L3 E7; canon §2.3, /mail/answer/6590).
  *
  * # Why this is a HARD block and not a warning
  *
@@ -175,7 +175,7 @@ export function finalExtension(filename: string): string | undefined {
 }
 
 /**
- * True when Moov refuses to attach this file.
+ * True when Muu refuses to attach this file.
  *
  * Case-insensitive, because `PAYLOAD.EXE` is the same file to every operating
  * system that would run it.

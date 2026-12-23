@@ -16,7 +16,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/branding"
+	"github.com/GrupoNU/muu/internal/branding"
 )
 
 // Tests for the brand administration API (branding_admin.go, BA-1). The
@@ -29,7 +29,7 @@ const brandHost = "mail.acme.example"
 
 // brandAdminServer builds a server with a branding directory and, when
 // grant is set, user@example.com granted on brandHost — through the shared
-// writer, exactly as `moovctl branding grant` does it.
+// writer, exactly as `muuctl branding grant` does it.
 func brandAdminServer(t *testing.T, grant bool, mutate func(*Config)) (*Server, string, *bytes.Buffer) {
 	t.Helper()
 	root := t.TempDir()
@@ -195,7 +195,7 @@ func TestBrandAdminAdminGets200(t *testing.T) {
 		t.Fatalf("brandAdmins = %v", doc.BrandAdmins)
 	}
 	if doc.Colors != DefaultBranding().Colors {
-		t.Fatalf("an unconfigured brand should report Moov's effective colors, got %+v", doc.Colors)
+		t.Fatalf("an unconfigured brand should report Muu's effective colors, got %+v", doc.Colors)
 	}
 	for _, k := range []string{"logo", "logoDark", "icon", "splash"} {
 		if v, ok := doc.Assets[k]; !ok || v != nil {
@@ -271,13 +271,13 @@ func TestBrandAdminProviderErrorDeniesAndLogs(t *testing.T) {
 
 func TestBrandAdminDisabledByOperatorIs404(t *testing.T) {
 	s, _, _ := brandAdminServer(t, true, func(c *Config) { c.DisableBrandingAdmin = true })
-	assertGeneric404(t, adminReq(s, http.MethodGet, PathBrandingAdmin, nil, "", true), "MOOV_BRANDING_ADMIN=0")
-	assertGeneric404(t, putBrand(s, `{"name":"x"}`), "MOOV_BRANDING_ADMIN=0 write")
+	assertGeneric404(t, adminReq(s, http.MethodGet, PathBrandingAdmin, nil, "", true), "MUU_BRANDING_ADMIN=0")
+	assertGeneric404(t, putBrand(s, `{"name":"x"}`), "MUU_BRANDING_ADMIN=0 write")
 }
 
 func TestBrandAdminWithoutBrandingDirIs404(t *testing.T) {
 	s, _, _, _ := newTestServer(t, nil)
-	assertGeneric404(t, adminReq(s, http.MethodGet, PathBrandingAdmin, nil, "", true), "no MOOV_BRANDING_DIR")
+	assertGeneric404(t, adminReq(s, http.MethodGet, PathBrandingAdmin, nil, "", true), "no MUU_BRANDING_DIR")
 }
 
 // --- anti-enumeration -------------------------------------------------------
@@ -372,7 +372,7 @@ func TestBrandAdminPutPartialSemantics(t *testing.T) {
 		t.Fatalf("after full PUT: %+v", doc)
 	}
 
-	// Absent = unchanged; "" = cleared; a cleared color is Moov's again.
+	// Absent = unchanged; "" = cleared; a cleared color is Muu's again.
 	doc = decodeAdminDoc(t, putBrand(s, `{"tagline":"","colors":{"primary":""}}`))
 	if doc.Name != "Acme Mail" || doc.ShortName != "Acme" || doc.SupportURL != "mailto:help@acme.example" {
 		t.Fatalf("absent fields changed: %+v", doc)
@@ -627,7 +627,7 @@ func TestBrandAdminResetPreservesAdmins(t *testing.T) {
 		t.Fatal("reset left logo.png")
 	}
 	pub := publicBrand(t, s)
-	if !pub.Default || pub.Name != "Moov Mail" {
+	if !pub.Default || pub.Name != "Muu" {
 		t.Fatalf("public document after reset: %+v", pub)
 	}
 	// The admin still has access to build it again.
@@ -743,8 +743,8 @@ func TestBrandingStoreInvalidateIsPerHost(t *testing.T) {
 }
 
 // TestBrandAdminRevocationIsImmediate is AUTHZ-7 (security audit
-// 2026-12-15). `moovctl branding revoke` runs in ANOTHER process: it rewrites
-// branding.json and cannot invalidate moovd's cache. The admin list used to
+// 2026-12-15). `muuctl branding revoke` runs in ANOTHER process: it rewrites
+// branding.json and cannot invalidate muud's cache. The admin list used to
 // ride the document's 60 s cache, so a revoked admin kept writing the brand
 // for up to a minute. The authorization decision now reads the file itself.
 func TestBrandAdminRevocationIsImmediate(t *testing.T) {
@@ -754,7 +754,7 @@ func TestBrandAdminRevocationIsImmediate(t *testing.T) {
 		t.Fatalf("probe before revoke = %d", w.Code)
 	}
 
-	// What `moovctl branding revoke` does, from outside the process.
+	// What `muuctl branding revoke` does, from outside the process.
 	d, err := branding.HostDir(root, brandHost)
 	if err != nil {
 		t.Fatal(err)

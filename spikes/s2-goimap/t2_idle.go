@@ -71,7 +71,7 @@ func testIdle(cfg *Config) *Result {
 		return res.fail("conn2: %v", err)
 	}
 	start = time.Now()
-	uid, err := appendLib(c2, "INBOX", "moov-s2 idle "+time.Now().Format("150405.000"))
+	uid, err := appendLib(c2, "INBOX", "muu-s2 idle "+time.Now().Format("150405.000"))
 	if err != nil {
 		c2.Close()
 		return res.fail("append from conn2: %v", err)

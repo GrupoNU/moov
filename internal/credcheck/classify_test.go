@@ -8,10 +8,10 @@ import (
 	"net"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/credcheck"
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/sieve"
-	"github.com/GrupoNU/moov/internal/submit"
+	"github.com/GrupoNU/muu/internal/credcheck"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/sieve"
+	"github.com/GrupoNU/muu/internal/submit"
 )
 
 // One classifier for the three protocols (L2 credential lifecycle §4.3). The

@@ -17,7 +17,7 @@ import {
 describe("isValidEmail", () => {
   it("accepts the addresses people actually have", () => {
     for (const address of [
-      "moov-test@example.test",
+      "muu-test@example.test",
       "a@b.co",
       "first.last+tag@sub.example.com",
       "a.rivera@example.test",
@@ -187,8 +187,8 @@ describe("dedupeAddresses", () => {
   });
 
   it("removes the excluded addresses — reply-all must not include yourself", () => {
-    const chips = [makeChip("me@moov.test"), makeChip("other@x.com")];
-    expect(dedupeAddresses(chips, ["ME@moov.test"]).map((chip) => chip.email)).toEqual([
+    const chips = [makeChip("me@muu.test"), makeChip("other@x.com")];
+    expect(dedupeAddresses(chips, ["ME@muu.test"]).map((chip) => chip.email)).toEqual([
       "other@x.com",
     ]);
   });

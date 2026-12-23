@@ -44,7 +44,7 @@ func TestValidateMailboxNameRefusesUnrepresentableNames(t *testing.T) {
 func TestValidateMailboxNameAcceptsRealNames(t *testing.T) {
 	// Names a real account carries, including the non-ASCII ones modified
 	// UTF-7 exists for and the hierarchy paths RENAME has to carry children
-	// through. None of these may be refused by Moov's own validation — the
+	// through. None of these may be refused by Muu's own validation — the
 	// server is the authority on what it stores.
 	for _, name := range []string{
 		"Work",

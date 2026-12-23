@@ -214,7 +214,7 @@ export interface NotificationContent {
  *
  * The BRAND-RESOLVED path, not the static `/icons/icon-192.png`: the server
  * answers this per Host, so a customer's notification carries their mark and
- * an unbranded installation gets Moov's own bytes indistinguishably. A toast
+ * an unbranded installation gets Muu's own bytes indistinguishably. A toast
  * is the app's most out-of-context surface — it appears over somebody else's
  * window, with no other chrome to identify it — so it is the last place the
  * wrong logo should show up.
@@ -268,5 +268,5 @@ export function notificationContent(
       ? subject
       : `${subject}\n${preview.length > PREVIEW_LIMIT ? `${preview.slice(0, PREVIEW_LIMIT)}…` : preview}`;
 
-  return { title, body, tag: `moov-mail-${email.id}`, icon: NOTIFICATION_ICON };
+  return { title, body, tag: `muu-mail-${email.id}`, icon: NOTIFICATION_ICON };
 }

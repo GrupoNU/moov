@@ -4,18 +4,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap/mail"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
 )
 
 // The outbox configuration (W3): defaults, the undo-window clamp, and the
 // cross-package pin that keeps the restated constants honest.
 
 func TestLoadSubmitDefaults(t *testing.T) {
-	t.Setenv("MOOV_SMTP_HOST", "")
-	t.Setenv("MOOV_SMTP_PORT", "")
-	t.Setenv("MOOV_SMTP_SERVER_NAME", "")
-	t.Setenv("MOOV_IMAP_SERVER_NAME", "")
-	t.Setenv("MOOV_UNDO_WINDOW_SECONDS", "")
+	t.Setenv("MUU_SMTP_HOST", "")
+	t.Setenv("MUU_SMTP_PORT", "")
+	t.Setenv("MUU_SMTP_SERVER_NAME", "")
+	t.Setenv("MUU_IMAP_SERVER_NAME", "")
+	t.Setenv("MUU_UNDO_WINDOW_SECONDS", "")
 
 	s, err := loadSubmit()
 	if err != nil {
@@ -37,7 +37,7 @@ func TestLoadSubmitClampsTheUndoWindow(t *testing.T) {
 		"30":  30 * time.Second, // the ceiling itself
 		"600": 30 * time.Second, // over the ceiling
 	} {
-		t.Setenv("MOOV_UNDO_WINDOW_SECONDS", in)
+		t.Setenv("MUU_UNDO_WINDOW_SECONDS", in)
 		s, err := loadSubmit()
 		if err != nil {
 			t.Fatalf("loadSubmit(%s): %v", in, err)
@@ -47,15 +47,15 @@ func TestLoadSubmitClampsTheUndoWindow(t *testing.T) {
 		}
 	}
 
-	t.Setenv("MOOV_UNDO_WINDOW_SECONDS", "not-a-number")
+	t.Setenv("MUU_UNDO_WINDOW_SECONDS", "not-a-number")
 	if _, err := loadSubmit(); err == nil {
 		t.Error("an unparseable window loaded silently")
 	}
 }
 
 func TestLoadSubmitServerNameFallsBackToIMAP(t *testing.T) {
-	t.Setenv("MOOV_SMTP_SERVER_NAME", "")
-	t.Setenv("MOOV_IMAP_SERVER_NAME", "mail.example.test")
+	t.Setenv("MUU_SMTP_SERVER_NAME", "")
+	t.Setenv("MUU_IMAP_SERVER_NAME", "mail.example.test")
 	s, err := loadSubmit()
 	if err != nil {
 		t.Fatal(err)
@@ -64,7 +64,7 @@ func TestLoadSubmitServerNameFallsBackToIMAP(t *testing.T) {
 		t.Errorf("server name = %q, want the IMAP fallback (S1 H2, one certificate)", s.SMTPServerName)
 	}
 
-	t.Setenv("MOOV_SMTP_SERVER_NAME", "smtp.example.test")
+	t.Setenv("MUU_SMTP_SERVER_NAME", "smtp.example.test")
 	s, _ = loadSubmit()
 	if s.SMTPServerName != "smtp.example.test" {
 		t.Errorf("explicit server name = %q", s.SMTPServerName)
@@ -73,7 +73,7 @@ func TestLoadSubmitServerNameFallsBackToIMAP(t *testing.T) {
 
 func TestLoadSubmitPortValidation(t *testing.T) {
 	for _, bad := range []string{"0", "65536", "-1", "puerto"} {
-		t.Setenv("MOOV_SMTP_PORT", bad)
+		t.Setenv("MUU_SMTP_PORT", bad)
 		if _, err := loadSubmit(); err == nil {
 			t.Errorf("port %q loaded silently", bad)
 		}

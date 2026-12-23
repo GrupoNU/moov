@@ -7,7 +7,7 @@
  * primary scheme: the password is validated by a real IMAP LOGIN against
  * Dovecot, and every request carries it. Delegated sign-in (epic M2, contract
  * §3) is the second: an external portal signs a short-lived JWT, the PWA
- * exchanges it for an opaque Moov session token, and every request carries
+ * exchanges it for an opaque Muu session token, and every request carries
  * THAT as `Authorization: Bearer`. To stay signed in across a reload, the app
  * therefore has to keep one or the other somewhere.
  *
@@ -61,7 +61,7 @@
 import type { BasicCredentials } from "../api/jmap";
 
 /** The key the credential is stored under. */
-const STORAGE_KEY = "moov.session.v1";
+const STORAGE_KEY = "muu.session.v1";
 
 /**
  * A stored HTTP Basic credential — the classic sign-in.
@@ -129,7 +129,7 @@ export function defaultSessionStorage(): SessionStorageLike {
     const storage = globalThis.sessionStorage;
     if (storage !== undefined && storage !== null) {
       // Probe it: existence does not imply usability under a strict policy.
-      const probe = "__moov_probe__";
+      const probe = "__muu_probe__";
       storage.setItem(probe, "1");
       storage.removeItem(probe);
       return storage;

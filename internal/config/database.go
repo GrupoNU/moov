@@ -13,13 +13,13 @@ import (
 const (
 	// EnvDatabaseURL is the PostgreSQL connection string, in URL form
 	// (postgres://user@host/db?…) or keyword form (host=… user=…).
-	EnvDatabaseURL = "MOOV_DATABASE_URL"
+	EnvDatabaseURL = "MUU_DATABASE_URL"
 
 	// EnvDatabasePasswordFile points at a file holding ONLY the password,
 	// which is inserted into EnvDatabaseURL (security audit 2026-12-15,
 	// INFRA-5: no secret in the environment).
 	//
-	// A password file rather than a MOOV_DATABASE_URL_FILE, deliberately: the
+	// A password file rather than a MUU_DATABASE_URL_FILE, deliberately: the
 	// official postgres image reads its own password from a file
 	// (POSTGRES_PASSWORD_FILE), so with this variable the operator creates
 	// ONE secret and mounts it into both containers. A URL file would make the
@@ -29,21 +29,21 @@ const (
 	// database, sslmode) is not a secret and stays an ordinary variable.
 	//
 	// #nosec G101 -- the NAME of an environment variable, not a credential.
-	EnvDatabasePasswordFile = "MOOV_DATABASE_PASSWORD_FILE"
+	EnvDatabasePasswordFile = "MUU_DATABASE_PASSWORD_FILE"
 )
 
 // keywordPassword matches a password key in a keyword/value DSN, with the
 // optional whitespace around '=' libpq allows.
 var keywordPassword = regexp.MustCompile(`(^|\s)password\s*=`)
 
-// DatabaseURLFromEnv returns the store's connection string: MOOV_DATABASE_URL,
-// with the password from MOOV_DATABASE_PASSWORD_FILE inserted when that is set.
+// DatabaseURLFromEnv returns the store's connection string: MUU_DATABASE_URL,
+// with the password from MUU_DATABASE_PASSWORD_FILE inserted when that is set.
 //
-// Shared by moovd and moovctl, which run in the same container with the same
-// environment (`docker compose exec moovd moovctl …`), so they cannot disagree
+// Shared by muud and muuctl, which run in the same container with the same
+// environment (`docker compose exec muud muuctl …`), so they cannot disagree
 // about where the store is or how to log in to it.
 //
-// An empty MOOV_DATABASE_URL is returned as "" with no error: whether the URL
+// An empty MUU_DATABASE_URL is returned as "" with no error: whether the URL
 // is required is the caller's decision (Config.Validate makes it one). Errors
 // never quote the password or the file's contents.
 func DatabaseURLFromEnv() (string, error) {

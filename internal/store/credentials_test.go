@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Migration 0015 and the credential registry (L2-credential-lifecycle §4.1),
@@ -24,9 +24,9 @@ func mintedRecord(id int64, mailbox string, scopes ...string) store.CredentialRe
 	return store.CredentialRecord{
 		MailcowAppPasswordID: &id,
 		Mailbox:              mailbox,
-		Name:                 fmt.Sprintf("moov-webmail-%d", id),
+		Name:                 fmt.Sprintf("muu-webmail-%d", id),
 		Scopes:               scopes,
-		Source:               store.CredentialSourceMoov,
+		Source:               store.CredentialSourceMuu,
 		VerifiedAt:           &now,
 	}
 }
@@ -129,7 +129,7 @@ func TestMigration0015Backfill(t *testing.T) {
 		       CASE WHEN a.mailcow_app_password_id IS NULL THEN '{}'::text[]
 		            WHEN a.read_only THEN ARRAY['imap', 'sieve']
 		            ELSE ARRAY['imap', 'smtp', 'sieve'] END,
-		       CASE WHEN a.mailcow_app_password_id IS NULL THEN 'operator' ELSE 'moov' END,
+		       CASE WHEN a.mailcow_app_password_id IS NULL THEN 'operator' ELSE 'muu' END,
 		       'active', a.updated_at, NULL, now()
 		  FROM accounts a
 		 WHERE a.imap_app_password IS NOT NULL
@@ -165,10 +165,10 @@ func TestMigration0015Backfill(t *testing.T) {
 		}
 	}
 	id501, id502 := int64(501), int64(502)
-	check(minted, store.CredentialSourceMoov, &id501, "imap+smtp+sieve")
+	check(minted, store.CredentialSourceMuu, &id501, "imap+smtp+sieve")
 	// A read-only account's backfilled row must not claim SMTP: the registry
 	// would otherwise describe a lock that M1 already applied as absent.
-	check(readOnly, store.CredentialSourceMoov, &id502, "imap+sieve")
+	check(readOnly, store.CredentialSourceMuu, &id502, "imap+sieve")
 	check(operator, store.CredentialSourceOperator, nil, "")
 
 	for _, a := range []store.Account{pending, deleting} {
@@ -215,7 +215,7 @@ func TestSwapCredentialIsOneTransaction(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ActiveCredential: %v", err)
 	}
-	if *active.MailcowAppPasswordID != 101 || active.Source != store.CredentialSourceMoov ||
+	if *active.MailcowAppPasswordID != 101 || active.Source != store.CredentialSourceMuu ||
 		active.State != store.CredentialRowActive || active.Mailbox != strings.ToLower(acct.Email) ||
 		strings.Join(active.Scopes, "+") != "imap+smtp+sieve" || active.VerifiedAt == nil {
 		t.Errorf("registry row = %+v", active)
@@ -252,7 +252,7 @@ func TestSwapCredentialIsOneTransaction(t *testing.T) {
 	// active row cannot be inserted by any path.
 	_, err = s.Pool().Exec(ctx, `
 		INSERT INTO account_credentials (account_id, mailcow_app_password_id, mailbox, source, state)
-		VALUES ($1, 999, $2, 'moov', 'active')`, acct.ID, strings.ToLower(acct.Email))
+		VALUES ($1, 999, $2, 'muu', 'active')`, acct.ID, strings.ToLower(acct.Email))
 	if err == nil {
 		t.Fatal("a second active credential row was accepted for one account")
 	}
@@ -349,22 +349,22 @@ func TestSwapCredentialEnforcesAccountState(t *testing.T) {
 			t.Fatalf("got %v, want ErrCredentialRefused", err)
 		}
 	})
-	t.Run("a credential Moov minted must carry its id", func(t *testing.T) {
+	t.Run("a credential Muu minted must carry its id", func(t *testing.T) {
 		a := newAccount(t, s)
 		rec := mintedRecord(1, a.Email, fullScopes()...)
 		rec.MailcowAppPasswordID = nil
 		if _, err := s.SwapCredential(ctx, store.SwapCredentialParams{
 			AccountID: a.ID, Username: a.Email, Sealed: []byte("x"), Record: rec,
 		}); err == nil {
-			t.Fatal("a moov credential without a Mailcow id was accepted")
+			t.Fatal("a muu credential without a Mailcow id was accepted")
 		}
 	})
 }
 
 // TestOperatorCredentialKeepsTheMintedColumnNull: accounts.mailcow_app_password_id
-// means "the id Moov minted". An operator's credential must not populate it,
+// means "the id Muu minted". An operator's credential must not populate it,
 // even once its id is resolved, or older code reading that column would treat
-// it as Moov's to delete.
+// it as Muu's to delete.
 func TestOperatorCredentialKeepsTheMintedColumnNull(t *testing.T) {
 	s := testStore(t)
 	ctx := context.Background()
@@ -456,10 +456,10 @@ func TestRetirementSteps(t *testing.T) {
 	if !again.Equal(since) {
 		t.Errorf("a repeated -deactivate moved the clock from %v to %v", since, again)
 	}
-	// The existing row keeps its own source: it was Moov's.
+	// The existing row keeps its own source: it was Muu's.
 	all, _ := s.ListCredentials(ctx, acct.ID)
 	for _, c := range all {
-		if *c.MailcowAppPasswordID == 401 && c.Source != store.CredentialSourceMoov {
+		if *c.MailcowAppPasswordID == 401 && c.Source != store.CredentialSourceMuu {
 			t.Errorf("recording a step rewrote the source to %q", c.Source)
 		}
 	}
@@ -486,7 +486,7 @@ func TestRetirementSteps(t *testing.T) {
 
 // TestCredentialMintLockIsExclusiveAcrossConnections is the store half of
 // acceptance criterion 2: the lock is held in PostgreSQL, so a second SESSION
-// - another moovctl, or the daemon - is refused while one mint is in flight,
+// - another muuctl, or the daemon - is refused while one mint is in flight,
 // and admitted the moment it ends.
 func TestCredentialMintLockIsExclusiveAcrossConnections(t *testing.T) {
 	first := testStore(t)

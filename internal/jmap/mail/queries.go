@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/blob"
+	"github.com/GrupoNU/muu/internal/blob"
 )
 
 // The reads J2 needs that internal/store does not expose as methods.

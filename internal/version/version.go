@@ -1,12 +1,12 @@
-// Package version carries the build identity of the moovd binary.
+// Package version carries the build identity of the muud binary.
 //
 // The values are placeholders in a plain `go build`; release builds stamp them
 // with -ldflags, which is the only supported way to set them:
 //
-//	go build -ldflags "-X github.com/GrupoNU/moov/internal/version.Version=1.2.3 \
-//	                   -X github.com/GrupoNU/moov/internal/version.Commit=$(git rev-parse --short HEAD) \
-//	                   -X github.com/GrupoNU/moov/internal/version.Date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-//	         ./cmd/moovd
+//	go build -ldflags "-X github.com/GrupoNU/muu/internal/version.Version=1.2.3 \
+//	                   -X github.com/GrupoNU/muu/internal/version.Commit=$(git rev-parse --short HEAD) \
+//	                   -X github.com/GrupoNU/muu/internal/version.Date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+//	         ./cmd/muud
 //
 // The Makefile's `build` target does exactly that. Keeping the variables in
 // their own package (rather than in main) lets any package report the running
@@ -36,7 +36,7 @@ type Info struct {
 
 // Get returns the build identity, falling back to the Go build info embedded by
 // the toolchain when the link-time values were not stamped. That fallback makes
-// `go install github.com/GrupoNU/moov/cmd/moovd@v1.2.3` report something useful.
+// `go install github.com/GrupoNU/muu/cmd/muud@v1.2.3` report something useful.
 func Get() Info {
 	info := Info{Version: Version, Commit: Commit, Date: Date, Go: "unknown"}
 
@@ -71,5 +71,5 @@ func Get() Info {
 
 // String renders the build identity on one line, for --version and log banners.
 func (i Info) String() string {
-	return "moovd " + i.Version + " (commit " + i.Commit + ", built " + i.Date + ", " + i.Go + ")"
+	return "muud " + i.Version + " (commit " + i.Commit + ", built " + i.Date + ", " + i.Go + ")"
 }

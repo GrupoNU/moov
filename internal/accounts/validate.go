@@ -19,7 +19,7 @@ const (
 	MaxNameRunes = 128
 
 	// MinQuotaMB and DefaultMaxQuotaMB bracket quotaMB; the upper bound is
-	// overridable per installation (MOOV_ACCOUNTS_MAX_QUOTA_MB).
+	// overridable per installation (MUU_ACCOUNTS_MAX_QUOTA_MB).
 	MinQuotaMB        = 64
 	DefaultMaxQuotaMB = 10240
 

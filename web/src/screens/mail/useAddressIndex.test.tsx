@@ -227,7 +227,7 @@ describe("useAddressIndex", () => {
     await ready();
     await user.click(screen.getByRole("button", { name: "toggle" }));
 
-    expect(window.localStorage.getItem("moov.addressAutocomplete.v1")).toBe("off");
+    expect(window.localStorage.getItem("muu.addressAutocomplete.v1")).toBe("off");
   });
 
   it("clear() really empties the store", async () => {
@@ -269,7 +269,7 @@ describe("the first-run Sent scan", () => {
     const fetchSentPage = vi.fn(() => Promise.resolve([email("s1", "cliente@x.com")]));
     renderProbe({ fetchSentPage });
     await waitFor(() => {
-      expect(window.localStorage.getItem("moov.addressScan.v1")).toBe("1");
+      expect(window.localStorage.getItem("muu.addressScan.v1")).toBe("1");
     });
 
     const callsAfterFirst = fetchSentPage.mock.calls.length;
@@ -294,7 +294,7 @@ describe("the first-run Sent scan", () => {
 
     renderProbe({ fetchSentPage });
     await waitFor(() => {
-      expect(window.localStorage.getItem("moov.addressScan.v1")).toBe("1");
+      expect(window.localStorage.getItem("muu.addressScan.v1")).toBe("1");
     });
 
     expect(fetchSentPage).toHaveBeenCalledTimes(SCAN_CAP / SCAN_PAGE);
@@ -320,11 +320,11 @@ describe("the first-run Sent scan", () => {
     expect(screen.getByTestId("count")).toHaveTextContent("0");
     // The scan is NOT marked done, so a later session may try again — a failed
     // walk is not a completed one.
-    expect(window.localStorage.getItem("moov.addressScan.v1")).toBeNull();
+    expect(window.localStorage.getItem("muu.addressScan.v1")).toBeNull();
   });
 
   it("does not scan while switched off", async () => {
-    window.localStorage.setItem("moov.addressAutocomplete.v1", "off");
+    window.localStorage.setItem("muu.addressAutocomplete.v1", "off");
     const fetchSentPage = vi.fn(() => Promise.resolve([email("s1", "cliente@x.com")]));
     renderProbe({ fetchSentPage });
 

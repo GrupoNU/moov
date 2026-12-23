@@ -13,7 +13,7 @@ import type { Branding } from "../../branding/branding";
  *
  * The panel used to blend the image into the brand gradient — `mix-blend-mode:
  * overlay` at 85% opacity — which came out as a violet wash over their picture,
- * violet because the gradient stops still defaulted to Moov's. Two separate
+ * violet because the gradient stops still defaulted to Muu's. Two separate
  * faults, and this file pins the half that lives here: no tint, ever.
  *
  * Most of it is asserted against the STYLESHEET rather than against rendered

@@ -248,7 +248,7 @@ describe("the split invariant", () => {
  * included. A browser that serializes `<`/`>` raw inside an attribute (every
  * engine before Chrome 138 / Firefox 140 / Safari 26) hands back a sanitized
  * `title="On x wrote: <meta …>"`; cutting there and wrapping the tail in
- * `<div class="moov-quoted">` turns the rest of the attribute value into
+ * `<div class="muu-quoted">` turns the rest of the attribute value into
  * MARKUP — a `<meta http-equiv=refresh>` DOMPurify never saw as a tag.
  */
 describe("the cut is always at a token boundary", () => {

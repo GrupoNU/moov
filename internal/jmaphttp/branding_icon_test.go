@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/branding"
+	"github.com/GrupoNU/muu/internal/branding"
 )
 
 // Tests for the optional square icon.
@@ -20,7 +20,7 @@ import (
 // customer whose primary is #000000 and whose logo is a black wordmark gets a
 // black glyph on a black plate. The icon field is where the square glyph a
 // brand kit keeps for dark backgrounds goes, and these tests pin the chain it
-// introduces: icon, then logo, then Moov's own.
+// introduces: icon, then logo, then Muu's own.
 
 // whiteIconPNG is a 64x64 white square: what a real dark-background glyph
 // looks like to the renderer, and impossible to confuse with the wide red logo.
@@ -140,7 +140,7 @@ func TestBrandingIconFallsBackToLogo(t *testing.T) {
 			if entry.iconIssue == "" {
 				t.Fatal("the fall-through to the logo was not declared")
 			}
-			for _, want := range []string{file, "icon, then logo, then Moov", "the configured logo"} {
+			for _, want := range []string{file, "icon, then logo, then Muu", "the configured logo"} {
 				if !strings.Contains(entry.iconIssue, want) {
 					t.Errorf("the declaration does not mention %q:\n%s", want, entry.iconIssue)
 				}
@@ -149,12 +149,12 @@ func TestBrandingIconFallsBackToLogo(t *testing.T) {
 				t.Errorf("declared %d times within one TTL, want 1", n)
 			}
 
-			// The icons ARE the logo's: not Moov's, and identical to what the
+			// The icons ARE the logo's: not Muu's, and identical to what the
 			// same brand renders with no icon configured at all.
 			spec, _ := iconSpecByName("icon-192")
 			got, _ := store.icon("chain.test", spec)
 			if def, _ := defaultIcon(spec); bytes.Equal(got, def) {
-				t.Error("a usable logo was skipped for Moov's icons")
+				t.Error("a usable logo was skipped for Muu's icons")
 			}
 			plain := t.TempDir()
 			writeBrand(t, plain, "chain.test", map[string]any{"name": "Chain", "logo": "logo.png"},
@@ -176,9 +176,9 @@ func TestBrandingIconFallsBackToLogo(t *testing.T) {
 	}
 }
 
-// TestBrandingIconAndLogoBothUnusableFallsBackToMoov: the end of the chain,
+// TestBrandingIconAndLogoBothUnusableFallsBackToMuu: the end of the chain,
 // with both failures named in one declaration.
-func TestBrandingIconAndLogoBothUnusableFallsBackToMoov(t *testing.T) {
+func TestBrandingIconAndLogoBothUnusableFallsBackToMuu(t *testing.T) {
 	root := t.TempDir()
 	writeBrand(t, root, "both.test", map[string]any{
 		"name": "Both", "logo": "logo.webp", "icon": "icon.webp",
@@ -190,7 +190,7 @@ func TestBrandingIconAndLogoBothUnusableFallsBackToMoov(t *testing.T) {
 	if entry.iconSource != "" || entry.iconFile != "" {
 		t.Fatalf("icon source = %q/%q, want none", entry.iconSource, entry.iconFile)
 	}
-	for _, want := range []string{"icon.webp", "logo.webp", "Moov's icons"} {
+	for _, want := range []string{"icon.webp", "logo.webp", "Muu's icons"} {
 		if !strings.Contains(entry.iconIssue, want) {
 			t.Errorf("the declaration does not mention %q:\n%s", want, entry.iconIssue)
 		}
@@ -294,11 +294,11 @@ func TestBrandingIconETagChanges(t *testing.T) {
 
 // TestBrandingIconDoesNotLeakExistence: configuring an icon must not break the
 // property the whole endpoint rests on — an unconfigured host and a host
-// configured to look like Moov answer byte for byte the same.
+// configured to look like Muu answer byte for byte the same.
 func TestBrandingIconDoesNotLeakExistence(t *testing.T) {
 	root := t.TempDir()
 	def := DefaultBranding()
-	// A Moov-lookalike: Moov's name and colors, and NO assets — exactly what
+	// A Muu-lookalike: Muu's name and colors, and NO assets — exactly what
 	// an unconfigured host resolves to.
 	writeBrand(t, root, "lookalike.test", map[string]any{
 		"name": def.Name, "shortName": def.ShortName,
@@ -499,7 +499,7 @@ func TestLightIconOnTransparentIsDeclared(t *testing.T) {
 // gate: Acme's wordmark is black, so on the dark login panel it is a black
 // mark on a dark ground. `logoDark` is where a brand kit's dark-background
 // wordmark goes. It is advertised on presence and validity alone and plays NO
-// part in generating the icons — that chain stays icon, then logo, then Moov's.
+// part in generating the icons — that chain stays icon, then logo, then Muu's.
 
 func TestBrandingLogoDarkAdvertised(t *testing.T) {
 	root := t.TempDir()
@@ -579,7 +579,7 @@ func TestBrandingLogoDarkAbsentOrInvalid(t *testing.T) {
 }
 
 // TestBrandingLogoDarkIsNotAnIconSource: even when it is the ONLY usable
-// image, the icons are Moov's. A second wordmark must never become the mark on
+// image, the icons are Muu's. A second wordmark must never become the mark on
 // a home screen, or the phone and the top bar could disagree.
 func TestBrandingLogoDarkIsNotAnIconSource(t *testing.T) {
 	root := t.TempDir()
@@ -636,7 +636,7 @@ func TestBrandingLogoDarkETagChanges(t *testing.T) {
 }
 
 // TestBrandingLogoDarkDoesNotLeakExistence: an unconfigured host and a
-// Moov-lookalike still answer identically, dark logo included.
+// Muu-lookalike still answer identically, dark logo included.
 func TestBrandingLogoDarkDoesNotLeakExistence(t *testing.T) {
 	root := t.TempDir()
 	def := DefaultBranding()

@@ -4,7 +4,7 @@
 **Author:** spike implementation (raw results for review)
 **Status:** all tests executed; verdicts below
 
-Purpose: decide whether `go-imap/v2` is a viable base for the Moov sync engine,
+Purpose: decide whether `go-imap/v2` is a viable base for the Muu sync engine,
 by validating empirically — against the production-grade Mailcow/Dovecot we
 actually target — the four IMAP extensions the engine depends on.
 
@@ -17,7 +17,7 @@ actually target — the four IMAP extensions the engine depends on.
 | Server | Mailcow container `mailcowdockerized-dovecot-mailcow-1` |
 | Dovecot | **2.3.21.1 (d492236fa0)** |
 | Reached as | `dovecot:143` (STARTTLS) from `mailcowdockerized_mailcow-network` |
-| Test account | `moov-test@example.test` (dedicated spike mailbox, no real data) |
+| Test account | `muu-test@example.test` (dedicated spike mailbox, no real data) |
 | Runner | `docker run --rm --network mailcowdockerized_mailcow-network … golang:1.24-bookworm` |
 | Spike code on the host | a working copy of `spikes/s2-goimap/` |
 | PR #757 probe on the host | a patched go-imap checkout (`pr757/`) |
@@ -132,7 +132,7 @@ C S: * 5 FETCH (UID 5 FLAGS (\Flagged) MODSEQ (11))
 C S: * 6 FETCH (UID 7 FLAGS (\Seen) MODSEQ (14))
 ```
 
-**Conclusion:** the incremental-resync foundation of the Moov sync engine is
+**Conclusion:** the incremental-resync foundation of the Muu sync engine is
 sound on our server. Any QRESYNC problem from here on is a client problem.
 
 ---
@@ -149,7 +149,7 @@ MISSING:   IMAP4rev2 OBJECTID
 ```
 
 All four extensions this spike depends on (CONDSTORE, QRESYNC, IDLE, NOTIFY) are
-advertised. The absence of `OBJECTID` matters for design: **Moov cannot rely on
+advertised. The absence of `OBJECTID` matters for design: **Muu cannot rely on
 server-side immutable message IDs** and must derive its own stable identity
 (UIDVALIDITY + UID, plus a content hash for move/copy detection).
 
@@ -185,7 +185,7 @@ library reported **`err=nil` and zero FETCH responses**. RFC 7162's
 `[MODIFIED <set>]` response code, which names the conflicting messages, is not
 surfaced by `imapclient`.
 
-> **Design consequence.** Moov's optimistic-concurrency writes **cannot trust
+> **Design consequence.** Muu's optimistic-concurrency writes **cannot trust
 > `Store(...)` returning nil as success**. Every conditional write must be
 > verified by re-reading the message's flags/modseq, or the client must be
 > patched to expose `MODIFIED`. Silent no-ops are otherwise indistinguishable
@@ -230,7 +230,7 @@ client-side policy.
 
 Since QRESYNC cannot be enabled, `SELECT (QRESYNC …)` and `VANISHED` are
 unreachable through the stock library. **Unpatched go-imap/v2 cannot implement
-the Moov sync engine's core resync path.** See T3 — this is already fixed
+the Muu sync engine's core resync path.** See T3 — this is already fixed
 upstream in an open PR.
 
 ---
@@ -361,7 +361,7 @@ Two conclusions, both important:
    that a flag changed, because `MESSAGES`/`UNSEEN` are unchanged by a
    `\Flagged` toggle. Variant B emits **nothing** for that mutation.
 
-> **Design consequence (correctness, not performance).** If Moov ships on stock
+> **Design consequence (correctness, not performance).** If Muu ships on stock
 > go-imap NOTIFY, flag changes made by other clients on non-selected folders are
 > **silently lost** until some unrelated event or a full poll happens to reveal
 > them. Fixing `encodeNotifyOptions` to emit the STATUS keyword is a
@@ -375,7 +375,7 @@ Two conclusions, both important:
 open against base branch `v2`, June 2026.
 
 **Scope is wider than the brief assumed.** The brief expected it to cover only
-`FetchOptions.Vanished` + the `Vanished` handler, leaving Moov to write the
+`FetchOptions.Vanished` + the `Vanished` handler, leaving Muu to write the
 `SELECT (QRESYNC …)` parameter itself. In fact the author expanded it into the
 complete client-side QRESYNC story:
 
@@ -434,7 +434,7 @@ Every value is correct: UID 14 (the expunged one) is reported as vanished with
 `earlier=true`; UID 13 (the flagged one) comes back as a changed message with
 its new modseq. **The T2e blocker is fully resolved by this patch.**
 
-### What Moov would still have to write itself
+### What Muu would still have to write itself
 
 - **Nothing for QRESYNC.** The patch covers `ENABLE`, `SELECT (QRESYNC …)`,
   `FETCH … VANISHED`, and both delivery paths (`SelectData.VanishedUIDs` and the
@@ -459,7 +459,7 @@ correctness.
    not one isolated bug. ADR-001 already mandates vendoring + encapsulation
    behind `internal/imap`; **this spike is empirical justification for that
    rule**, and the encapsulation should be treated as mandatory, not stylistic.
-2. **Moov depends on an unmerged PR for a core code path.** PR #757 is open, not
+2. **Muu depends on an unmerged PR for a core code path.** PR #757 is open, not
    merged. Options: vendor the patch (recommended — it applies cleanly and is
    validated), or maintain a fork. Either way the pin must be exact and the
    patch re-validated on every bump.
@@ -472,7 +472,7 @@ correctness.
 5. **NOTIFY is notification-only.** Dovecot rejects `MessageNew (fetch-att)`, so
    every notification costs a follow-up round-trip. The sync engine should batch
    follow-up FETCHes per notified mailbox rather than reacting per event.
-6. **No OBJECTID.** Message identity must be derived by Moov
+6. **No OBJECTID.** Message identity must be derived by Muu
    (UIDVALIDITY+UID plus a content hash to survive moves).
 7. **Watcher liveness.** A NOTIFY connection only receives data while in IDLE.
    The engine needs an explicit IDLE-maintenance loop (with the library's 28-min
@@ -492,7 +492,7 @@ ssh <mail-host> 'docker run --rm \
   --network mailcowdockerized_mailcow-network \
   -v <workdir>:/app -v <gomodcache>:/go/pkg/mod -w /app \
   -e IMAP_HOST=dovecot -e IMAP_PORT=143 \
-  -e IMAP_USER=moov-test@example.test -e IMAP_PASSWORD=<secret> \
+  -e IMAP_USER=muu-test@example.test -e IMAP_PASSWORD=<secret> \
   golang:1.24-bookworm go run . <t1-qresync|caps|condstore|idle|notify|notify-raw|qresync-lib>'
 ```
 

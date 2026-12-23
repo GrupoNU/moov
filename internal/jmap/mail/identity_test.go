@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // Identity (RFC 8621 §6) — the handler semantics, against the RFC's own words.

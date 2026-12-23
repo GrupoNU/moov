@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/blob"
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/blob"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Snooze, in the engine (L3 epic E4, arbitration GC-10).
@@ -26,7 +26,7 @@ import (
 //
 // The first sentence is what GC-10 turns into a MOVE: the message leaves INBOX
 // in Dovecot, so every IMAP client — Thunderbird, a phone, the user's Outlook —
-// agrees with Moov about where the mail is, and a cache rebuild rediscovers
+// agrees with Muu about where the mail is, and a cache rebuild rediscovers
 // the snoozed set by listing one folder. Postgres-only state would have failed
 // both.
 //
@@ -61,8 +61,8 @@ import (
 //
 //   - It is the only one that satisfies the canon's own words for EVERY
 //     client. (b) puts the message back at its old position for Thunderbird
-//     and every other IMAP client, and relies on Moov's UI to fake the
-//     ordering — which is the "state only Moov can see" pattern GC-10 exists
+//     and every other IMAP client, and relies on Muu's UI to fake the
+//     ordering — which is the "state only Muu can see" pattern GC-10 exists
 //     to forbid, wearing a keyword as a disguise.
 //   - (b) also spends one of the 26 durable Maildir keywords (GC-5's rationed
 //     resource) on a flag whose only consumer is our own sort.

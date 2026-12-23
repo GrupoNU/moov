@@ -1,4 +1,4 @@
--- Moov Mail — Spike S3: indexes, built AFTER the bulk COPY.
+-- Muu — Spike S3: indexes, built AFTER the bulk COPY.
 -- Each statement is timed individually by load.sh via \timing.
 
 -- The plain GIN on tsv alone. MEASURED VERDICT: this is NOT sufficient.

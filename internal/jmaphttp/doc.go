@@ -1,4 +1,4 @@
-// Package jmaphttp is the HTTP transport of Moov's JMAP server: routing,
+// Package jmaphttp is the HTTP transport of Muu's JMAP server: routing,
 // authentication, CORS, request limits and the Session endpoint
 // (L2-jmap-server §2.1).
 //
@@ -12,7 +12,7 @@
 //     undocumented route layouts and by /.well-known/jmap redirecting).
 //   - auth.go implements arbitration J-A1: HTTP Basic validated against
 //     Dovecot by a real IMAP LOGIN, a positive-result cache, and a
-//     failed-attempt limiter that keeps Moov from triggering Mailcow's
+//     failed-attempt limiter that keeps Muu from triggering Mailcow's
 //     fail2ban (ADR §4).
 //   - cors.go implements the configurable allow-list CORS policy with
 //     correct preflight on every route.

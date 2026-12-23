@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // errKeywordNeedsTextPath guards an unreachable combination — see the comment
@@ -421,7 +421,7 @@ func (a *Adapter) NewestChangeAt(ctx context.Context, accountID int64) (time.Tim
 // this will be the list of properties that may have changed. If the server is
 // unable to tell if only counts have changed, it MUST just be null."
 //
-// Moov CAN tell, because the two live in different tables: a count change is a
+// Muu CAN tell, because the two live in different tables: a count change is a
 // message_state write, and any other Mailbox property change is a mailboxes
 // row write. Comparing the two watermarks against the cursor answers the
 // question exactly, so this server returns the property list rather than the

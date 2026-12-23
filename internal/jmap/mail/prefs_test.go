@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/jmap"
-	"github.com/GrupoNU/moov/internal/jmap/mail"
+	"github.com/GrupoNU/muu/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
 )
 
 // The Prefs surface (L3 epic E0) driven through the REAL dispatch engine
@@ -15,7 +15,7 @@ import (
 // gates the methods, the singleton's id is what a client sends back, strict
 // validation names every offending key, and the state cursor advances.
 //
-// Requires MOOV_TEST_DATABASE_URL; skips cleanly without it.
+// Requires MUU_TEST_DATABASE_URL; skips cleanly without it.
 
 // prefsCall dispatches one preference method through the engine, opting into
 // the vendor capability.

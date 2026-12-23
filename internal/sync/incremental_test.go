@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Incremental sync: the delta must be exactly right.
@@ -277,7 +277,7 @@ func TestIncrementalSkipsNoOpFlagUpdates(t *testing.T) {
 func TestIncrementalDetectsKeywordChanges(t *testing.T) {
 	env := newSyncedEnv(t, 4)
 
-	env.srv.setFlags("INBOX", 3, []string{"seen"}, []string{"$MoovL1"})
+	env.srv.setFlags("INBOX", 3, []string{"seen"}, []string{"$MuuL1"})
 
 	res := env.pass(t, "INBOX")
 	if res.FlagsUpdated != 1 {
@@ -293,8 +293,8 @@ func TestIncrementalDetectsKeywordChanges(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetMessageStateByUID: %v", err)
 	}
-	if len(st.Keywords) != 1 || st.Keywords[0] != "$MoovL1" {
-		t.Errorf("keywords = %v, want [$MoovL1]", st.Keywords)
+	if len(st.Keywords) != 1 || st.Keywords[0] != "$MuuL1" {
+		t.Errorf("keywords = %v, want [$MuuL1]", st.Keywords)
 	}
 }
 

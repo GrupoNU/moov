@@ -22,7 +22,7 @@ export interface ErrorMessage {
    *
    * True exactly for `not-provisioned`, because that is the one state a user
    * genuinely cannot resolve alone — the remedy is an operator running
-   * `moovctl account add`. Offering it everywhere would train people to ignore
+   * `muuctl account add`. Offering it everywhere would train people to ignore
    * it, which would cost us the one case where it matters.
    */
   readonly suggestsAdministrator: boolean;

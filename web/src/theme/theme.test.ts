@@ -59,7 +59,7 @@ describe("the default theme", () => {
   it("is what a corrupted stored value falls back to", () => {
     // A value from a future version, or one a user typed into devtools, must
     // not leave the app in a state that styles nothing.
-    expect(loadThemePreference(memoryStorage({ "moov.theme.v1": "midnight" }))).toBe("light");
+    expect(loadThemePreference(memoryStorage({ "muu.theme.v1": "midnight" }))).toBe("light");
   });
 
   it("is what a blocked storage falls back to", () => {

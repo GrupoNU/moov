@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // AUTH-1 / AUTHZ-3: an issuer is trusted for the mail domains it declares,

@@ -1,9 +1,9 @@
 # Spec L2 — Fase 2 del servidor: escritura, envío y push (W1-W4)
 
 > **Estado:** ACEPTADA — arbitrajes W-A1..W-A4 decididos bajo la regla 2 del proyecto · **Fecha:** 2026-08-12
-> **Autor:** mantenedores de Moov · **Nivel:** L2
+> **Autor:** mantenedores de Muu · **Nivel:** L2
 > **Base:** ADR-001 §2 (fase 2) y §4 (outbox transaccional) · L2-sync-engine §4.3 (tabla `intents`, ya existente) · L2-jmap-server (núcleo J1-J4 en producción piloto) · RFC 8620 §5.3/§7 · RFC 8621 §4.6/§7
-> **Hito de cierre:** Bulwark **opera** mail real a través de Moov — archivar, marcar, mover, redactar, enviar con undo — con push instantáneo al navegador. La fase 1 probó que leemos bien; la 2 prueba que escribimos sin romper ni duplicar nada.
+> **Hito de cierre:** Bulwark **opera** mail real a través de Muu — archivar, marcar, mover, redactar, enviar con undo — con push instantáneo al navegador. La fase 1 probó que leemos bien; la 2 prueba que escribimos sin romper ni duplicar nada.
 
 ## 1. Objetivo y no-scope
 
@@ -25,7 +25,7 @@ Servidor completo de lectura/escritura: `Email/set` (flags, moves, destroy), `Ma
 |---|---|---|
 | W1 | **Núcleo de escritura**: executor IMAP de writes (flags/keywords, MOVE, expunge-en-Trash) sobre `internal/imap` existente + `Email/set` (update flags/mailboxIds, destroy per W-A2) + reflejo en store + `oldState/newState` correctos. Épica crítica: escribe en buzones reales; la corrección es no negociable | Round-trip contra Dovecot real: set desde JMAP → visible por IMAP puro y viceversa; conflicto UNCHANGEDSINCE surfaceado como `SetError`; destroy fuera/dentro de Trash con las dos semánticas; ningún write sin cuenta autenticada dueña; suite de idempotencia (replay del mismo /set) |
 | W2 | **`Mailbox/set`** (create/rename/delete vía IMAP, roles protegidos — no se borra INBOX/Trash/Sent), keywords estándar completas, enforcement del techo 26 (A6/V1) con error claro | Ciclo completo contra Dovecot real; borrar mailbox con mensajes → `mailboxHasEmail` salvo `onDestroyRemoveEmails`; la keyword 27 se rechaza con el error de A6 |
-| W3 | **`EmailSubmission` + outbox + undo** per W-A3, incluyendo `Email/set create` en Drafts (upload de blob + APPEND `$draft`) como prerequisito de redactar. Épica crítica: enviar mail duplicado o perdido es el peor fallo posible del producto | Envío real desde `moov-test` a un buzón de prueba segundo; undo dentro de ventana cancela sin rastro; crash-recovery del outbox probado (kill entre fases); dedupe verificado; nunca-retry-tras-250 con test que lo demuestra |
+| W3 | **`EmailSubmission` + outbox + undo** per W-A3, incluyendo `Email/set create` en Drafts (upload de blob + APPEND `$draft`) como prerequisito de redactar. Épica crítica: enviar mail duplicado o perdido es el peor fallo posible del producto | Envío real desde `muu-test` a un buzón de prueba segundo; undo dentro de ventana cancela sin rastro; crash-recovery del outbox probado (kill entre fases); dedupe verificado; nunca-retry-tras-250 con test que lo demuestra |
 | W4 | **SSE** per W-A4 + E2E Bulwark del ciclo completo + deploy actualizado del piloto | StateChange llega al EventSource <1 s tras cambio IMAP externo (medido); resume con Last-Event-ID sin pérdida; Bulwark: archivar/marcar/mover/enviar operando de verdad en navegador; piloto redeployado y sano |
 
 Orden: W1 → W2 ∥ W3 (scopes disjuntos: W2 = mailbox ops en jmap/mail+imap; W3 = submission/outbox en paquetes nuevos) → W4. Nota fase-1: al aterrizar W1, `myRights`/`isReadOnly` de J2 pasan a decir la verdad nueva.
@@ -36,7 +36,7 @@ Orden: W1 → W2 ∥ W3 (scopes disjuntos: W2 = mailbox ops en jmap/mail+imap; W
 - Executor de escritura: `internal/sync` expone `ApplyFlagChange/ApplyMove/ApplyDestroy(ctx, account, ...)` — la capa JMAP jamás toca `internal/imap` directo (misma regla de capas de siempre).
 - Outbox: paquete nuevo `internal/submit` (SMTP client stdlib + estado en `intents`); `internal/jmap/mail` solo encola/cancela.
 - SSE: `internal/jmaphttp` gana el endpoint; el broker vive en `internal/sync` (dueño del conocimiento "cambió la cuenta X") con interfaz `StateEvents(accountID) <-chan StateChange`.
-- Config nueva: `MOOV_UNDO_WINDOW_SECONDS`, `MOOV_SSE_MAX_CONN_PER_ACCOUNT`, SMTP host/port.
+- Config nueva: `MUU_UNDO_WINDOW_SECONDS`, `MUU_SSE_MAX_CONN_PER_ACCOUNT`, SMTP host/port.
 
 ## 5. Riesgos
 

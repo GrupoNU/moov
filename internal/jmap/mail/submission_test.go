@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // EmailSubmission and Identity (W3): the handlers over a fake queue, proving

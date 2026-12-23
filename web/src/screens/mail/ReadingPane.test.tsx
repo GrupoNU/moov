@@ -364,12 +364,12 @@ describe("unsubscribe (E2 item 6)", () => {
       email: message({
         headers: [
           { name: "List-Unsubscribe", value: "<https://l.example/u>" },
-          { name: "List-ID", value: "Moov News <news.l.example>" },
+          { name: "List-ID", value: "Muu News <news.l.example>" },
         ],
       }),
     });
     expect(
-      screen.getByRole("link", { name: /cancelar la suscripción a moov news/i }),
+      screen.getByRole("link", { name: /cancelar la suscripción a muu news/i }),
     ).toBeInTheDocument();
   });
 });
@@ -506,7 +506,7 @@ describe("blocking the sender (E6, canon §2.2)", () => {
 });
 
 describe("suspicious mail outside Junk (E10, canon §4.1.15)", () => {
-  const suspicious = () => message({ "moov:suspicious": true });
+  const suspicious = () => message({ "muu:suspicious": true });
 
   it("shows the warning banner with a report-spam action", () => {
     renderPane({ email: suspicious() });
@@ -546,7 +546,7 @@ describe("suspicious mail outside Junk (E10, canon §4.1.15)", () => {
   });
 
   it("treats an absent verdict as clean — old cache entries and list rows", () => {
-    renderPane(); // the fixture has no moov:suspicious at all
+    renderPane(); // the fixture has no muu:suspicious at all
     expect(screen.queryByText("Este mensaje parece spam")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /mostrar imágenes/i })).toBeInTheDocument();
   });

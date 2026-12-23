@@ -1,20 +1,20 @@
--- Moov Mail — migration 0015: the credential registry
+-- Muu — migration 0015: the credential registry
 -- (docs/specs/L2-credential-lifecycle.md, phase A, §4.1; decisions A-1, A-4,
 -- A-5).
 --
--- Until now Moov knew ONE thing about the Mailcow credential an account runs
+-- Until now Muu knew ONE thing about the Mailcow credential an account runs
 -- on: `accounts.mailcow_app_password_id`, a single column that the next
 -- re-issue overwrote. It could not say who made the credential, which
 -- protocols it carries, whether it was ever proven, or what happened to the
 -- one before it - and on the pilot that is how the in-use app password of a
 -- mailbox with two of them was almost deleted as "unused".
 --
--- `account_credentials` is the registry. It is the ONLY thing Moov trusts when
+-- `account_credentials` is the registry. It is the ONLY thing Muu trusts when
 -- deciding what it owns (A-1): a name prefix can be imitated by anyone with
 -- the Mailcow UI, a row written in the same transaction as the secret cannot.
 --
---   source  moov      Moov minted it through the Mailcow API and may retire it.
---           operator  a person typed it into Mailcow; Moov never deletes it on
+--   source  muu      Muu minted it through the Mailcow API and may retire it.
+--           operator  a person typed it into Mailcow; Muu never deletes it on
 --                     its own (A-5).
 --
 --   state   active       the credential the account runs on. AT MOST ONE per
@@ -29,13 +29,13 @@
 --
 -- BACKFILL. One `active` row per account that holds a secret and is not being
 -- deleted:
---   - `mailcow_app_password_id` set  -> source 'moov' (the accounts API is the
+--   - `mailcow_app_password_id` set  -> source 'muu' (the accounts API is the
 --     only writer of that column), scopes derived from read_only, exactly as
 --     M1 minted them;
 --   - otherwise                      -> source 'operator', id NULL and scopes
---     empty until `moovctl account migrate-credentials` resolves them against
---     Mailcow. That includes accounts `moovctl account add` minted before this
---     migration: it printed the id and never recorded it, so Moov cannot prove
+--     empty until `muuctl account migrate-credentials` resolves them against
+--     Mailcow. That includes accounts `muuctl account add` minted before this
+--     migration: it printed the id and never recorded it, so Muu cannot prove
 --     it owns them, and unproven means "not ours".
 --
 -- ADDRESSES. `accounts_email_key` is case-sensitive, so `User@x` and `user@x`
@@ -43,7 +43,7 @@
 -- the address, and a unique index on lower(email) makes the database refuse
 -- what the code should never send. The index is created only when no such pair
 -- already exists: refusing to start the daemon over a historical duplicate
--- would trade a latent problem for an outage. `moovctl account list` reports
+-- would trade a latent problem for an outage. `muuctl account list` reports
 -- the pair so an operator can resolve it.
 --
 -- COST: a new empty table, a backfill of one row per account (tens), and one
@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS account_credentials (
     name                     text        NOT NULL DEFAULT '',
     scopes                   text[]      NOT NULL DEFAULT '{}',
     source                   text        NOT NULL
-        CHECK (source IN ('moov', 'operator')),
+        CHECK (source IN ('muu', 'operator')),
     state                    text        NOT NULL
         CHECK (state IN ('active', 'superseded', 'deactivated', 'retired')),
     created_at               timestamptz NOT NULL DEFAULT now(),
@@ -91,9 +91,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS account_credentials_live_id
     WHERE mailcow_app_password_id IS NOT NULL AND state <> 'retired';
 
 COMMENT ON TABLE account_credentials IS
-    'Registry of the Mailcow app passwords Moov holds or has held (L2-credential-lifecycle §4.1). Ownership is decided by this table, never by a name prefix.';
+    'Registry of the Mailcow app passwords Muu holds or has held (L2-credential-lifecycle §4.1). Ownership is decided by this table, never by a name prefix.';
 COMMENT ON COLUMN account_credentials.source IS
-    'moov: minted by Moov through the Mailcow API, Moov may retire it. operator: typed by a person, Moov never deletes it on its own.';
+    'muu: minted by Muu through the Mailcow API, Muu may retire it. operator: typed by a person, Muu never deletes it on its own.';
 
 -- +goose StatementEnd
 
@@ -111,7 +111,7 @@ SELECT a.id,
            WHEN a.read_only THEN ARRAY['imap', 'sieve']
            ELSE ARRAY['imap', 'smtp', 'sieve']
        END,
-       CASE WHEN a.mailcow_app_password_id IS NULL THEN 'operator' ELSE 'moov' END,
+       CASE WHEN a.mailcow_app_password_id IS NULL THEN 'operator' ELSE 'muu' END,
        'active',
        a.updated_at,
        NULL,
@@ -128,7 +128,7 @@ SELECT a.id,
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM accounts GROUP BY lower(email) HAVING count(*) > 1) THEN
-        RAISE WARNING 'accounts holds addresses that differ only in case; the unique index on lower(email) was NOT created. Resolve them (moovctl account list), then: CREATE UNIQUE INDEX accounts_email_lower_key ON accounts (lower(email));';
+        RAISE WARNING 'accounts holds addresses that differ only in case; the unique index on lower(email) was NOT created. Resolve them (muuctl account list), then: CREATE UNIQUE INDEX accounts_email_lower_key ON accounts (lower(email));';
     ELSE
         CREATE UNIQUE INDEX IF NOT EXISTS accounts_email_lower_key ON accounts (lower(email));
     END IF;

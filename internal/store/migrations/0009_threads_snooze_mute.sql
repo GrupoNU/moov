@@ -1,4 +1,4 @@
--- Moov Mail — migration 0009: the threads table, snoozes and mutes
+-- Muu — migration 0009: the threads table, snoozes and mutes
 -- (L3 epic E4, arbitration GC-10).
 --
 -- Sources of truth: docs/specs/L3-gmail-class-plan.md §3 GC-10 and §4 E4,
@@ -172,7 +172,7 @@ COMMENT ON COLUMN threads.merged_into IS
 -- That is not Postgres-only state in GC-10's sense, and the distinction is
 -- worth being precise about because the arbitration will be audited on it.
 -- The user-visible FACT ("this mail is not in my inbox") lives in Dovecot. The
--- SCHEDULE ("bring it back on Tuesday") is Moov's own scheduling intent, has
+-- SCHEDULE ("bring it back on Tuesday") is Muu's own scheduling intent, has
 -- no IMAP representation whatsoever, and its loss degrades to "the message
 -- stays in Snoozed until the user moves it back" — visible, recoverable, and
 -- not a lie about where mail is.
@@ -232,7 +232,7 @@ COMMENT ON TABLE snoozes IS
 -- ---------------------------------------------------------------------------
 --
 -- Mute is the one piece of E4 state that has no IMAP representation at all,
--- and GC-10 accepts that explicitly: "Mute es estado Moov-side pero con clave
+-- and GC-10 accepts that explicitly: "Mute es estado Muu-side pero con clave
 -- durable". What makes it acceptable is the pair of properties the arbitration
 -- demanded:
 --

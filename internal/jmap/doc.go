@@ -4,7 +4,7 @@
 //
 // # What this package is, and is not
 //
-// This is the wire-protocol layer of Moov's JMAP server (L2-jmap-server §2.1).
+// This is the wire-protocol layer of Muu's JMAP server (L2-jmap-server §2.1).
 // It knows how to parse a Request, run its method calls in order, resolve
 // "#"-prefixed result references, and produce a Response. It does NOT know
 // about mail, HTTP, authentication, or storage:

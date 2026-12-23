@@ -1,4 +1,4 @@
--- Moov Mail — migration 0003: bound the tsvector input at the source.
+-- Muu — migration 0003: bound the tsvector input at the source.
 --
 -- # The production failure this fixes
 --

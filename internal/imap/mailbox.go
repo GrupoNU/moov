@@ -9,7 +9,7 @@ import (
 	"github.com/emersion/go-imap/v2/imapclient"
 )
 
-// statusItems is what Moov asks for in every STATUS. HighestModSeq is the one
+// statusItems is what Muu asks for in every STATUS. HighestModSeq is the one
 // that matters most: it is the cursor the incremental sync resumes from.
 func statusOptions() *goimap.StatusOptions {
 	return &goimap.StatusOptions{
@@ -160,7 +160,7 @@ func (cl *client) SelectQResync(ctx context.Context, mailbox string, uidValidity
 	out.UIDNext = UID(data.UIDNext)
 	out.NumMessages = data.NumMessages
 	// go-imap does not surface the [READ-ONLY] response code, so a mailbox is
-	// read-only here only when Moov itself asked for EXAMINE — which it never
+	// read-only here only when Muu itself asked for EXAMINE — which it never
 	// does today. The field is kept in SelectResult because the sync engine
 	// must not write to a read-only mailbox, and the day EXAMINE is used the
 	// answer has to come from here rather than from a caller's memory.
@@ -213,7 +213,7 @@ func (cl *client) SelectQResync(ctx context.Context, mailbox string, uidValidity
 //
 // The first shape is the more misleading of the two, since SERVERBUG reads as
 // "the server broke". The second is the more common in production: any user
-// deleting a folder in a webmail while Moov holds it open produces it.
+// deleting a folder in a webmail while Muu holds it open produces it.
 //
 // Matching is on the response text because that is all the protocol gives; the
 // SERVERBUG arm is additionally scoped by the index-identity wording so a

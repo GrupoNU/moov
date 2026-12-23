@@ -255,10 +255,10 @@ func repoRoot(t *testing.T) string {
 // recognized as the main module's.
 func TestDeclaresMainModuleToleratesLineEndings(t *testing.T) {
 	cases := map[string]bool{
-		"module github.com/GrupoNU/moov\n\ngo 1.24\n":       true,
-		"module github.com/GrupoNU/moov\r\n\r\ngo 1.24\r\n": true,
-		"module github.com/GrupoNU/moov":                    true,
-		"module github.com/GrupoNU/moovx\n":                 false,
+		"module github.com/GrupoNU/muu\n\ngo 1.24\n":       true,
+		"module github.com/GrupoNU/muu\r\n\r\ngo 1.24\r\n": true,
+		"module github.com/GrupoNU/muu":                    true,
+		"module github.com/GrupoNU/muux\n":                 false,
 	}
 	for in, want := range cases {
 		if got := declaresMainModule([]byte(in)); got != want {
@@ -272,7 +272,7 @@ func TestDeclaresMainModuleToleratesLineEndings(t *testing.T) {
 func declaresMainModule(data []byte) bool {
 	for _, line := range strings.Split(string(data), "\n") {
 		f := strings.Fields(line)
-		if len(f) == 2 && f[0] == "module" && f[1] == "github.com/GrupoNU/moov" {
+		if len(f) == 2 && f[0] == "module" && f[1] == "github.com/GrupoNU/muu" {
 			return true
 		}
 	}

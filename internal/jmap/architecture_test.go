@@ -22,15 +22,15 @@ import (
 
 // forbiddenPrefixes are import-path prefixes internal/jmap may never use.
 var forbiddenPrefixes = []string{
-	"github.com/GrupoNU/moov/internal/store",
-	"github.com/GrupoNU/moov/internal/blob",
-	"github.com/GrupoNU/moov/internal/parser",
-	"github.com/GrupoNU/moov/internal/imap",
-	"github.com/GrupoNU/moov/internal/sync",
-	"github.com/GrupoNU/moov/internal/mailcow",
-	"github.com/GrupoNU/moov/internal/crypto",
-	"github.com/GrupoNU/moov/internal/config",
-	"github.com/GrupoNU/moov/internal/jmaphttp",
+	"github.com/GrupoNU/muu/internal/store",
+	"github.com/GrupoNU/muu/internal/blob",
+	"github.com/GrupoNU/muu/internal/parser",
+	"github.com/GrupoNU/muu/internal/imap",
+	"github.com/GrupoNU/muu/internal/sync",
+	"github.com/GrupoNU/muu/internal/mailcow",
+	"github.com/GrupoNU/muu/internal/crypto",
+	"github.com/GrupoNU/muu/internal/config",
+	"github.com/GrupoNU/muu/internal/jmaphttp",
 	"github.com/jackc/pgx",
 	"github.com/emersion/go-imap",
 }
@@ -67,7 +67,7 @@ func TestJMAPCoreImportsNothingBelowTheContract(t *testing.T) {
 // TestJMAPPurityRuleFires proves the matcher detects a violation instead of
 // passing vacuously.
 func TestJMAPPurityRuleFires(t *testing.T) {
-	if matchForbidden("github.com/GrupoNU/moov/internal/store") == "" {
+	if matchForbidden("github.com/GrupoNU/muu/internal/store") == "" {
 		t.Fatal("the matcher does not flag a direct store import")
 	}
 	if matchForbidden("github.com/jackc/pgx/v5/pgxpool") == "" {

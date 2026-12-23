@@ -4809,7 +4809,7 @@ export function MailScreen(): React.JSX.Element {
                * Passed unconditionally. On a v2 server it parses to `{}`, and
                * `{}` is not a degraded state — it is exactly "the user has made
                * no choices", which is when the rail's own policy decides. So
-               * the curation works identically against an older moovd; what a
+               * the curation works identically against an older muud; what a
                * v2 server cannot do is REMEMBER a change, which is why the
                * settings table (not the rail) is what gates on `servesPrefsV3`.
                */
@@ -5052,7 +5052,7 @@ export function MailScreen(): React.JSX.Element {
             jobs — the chrome (select-all, refresh, pager) acts on the LIST, the
             verbs (archive, delete, spam, labels, snooze) act on the SELECTION —
             and it draws them in the SAME PLACE, swapping the moment something
-            is selected. Moov drew both, always, stacked: a second row of eleven
+            is selected. Muu drew both, always, stacked: a second row of eleven
             greyed-out buttons over every list nobody had selected anything in.
             A strip where no control is live reads as broken rather than as
             available.

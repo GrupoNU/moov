@@ -10,7 +10,7 @@ import (
 // criterion, tested at the boundary.
 //
 // The rule under test: a folder stores at most 26 DISTINCT keywords durably,
-// Dovecot enforces nothing and reports nothing, so Moov counts and refuses the
+// Dovecot enforces nothing and reports nothing, so Muu counts and refuses the
 // 27th itself. Every case below is about where exactly that line falls, since
 // getting it off by one either blocks a legitimate write or lets a keyword be
 // accepted and silently lost weeks later.
@@ -92,7 +92,7 @@ func TestKeywordCeilingAllowsReusingAKeywordAlreadyInTheFolder(t *testing.T) {
 func TestKeywordCeilingMatchesCaseInsensitively(t *testing.T) {
 	// dovecot-keywords allocates ONE letter per case-folded name, so "Label00"
 	// and "label00" are the same slot. Counting them separately would let a
-	// client cross the real ceiling while Moov believed it had room.
+	// client cross the real ceiling while Muu believed it had room.
 	f, d := keywordFixture(26)
 
 	resp := callGet(t, d.handleEmailSet, setArgs(
@@ -241,7 +241,7 @@ func TestKeywordBudgetHelpers(t *testing.T) {
 		t.Error("Has matched a keyword that is not in use")
 	}
 
-	// An over-full folder (another client crossed the line before Moov did)
+	// An over-full folder (another client crossed the line before Muu did)
 	// reports zero remaining, never a negative.
 	over := KeywordBudget{InUse: make([]string, 30), Limit: maxDurableKeywords}
 	if got := over.Remaining(); got != 0 {

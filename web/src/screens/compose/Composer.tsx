@@ -1394,7 +1394,7 @@ export function Composer({
 
           Two defects in one line. The row rendered `name <email>` even when the
           display name IS the mailbox — which is the default on every account
-          this product provisions — so it read "moov-test@… <moov-test@…>". And
+          this product provisions — so it read "muu-test@… <muu-test@…>". And
           it had no caret at all, which on an account with a second identity
           would leave the sending address unchangeable with no sign that it
           could be otherwise.
@@ -2003,7 +2003,7 @@ function signatureIntent(intent: ComposeIntent): "new" | "reply" {
  * `Nombre <buzón>` only when the name adds something. When the display name IS
  * the address — the default on every account this product provisions — the pair
  * is the same string twice, which is what made the row read
- * "moov-test@example.test <moov-test@example.test>".
+ * "muu-test@example.test <muu-test@example.test>".
  *
  * Compared case-insensitively because a mailbox's local part is case-preserving
  * but not case-sensitive, and a name that differs from its address only in
@@ -2021,7 +2021,7 @@ function withSignature(body: string, signature: string, isHtml: boolean): string
   // "-- " on its own line is the RFC 3676 §4.3 signature delimiter that mail
   // clients recognise and collapse.
   return isHtml
-    ? `${body}<div><br></div><div class="moov-signature">${signature}</div>`
+    ? `${body}<div><br></div><div class="muu-signature">${signature}</div>`
     : `${body}\n\n-- \n${signature}`;
 }
 

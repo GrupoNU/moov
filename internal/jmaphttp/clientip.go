@@ -30,8 +30,8 @@ import (
 // pick a new lockout key per request, which is worse than the problem above.
 // So it is read under two conditions, both of which must hold:
 //
-//  1. The TCP peer is a configured trusted proxy (MOOV_TRUSTED_PROXIES). A
-//     request that reaches moovd any other way has its header ignored.
+//  1. The TCP peer is a configured trusted proxy (MUU_TRUSTED_PROXIES). A
+//     request that reaches muud any other way has its header ignored.
 //  2. The address taken is the RIGHT-MOST entry that is not itself a trusted
 //     proxy. Each proxy appends the peer it saw; everything to the left of
 //     the first untrusted hop was written by the client and is worthless,
@@ -46,7 +46,7 @@ import (
 //
 // The public front's Caddyfile sets `trusted_proxies static` with nothing in
 // it, so Caddy discards any inbound X-Forwarded-For and writes its own with
-// the real peer — the header moovd receives from it has exactly one entry.
+// the real peer — the header muud receives from it has exactly one entry.
 
 // clientIPKey carries the resolved address in the request context.
 type clientIPKey struct{}

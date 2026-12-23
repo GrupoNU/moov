@@ -24,7 +24,7 @@ const storeBatchSize = 512
 // a tagged OK, returns no FETCH responses for the refused messages, and names
 // them only in the [MODIFIED] response code (RFC 7162 §3.1.3). Stock go-imap
 // discards that code entirely, so a rejected write is indistinguishable from
-// an applied one (S2 H6) — and the failure mode is Moov's flag state silently
+// an applied one (S2 H6) — and the failure mode is Muu's flag state silently
 // diverging from Dovecot's, which no ordinary test would catch because it only
 // happens under concurrent modification.
 //

@@ -3,9 +3,9 @@ package mail
 import (
 	"errors"
 
-	"github.com/GrupoNU/moov/internal/credcheck"
-	"github.com/GrupoNU/moov/internal/jmap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/credcheck"
+	"github.com/GrupoNU/muu/internal/jmap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The wire answers for "the mail server will not take this account's stored
@@ -25,7 +25,7 @@ const (
 		"mail already synced stays readable, but changes and sending are not possible until an " +
 		"administrator restores access"
 	credNeedsScopeDescription = "the credential this account uses lacks a permission this operation needs; " +
-		"an administrator must renew it (moovctl account rotate-credential)"
+		"an administrator must renew it (muuctl account rotate-credential)"
 	credMailboxInactiveDescription = "this mailbox is disabled on the mail server; an administrator must " +
 		"enable it"
 	credRejectedDescription = "the mail server refused this account's stored credential; the administrator " +

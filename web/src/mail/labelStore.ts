@@ -110,7 +110,7 @@ export interface LabelState {
 
 export const EMPTY_LABEL_STATE: LabelState = { known: [], metadata: {} };
 
-const STORAGE_KEY = "moov.labels.v1";
+const STORAGE_KEY = "muu.labels.v1";
 
 function isVisibility(value: unknown): value is LabelVisibility {
   return (

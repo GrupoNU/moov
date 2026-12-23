@@ -1,9 +1,9 @@
-# Moov Mail — line-ending policy
+# Muu — line-ending policy
 #
 # Default: let git normalize text files to LF in the repository.
 * text=auto
 
-# Shell scripts run inside Linux containers and CI (the moov-web entrypoint is
+# Shell scripts run inside Linux containers and CI (the muu-web entrypoint is
 # COPIED into the image): a CRLF checkout on Windows would ship a script whose
 # shebang line ends in a carriage return and that does not start. Always LF in the work tree.
 *.sh    text eol=lf

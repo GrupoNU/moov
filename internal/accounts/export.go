@@ -18,8 +18,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/blob"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/blob"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The background export of contract §2.6: one zip per account, one .eml per
@@ -55,7 +55,7 @@ const (
 	// ExportKeyLabel is the derivation label of the download signing key. It
 	// is a constant because the same label must be spelled identically
 	// wherever the key is needed (crypto.Derive's contract).
-	ExportKeyLabel = "moov/accounts/export-download/v1"
+	ExportKeyLabel = "muu/accounts/export-download/v1"
 
 	// exportIDBytes is the entropy behind an export id. 15 bytes is 20
 	// base64url characters, which is the low end of the contract's
@@ -310,7 +310,7 @@ func (r *ExportRunner) view(e store.Export) ExportView {
 	return v
 }
 
-// Run claims and produces jobs until ctx ends. cmd/moovd runs it in a
+// Run claims and produces jobs until ctx ends. cmd/muud runs it in a
 // goroutine; poll is how often it looks for work.
 func (r *ExportRunner) Run(ctx context.Context, poll time.Duration) {
 	if poll <= 0 {

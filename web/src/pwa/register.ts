@@ -53,7 +53,7 @@ export async function registerServiceWorker(): Promise<boolean> {
   } catch (error) {
     // Once, and not as an error: an app that works fine without a worker
     // should not paint a red line in a user's console on every load.
-    console.warn("Moov: service worker registration failed", error);
+    console.warn("Muu: service worker registration failed", error);
     return false;
   }
 }

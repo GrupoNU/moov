@@ -1336,7 +1336,7 @@ function UnsubscribeButton({
 
   // The accessible name says WHAT is being unsubscribed from when the message
   // told us (List-ID), which is the difference between "Unsubscribe" (from
-  // what?) and "Unsubscribe from Moov News".
+  // what?) and "Unsubscribe from Muu News".
   const label =
     listName === undefined ? t("action.unsubscribe") : format("reader.unsubscribeFrom", listName);
 

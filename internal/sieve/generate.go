@@ -17,10 +17,10 @@ import (
 //
 // Layout of the generated script:
 //
-//	/* @moov:begin
+//	/* @muu:begin
 //	{metadata JSON}
-//	@moov:end */
-//	# Managed by Moov Mail. Do not edit: edits outside Moov are preserved
+//	@muu:end */
+//	# Managed by Muu. Do not edit: edits outside Muu are preserved
 //	# but this file is regenerated. Put your own rules in a separate script.
 //	require [...];
 //	<blocked rules>          # first: a blocked sender gets no vacation reply
@@ -36,10 +36,10 @@ import (
 // guaranteed not to contain "*/" because marshalMetadata escapes the slash of
 // any "*/" pair (JSON's \/ escape — same bytes after decoding).
 const (
-	metaBegin     = "/* @moov:begin"
-	metaEnd       = "@moov:end */"
-	externalBegin = "# --- moov:external begin (foreign content, preserved verbatim) ---"
-	externalEnd   = "# --- moov:external end ---"
+	metaBegin     = "/* @muu:begin"
+	metaEnd       = "@muu:end */"
+	externalBegin = "# --- muu:external begin (foreign content, preserved verbatim) ---"
+	externalEnd   = "# --- muu:external end ---"
 )
 
 // Generate renders the model. It validates first — a model that fails
@@ -71,7 +71,7 @@ func Generate(s *Script, env GenerateEnv, caps *Capabilities) ([]byte, error) {
 	b.WriteString(metaBegin + "\r\n")
 	b.WriteString(meta)
 	b.WriteString("\r\n" + metaEnd + "\r\n")
-	b.WriteString("# Managed by Moov Mail. Edits to this script are preserved as foreign\r\n")
+	b.WriteString("# Managed by Muu. Edits to this script are preserved as foreign\r\n")
 	b.WriteString("# content but not merged; keep hand-written rules in a separate script.\r\n")
 
 	if reqs := s.RequiredExtensions(); len(reqs) > 0 {
@@ -349,7 +349,7 @@ func dateBound(t time.Time, from bool) string {
 // and resets the RFC 5230 duplicate tracking.
 func vacationHandle(v *Vacation) string {
 	h := sha256.Sum256([]byte(v.Subject + "\x00" + v.TextBody + "\x00" + v.HTMLBody))
-	return "moov-vacation-" + hex.EncodeToString(h[:8])
+	return "muu-vacation-" + hex.EncodeToString(h[:8])
 }
 
 // vacationMIME builds the multipart/alternative body for an HTML response.
@@ -361,7 +361,7 @@ func vacationMIME(v *Vacation) (string, error) {
 	if text == "" {
 		text = stripTags(v.HTMLBody)
 	}
-	const boundary = "=_moov_vacation_alt"
+	const boundary = "=_muu_vacation_alt"
 	if strings.Contains(v.HTMLBody, boundary) || strings.Contains(text, boundary) {
 		// Vanishingly unlikely, but a body containing the boundary would
 		// corrupt the MIME structure; refuse rather than emit garbage.

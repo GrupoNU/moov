@@ -7,7 +7,7 @@ import { sanitizeEmailHtml } from "./sanitize";
  * or wraps an http(s) URL. Hover-to-verify — the one phishing defence every
  * user actually has — depends on the link the browser shows being the link
  * the sender wrote, byte for byte. Gmail refuses link wrapping for exactly
- * this reason, and so does Moov.
+ * this reason, and so does Muu.
  *
  * The single sanctioned exception is remote IMAGES, whose src is rewritten
  * to the HMAC proxy path — and the companion suite (imageBypass.test.ts)

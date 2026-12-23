@@ -30,7 +30,7 @@
  * # The brand name is a parameter, never a literal
  *
  * The product is installed under the host's own name: on mail.acme.example
- * it is "Acme Mail", not Moov. So every string that names the product takes
+ * it is "Acme Mail", not Muu. So every string that names the product takes
  * the brand as its FIRST and ONLY parameter, `(brand: string) => string`, and
  * `useTranslation` binds it — call sites still write `t("filters.activate")`
  * and get "Activar las reglas de Área Mail". Threading the brand through every
@@ -38,7 +38,7 @@
  * components and make forgetting it the default failure.
  *
  * That includes strings that describe the SOFTWARE rather than the brand
- * ("Moov never deletes a Sieve script it did not write"). The user is talking
+ * ("Muu never deletes a Sieve script it did not write"). The user is talking
  * to the product in front of them; which engine is behind it is not their
  * concern, and naming an unfamiliar one mid-sentence reads as a bug.
  *
@@ -1679,7 +1679,7 @@ export const en = {
   // offered the corresponding source. It is therefore not removable by a
   // customer's branding, and it points at the exact commit that built the
   // bundle so the offer is honest about what is running.
-  "legal.poweredBy": "Powered by Moov · NU Desarrollos Conscientes",
+  "legal.poweredBy": "Powered by Muu · NU Desarrollos Conscientes",
   "legal.sourceCode": "Source code",
   "legal.sourceCommit": (commit: string): string => `Build ${commit}`,
   "legal.license": "AGPL-3.0 license",
@@ -3075,7 +3075,7 @@ export const es: Strings = {
   "shortcuts.goSnoozed": "Ir a Pospuestos",
 
   // --- the legal footer (AGPL-3.0 §13) ---
-  "legal.poweredBy": "Con tecnología de Moov · NU Desarrollos Conscientes",
+  "legal.poweredBy": "Con tecnología de Muu · NU Desarrollos Conscientes",
   "legal.sourceCode": "Código fuente",
   "legal.sourceCommit": (commit: string): string => `Build ${commit}`,
   "legal.license": "Licencia AGPL-3.0",

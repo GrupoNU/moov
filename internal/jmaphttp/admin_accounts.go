@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/accounts"
+	"github.com/GrupoNU/muu/internal/accounts"
 )
 
 // The per-domain accounts API of epic M1
@@ -19,7 +19,7 @@ import (
 // calls with a service-account key to manage ONE domain's mailboxes.
 //
 // This file is the TRANSPORT only. The state machine, the field rules and the
-// ordering of the Mailcow and Moov writes live in internal/accounts; here
+// ordering of the Mailcow and Muu writes live in internal/accounts; here
 // there is nothing but statuses, bodies and the two rules that are the wire's
 // own.
 //
@@ -89,14 +89,14 @@ const (
 	maxRequestIDLen = 64
 )
 
-// headerRequestID is the header §2.2 echoes so a consumer's log and Moov's
+// headerRequestID is the header §2.2 echoes so a consumer's log and Muu's
 // audit can be joined.
 const headerRequestID = "X-Request-Id"
 
 // accountsAPI is the server-side state of the routes.
 type accountsAPI struct {
 	// enabled is false when the operator configured no Mailcow write key
-	// (MOOV_MAILCOW_WRITE_KEY or _FILE), which is the feature's ONLY switch:
+	// (MUU_MAILCOW_WRITE_KEY or _FILE), which is the feature's ONLY switch:
 	// the API cannot do anything without that credential, so there is no
 	// second flag to disagree with it. Every route then answers the generic
 	// 404 - not a 501, which would tell a prober that the feature exists and
@@ -145,7 +145,7 @@ func (s *Server) serviceRoute(scope string, next func(http.ResponseWriter, *http
 	return func(w http.ResponseWriter, r *http.Request) {
 		a := s.accountsAPI
 		// The request id is resolved first so that even a refusal carries
-		// one: a consumer chasing a 404 needs the id to find Moov's line.
+		// one: a consumer chasing a 404 needs the id to find Muu's line.
 		requestID := resolveRequestID(r)
 		w.Header().Set(headerRequestID, requestID)
 
@@ -204,7 +204,7 @@ func resolveRequestID(r *http.Request) string {
 		// then simply has none, which the log makes visible.
 		return ""
 	}
-	return "moov-" + hex.EncodeToString(raw)
+	return "muu-" + hex.EncodeToString(raw)
 }
 
 // validRequestID implements §2.2's [A-Za-z0-9._-].
@@ -277,7 +277,7 @@ func (s *Server) writeAccountsError(w http.ResponseWriter, r *http.Request, err 
 	}
 }
 
-// summaryOf extracts Moov's own summary from a wrapped upstream error: the
+// summaryOf extracts Muu's own summary from a wrapped upstream error: the
 // text between the sentinel and the cause. It never reaches for the cause
 // itself, which is where an upstream body or a credential could hide.
 func summaryOf(err error) string {

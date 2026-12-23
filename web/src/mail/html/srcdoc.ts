@@ -54,7 +54,7 @@
  * Mail HTML is authored against a white canvas; "dark-moding" it means
  * rewriting the sender's colors, a heuristic (Gmail's) with its own long bug
  * tail and — worse here — one that would have to run inside the sanitizer's
- * threat surface. Fastmail renders mail on white in dark mode; Moov does the
+ * threat surface. Fastmail renders mail on white in dark mode; Muu does the
  * same, states `color-scheme: light` so form-free UA widgets agree, and the
  * surrounding pane provides the theme continuity.
  */
@@ -146,7 +146,7 @@ export interface SrcDocOptions {
  * bytes and no extra selector.
  */
 const QUOTED_STYLES = `
-  .moov-quoted {
+  .muu-quoted {
     margin-top: 12px;
     padding-top: 8px;
     border-top: 1px solid #e4e8ec;
@@ -202,7 +202,7 @@ export function buildSrcDoc(
     `<style>${BASE_STYLES}${showQuoted ? QUOTED_STYLES : ""}</style>` +
     "</head><body>" +
     sanitizedHtml +
-    (showQuoted ? `<div class="moov-quoted">${quoted}</div>` : "") +
+    (showQuoted ? `<div class="muu-quoted">${quoted}</div>` : "") +
     "</body></html>"
   );
 }

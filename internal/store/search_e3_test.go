@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // L3 epic E3: the narrowing predicates, their plans, and the two indexes

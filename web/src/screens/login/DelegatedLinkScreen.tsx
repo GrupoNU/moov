@@ -32,7 +32,7 @@ import styles from "./LoginScreen.module.css";
  *
  * The `not-provisioned` case deliberately borrows the EXISTING
  * not-provisioned copy rather than inventing new words for it: the situation
- * is identical (the mailbox is not set up in Moov, an administrator has to
+ * is identical (the mailbox is not set up in Muu, an administrator has to
  * add it), only the route in was different.
  */
 

@@ -61,7 +61,7 @@ func testQresyncRaw(cfg *Config) *Result {
 	var uids []uint32
 	for i := 1; i <= 3; i++ {
 		uid, err := c1.append("INBOX",
-			fmt.Sprintf("moov-s2 T1 msg%d %s", i, stamp),
+			fmt.Sprintf("muu-s2 T1 msg%d %s", i, stamp),
 			fmt.Sprintf("QRESYNC raw protocol test message %d", i))
 		if err != nil {
 			return res.fail("APPEND %d: %v", i, err)

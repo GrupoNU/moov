@@ -17,7 +17,7 @@ import styles from "./LoginScreen.module.css";
  * # The layout: split screen (P2)
  *
  * Brand imagery on one half, the form on the other. The spec's reasoning is
- * that Moov serves ONE company per domain, which is the case where a split
+ * that Muu serves ONE company per domain, which is the case where a split
  * screen is canonical — the image means something to everyone who sees it.
  * Google's single-column layout is a consequence of serving billions of
  * unrelated users; copying it here would discard the one contextual advantage

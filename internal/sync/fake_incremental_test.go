@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
+	"github.com/GrupoNU/muu/internal/imap"
 )
 
 // E6's extensions to the fake server: modseq bookkeeping, expunge with a

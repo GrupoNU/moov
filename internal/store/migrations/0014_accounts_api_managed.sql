@@ -1,15 +1,15 @@
--- Moov Mail — migration 0014: which accounts the accounts API may act on
+-- Muu — migration 0014: which accounts the accounts API may act on
 -- (security audit 2026-12-15, AUTHZ-6; contract §9 change log).
 --
 -- Until now a service-account key's DOMAIN was the whole boundary: a key for
 -- a domain could read, change, suspend, export (a zip of all the mail) and
--- delete every mailbox Moov serves in that domain. The pilot keeps portal
+-- delete every mailbox Muu serves in that domain. The pilot keeps portal
 -- mailboxes in a domain of their own (D-1), so that was safe by operation,
 -- not by construction: a key ever issued for a domain that also hosts
 -- people's mailboxes would have reached them.
 --
 -- `api_managed` makes the boundary the API's OWN mailboxes. The API's create
--- sets it; `moovctl account manage` is the operator's explicit grant for any
+-- sets it; `muuctl account manage` is the operator's explicit grant for any
 -- other account; everything else answers the API exactly like a foreign
 -- mailbox (404).
 --
@@ -31,7 +31,7 @@ ALTER TABLE accounts
     ADD COLUMN IF NOT EXISTS api_managed boolean NOT NULL DEFAULT false;
 
 COMMENT ON COLUMN accounts.api_managed IS
-    'The accounts API may act on this account: created by it, or granted with moovctl account manage (AUTHZ-6).';
+    'The accounts API may act on this account: created by it, or granted with muuctl account manage (AUTHZ-6).';
 
 UPDATE accounts a
    SET api_managed = true

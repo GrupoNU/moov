@@ -1,20 +1,20 @@
-# Moov Mail — moov-web container image (ghcr.io/gruponu/moov-web).
+# Muu — muu-web container image (ghcr.io/gruponu/muu-web).
 #
 # The public front of an installation in one container: Caddy terminating TLS
 # (automatic HTTPS), serving the built PWA, and proxying the API routes to
-# moovd, configured through the environment (deploy/Caddyfile documents it):
+# muud, configured through the environment (deploy/Caddyfile documents it):
 #
-#   MOOV_DOMAINS     required  site address(es), space- and/or comma-separated
-#   MOOV_ACME_EMAIL  required  ACME account contact
-#   MOOV_UPSTREAM    optional  moovd's JMAP listener, default moovd:8620
+#   MUU_DOMAINS     required  site address(es), space- and/or comma-separated
+#   MUU_ACME_EMAIL  required  ACME account contact
+#   MUU_UPSTREAM    optional  muud's JMAP listener, default muud:8620
 #
 # Build from the REPOSITORY ROOT (it needs deploy/, LICENSE and NOTICE):
 #
 #   docker build -f web/Dockerfile \
 #     --build-arg VERSION=1.2.3 --build-arg COMMIT=$(git rev-parse HEAD) \
-#     --build-arg MOOV_SOURCE_URL=https://github.com/you/your-fork .
+#     --build-arg MUU_SOURCE_URL=https://github.com/you/your-fork .
 #
-# MOOV_SOURCE_URL is the repository the app's footer offers as its source
+# MUU_SOURCE_URL is the repository the app's footer offers as its source
 # (AGPL-3.0 §13). A fork running modified code must point it at its own.
 #
 # Runtime contract: runs as uid:gid 65532:65532, never root. Ports 80 and 443
@@ -74,15 +74,15 @@ COPY web/ ./
 
 ARG VERSION=dev
 ARG COMMIT=unknown
-ARG MOOV_SOURCE_URL=
+ARG MUU_SOURCE_URL=
 
 # `vite build` alone: typechecking, lint and tests are CI's gates (ci.yml, job
-# `web`), and repeating them here would only slow the image down. MOOV_COMMIT
-# and MOOV_SOURCE_URL are read by vite.config.ts (src/build/buildInfo.ts); an
-# invalid MOOV_SOURCE_URL fails the build.
-RUN MOOV_COMMIT="${COMMIT}" MOOV_SOURCE_URL="${MOOV_SOURCE_URL}" npx --no-install vite build
+# `web`), and repeating them here would only slow the image down. MUU_COMMIT
+# and MUU_SOURCE_URL are read by vite.config.ts (src/build/buildInfo.ts); an
+# invalid MUU_SOURCE_URL fails the build.
+RUN MUU_COMMIT="${COMMIT}" MUU_SOURCE_URL="${MUU_SOURCE_URL}" npx --no-install vite build
 
-# License notices: Moov's own, and those of every npm package the bundle
+# License notices: Muu's own, and those of every npm package the bundle
 # contains (web/tools/third-party-licenses.mjs fails on a package without one).
 COPY LICENSE NOTICE /out/doc/
 RUN node tools/third-party-licenses.mjs /out/doc/third_party/npm
@@ -98,8 +98,8 @@ ARG VERSION=dev
 ARG COMMIT=unknown
 ARG BUILD_DATE=unknown
 
-LABEL org.opencontainers.image.title="moov-web" \
-      org.opencontainers.image.description="Moov Mail: the PWA and the TLS edge (Caddy) in front of moovd" \
+LABEL org.opencontainers.image.title="muu-web" \
+      org.opencontainers.image.description="Muu: the PWA and the TLS edge (Caddy) in front of muud" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${COMMIT}" \
@@ -107,7 +107,7 @@ LABEL org.opencontainers.image.title="moov-web" \
 
 # One layer: strip the base image's file capability from caddy (a plain copy
 # drops extended attributes, so no setcap tool is needed), create the
-# unprivileged user (65532, the same uid as the moov image's distroless
+# unprivileged user (65532, the same uid as the muu image's distroless
 # `nonroot`, so one chown serves both when an operator bind-mounts host
 # directories), and hand it the two state directories. Named volumes are
 # seeded from the image INCLUDING ownership, so /data and /config come up
@@ -115,16 +115,16 @@ LABEL org.opencontainers.image.title="moov-web" \
 RUN cp /usr/bin/caddy /usr/bin/caddy.nocap \
  && mv /usr/bin/caddy.nocap /usr/bin/caddy \
  && chmod 0755 /usr/bin/caddy \
- && addgroup -S -g 65532 moov \
- && adduser -S -D -H -u 65532 -G moov -h /data -s /sbin/nologin moov \
+ && addgroup -S -g 65532 muu \
+ && adduser -S -D -H -u 65532 -G muu -h /data -s /sbin/nologin muu \
  && mkdir -p /data/caddy /config/caddy \
  && chown -R 65532:65532 /data /config \
  && rm -f /usr/share/caddy/index.html
 
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
-COPY --chmod=0755 web/docker/entrypoint.sh /usr/local/bin/moov-web-entrypoint
-COPY --from=web /src/web/dist /srv/moov-pwa
-COPY --from=web /out/doc /usr/share/doc/moov
+COPY --chmod=0755 web/docker/entrypoint.sh /usr/local/bin/muu-web-entrypoint
+COPY --from=web /src/web/dist /srv/muu-pwa
+COPY --from=web /out/doc /usr/share/doc/muu
 
 USER 65532:65532
 
@@ -142,5 +142,5 @@ VOLUME ["/data", "/config"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD ["wget", "-q", "-T", "4", "-O", "/dev/null", "http://127.0.0.1:8081/healthz"]
 
-ENTRYPOINT ["/usr/local/bin/moov-web-entrypoint"]
+ENTRYPOINT ["/usr/local/bin/muu-web-entrypoint"]
 CMD ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]

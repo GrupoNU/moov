@@ -10,8 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The sync-level regression for the 2026-08-12 production incident.
@@ -148,13 +148,13 @@ func TestDegradedInsertQuarantinesOnlyTheBadMessage(t *testing.T) {
 	// again on cleanup, and it is scoped by subject so no other test's rows can
 	// trip it.
 	if _, err := env.store.Pool().Exec(ctx, `
-		ALTER TABLE messages ADD CONSTRAINT moov_test_reject_subject
+		ALTER TABLE messages ADD CONSTRAINT muu_test_reject_subject
 		CHECK (subject <> '`+poisonSubject+`') NOT VALID`); err != nil {
 		t.Fatalf("adding the test constraint: %v", err)
 	}
 	t.Cleanup(func() {
 		_, _ = env.store.Pool().Exec(context.Background(),
-			`ALTER TABLE messages DROP CONSTRAINT IF EXISTS moov_test_reject_subject`)
+			`ALTER TABLE messages DROP CONSTRAINT IF EXISTS muu_test_reject_subject`)
 	})
 
 	srv := newFakeServer()

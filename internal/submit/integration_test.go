@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The VPS integration suite: the outbox against the REAL Mailcow stack —
@@ -22,15 +22,15 @@ import (
 //
 // Environment (all required, or the suite skips):
 //
-//	MOOV_TEST_DATABASE_URL      the PostgreSQL DSN (own migrations applied)
-//	MOOV_SMTP_TEST_HOST         the submission server ("postfix" on the mailcow network)
-//	MOOV_IMAP_TEST_HOST         the IMAP server ("dovecot")
-//	MOOV_IMAP_TEST_USER         the TEST mailbox — moov-test@..., never a real account
-//	MOOV_IMAP_TEST_PASSWORD     its password (env only; never a file in this repo)
+//	MUU_TEST_DATABASE_URL      the PostgreSQL DSN (own migrations applied)
+//	MUU_SMTP_TEST_HOST         the submission server ("postfix" on the mailcow network)
+//	MUU_IMAP_TEST_HOST         the IMAP server ("dovecot")
+//	MUU_IMAP_TEST_USER         the TEST mailbox — muu-test@..., never a real account
+//	MUU_IMAP_TEST_PASSWORD     its password (env only; never a file in this repo)
 //
-// Optional: MOOV_SMTP_TEST_PORT (587), MOOV_SMTP_TEST_SERVERNAME,
-// MOOV_IMAP_TEST_PORT (143), MOOV_IMAP_TEST_SERVERNAME,
-// MOOV_IMAP_TEST_INSECURE=1.
+// Optional: MUU_SMTP_TEST_PORT (587), MUU_SMTP_TEST_SERVERNAME,
+// MUU_IMAP_TEST_PORT (143), MUU_IMAP_TEST_SERVERNAME,
+// MUU_IMAP_TEST_INSECURE=1.
 //
 // Every message this suite sends is a SELF-SEND of the test mailbox, tagged
 // with a unique Message-ID, and expunged again in cleanup.
@@ -49,18 +49,18 @@ type vpsEnv struct {
 
 func newVPSEnv(t *testing.T) *vpsEnv {
 	t.Helper()
-	smtpHost := os.Getenv("MOOV_SMTP_TEST_HOST")
-	imapHost := os.Getenv("MOOV_IMAP_TEST_HOST")
-	user := os.Getenv("MOOV_IMAP_TEST_USER")
-	pass := os.Getenv("MOOV_IMAP_TEST_PASSWORD")
+	smtpHost := os.Getenv("MUU_SMTP_TEST_HOST")
+	imapHost := os.Getenv("MUU_IMAP_TEST_HOST")
+	user := os.Getenv("MUU_IMAP_TEST_USER")
+	pass := os.Getenv("MUU_IMAP_TEST_PASSWORD")
 	if smtpHost == "" || imapHost == "" || user == "" || pass == "" {
-		t.Skip("VPS integration: set MOOV_SMTP_TEST_HOST, MOOV_IMAP_TEST_HOST, MOOV_IMAP_TEST_USER, MOOV_IMAP_TEST_PASSWORD")
+		t.Skip("VPS integration: set MUU_SMTP_TEST_HOST, MUU_IMAP_TEST_HOST, MUU_IMAP_TEST_USER, MUU_IMAP_TEST_PASSWORD")
 	}
-	if !strings.HasPrefix(user, "moov-test@") {
+	if !strings.HasPrefix(user, "muu-test@") {
 		// The brief's hard rule: ONLY the dedicated test mailbox, never a
 		// production account. Refusing here beats trusting every future
 		// invocation to remember.
-		t.Fatalf("VPS integration refuses to run against %q; only the moov-test mailbox is allowed", user)
+		t.Fatalf("VPS integration refuses to run against %q; only the muu-test mailbox is allowed", user)
 	}
 
 	env := &vpsEnv{
@@ -69,8 +69,8 @@ func newVPSEnv(t *testing.T) *vpsEnv {
 		smtp: Config{
 			Host:               smtpHost,
 			Port:               587,
-			TLSServerName:      os.Getenv("MOOV_SMTP_TEST_SERVERNAME"),
-			InsecureSkipVerify: os.Getenv("MOOV_IMAP_TEST_INSECURE") == "1",
+			TLSServerName:      os.Getenv("MUU_SMTP_TEST_SERVERNAME"),
+			InsecureSkipVerify: os.Getenv("MUU_IMAP_TEST_INSECURE") == "1",
 			Username:           user,
 			Password:           pass,
 		},
@@ -79,14 +79,14 @@ func newVPSEnv(t *testing.T) *vpsEnv {
 			Port:               143,
 			Username:           user,
 			Password:           pass,
-			TLSServerName:      os.Getenv("MOOV_IMAP_TEST_SERVERNAME"),
-			InsecureSkipVerify: os.Getenv("MOOV_IMAP_TEST_INSECURE") == "1",
+			TLSServerName:      os.Getenv("MUU_IMAP_TEST_SERVERNAME"),
+			InsecureSkipVerify: os.Getenv("MUU_IMAP_TEST_INSECURE") == "1",
 		},
 	}
-	if p := os.Getenv("MOOV_SMTP_TEST_PORT"); p != "" {
+	if p := os.Getenv("MUU_SMTP_TEST_PORT"); p != "" {
 		_, _ = fmt.Sscanf(p, "%d", &env.smtp.Port)
 	}
-	if p := os.Getenv("MOOV_IMAP_TEST_PORT"); p != "" {
+	if p := os.Getenv("MUU_IMAP_TEST_PORT"); p != "" {
 		_, _ = fmt.Sscanf(p, "%d", &env.imap.Port)
 	}
 
@@ -107,13 +107,13 @@ func draftFor(user, msgID string) []byte {
 		"From: <" + user + ">\r\n" +
 		"To: <" + user + ">\r\n" +
 		"Bcc: <" + user + ">\r\n" +
-		"Subject: [moov-w3] integration self-send\r\n" +
+		"Subject: [muu-w3] integration self-send\r\n" +
 		"MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n" +
-		"This message was sent by Moov's W3 integration suite and is deleted by its cleanup.\r\n")
+		"This message was sent by Muu's W3 integration suite and is deleted by its cleanup.\r\n")
 }
 
 func (e *vpsEnv) newMsgID(tag string) string {
-	id := fmt.Sprintf("w3-%s-%d.moov@example.test", tag, time.Now().UnixNano())
+	id := fmt.Sprintf("w3-%s-%d.muu@example.test", tag, time.Now().UnixNano())
 	e.mu.Lock()
 	e.msgIDs = append(e.msgIDs, id)
 	e.mu.Unlock()

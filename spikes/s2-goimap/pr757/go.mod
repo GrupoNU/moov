@@ -2,7 +2,7 @@
 // (branch-v2 tip + PR #757), not the pinned upstream pseudo-version used by
 // the parent spike. Keeping it out of the parent module avoids a `replace`
 // directive leaking into the main spike's dependency graph.
-module github.com/GrupoNU/moov/spikes/s2-goimap/pr757
+module github.com/GrupoNU/muu/spikes/s2-goimap/pr757
 
 go 1.24
 

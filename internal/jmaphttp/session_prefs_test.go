@@ -4,11 +4,11 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/jmap"
-	"github.com/GrupoNU/moov/internal/jmap/mail"
+	"github.com/GrupoNU/muu/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
 )
 
-// The Session object's advertisement of Moov's VENDOR preference capability
+// The Session object's advertisement of Muu's VENDOR preference capability
 // (L3 epic E0), against RFC 8620 §2's extensibility contract.
 //
 // Two properties are at stake and they pull in opposite directions, which is

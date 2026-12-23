@@ -33,10 +33,10 @@ import (
 //     reason about. The author's Bcc survives in the store's addresses
 //     column, which is where Email/get reads it.
 //   - Message-ID and Date are ADDED when absent (RFC 5322 §3.6 SHOULDs both;
-//     Moov's own drafts always carry them, so this fires only for drafts
+//     Muu's own drafts always carry them, so this fires only for drafts
 //     other IMAP clients wrote). The Date used is the intent's creation time
 //     — a fixed input, see above.
-//   - Line endings are normalized to CRLF (RFC 5321 §2.3.8). Moov-assembled
+//   - Line endings are normalized to CRLF (RFC 5321 §2.3.8). Muu-assembled
 //     drafts are CRLF already; a foreign draft with bare LF would otherwise
 //     confuse dot-stuffing on strict servers.
 //
@@ -239,9 +239,9 @@ func NewMessageID(random func([]byte) error, accountEmail string) (string, error
 	if err := random(buf[:]); err != nil {
 		return "", fmt.Errorf("submit: minting a Message-ID: %w", err)
 	}
-	domain := "moov.invalid"
+	domain := "muu.invalid"
 	if _, d, ok := strings.Cut(accountEmail, "@"); ok && d != "" {
 		domain = d
 	}
-	return fmt.Sprintf("%x.moov@%s", buf, domain), nil
+	return fmt.Sprintf("%x.muu@%s", buf, domain), nil
 }

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Re-apply the Moov patch set to the vendored copy of go-imap/v2.
+# Re-apply the Muu patch set to the vendored copy of go-imap/v2.
 #
 # Why this exists: go-imap/v2 is a pre-release library carried with three local
 # patches (see README.md). `go mod vendor` regenerates vendor/ from the module

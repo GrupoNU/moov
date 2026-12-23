@@ -284,7 +284,7 @@ func TestDirPermissions(t *testing.T) {
 		t.Fatal(err)
 	}
 	if info, _ := os.Stat(d.Path()); info.Mode().Perm()&0o055 != 0o055 {
-		t.Errorf("directory mode = %v, want world-traversable (moovd runs as another user)", info.Mode())
+		t.Errorf("directory mode = %v, want world-traversable (muud runs as another user)", info.Mode())
 	}
 	for _, name := range []string{ConfigFile, "icon.png"} {
 		if info, _ := os.Stat(filepath.Join(d.Path(), name)); info.Mode().Perm()&0o044 != 0o044 {
@@ -407,7 +407,7 @@ func TestDeriveSplashColorsTable(t *testing.T) {
 		// 0xfa=250, 0xff=255. 30% -> 55.2/75/76.5 -> #374b4d (76.5 rounds to
 		// 77 = 0x4d). 65% -> 119.6/162.5/165.75 -> #78a3a6.
 		{"#b8faff", "#374b4d", "#78a3a6"},
-		// Moov's own indigo, for a value anybody can check: 0x5b=91, 0xd6=214.
+		// Muu's own indigo, for a value anybody can check: 0x5b=91, 0xd6=214.
 		// 30% -> 27.3/27.3/64.2 -> #1b1b40. 65% -> 59.15/59.15/139.1 -> #3b3b8b.
 		{"#5b5bd6", "#1b1b40", "#3b3b8b"},
 		// Black stays black at every mix; white is the pure fraction.

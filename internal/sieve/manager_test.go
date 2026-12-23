@@ -120,7 +120,7 @@ func TestPushOnEmptyAccount(t *testing.T) {
 
 // The takeover contract, exactly as the epic states it: a foreign ACTIVE
 // script is imported verbatim into the external section (requires merged),
-// a backup copy is stored under moov-backup-<name>, the ORIGINAL is left
+// a backup copy is stored under muu-backup-<name>, the ORIGINAL is left
 // stored untouched, and only then is ours activated.
 func TestTakeoverOfForeignActiveScript(t *testing.T) {
 	foreign := "require \"fileinto\";\r\n# sogo rule\r\nif header :contains \"subject\" \"x\" { fileinto \"X\"; }\r\n"
@@ -139,7 +139,7 @@ func TestTakeoverOfForeignActiveScript(t *testing.T) {
 	if got := string(mc.scripts["sogo"]); got != foreign {
 		t.Errorf("the foreign script was modified:\n got  %q\n want %q", got, foreign)
 	}
-	backup, ok := mc.scripts["moov-backup-sogo"]
+	backup, ok := mc.scripts["muu-backup-sogo"]
 	if !ok {
 		t.Fatalf("no backup copy was stored; scripts: %v", names(mc))
 	}
@@ -154,7 +154,7 @@ func TestTakeoverOfForeignActiveScript(t *testing.T) {
 		t.Errorf("the model's own rules are missing:\n%s", ours)
 	}
 	// The backup must be stored BEFORE the managed script is written.
-	if len(mc.puts) < 2 || mc.puts[0] != "moov-backup-sogo" {
+	if len(mc.puts) < 2 || mc.puts[0] != "muu-backup-sogo" {
 		t.Errorf("put order = %v, want the backup first", mc.puts)
 	}
 }
@@ -183,7 +183,7 @@ func TestDriftedManagedScriptIsBackedUp(t *testing.T) {
 	if _, err := mgr.Push(ctx, state.Model, GenerateEnv{}); err != nil {
 		t.Fatalf("Push 2: %v", err)
 	}
-	backup, ok := mc.scripts["moov-backup-moov"]
+	backup, ok := mc.scripts["muu-backup-muu"]
 	if !ok {
 		t.Fatalf("no backup of the drifted script; scripts: %v", names(mc))
 	}
@@ -195,7 +195,7 @@ func TestDriftedManagedScriptIsBackedUp(t *testing.T) {
 // A script stored under our name WITHOUT our metadata belongs to someone:
 // backed up AND imported, never clobbered.
 func TestForeignContentUnderOurNameIsImported(t *testing.T) {
-	foreign := "# someone's script stored as moov\r\nkeep;\r\n"
+	foreign := "# someone's script stored as muu\r\nkeep;\r\n"
 	mc := newMemClient()
 	mc.scripts[ManagedScriptName] = []byte(foreign)
 	mc.active = ManagedScriptName
@@ -204,10 +204,10 @@ func TestForeignContentUnderOurNameIsImported(t *testing.T) {
 	if _, err := mgr.Push(testCtx(t), simpleModel(), GenerateEnv{}); err != nil {
 		t.Fatalf("Push: %v", err)
 	}
-	if string(mc.scripts["moov-backup-moov"]) != foreign {
+	if string(mc.scripts["muu-backup-muu"]) != foreign {
 		t.Error("the foreign content was not backed up byte-identical")
 	}
-	if !strings.Contains(string(mc.scripts[ManagedScriptName]), "# someone's script stored as moov") {
+	if !strings.Contains(string(mc.scripts[ManagedScriptName]), "# someone's script stored as muu") {
 		t.Error("the foreign content was not imported into the external section")
 	}
 }

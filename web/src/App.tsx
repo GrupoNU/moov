@@ -143,7 +143,7 @@ function SignedIn({ children }: { readonly children: React.ReactNode }): React.J
  * Re-scopes the string table to the account's language preference.
  *
  * A SECOND `I18nProvider` nested inside the outer one, rather than lifting the
- * locale into `MoovApp`'s. The outer provider has to render before the session
+ * locale into `MuuApp`'s. The outer provider has to render before the session
  * exists — the login screen and the restoring splash are both localized — and
  * it cannot depend on a preference that requires an account to fetch. Nesting
  * makes the account's choice override the browser's detection for exactly the
@@ -247,7 +247,7 @@ export function App(_props: AppProps = {}): React.JSX.Element {
  * each other: i18n has no dependencies, branding needs none but supplies the
  * tokens, auth needs neither but is consumed by the screens.
  */
-export function MoovApp(): React.JSX.Element {
+export function MuuApp(): React.JSX.Element {
   return (
     <I18nProvider>
       <BrandingProvider>

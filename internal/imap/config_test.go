@@ -52,7 +52,7 @@ func TestConfigNormalizeRejectsInvalid(t *testing.T) {
 		{
 			// RFC 2177 requires IDLE to be re-issued within 29 minutes. A
 			// longer interval means the server drops the watcher's connection
-			// and Moov stops receiving push entirely — a silent failure, so it
+			// and Muu stops receiving push entirely — a silent failure, so it
 			// is rejected at construction rather than discovered in production.
 			"idle interval beyond the RFC 2177 limit",
 			Config{Host: "h", Username: "u", Password: "p", IdleInterval: 35 * time.Minute},
@@ -84,7 +84,7 @@ func TestConfigAddress(t *testing.T) {
 	}
 }
 
-// TestTLSServerNameIsIndependentOfHost covers spike S1 finding H2: Moov dials
+// TestTLSServerNameIsIndependentOfHost covers spike S1 finding H2: Muu dials
 // the Docker alias "dovecot" while Mailcow's certificate is issued for the
 // public mail hostname. Verifying against the dialed name would reject a
 // perfectly valid certificate, and the tempting "fix" is to disable

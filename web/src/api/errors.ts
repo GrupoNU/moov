@@ -7,8 +7,8 @@
  * history: our server answers a login from an unprovisioned mailbox with a
  * precise, actionable 403 —
  *
- *   "this mailbox authenticated correctly but is not provisioned in Moov;
- *    an administrator must add it with `moovctl account add` first"
+ *   "this mailbox authenticated correctly but is not provisioned in Muu;
+ *    an administrator must add it with `muuctl account add` first"
  *
  * — and Bulwark rendered that as "an error occurred". The information was
  * there, on the wire, and the client threw it away. A user in that state
@@ -32,7 +32,7 @@ export type ApiErrorKind =
   /** The credentials were rejected by Dovecot. 401. */
   | "invalid-credentials"
   /**
-   * The credentials were CORRECT, but the mailbox is not provisioned in Moov
+   * The credentials were CORRECT, but the mailbox is not provisioned in Muu
    * (or is disabled). 403. This is the one the pilot lost, and the one whose
    * message must name the remedy: an administrator has to add the account.
    */

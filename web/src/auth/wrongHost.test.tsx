@@ -6,7 +6,7 @@ import { ApiError, apiErrorFromResponse, safeOrigin } from "../api/errors";
 import { messageForError } from "../api/errorMessages";
 import { JmapClient, type JmapSession } from "../api/jmap";
 import { BrandingProvider } from "../branding/BrandingProvider";
-import { MOOV_DEFAULT_BRANDING } from "../branding/branding";
+import { MUU_DEFAULT_BRANDING } from "../branding/branding";
 import { I18nProvider, type Translation } from "../i18n/I18nProvider";
 import { brandName, en, es, type Strings } from "../i18n/strings";
 import { LoginScreen } from "../screens/login/LoginScreen";
@@ -43,11 +43,11 @@ function wrongHostResponse(origin?: string): Response {
 function translationFor(strings: Strings): Translation {
   return {
     locale: "en",
-    brand: MOOV_DEFAULT_BRANDING.name,
+    brand: MUU_DEFAULT_BRANDING.name,
     t: (key) => {
       const value = strings[key];
       return typeof value === "function"
-        ? (value as (b: unknown) => string)(brandName(MOOV_DEFAULT_BRANDING.name))
+        ? (value as (b: unknown) => string)(brandName(MUU_DEFAULT_BRANDING.name))
         : value;
     },
     format: (key, ...args) => (strings[key] as unknown as (...a: unknown[]) => string)(...args),
@@ -191,7 +191,7 @@ describe("the login screen", () => {
     const user = userEvent.setup();
     render(
       <I18nProvider locale="es">
-        <BrandingProvider branding={MOOV_DEFAULT_BRANDING}>
+        <BrandingProvider branding={MUU_DEFAULT_BRANDING}>
           <AuthProvider
             skipRestore
             storage={memoryStorage()}

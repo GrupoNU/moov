@@ -296,7 +296,7 @@ func TestImageProxyRefusesMixedResolution(t *testing.T) {
 
 func TestImageProxyServesARealImage(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if ua := r.Header.Get("User-Agent"); ua != "MoovMail-ImageProxy/1" {
+		if ua := r.Header.Get("User-Agent"); ua != "Muu-ImageProxy/1" {
 			t.Errorf("upstream saw User-Agent %q, want the generic proxy identity", ua)
 		}
 		if c := r.Header.Get("Cookie"); c != "" {
@@ -463,7 +463,7 @@ func TestImageProxyRefusesRedirectToNonHTTP(t *testing.T) {
 // TestImageProxyDenyListCoversTheHostsOwnAddresses is CONT-8's second half.
 // The server's own PUBLIC addresses pass every range check, so the proxy
 // could GET the public vhosts of Mailcow, Postal or Caddy on the same host by
-// hairpin. MOOV_IMGPROXY_DENY lets the operator name them; they are refused
+// hairpin. MUU_IMGPROXY_DENY lets the operator name them; they are refused
 // at signing (literal) and at dial time (resolved), like any private range.
 func TestImageProxyDenyListCoversTheHostsOwnAddresses(t *testing.T) {
 	s, _, _, _ := newTestServer(t, func(c *Config) {

@@ -211,7 +211,7 @@ describe("notificationContent", () => {
      * A toast is the app's most out-of-context surface: it appears over
      * somebody else's window with no other chrome to identify it. The path has
      * to be the one the server resolves per Host, or every customer's
-     * notification carries Moov's mark. It must NOT be cached by the service
+     * notification carries Muu's mark. It must NOT be cached by the service
      * worker either, which `/branding` already guarantees by prefix.
      */
     expect(NOTIFICATION_ICON).toBe("/branding/icons/icon-192.png");

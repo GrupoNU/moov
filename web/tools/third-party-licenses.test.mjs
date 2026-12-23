@@ -43,7 +43,7 @@ describe("packageDirsFromNpmLs", () => {
 
 describe("collectLicenses", () => {
   it("copies each package's license texts and writes an index", () => {
-    const root = mkdtempSync(join(tmpdir(), "moov-licenses-"));
+    const root = mkdtempSync(join(tmpdir(), "muu-licenses-"));
     const react = pkg(root, "react", "18.3.1", { LICENSE: "MIT react", "index.js": "x" });
     const scoped = pkg(root, "@types/trusted-types", "2.0.7", { "LICENSE.md": "MIT types" });
     const out = join(root, "out");
@@ -64,7 +64,7 @@ describe("collectLicenses", () => {
   it("fails on a package that ships no license text", () => {
     // An incomplete notice set must stop the build: nobody re-checks a list
     // that looked complete.
-    const root = mkdtempSync(join(tmpdir(), "moov-licenses-"));
+    const root = mkdtempSync(join(tmpdir(), "muu-licenses-"));
     const bare = pkg(root, "bare", "1.0.0", { "index.js": "x" });
     expect(() => collectLicenses({ packageDirs: [bare], outDir: join(root, "out") })).toThrow(/bare/);
   });

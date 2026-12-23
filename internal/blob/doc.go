@@ -27,7 +27,7 @@
 //
 // This package never reads or writes Dovecot's vmail filesystem. Not once, not
 // read-only. Mailcow's storage is reached exclusively over IMAP; touching it
-// directly corrupts mailboxes under maildir_very_dirty_syncs. Moov's blob store
+// directly corrupts mailboxes under maildir_very_dirty_syncs. Muu's blob store
 // is its own storage, and it is reconstructible from Dovecot by definition.
 //
 // Implementation lands in epic E3.

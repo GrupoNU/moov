@@ -14,7 +14,7 @@ import (
 //
 // A6 puts label ASSIGNMENT in IMAP keywords and label DEFINITION in an IMAP
 // METADATA annotation, so that both are reconstructible from Dovecot and the
-// "Moov is a cache" invariant of ADR-001 survives labels. That only holds if
+// "Muu is a cache" invariant of ADR-001 survives labels. That only holds if
 // Dovecot's METADATA and Maildir keywords behave well enough in practice. This
 // measures it.
 //
@@ -23,14 +23,14 @@ import (
 // docs/spikes/V1-metadata-dovecot.md. It only runs when explicitly asked for,
 // because it creates and deletes a lot of state:
 //
-//	MOOV_IMAP_V1_PROBE=1 go test -run TestV1 -v ./internal/imap/
+//	MUU_IMAP_V1_PROBE=1 go test -run TestV1 -v ./internal/imap/
 //
 // It must run against a DEDICATED test mailbox.
 
 func requireV1Probe(t *testing.T) {
 	t.Helper()
-	if os.Getenv("MOOV_IMAP_V1_PROBE") != "1" {
-		t.Skip("V1 probe: set MOOV_IMAP_V1_PROBE=1 to run (it writes a lot of state)")
+	if os.Getenv("MUU_IMAP_V1_PROBE") != "1" {
+		t.Skip("V1 probe: set MUU_IMAP_V1_PROBE=1 to run (it writes a lot of state)")
 	}
 }
 
@@ -45,7 +45,7 @@ func TestV1MetadataMaxSize(t *testing.T) {
 	cl := connectForTest(t)
 	ops := cl.Metadata()
 
-	entry := "/private/vendor/moov/v1-size-probe"
+	entry := "/private/vendor/muu/v1-size-probe"
 	t.Cleanup(func() {
 		_ = ops.Set(context.Background(), "INBOX", []Annotation{{Name: entry, Value: nil}})
 	})
@@ -105,8 +105,8 @@ func TestV1MetadataPersistence(t *testing.T) {
 	requireV1Probe(t)
 	ctx := context.Background()
 
-	entry := "/private/vendor/moov/v1-persist-probe"
-	value := []byte(`{"labels":[{"keyword":"$MoovL1","name":"Persistencia","color":"#00695c"}]}`)
+	entry := "/private/vendor/muu/v1-persist-probe"
+	value := []byte(`{"labels":[{"keyword":"$MuuL1","name":"Persistencia","color":"#00695c"}]}`)
 
 	writer := connectForTest(t)
 	if err := writer.Metadata().Set(ctx, "INBOX", []Annotation{{Name: entry, Value: value}}); err != nil {
@@ -147,7 +147,7 @@ func TestV1MetadataPrivateVsShared(t *testing.T) {
 	ops := cl.Metadata()
 
 	for _, prefix := range []string{"/private", "/shared"} {
-		entry := prefix + "/vendor/moov/v1-scope-probe"
+		entry := prefix + "/vendor/muu/v1-scope-probe"
 		value := []byte("scope-" + prefix)
 
 		err := ops.Set(ctx, "INBOX", []Annotation{{Name: entry, Value: value}})
@@ -174,7 +174,7 @@ func TestV1MetadataPrivateVsShared(t *testing.T) {
 
 	// Server-level metadata (empty mailbox name) is the other axis: if it
 	// worked, one annotation could hold the definitions for every mailbox.
-	serverEntry := "/private/vendor/moov/v1-server-probe"
+	serverEntry := "/private/vendor/muu/v1-server-probe"
 	if err := ops.Set(ctx, "", []Annotation{{Name: serverEntry, Value: []byte("server-level")}}); err != nil {
 		t.Logf("V1 RESULT server-level metadata: rejected: %v", err)
 	} else {
@@ -190,7 +190,7 @@ func TestV1MetadataPrivateVsShared(t *testing.T) {
 //
 // This is the number A6 hangs on. Maildir encodes keywords as single
 // characters in a per-folder `dovecot-keywords` file, and the classic limit is
-// 26 (a-z). If it is really 26, Moov can offer at most that many labels per
+// 26 (a-z). If it is really 26, Muu can offer at most that many labels per
 // folder and must reject label creation past it with a clear error rather than
 // silently creating a label that does not round-trip.
 func TestV1KeywordCeiling(t *testing.T) {
@@ -217,7 +217,7 @@ func TestV1KeywordCeiling(t *testing.T) {
 	)
 
 	for i := 1; i <= attempt; i++ {
-		keyword := fmt.Sprintf("$MoovL%d", i)
+		keyword := fmt.Sprintf("$MuuL%d", i)
 
 		if _, err := cl.StoreFlags(ctx, []UID{target},
 			FlagDelta{Op: FlagsAdd, Flags: []string{keyword}}, 0); err != nil {
@@ -244,7 +244,7 @@ func TestV1KeywordCeiling(t *testing.T) {
 			accepted, firstReject)
 	case firstLost > 0:
 		t.Logf("V1 RESULT keyword-ceiling: %d keywords persisted; #%d silently dropped "+
-			"(the dangerous mode — Moov must refuse label creation at this point)",
+			"(the dangerous mode — Muu must refuse label creation at this point)",
 			accepted, firstLost)
 	default:
 		t.Logf("V1 RESULT keyword-ceiling: all %d keywords persisted; no limit reached", accepted)
@@ -255,7 +255,7 @@ func TestV1KeywordCeiling(t *testing.T) {
 	flags := flagsOf(ctx, t, cl, target)
 	intact := 0
 	for i := 1; i <= accepted; i++ {
-		if containsString(flags, fmt.Sprintf("$MoovL%d", i)) {
+		if containsString(flags, fmt.Sprintf("$MuuL%d", i)) {
 			intact++
 		}
 	}

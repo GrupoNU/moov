@@ -204,7 +204,7 @@ export function authorizationHeader(credential: AuthCredential): string {
  * # Why the Session's own URLs cannot be used verbatim
  *
  * RFC 8620 §2 lets the Session object advertise absolute URLs, and ours does:
- * `https://moov.example.test/jmap/api`. Using that string directly works in
+ * `https://muu.example.test/jmap/api`. Using that string directly works in
  * production — where the app is served from that very origin — and breaks
  * everywhere else, because the browser then makes a CROSS-origin request that
  * needs CORS. In development the app runs on `localhost:5173` behind a proxy

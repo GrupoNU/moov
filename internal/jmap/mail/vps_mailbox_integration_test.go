@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/jmap/mail"
-	"github.com/GrupoNU/moov/internal/store"
-	syncengine "github.com/GrupoNU/moov/internal/sync"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
+	"github.com/GrupoNU/muu/internal/store"
+	syncengine "github.com/GrupoNU/muu/internal/sync"
 )
 
 // The W2 end-to-end suite: Mailbox/set operating a REAL Dovecot account
@@ -31,7 +31,7 @@ import (
 //     before Dovecot ever sees it — which is the whole point, since Dovecot
 //     would accept it and lose it silently (validation V1).
 //
-// Environment: the same MOOV_IMAP_TEST_* / MOOV_TEST_DATABASE_URL variables as
+// Environment: the same MUU_IMAP_TEST_* / MUU_TEST_DATABASE_URL variables as
 // every other integration suite (vps_integration_test.go documents them).
 //
 // SAFETY. This suite creates, renames and DELETES folders, and it moves
@@ -39,20 +39,20 @@ import (
 // per-run unique prefix, and every one is removed on the way out — including
 // after a failure, through t.Cleanup. It never renames or deletes a folder it
 // did not create, and the role folders are refused by the server code under
-// test anyway. The account MUST be the dedicated moov-test mailbox.
+// test anyway. The account MUST be the dedicated muu-test mailbox.
 
 // w2Prefix is the per-run namespace every folder this suite creates lives
 // under, so a crashed run leaves an obviously-ours folder rather than
 // something that looks like the user's.
-func w2Prefix() string { return fmt.Sprintf("moov-w2-%d", time.Now().UnixNano()) }
+func w2Prefix() string { return fmt.Sprintf("muu-w2-%d", time.Now().UnixNano()) }
 
 // w2Message renders a minimal unique test message.
 func w2Message(subject string) []byte {
 	return []byte(fmt.Sprintf(
-		"Message-ID: <%d@moov-w2.test>\r\n"+
+		"Message-ID: <%d@muu-w2.test>\r\n"+
 			"Date: %s\r\n"+
-			"From: W2 Suite <w2@moov-w2.test>\r\n"+
-			"To: Moov Test <moov-test@example.test>\r\n"+
+			"From: W2 Suite <w2@muu-w2.test>\r\n"+
+			"To: Muu Test <muu-test@example.test>\r\n"+
 			"Subject: %s\r\n"+
 			"MIME-Version: 1.0\r\n"+
 			"Content-Type: text/plain; charset=utf-8\r\n"+
@@ -115,7 +115,7 @@ func newW2Env(t *testing.T) *w2Env {
 		})
 
 	// The raw connection: arranges fixtures and verifies ground truth without
-	// going through Moov at all.
+	// going through Muu at all.
 	rawClient := imap.New(logger)
 	if err := rawClient.Connect(ctx, cfg); err != nil {
 		t.Fatalf("connecting the raw client: %v", err)
@@ -480,7 +480,7 @@ func TestVPSIntegrationMailboxSetLifecycle(t *testing.T) {
 	stopWatcher := e.startWatcher(t, e.logger, e.connector)
 
 	target := renamed + "/kids/deep"
-	subject := fmt.Sprintf("moov-w2 fixture %d", time.Now().UnixNano())
+	subject := fmt.Sprintf("muu-w2 fixture %d", time.Now().UnixNano())
 	uid, err := e.mut.Append(e.ctx, target, w2Message(subject), nil, time.Now())
 	if err != nil {
 		t.Fatalf("APPEND into %q: %v", target, err)
@@ -516,7 +516,7 @@ func TestVPSIntegrationMailboxSetLifecycle(t *testing.T) {
 		t.Fatal("a refused destroy removed the folder from Dovecot")
 	}
 
-	// With onDestroyRemoveEmails: the message lands in Trash (Moov's
+	// With onDestroyRemoveEmails: the message lands in Trash (Muu's
 	// documented deviation from §2.5) and the folder goes away.
 	trash, err := e.store.GetMailboxByRole(e.ctx, e.account.ID, store.RoleTrash)
 	if err != nil {
@@ -590,7 +590,7 @@ func TestVPSIntegrationMailboxSetRefusesRealRoleFolders(t *testing.T) {
 		}
 
 		renameResp := e.callQuery(t, "Mailbox/set", fmt.Sprintf(
-			`{"accountId":%q,"update":{%q:{"name":"moov-w2-should-not-happen"}}}`, e.accountID(), wire))
+			`{"accountId":%q,"update":{%q:{"name":"muu-w2-should-not-happen"}}}`, e.accountID(), wire))
 		serr, _ := object(t, renameResp, "notUpdated")[wire].(map[string]any)
 		if serr == nil || serr["type"] != "forbidden" {
 			t.Fatalf("renaming %s was not refused: %v", role, renameResp)
@@ -617,18 +617,18 @@ func TestVPSIntegrationMailboxSetRefusesRealRoleFolders(t *testing.T) {
 func TestVPSIntegrationKeywordCeilingAgainstDovecot(t *testing.T) {
 	// The A6/V1 acceptance criterion at the boundary, on a REAL Maildir: fill
 	// a dedicated folder to 26 distinct keywords and prove the 27th is refused
-	// by Moov before Dovecot sees it. Dovecot itself would accept it — that is
-	// exactly what V1 measured, and why the check has to live in Moov.
+	// by Muu before Dovecot sees it. Dovecot itself would accept it — that is
+	// exactly what V1 measured, and why the check has to live in Muu.
 	e := newW2Env(t)
 	folder := e.prefix + "-kw"
 
-	// The folder and its message are arranged over RAW IMAP before Moov ever
+	// The folder and its message are arranged over RAW IMAP before Muu ever
 	// sees the folder, so the ordinary initial-sync backfill ingests both —
 	// no watcher needed, and the ceiling test stays free of push timing.
 	if err := e.mut.CreateMailbox(e.ctx, folder); err != nil {
 		t.Fatalf("creating the keyword folder: %v", err)
 	}
-	subject := fmt.Sprintf("moov-w2 keywords %d", time.Now().UnixNano())
+	subject := fmt.Sprintf("muu-w2 keywords %d", time.Now().UnixNano())
 	uid, err := e.mut.Append(e.ctx, folder, w2Message(subject), nil, time.Now())
 	if err != nil {
 		t.Fatalf("APPEND into %q: %v", folder, err)
@@ -644,7 +644,7 @@ func TestVPSIntegrationKeywordCeilingAgainstDovecot(t *testing.T) {
 	// JMAP surface and the real IMAP writes.
 	limit := imap.MaxDurableKeywordsPerMailbox
 	for i := range limit {
-		kw := fmt.Sprintf("MoovW2K%02d", i)
+		kw := fmt.Sprintf("MuuW2K%02d", i)
 		resp := e.callQuery(t, "Email/set", fmt.Sprintf(
 			`{"accountId":%q,"update":{%q:{"keywords/%s":true}}}`, e.accountID(), wireID, kw))
 		updated, _ := resp["updated"].(map[string]any)
@@ -668,7 +668,7 @@ func TestVPSIntegrationKeywordCeilingAgainstDovecot(t *testing.T) {
 	// THE assertion: the 27th is refused by US, and Dovecot never sees it.
 	before, _, _ := rawMessageFlags(e.ctx, t, e.raw, folder, uid)
 	_ = before
-	overflow := "MoovW2Overflow"
+	overflow := "MuuW2Overflow"
 	resp := e.callQuery(t, "Email/set", fmt.Sprintf(
 		`{"accountId":%q,"update":{%q:{"keywords/%s":true}}}`, e.accountID(), wireID, overflow))
 	serr, _ := object(t, resp, "notUpdated")[wireID].(map[string]any)
@@ -683,7 +683,7 @@ func TestVPSIntegrationKeywordCeilingAgainstDovecot(t *testing.T) {
 	}
 
 	// Ground truth: raw IMAP must NOT carry the refused keyword. If it did,
-	// Moov would have written something Dovecot will silently lose.
+	// Muu would have written something Dovecot will silently lose.
 	_, keywords, ok := rawMessageFlags(e.ctx, t, e.raw, folder, uid)
 	if !ok {
 		t.Fatal("the fixture message disappeared from the server")
@@ -695,7 +695,7 @@ func TestVPSIntegrationKeywordCeilingAgainstDovecot(t *testing.T) {
 	// must not have been a blanket failure of the whole keyword path.
 	accepted := 0
 	for _, k := range keywords {
-		if strings.HasPrefix(k, "MoovW2K") {
+		if strings.HasPrefix(k, "MuuW2K") {
 			accepted++
 		}
 	}
@@ -705,7 +705,7 @@ func TestVPSIntegrationKeywordCeilingAgainstDovecot(t *testing.T) {
 
 	// Reusing one of the 26 must still work in a full folder.
 	reuse := e.callQuery(t, "Email/set", fmt.Sprintf(
-		`{"accountId":%q,"update":{%q:{"keywords/MoovW2K00":true}}}`, e.accountID(), wireID))
+		`{"accountId":%q,"update":{%q:{"keywords/MuuW2K00":true}}}`, e.accountID(), wireID))
 	reused, _ := reuse["updated"].(map[string]any)
 	if _, ok := reused[wireID]; !ok {
 		t.Errorf("reusing an existing keyword in a full folder was refused: %v", reuse)

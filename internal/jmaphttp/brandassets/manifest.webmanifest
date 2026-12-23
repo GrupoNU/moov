@@ -1,6 +1,6 @@
 {
-  "name": "Moov Mail",
-  "short_name": "Moov",
+  "name": "Muu",
+  "short_name": "Muu",
   "description": "Correo Gmail-class para Mailcow/Dovecot.",
   "id": "/",
   "start_url": "/",

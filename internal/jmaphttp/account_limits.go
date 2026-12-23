@@ -1,9 +1,9 @@
 package jmaphttp
 
 import (
-	"github.com/GrupoNU/moov/internal/jmap"
-	"github.com/GrupoNU/moov/internal/jmap/mail"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // bytesPerMB converts the accounts API's attachmentMB, which the published

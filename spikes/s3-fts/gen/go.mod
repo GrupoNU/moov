@@ -1,3 +1,3 @@
-module github.com/GrupoNU/moov/spikes/s3-fts/gen
+module github.com/GrupoNU/muu/spikes/s3-fts/gen
 
 go 1.24

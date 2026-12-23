@@ -1,8 +1,8 @@
-# Moov Mail — example Prometheus configuration (deploy/README.md, section 4.7).
+# Muu — example Prometheus configuration (deploy/README.md, section 4.7).
 #
-# Assumes Prometheus runs in a container attached to the network moovd joins
-# for monitoring (moov-monitoring in the guide), with:
-#   /etc/prometheus/moov_metrics_token  a copy of deploy/secrets/metrics_token
+# Assumes Prometheus runs in a container attached to the network muud joins
+# for monitoring (muu-monitoring in the guide), with:
+#   /etc/prometheus/muu_metrics_token  a copy of deploy/secrets/metrics_token
 #   /etc/prometheus/alerts.yml          deploy/prometheus/alerts.yml
 #
 # Validate:
@@ -17,10 +17,10 @@ rule_files:
   - /etc/prometheus/alerts.yml
 
 scrape_configs:
-  - job_name: moov
+  - job_name: muu
     # /metrics demands this bearer token; /healthz does not.
     authorization:
       type: Bearer
-      credentials_file: /etc/prometheus/moov_metrics_token
+      credentials_file: /etc/prometheus/muu_metrics_token
     static_configs:
-      - targets: ["moovd:8080"]
+      - targets: ["muud:8080"]

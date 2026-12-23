@@ -22,7 +22,7 @@ var (
 	ErrDeleting = errors.New("accounts: the account is being deleted")
 
 	// ErrUpstreamRefused is a 502: Mailcow answered and refused. The wrapped
-	// text is Moov's summary — never the raw upstream body, never a
+	// text is Muu's summary — never the raw upstream body, never a
 	// credential.
 	ErrUpstreamRefused = errors.New("accounts: upstream refused")
 
@@ -55,7 +55,7 @@ func fieldErr(field, format string, args ...any) *FieldError {
 	return &FieldError{Field: field, Reason: fmt.Sprintf(format, args...)}
 }
 
-// upstreamRefused wraps a Mailcow refusal with Moov's own summary. The
+// upstreamRefused wraps a Mailcow refusal with Muu's own summary. The
 // summary is composed by the caller from what it was doing; the upstream
 // error is joined for the LOG only, and the HTTP layer renders only the
 // summary.

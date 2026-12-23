@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
-	"github.com/GrupoNU/moov/internal/mailhtml"
-	"github.com/GrupoNU/moov/internal/parser"
+	"github.com/GrupoNU/muu/internal/jmap"
+	"github.com/GrupoNU/muu/internal/mailhtml"
+	"github.com/GrupoNU/muu/internal/parser"
 )
 
 // Email/get — RFC 8621 §4.6 over the §4 Email object.

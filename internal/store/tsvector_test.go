@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Regression tests for the tsvector size limit (production bug, 2026-08-12).

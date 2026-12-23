@@ -13,13 +13,13 @@ function sessionWith(overrides: Partial<JmapSession> = {}): JmapSession {
     capabilities: {},
     accounts: {},
     primaryAccounts: {},
-    username: "moov-test@example.test",
-    apiUrl: "https://moov.example.test/jmap/api",
+    username: "muu-test@example.test",
+    apiUrl: "https://muu.example.test/jmap/api",
     downloadUrl:
-      "https://moov.example.test/jmap/download/{accountId}/{blobId}/{name}?type={type}",
-    uploadUrl: "https://moov.example.test/jmap/upload/{accountId}",
+      "https://muu.example.test/jmap/download/{accountId}/{blobId}/{name}?type={type}",
+    uploadUrl: "https://muu.example.test/jmap/upload/{accountId}",
     eventSourceUrl:
-      "https://moov.example.test/jmap/eventsource?types={types}&closeafter={closeafter}&ping={ping}",
+      "https://muu.example.test/jmap/eventsource?types={types}&closeafter={closeafter}&ping={ping}",
     state: "abc",
     ...overrides,
   };

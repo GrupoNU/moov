@@ -21,10 +21,10 @@ type UID uint32
 type ModSeq uint64
 
 // MailboxRole is the SPECIAL-USE role of a mailbox (RFC 6154), normalized to
-// Moov's own vocabulary. RoleNone means an ordinary user folder.
+// Muu's own vocabulary. RoleNone means an ordinary user folder.
 type MailboxRole string
 
-// The SPECIAL-USE roles Moov recognizes. Dovecot reports these as attributes
+// The SPECIAL-USE roles Muu recognizes. Dovecot reports these as attributes
 // on the LIST response.
 const (
 	RoleNone    MailboxRole = ""
@@ -108,7 +108,7 @@ type FetchSpec struct {
 	// the initial listing pass needs.
 	Body bool
 
-	// Headers requests the full header block as raw bytes. Moov parses headers
+	// Headers requests the full header block as raw bytes. Muu parses headers
 	// itself (internal/parser) rather than trusting the server's ENVELOPE.
 	Headers bool
 
@@ -156,7 +156,7 @@ type Message struct {
 	// backslash: "seen", "answered", "flagged", "deleted", "draft".
 	Flags []string
 
-	// Keywords are the non-system flags, i.e. the user keywords Moov uses for
+	// Keywords are the non-system flags, i.e. the user keywords Muu uses for
 	// labels (A6). Case is preserved as the server reports it.
 	Keywords []string
 
@@ -256,7 +256,7 @@ type FlagDelta struct {
 	// Op is the operation to perform.
 	Op FlagOp
 
-	// Flags are system flags in Moov's normalized form ("seen", "flagged", …)
+	// Flags are system flags in Muu's normalized form ("seen", "flagged", …)
 	// and/or user keywords. Both are accepted in the same slice; the
 	// conversion layer re-attaches the backslash to the system ones.
 	Flags []string
@@ -267,7 +267,7 @@ type FlagDelta struct {
 // The important field is Rejected. A conditional STORE that the server refuses
 // still completes with a tagged OK and no error (S2 H6): the failure is
 // reported only in the [MODIFIED] response code. Treating a nil error as
-// success would silently drop the write and leave Moov's flag state diverged
+// success would silently drop the write and leave Muu's flag state diverged
 // from Dovecot's — exactly the corruption the L2 warns about.
 type StoreResult struct {
 	// Updated are the UIDs the server confirmed as changed.
@@ -398,7 +398,7 @@ type WatchSpec struct {
 
 // Annotation is one IMAP METADATA entry (RFC 5464).
 type Annotation struct {
-	// Name is the full entry name, e.g. "/private/vendor/moov/labels".
+	// Name is the full entry name, e.g. "/private/vendor/muu/labels".
 	Name string
 
 	// Value is the entry's raw content. A nil Value means the entry does not

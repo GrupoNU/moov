@@ -21,7 +21,7 @@
  *   - style ELEMENTS, <link>, @import .... non-inlined CSS is the "Spy
  *     Sheets" exfiltration class: attribute selectors + conditional url()
  *     leak message content with no JavaScript at all. Gmail strips all
- *     non-inlined CSS; so does Moov. Inline style ATTRIBUTES survive with a
+ *     non-inlined CSS; so does Muu. Inline style ATTRIBUTES survive with a
  *     filtered property/value grammar (sanitizeStyleValue below).
  *   - url()/image-set()/expression() in inline CSS ... the network half of
  *     the same class, and (expression) legacy execution.

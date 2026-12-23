@@ -1,9 +1,9 @@
-// Package crypto encrypts the per-account credentials Moov must keep at rest.
+// Package crypto encrypts the per-account credentials Muu must keep at rest.
 //
 // # What is stored, and what is not
 //
 // ADR-001 §4 defines the provisioning flow: the user's password is used ONCE,
-// for an IMAP LOGIN that validates it, and is then discarded. What Moov keeps
+// for an IMAP LOGIN that validates it, and is then discarded. What Muu keeps
 // is an application password minted through the Mailcow API with a scope of
 // imap+smtp+sieve only. The user's own password is never written to the
 // database, never logged, and never held longer than the validation call — E7
@@ -51,7 +51,7 @@
 // Every seal binds its ciphertext to a context string — for accounts, the value
 // returned by [AccountAAD]. Without it, an attacker with write access to the
 // database (but not the master key) could copy account A's encrypted app
-// password into account B's row and make Moov authenticate to Dovecot as A
+// password into account B's row and make Muu authenticate to Dovecot as A
 // while believing it is B. With it, the open fails: the tag covers the account
 // id, so the ciphertext is only valid in the row it was created for.
 //
@@ -60,28 +60,28 @@
 // Rotation never requires downtime and never requires the plaintext to leave
 // the process. Concretely:
 //
-//  1. Generate a new key: `moovctl key generate` (or any 32 bytes from a CSPRNG,
+//  1. Generate a new key: `muuctl key generate` (or any 32 bytes from a CSPRNG,
 //     base64-encoded).
 //
 //  2. Publish it alongside the current one. [Keyring] accepts several keys; the
 //     configuration form is a comma-separated list of `id:base64key` entries in
-//     MOOV_MASTER_KEY, with the FIRST entry being the primary — the one new
+//     MUU_MASTER_KEY, with the FIRST entry being the primary — the one new
 //     seals use. For example, rotating from key 1 to key 2:
 //
-//     MOOV_MASTER_KEY=<2:new-base64>,<1:old-base64>   (without the angle brackets)
+//     MUU_MASTER_KEY=<2:new-base64>,<1:old-base64>   (without the angle brackets)
 //
-//     Restart moovd. From this moment new seals carry key id 2 and old
+//     Restart muud. From this moment new seals carry key id 2 and old
 //     ciphertexts sealed under key id 1 still open, because key 1 is still
 //     loaded.
 //
-//  3. Re-seal the existing rows: `moovctl key rotate` reads each account's
+//  3. Re-seal the existing rows: `muuctl key rotate` reads each account's
 //     ciphertext, opens it with whichever key it names, re-seals it under the
 //     primary, and writes it back. The operation is idempotent and interruptible
 //     — a row already carrying the primary key id is skipped — so it may be run
 //     repeatedly and killed at any point.
 //
 //  4. Once no row references the old key ([Keyring.InUse] over the store
-//     reports only the primary), drop it from MOOV_MASTER_KEY and restart. The
+//     reports only the primary), drop it from MUU_MASTER_KEY and restart. The
 //     old key material can then be destroyed.
 //
 // Step 4 is the only irreversible one, and it is deliberately separated from

@@ -1,4 +1,4 @@
-# Moov Mail — continuous integration.
+# Muu — continuous integration.
 #
 # Jobs, deliberately separate so a failure names its own cause:
 #   build        formatting, vet, lint, build, unit tests
@@ -9,7 +9,7 @@
 #   govulncheck  no known Go vulnerability is REACHABLE from our code
 #   web-audit    no high/critical advisory in what the PWA ships
 #   vendor       vendor/ is exactly what go.sum plus the patch set produce
-#   images       both release images (moov, moov-web) still build
+#   images       both release images (muu, muu-web) still build
 #
 # The two scans also run weekly on a schedule, alone: an advisory published
 # against an unchanged tree is news, and a scheduled red run should mean exactly
@@ -95,7 +95,7 @@ jobs:
         run: go build ./...
 
       # The store tests need PostgreSQL and are covered by the `store` job. Here
-      # they skip cleanly because MOOV_TEST_DATABASE_URL is unset.
+      # they skip cleanly because MUU_TEST_DATABASE_URL is unset.
       - name: go test
         run: go test -race -count=1 ./...
 
@@ -143,13 +143,13 @@ jobs:
         # machine are testing the same server.
         image: postgres:17.12-bookworm
         env:
-          POSTGRES_USER: moov
-          POSTGRES_PASSWORD: moov
-          POSTGRES_DB: moov
+          POSTGRES_USER: muu
+          POSTGRES_PASSWORD: muu
+          POSTGRES_DB: muu
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U moov -d moov"
+          --health-cmd "pg_isready -U muu -d muu"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
@@ -169,7 +169,7 @@ jobs:
       # nothing about that.
       - name: Migrations and mandatory PostgreSQL settings
         env:
-          MOOV_TEST_DATABASE_URL: postgres://moov:moov@localhost:5432/moov?sslmode=disable
+          MUU_TEST_DATABASE_URL: postgres://muu:muu@localhost:5432/muu?sslmode=disable
         # -p 1: blob's global GC sweep collides with concurrent packages
         # sharing the one service-container database.
         run: go test -race -count=1 -p 1 -v ./internal/store/... ./internal/blob/... ./internal/sync/...
@@ -201,7 +201,7 @@ jobs:
     #      read-only server.
     #
     # Running it anyway would produce a red job that proves nothing about this
-    # phase. So this job runs Moov's own RFC-cited conformance suite, and the
+    # phase. So this job runs Muu's own RFC-cited conformance suite, and the
     # official one is revisited in phase 2 when Email/set exists (licence
     # permitting). The suite it replaces is named here so the substitution is
     # never mistaken for the real thing.
@@ -209,13 +209,13 @@ jobs:
       postgres:
         image: postgres:17.12-bookworm
         env:
-          POSTGRES_USER: moov
-          POSTGRES_PASSWORD: moov
-          POSTGRES_DB: moov
+          POSTGRES_USER: muu
+          POSTGRES_PASSWORD: muu
+          POSTGRES_DB: muu
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U moov -d moov"
+          --health-cmd "pg_isready -U muu -d muu"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
@@ -235,7 +235,7 @@ jobs:
       # "explicit" actually means something.
       - name: RFC 8620/8621 conformance
         env:
-          MOOV_TEST_DATABASE_URL: postgres://moov:moov@localhost:5432/moov?sslmode=disable
+          MUU_TEST_DATABASE_URL: postgres://muu:muu@localhost:5432/muu?sslmode=disable
         run: go test -race -count=1 -v -run Conformance ./internal/jmap/...
 
   web:
@@ -410,9 +410,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - image: moov
+          - image: muu
             dockerfile: Dockerfile
-          - image: moov-web
+          - image: muu-web
             dockerfile: web/Dockerfile
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

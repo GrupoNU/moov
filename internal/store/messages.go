@@ -60,7 +60,7 @@ func (s *Store) InsertMessages(ctx context.Context, msgs []NewMessage) ([]int64,
 		for i := range msgs {
 			m := &msgs[i].Message
 			// thread_id is set to the row's OWN id by a BEFORE INSERT trigger
-			// (migration 0004, moov_thread_id_default).
+			// (migration 0004, muu_thread_id_default).
 			//
 			// The column is NOT NULL and its correct initial value is the
 			// identity the INSERT is generating, which no DEFAULT expression can
@@ -330,13 +330,13 @@ func (s *Store) ExistingUIDs(ctx context.Context, mailboxID, uidvalidity int64, 
 //
 // It is the incremental path's lookup (E6): a CHANGEDSINCE pass reports UIDs
 // and flags, and turning those into UPDATEs needs the message_id behind each
-// UID. ExistingUIDs answers only "is it there"; this answers "what does Moov
+// UID. ExistingUIDs answers only "is it there"; this answers "what does Muu
 // currently believe about it", which is what makes a no-op change detectable
 // and therefore skippable — a flag update that changes nothing must not move
 // updated_at, because that column is the cursor JMAP Email/changes pages
 // through and every spurious bump makes clients re-fetch.
 //
-// Tombstoned rows are included. A message the server expunged and Moov has
+// Tombstoned rows are included. A message the server expunged and Muu has
 // marked deleted still occupies its UID until the tombstone is reaped, and
 // hiding it here would make the caller treat the UID as new and re-fetch a
 // message that no longer exists.

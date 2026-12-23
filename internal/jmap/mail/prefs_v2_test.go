@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/jmap/mail"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
 )
 
 // The v2 preference keys — labels, offlineDepth, addressAutocomplete,
@@ -21,7 +21,7 @@ import (
 // signature byte budget), referential integrity between forNew and items, and
 // the fact that a signature's HTML is sanitized on the way in.
 //
-// Requires MOOV_TEST_DATABASE_URL; skips cleanly without it.
+// Requires MUU_TEST_DATABASE_URL; skips cleanly without it.
 
 // prefsV2Object fetches the singleton.
 func prefsV2Object(t *testing.T, f *fixture) map[string]any {
@@ -666,7 +666,7 @@ func TestPrefsV2SignatureSelectionMustResolve(t *testing.T) {
 // goes through the SAME sanitizer the per-identity htmlSignature does.
 //
 // signature.go documents why that one string inverts the project's
-// sanitize-on-render rule, and every word applies here: it is content Moov
+// sanitize-on-render rule, and every word applies here: it is content Muu
 // transmits under its own DKIM key, the database is the only copy, and it is
 // served back into a contenteditable. A named signature that skipped the pass
 // would be a second, unsanitized path to the same outgoing bytes.

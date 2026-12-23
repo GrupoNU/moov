@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // Thread/changes — RFC 8621 §3.2 over RFC 8620 §5.2.

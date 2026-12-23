@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // MigrationOptions configures a bulk installation migration (A7 path 2, the

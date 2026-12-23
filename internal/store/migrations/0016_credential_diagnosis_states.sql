@@ -1,13 +1,13 @@
--- Moov Mail — migration 0016: the credential diagnosis states
+-- Muu — migration 0016: the credential diagnosis states
 -- (docs/specs/L2-credential-lifecycle.md §4.3, decision A-3).
 --
--- When Mailcow refuses an account's stored credential, Moov asks the Mailcow
+-- When Mailcow refuses an account's stored credential, Muu asks the Mailcow
 -- API why and records the answer here instead of re-minting. Two answers had
 -- no word in the 0002 vocabulary:
 --
 --   needs-scope       the registered app password exists and is active but no
 --                     longer carries a protocol the account needs (IMAP,
---                     SMTP or Sieve). Fixed by `moovctl account
+--                     SMTP or Sieve). Fixed by `muuctl account
 --                     rotate-credential`, or by restoring the scope in
 --                     Mailcow.
 --   mailbox-inactive  the mailbox itself is disabled (or gone) in Mailcow.

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // The invariant: an unclassified failure is logged with its cause.

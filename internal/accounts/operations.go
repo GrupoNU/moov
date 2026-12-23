@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/GrupoNU/moov/internal/mailcow"
-	"github.com/GrupoNU/moov/internal/provision"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/mailcow"
+	"github.com/GrupoNU/muu/internal/provision"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The transitions of contract §2.4, one method each. Every one of them:
@@ -58,7 +58,7 @@ type CreateRequest struct {
 //
 // The order of the writes is the rollback story. Mailcow's mailbox comes
 // first, then provisioning (which mints the scoped app password and proves it
-// works with a real IMAP LOGIN), then the quota/limit writes, then the Moov
+// works with a real IMAP LOGIN), then the quota/limit writes, then the Muu
 // facts. Anything that fails after the mailbox exists deletes it again before
 // returning, so a 502 means "nothing was left half-done" exactly as §2.2
 // promises - and the app password goes with it by Mailcow's own cascade (F0
@@ -134,7 +134,7 @@ func (s *Service) Create(ctx context.Context, c Call, req CreateRequest) (acct A
 	})
 	if err != nil {
 		if mailcow.IsAPICode(err, mailcow.CodeObjectExists) {
-			// The mailbox exists in Mailcow but not in Moov: an earlier
+			// The mailbox exists in Mailcow but not in Muu: an earlier
 			// create that failed between the two, or a mailbox the operator
 			// made by hand. Provisioning it is the right repair - it is the
 			// same mailbox the caller asked for - and it is what makes the
@@ -149,7 +149,7 @@ func (s *Service) Create(ctx context.Context, c Call, req CreateRequest) (acct A
 }
 
 // finishCreate provisions a mailbox that now exists in Mailcow and writes
-// Moov's own facts, rolling the mailbox back if anything fails.
+// Muu's own facts, rolling the mailbox back if anything fails.
 //
 // ours says whether THIS call created the mailbox: only then may the rollback
 // delete it. A mailbox that was already there when we arrived is not ours to
@@ -191,7 +191,7 @@ func (s *Service) finishCreate(ctx context.Context, c Call, req CreateRequest, q
 	// The app password's id is NOT recorded here any more. Provisioning writes
 	// it, with the rest of the credential's registry row, in the same
 	// transaction as the sealed secret (L2-credential-lifecycle §4.1) - there
-	// is no moment at which the account holds a secret Moov cannot name.
+	// is no moment at which the account holds a secret Muu cannot name.
 	_ = res.AppPasswordID
 
 	// The rate limit is written only when it DIFFERS from what the mailbox
@@ -350,7 +350,7 @@ func (s *Service) Update(ctx context.Context, c Call, address string, req Update
 	return s.reread(ctx, address)
 }
 
-// Suspend deactivates the mailbox in Mailcow and revokes every Moov session.
+// Suspend deactivates the mailbox in Mailcow and revokes every Muu session.
 // Idempotent: suspending a suspended account changes nothing and answers 200.
 func (s *Service) Suspend(ctx context.Context, c Call, address string) (acct Account, err error) {
 	a, err := s.resolve(ctx, c.Actor, address)
@@ -364,7 +364,7 @@ func (s *Service) Suspend(ctx context.Context, c Call, address string) (acct Acc
 	defer func() { s.finish(ctx, c, ActionSuspend, address, err, "") }()
 
 	// Mailcow first: while the two disagree, the safe direction is "Mailcow
-	// already refuses, Moov has not caught up yet", never the reverse.
+	// already refuses, Muu has not caught up yet", never the reverse.
 	if err := s.mailcow.EditMailbox(ctx, address, mailcow.MailboxEdit{Active: boolPtr(false)}); err != nil {
 		return Account{}, classifyMailcow("Mailcow refused to deactivate the mailbox", err)
 	}
@@ -409,7 +409,7 @@ func (s *Service) Resume(ctx context.Context, c Call, address string) (acct Acco
 //
 // The lock that ENFORCES is the credential: the account's app password is
 // re-issued with IMAP and Sieve only and the old one is deleted, so even a
-// non-Moov client holding that credential cannot submit. smtp_access:0 is
+// non-Muu client holding that credential cannot submit. smtp_access:0 is
 // written too, as belt and braces and so that an operator reading the Mailcow
 // UI sees the intent - but it is NOT relied on, because F0 measured Mailcow
 // accepting submission AUTH with it set.
@@ -526,12 +526,12 @@ func (s *Service) Delete(ctx context.Context, c Call, address string) (acct Acco
 	}
 	if err := s.mailcow.DeleteMailbox(ctx, address); err != nil {
 		// access_denied is also Mailcow's "no such entity" (F0 rule 7): a
-		// mailbox already gone is not a reason to refuse the purge of Moov's
+		// mailbox already gone is not a reason to refuse the purge of Muu's
 		// own rows, which is what the caller is really asking for.
 		if !mailcow.IsAPICode(err, mailcow.CodeAccessDenied) {
 			return Account{}, classifyMailcow("Mailcow refused to delete the mailbox", err)
 		}
-		s.log.Warn("accounts: Mailcow reports no such mailbox; purging Moov's rows anyway",
+		s.log.Warn("accounts: Mailcow reports no such mailbox; purging Muu's rows anyway",
 			"address", address, "request_id", c.RequestID)
 	}
 	if err := s.store.MarkAccountDeleting(ctx, a.ID, s.now()); err != nil {
@@ -542,7 +542,7 @@ func (s *Service) Delete(ctx context.Context, c Call, address string) (acct Acco
 
 // Purge removes the store rows of every account whose deletion was started.
 //
-// It runs in the background (cmd/moovd wires it to a ticker) rather than
+// It runs in the background (cmd/muud wires it to a ticker) rather than
 // inside the DELETE request, because a large mailbox's rows are not a
 // request-sized amount of work. Blobs are not unlinked here: DeleteAccount
 // drops the message rows, which drops the references, and the blob GC
@@ -573,10 +573,10 @@ func (s *Service) Purge(ctx context.Context) (int, error) {
 // usage.
 //
 // A Mailcow that cannot be reached does NOT fail the read: the resource is
-// served with the mirrored quota and zero usage, which is honest (Moov does
+// served with the mirrored quota and zero usage, which is honest (Muu does
 // not know) and keeps a portal's dashboard working through an upstream blip.
 // The state machine's own facts - state, readOnly, suspended, sync - are all
-// Moov's and are unaffected.
+// Muu's and are unaffected.
 func (s *Service) resourceOf(ctx context.Context, a store.Account) (Account, error) {
 	sum, err := s.store.AccountSyncSummary(ctx, a.ID)
 	if err != nil {

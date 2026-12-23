@@ -73,7 +73,7 @@ describe("address autocomplete preference", () => {
     // Failing toward the working feature: a user whose storage got scrambled
     // should see autocomplete keep working, not a composer that silently
     // stopped completing.
-    expect(loadAddressAutocomplete(memoryStorage({ "moov.addressAutocomplete.v1": "?" }))).toBe(
+    expect(loadAddressAutocomplete(memoryStorage({ "muu.addressAutocomplete.v1": "?" }))).toBe(
       true,
     );
   });
@@ -102,8 +102,8 @@ describe("compose body mode preference", () => {
   });
 
   it("falls back for any value it did not write", () => {
-    expect(loadBodyMode(memoryStorage({ "moov.composeBodyMode.v1": "markdown" }))).toBe("rich");
-    expect(loadBodyMode(memoryStorage({ "moov.composeBodyMode.v1": "" }))).toBe("rich");
+    expect(loadBodyMode(memoryStorage({ "muu.composeBodyMode.v1": "markdown" }))).toBe("rich");
+    expect(loadBodyMode(memoryStorage({ "muu.composeBodyMode.v1": "" }))).toBe("rich");
   });
 
   it("survives a storage that throws", () => {

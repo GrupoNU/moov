@@ -22,7 +22,7 @@
 
 ## Hallazgos de ingeniería
 
-| # | Hallazgo | Implicancia para Moov |
+| # | Hallazgo | Implicancia para Muu |
 |---|---|---|
 | H1 | La patología predicha (GIN + orden por fecha) **no ocurrió**: el planner camina `(account_id, date DESC)` y corta a los 50 matches. Las fallas reales vinieron de otro lado (H2-H4) | Los EXPLAIN plans mandan; la intuición sobre GIN+ORDER BY no |
 | H2 | **`gin (account_id, tsv)` compuesto (vía `btree_gin`), no `gin (tsv)`**: sin `account_id` en el índice, cada búsqueda escanea la posting list de TODO el corpus (el costo escala con la instalación, no con el buzón del usuario). Término raro: 10.636 ms → 1,6 ms (**6.600x**) | Obligatorio en el MVP. Solo el índice compuesto (el plano es redundante: 2,5 GB ahorrados) |

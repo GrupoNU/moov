@@ -11,7 +11,7 @@ import (
 
 // Host-to-domain binding: "each mail domain has exactly one door".
 //
-// One moovd serves several hostnames, each with its own brand. Without a
+// One muud serves several hostnames, each with its own brand. Without a
 // binding, any mailbox of the Mailcow could sign in through any of them: a
 // customer's users could use another customer's branded host. A host's
 // branding.json may therefore declare `domains`, the mail domains (the part

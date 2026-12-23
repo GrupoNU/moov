@@ -1,29 +1,29 @@
-# Spec L2 — PWA de Moov Mail (fase 3: la cara del producto)
+# Spec L2 — PWA de Muu (fase 3: la cara del producto)
 
 > **Estado:** ACEPTADA — decisiones de producto tomadas el 2026-08-25; arbitrajes técnicos decididos bajo la regla 2 del proyecto
-> **Autor:** mantenedores de Moov · **Nivel:** L2
+> **Autor:** mantenedores de Muu · **Nivel:** L2
 > **Base:** ADR-001 §3 y §6 (stack y criterios Gmail-class medibles) · §5 (seguridad HTML de 3 capas) · L2-jmap-server + L2-jmap-write (la API que consumimos, terminada y probada en producción por Bulwark)
-> **Hito de cierre:** la PWA de Moov reemplaza a Bulwark en el piloto, con marca por dominio, y el usuario piloto la usa como cliente diario.
+> **Hito de cierre:** la PWA de Muu reemplaza a Bulwark en el piloto, con marca por dominio, y el usuario piloto la usa como cliente diario.
 
 ---
 
 ## 1. Objetivo
 
-Construir el frontend propio de Moov: una PWA React/TypeScript que consume nuestra API JMAP y alcanza los criterios Gmail-class del ADR §6 — con **marca personalizable por dominio**, que es a la vez requisito de producto y palanca comercial (white-label para el parque instalado de Mailcow).
+Construir el frontend propio de Muu: una PWA React/TypeScript que consume nuestra API JMAP y alcanza los criterios Gmail-class del ADR §6 — con **marca personalizable por dominio**, que es a la vez requisito de producto y palanca comercial (white-label para el parque instalado de Mailcow).
 
-**No-scope:** calendario/contactos/drive (proyectos aparte, después de la fase de IA); administración web de cuentas (hoy `moovctl`); fase 3 del protocolo (Sieve, cuotas).
+**No-scope:** calendario/contactos/drive (proyectos aparte, después de la fase de IA); administración web de cuentas (hoy `muuctl`); fase 3 del protocolo (Sieve, cuotas).
 
 ## 2. Decisiones de producto (fijadas por los mantenedores)
 
 **P1 — Login de un solo paso** (usuario + contraseña juntos). Google y Microsoft usan dos pasos por *identity-first routing* (ruteo a SSO corporativo, passkeys, multi-cuenta) — beneficios que hoy no tenemos: nuestra auth es un LOGIN IMAP contra Dovecot y el dominio de la URL ya identifica a la empresa. Copiar la forma sin la función sería agregar fricción gratis. Fastmail y Superhuman (nuestra vara real, no Google) usan un solo paso. **El componente debe diseñarse para poder partirse en dos pasos** cuando lleguen SSO/passkeys, sin rehacerlo.
 
-**P2 — Pantalla partida (split screen).** Mitad imagen/marca, mitad formulario. Google y Microsoft NO la usan porque sirven a miles de millones de usuarios sin contexto compartido: no hay imagen que signifique algo para todos. Moov es el caso opuesto — cada instalación sirve a UNA empresa por dominio, que es exactamente el patrón donde el split screen es canónico (CRMs, sistemas de gestión B2B). Requisitos: en móvil colapsa (la imagen pasa a fondo con overlay legible o se oculta); el formulario nunca queda por debajo del pliegue.
+**P2 — Pantalla partida (split screen).** Mitad imagen/marca, mitad formulario. Google y Microsoft NO la usan porque sirven a miles de millones de usuarios sin contexto compartido: no hay imagen que signifique algo para todos. Muu es el caso opuesto — cada instalación sirve a UNA empresa por dominio, que es exactamente el patrón donde el split screen es canónico (CRMs, sistemas de gestión B2B). Requisitos: en móvil colapsa (la imagen pasa a fondo con overlay legible o se oculta); el formulario nunca queda por debajo del pliegue.
 
-**P3 — Marca por dominio, con defaults de Moov.** El navegador entra por `mail.<dominio>` y la PWA muestra **logo** y **imagen del panel** de esa empresa. Si el cliente no personalizó nada, se muestran los de Moov. Aplica a toda la app (no solo al login): sidebar, pestaña del navegador, ícono de la PWA instalada, pantallas vacías.
+**P3 — Marca por dominio, con defaults de Muu.** El navegador entra por `mail.<dominio>` y la PWA muestra **logo** y **imagen del panel** de esa empresa. Si el cliente no personalizó nada, se muestran los de Muu. Aplica a toda la app (no solo al login): sidebar, pestaña del navegador, ícono de la PWA instalada, pantallas vacías.
 
 ## 3. Arbitrajes técnicos
 
-**W-A1 — El branding se sirve desde el servidor, sin autenticación, resuelto por Host.** Un endpoint público `GET /branding` (en `internal/jmaphttp`) responde según el `Host` de la petición: `{name, logoUrl, splashUrl, colors{...}}`, con los valores de Moov como fallback. Razones: (a) la marca debe verse ANTES del login (es el login), así que no puede depender de auth; (b) resolver por Host y no por lo que tipea el usuario evita filtrar qué dominios existen; (c) un solo mecanismo alimenta toda la app. Cachéable, sin datos sensibles. Configuración inicial por archivo/volumen (`/etc/moov/branding/<dominio>/`), con `moovctl branding set` como CLI — una UI de administración es fase posterior.
+**W-A1 — El branding se sirve desde el servidor, sin autenticación, resuelto por Host.** Un endpoint público `GET /branding` (en `internal/jmaphttp`) responde según el `Host` de la petición: `{name, logoUrl, splashUrl, colors{...}}`, con los valores de Muu como fallback. Razones: (a) la marca debe verse ANTES del login (es el login), así que no puede depender de auth; (b) resolver por Host y no por lo que tipea el usuario evita filtrar qué dominios existen; (c) un solo mecanismo alimenta toda la app. Cachéable, sin datos sensibles. Configuración inicial por archivo/volumen (`/etc/muu/branding/<dominio>/`), con `muuctl branding set` como CLI — una UI de administración es fase posterior.
 
 **W-A2 — Sistema de tokens de diseño desde el día 1.** Ningún componente hardcodea color, logo o nombre: todo sale de tokens CSS que el branding rellena en el arranque. Es barato ahora e imposible de retrofitear después. Un tema oscuro de primera clase (ADR §6) sale del mismo mecanismo.
 
@@ -35,7 +35,7 @@ Construir el frontend propio de Moov: una PWA React/TypeScript que consume nuest
 
 | # | Épica | ACs clave |
 |---|---|---|
-| P1 | **Fundaciones + branding + login** | Proyecto Vite/TS con CI; sistema de tokens (W-A2); endpoint `/branding` + `moovctl branding set`; **login split-screen con marca por dominio y fallback Moov**, un paso, accesible (teclado, lectores de pantalla, contraste AA); sesión persistente; responsive real (móvil colapsa el split) |
+| P1 | **Fundaciones + branding + login** | Proyecto Vite/TS con CI; sistema de tokens (W-A2); endpoint `/branding` + `muuctl branding set`; **login split-screen con marca por dominio y fallback Muu**, un paso, accesible (teclado, lectores de pantalla, contraste AA); sesión persistente; responsive real (móvil colapsa el split) |
 | P2 | **Lectura** (revisión reforzada en el render seguro) | Lista virtualizada fluida con 100k+; threads; lector con las 3 capas de seguridad (W-A4); búsqueda as-you-type <100 ms percibidos; navegación de carpetas; atajos Gmail (`j/k`, `/`, `e`, `#`, `r`, `c`) |
 | P3 | **Escritura y envío** | Compositor (texto+HTML, adjuntos vía upload), borradores, respuesta/reenvío con cita, **undo send** visible, acciones optimistas <100 ms con rollback, firma desde Identity |
 | P4 | **Offline + PWA + pulido** | Service worker, IndexedDB con los últimos N mensajes, instalable, funciona sin red para lo cacheado; **errores accionables** (lección del piloto: "no estás habilitado, contactá al admin", nunca "ocurrió un error"); estados vacíos y de carga con marca; despliegue reemplazando a Bulwark |

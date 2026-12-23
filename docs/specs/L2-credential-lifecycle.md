@@ -7,10 +7,10 @@ incorporates every accepted finding. §8 records what changed and why.
 
 ## 1. The problem
 
-Every Moov account needs a credential Moov can use against Dovecot (IMAP), Postfix (SMTP) and
+Every Muu account needs a credential Muu can use against Dovecot (IMAP), Postfix (SMTP) and
 Pigeonhole (ManageSieve). Today:
 
-- accounts are created by hand, and `moovctl account add -app-password` stores **any app password an
+- accounts are created by hand, and `muuctl account add -app-password` stores **any app password an
   operator typed into Mailcow**. On the pilot, 11 of 13 lacked `sieve_access`, so Filters, Forwarding
   and Vacation failed for months;
 - nothing records **which** Mailcow app password an account runs on. One account had two,
@@ -22,7 +22,7 @@ Pigeonhole (ManageSieve). Today:
 
 | Phase | Scope | Status |
 |---|---|---|
-| **A** | **Credential hygiene.** Moov-minted credentials, a registry, scopes derived from account state, diagnosis, operator tooling, a safe migration. No change to how people sign in. | **this document, for sign-off** |
+| **A** | **Credential hygiene.** Muu-minted credentials, a registry, scopes derived from account state, diagnosis, operator tooling, a safe migration. No change to how people sign in. | **this document, for sign-off** |
 | **B** | **Spike "Sign in with Mailcow"** (Mailcow as OAuth2 provider): PKCE, 2FA, identity-provider-backed mailboxes, token lifetimes. | named; 1-2 days, after A ships |
 | **C** | **Sign-in redesign** on B's result: OAuth2 first, password as fallback, server sessions, AUTH-7 closed. | separate spec after B; requirements already collected in §7 |
 
@@ -30,25 +30,25 @@ Pigeonhole (ManageSieve). Today:
 
 | # | Decision | Why |
 |---|---|---|
-| A-1 | **Moov records every credential it holds** in a registry table, not by naming convention | A name prefix (`moov-webmail-*`) can be imitated; the registry is the only thing Moov may trust when deciding what it owns. |
+| A-1 | **Muu records every credential it holds** in a registry table, not by naming convention | A name prefix (`muu-webmail-*`) can be imitated; the registry is the only thing Muu may trust when deciding what it owns. |
 | A-2 | **Scopes are derived from the account's state, never fixed**: normal = IMAP+SMTP+Sieve · read-only = IMAP+Sieve · suspended, deleting or disabled = **never minted** | v1's "always full scope" would have given SMTP back to read-only mailboxes. M1 blocks sending *by withholding SMTP*, the only control F0 proved effective. |
 | A-3 | **Diagnose, do not self-heal** (in phase A) | Through IMAP, Mailcow's Lua passdb turns most backend failures into "password mismatch"; during maintenance every account would look rejected at once. And a deleted or deactivated app password is an admin's revocation: re-minting it overrides Mailcow, the source of truth. Repair is an explicit operator command. Automatic repair goes to phase C, behind a global circuit breaker. |
-| A-4 | **Retire in two steps: deactivate (reversible), then delete** after an observation window | `sasl_log` keeps one row per (service, IP, user), overwritten in place, and everything through Moov carries moovd's IP, so it cannot prove an app password is unused. A deactivated one that something still uses shows up as `Login denied` in Mailcow's log, without bans; reactivating it undoes the step. |
-| A-5 | **Moov never deletes a credential it did not mint**, and never deletes by id without checking the id belongs to the mailbox | Deleting by id only (`DeleteAppPassword`) could remove another mailbox's credential on a typo. |
-| A-6 | **Declare supported Mailcow versions** | Mailcow changed app-password authorization in 2026-11a (`6a83b9e0`: mailbox protocol switches no longer restrict app passwords). `AllowsMoovScopes` assumes the old rule. |
-| A-7 | **Manual mode stays, honestly labelled** | Installations that will not give Moov a Mailcow write key keep `-app-password`. It now validates IMAP + SMTP + Sieve (done 2026-12-15), and the account is labelled `source = operator`. |
+| A-4 | **Retire in two steps: deactivate (reversible), then delete** after an observation window | `sasl_log` keeps one row per (service, IP, user), overwritten in place, and everything through Muu carries muud's IP, so it cannot prove an app password is unused. A deactivated one that something still uses shows up as `Login denied` in Mailcow's log, without bans; reactivating it undoes the step. |
+| A-5 | **Muu never deletes a credential it did not mint**, and never deletes by id without checking the id belongs to the mailbox | Deleting by id only (`DeleteAppPassword`) could remove another mailbox's credential on a typo. |
+| A-6 | **Declare supported Mailcow versions** | Mailcow changed app-password authorization in 2026-11a (`6a83b9e0`: mailbox protocol switches no longer restrict app passwords). `AllowsMuuScopes` assumes the old rule. |
+| A-7 | **Manual mode stays, honestly labelled** | Installations that will not give Muu a Mailcow write key keep `-app-password`. It now validates IMAP + SMTP + Sieve (done 2026-12-15), and the account is labelled `source = operator`. |
 
 ## 4. Phase A — design
 
 ### 4.1 Registry (one migration)
 `account_credentials` table:
-`account_id`, `mailcow_app_password_id`, `mailbox`, `name`, `scopes text[]`, `source (moov|operator)`,
+`account_id`, `mailcow_app_password_id`, `mailbox`, `name`, `scopes text[]`, `source (muu|operator)`,
 `state (active|superseded|deactivated|retired)`, `created_at`, `verified_at`.
 - At most one `active` row per account (partial unique index).
 - The sealed secret stays on `accounts` (unchanged AAD); the registry row is written in the **same
   transaction** as the secret swap.
 - Backfill:
-  - accounts with `mailcow_app_password_id` → `source = moov`;
+  - accounts with `mailcow_app_password_id` → `source = muu`;
   - the rest → `source = operator`, `mailcow_app_password_id` NULL until resolved. §4.4 resolves it by
     matching against `ListAppPasswords` hashes when the API returns them; otherwise it reports
     "unknown id".
@@ -57,15 +57,15 @@ Pigeonhole (ManageSieve). Today:
 1. Read the account state; derive the scopes (A-2). Refuse a suspended, deleting or disabled account.
 2. Mailbox check through the API: exists, active, domain active. `Provision` already does this;
    **`Reissue` gains it**.
-3. **Single-flight per account:** a PostgreSQL advisory lock keyed on `account_id`. Two `moovctl`
-   runs, or `moovctl` racing the daemon, cannot mint twice.
+3. **Single-flight per account:** a PostgreSQL advisory lock keyed on `account_id`. Two `muuctl`
+   runs, or `muuctl` racing the daemon, cannot mint twice.
 4. Create the app password. The generator satisfies Mailcow's password policy, read from the API
    when exposed; otherwise a policy-proof alphabet and length.
 5. **Prove it on every protocol it carries:** IMAP LOGIN, ManageSieve AUTHENTICATE, and SMTP AUTH
    when SMTP is in scope.
 6. One transaction: seal, swap the secret, insert the registry row `active`, mark the previous row
    `superseded`.
-7. **Only then** retire the superseded credential, and only if Moov minted it (A-5). This fixes the
+7. **Only then** retire the superseded credential, and only if Muu minted it (A-5). This fixes the
    ordering bug in today's `reissueWithoutSMTP`, which deletes the old credential before recording
    the new id.
 8. Nudge the daemon to reconnect with the new secret, using the existing provisioning nudge.
@@ -81,13 +81,13 @@ semantics) and leaves the account on its old credential.
 - On refusal, ask the Mailcow API, never mint:
   - **registered id gone or inactive** → `revoked`: the account stops syncing, its sessions end, and
     the operator message names the admin action;
-  - **scope missing** → `needs-scope`, plus the exact `moovctl account rotate-credential`;
+  - **scope missing** → `needs-scope`, plus the exact `muuctl account rotate-credential`;
   - **mailbox inactive** → `mailbox-inactive`;
-  - **API unreachable** → `unknown`. Nothing changes and Moov retries later.
-- Metrics: `moov_account_credential_state{state}` and `moov_credential_check_total{result}`.
+  - **API unreachable** → `unknown`. Nothing changes and Muu retries later.
+- Metrics: `muu_account_credential_state{state}` and `muu_credential_check_total{result}`.
   JMAP errors explain the cause (no bare `serverFail`, as already done for Sieve).
 
-### 4.4 Operator tooling (`moovctl account …`)
+### 4.4 Operator tooling (`muuctl account …`)
 - `list`: email, state, credential source, Mailcow id, scopes, last verified.
 - `rotate-credential <email>`: §4.2. Prints old → new id.
 - `migrate-credentials [-apply]`: dry-run by default. For every `operator` account, runs §4.2, then
@@ -113,7 +113,7 @@ semantics) and leaves the account on its old credential.
 2. `migrate-credentials` dry-run; the operator reviews.
 3. `-apply` per account: first the dedicated test mailbox, then the maintainers' own account, then the rest.
    Verify sync, Sieve and send per account.
-4. Before deactivating anything, **each person confirms how they sign in to Moov.** If they type an
+4. Before deactivating anything, **each person confirms how they sign in to Muu.** If they type an
    app password, they switch to their mailbox password first (reset in Mailcow if unknown).
 5. `-deactivate` the leftovers. Watch Mailcow's log for `Login denied` on those ids for 7 days.
 6. `-delete`, with the operator's OK per account.
@@ -125,7 +125,7 @@ semantics) and leaves the account on its old credential.
    Mailcow (test double with a barrier).
 3. A failure at every step of §4.2 leaves the account working on its old credential, with no orphan
    (fault injection per step).
-4. The superseded credential is retired only after the swap commits, and only if Moov minted it.
+4. The superseded credential is retired only after the swap commits, and only if Muu minted it.
 5. `retire-app-password` refuses an id of another mailbox, the active id, and `-delete` before
    `-min-age`.
 6. The classifier: Mailcow API down → `unknown` and no change; id deleted → `revoked` and sessions
@@ -178,7 +178,7 @@ From the v1 review; none of this is built in phase A.
 - **Repair:** if automatic repair is ever enabled, only for `needs-scope` with the registered id
   present, behind a global circuit breaker that stops repairs when many accounts fail at once.
 - **Measurable targets:** time from first sign-in to a visible inbox; a real-browser gate (sign in,
-  read, send, sign out, nothing readable left) against Mailcow with `moov-test`.
+  read, send, sign out, nothing readable left) against Mailcow with `muu-test`.
 
 ## 8. What v2 changed from v1, and why
 - Self-healing removed from A, because it would re-enable SMTP on read-only mailboxes, undo admin

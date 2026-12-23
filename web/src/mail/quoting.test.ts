@@ -20,7 +20,7 @@ function email(overrides: Partial<Email> = {}): Email {
   return {
     id: "e1",
     from: [{ name: "Ana", email: "ana@x.com" }],
-    to: [{ name: null, email: "me@moov.test" }],
+    to: [{ name: null, email: "me@muu.test" }],
     subject: "Presupuesto",
     receivedAt: "2026-08-20T10:00:00Z",
     ...overrides,
@@ -57,7 +57,7 @@ describe("forwardSubject", () => {
 
 describe("replyRecipients", () => {
   it("replies to From when there is no Reply-To", () => {
-    const { to, cc } = replyRecipients(email(), "me@moov.test", false);
+    const { to, cc } = replyRecipients(email(), "me@muu.test", false);
     expect(to.map((chip) => chip.email)).toEqual(["ana@x.com"]);
     expect(cc).toEqual([]);
   });
@@ -69,33 +69,33 @@ describe("replyRecipients", () => {
    */
   it("honours Reply-To over From", () => {
     const message = email({ replyTo: [{ name: null, email: "tickets@x.com" }] });
-    const { to } = replyRecipients(message, "me@moov.test", false);
+    const { to } = replyRecipients(message, "me@muu.test", false);
     expect(to.map((chip) => chip.email)).toEqual(["tickets@x.com"]);
   });
 
   it("reply-all adds To and Cc, excluding the account and the To list", () => {
     const message = email({
       to: [
-        { name: null, email: "me@moov.test" },
+        { name: null, email: "me@muu.test" },
         { name: "Bea", email: "bea@y.com" },
       ],
       cc: [{ name: null, email: "carlos@z.com" }],
     });
-    const { to, cc } = replyRecipients(message, "me@moov.test", true);
+    const { to, cc } = replyRecipients(message, "me@muu.test", true);
     expect(to.map((chip) => chip.email)).toEqual(["ana@x.com"]);
-    // Not me@moov.test (that is us), not ana@x.com (already in To).
+    // Not me@muu.test (that is us), not ana@x.com (already in To).
     expect(cc.map((chip) => chip.email)).toEqual(["bea@y.com", "carlos@z.com"]);
   });
 
   it("reply-all excludes the account case-insensitively", () => {
-    const message = email({ to: [{ name: null, email: "ME@MOOV.test" }] });
-    const { cc } = replyRecipients(message, "me@moov.test", true);
+    const message = email({ to: [{ name: null, email: "ME@MUU.test" }] });
+    const { cc } = replyRecipients(message, "me@muu.test", true);
     expect(cc).toEqual([]);
   });
 
   it("never puts the same address in both To and Cc", () => {
     const message = email({ cc: [{ name: null, email: "ana@x.com" }] });
-    const { to, cc } = replyRecipients(message, "me@moov.test", true);
+    const { to, cc } = replyRecipients(message, "me@muu.test", true);
     const overlap = to
       .map((chip) => chip.email)
       .filter((address) => cc.some((chip) => chip.email === address));

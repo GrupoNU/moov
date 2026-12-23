@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Migration 0004 (threading) against a real PostgreSQL 17.

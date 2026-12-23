@@ -22,8 +22,8 @@ import { newDraft } from "./composerState";
 
 const identity: Identity = {
   id: "primary",
-  name: "Moov Test",
-  email: "moov-test@example.test",
+  name: "Muu Test",
+  email: "muu-test@example.test",
   replyTo: null,
   bcc: null,
   textSignature: "",
@@ -213,18 +213,18 @@ describe("D-09 — schedule send is Send's caret, and it retires offline", () =>
 describe("D-08 — the From row says the address once", () => {
   it("collapses to the mailbox when the display name IS the mailbox", () => {
     renderComposer({
-      identity: { ...identity, name: "moov-test@example.test" },
+      identity: { ...identity, name: "muu-test@example.test" },
     });
-    // Not "moov-test@… <moov-test@…>", which is what it rendered.
-    expect(screen.getByText("moov-test@example.test")).not.toBeNull();
+    // Not "muu-test@… <muu-test@…>", which is what it rendered.
+    expect(screen.getByText("muu-test@example.test")).not.toBeNull();
     expect(
-      screen.queryByText("moov-test@example.test <moov-test@example.test>"),
+      screen.queryByText("muu-test@example.test <muu-test@example.test>"),
     ).toBeNull();
   });
 
   it("keeps 'Name <mailbox>' when the name adds something", () => {
     renderComposer();
-    expect(screen.getByText("Moov Test <moov-test@example.test>")).not.toBeNull();
+    expect(screen.getByText("Muu Test <muu-test@example.test>")).not.toBeNull();
   });
 
   it("shows no caret above a single identity, and one above two", () => {

@@ -1,4 +1,4 @@
-# Moov Mail — pathological MIME corpus manifest
+# Muu — pathological MIME corpus manifest
 #
 # This file is the machine-readable index of testdata/mime-corpus/. It exists
 # so the corpus is a SPECIFICATION, not just a pile of broken mail: every case
@@ -1178,7 +1178,7 @@ cases:
     expect_notes: >
       The strictly conforming result is mojibake ("AcciÃ³n requerida") and NO
       error: ISO-8859-1 decodes every byte, so there is nothing to detect at the
-      charset layer. Producing that mojibake is CONFORMING, not a bug. Moov's
+      charset layer. Producing that mojibake is CONFORMING, not a bug. Muu's
       documented cascade (research 04 §4.2) may additionally notice that the raw
       bytes are valid UTF-8 and prefer that reading, marking the field
       charset_guessed; that is the better product behavior. Either output is
@@ -1391,7 +1391,7 @@ cases:
     expect: partial
     expect_notes: >
       This is the detectable direction of the lie: UTF-8 decoding FAILS on these
-      bytes, so the parser has a signal. Per Moov's cascade (research 04 §4.2)
+      bytes, so the parser has a signal. Per Muu's cascade (research 04 §4.2)
       the correct response is to fall back to windows-1252 — which decodes every
       byte and recovers the intended text with curly quotes — and mark the part
       charset_guessed. Acceptable lesser behavior is U+FFFD replacement
@@ -1441,7 +1441,7 @@ cases:
       codificaciÃƒÂ³n." — every byte decodes, no error is raised, and that IS
       the conforming result. Full repair requires recognizing the doubled
       mojibake signature and applying the inverse transform twice, which is a
-      heuristic Moov may or may not adopt. Expected here is only that the
+      heuristic Muu may or may not adopt. Expected here is only that the
       parser does not error and does not lose bytes. Recorded primarily as a
       reference point for how far a repair heuristic would have to go; do NOT
       treat un-repaired output as a parser defect.

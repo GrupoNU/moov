@@ -10,7 +10,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // The vendor filter surface (jmap.CapFilters, GC-4): the server-side rule
@@ -23,12 +23,12 @@ import (
 //	                            verification flow
 //
 // No /changes methods exist on this surface, by contract rather than
-// omission: the capability is Moov's own, its one client is Moov's UI, and
+// omission: the capability is Muu's own, its one client is Muu's UI, and
 // the SSE StateChange plus a cheap /get is the refresh path. The capability
 // object says so (jmaphttp filtersCapability).
 //
 // FilterRule/get carries one extra top-level response property,
-// `scriptActive`: whether the Moov-managed script currently holds the
+// `scriptActive`: whether the Muu-managed script currently holds the
 // account's active slot. When another script is active (hand-written,
 // SOGo's, Bulwark's) the rules exist but do not filter mail; hiding that
 // would be pretending, and the vendor contract is the place where an extra

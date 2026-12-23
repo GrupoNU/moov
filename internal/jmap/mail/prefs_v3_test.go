@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/jmap/mail"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
 )
 
 // folderVisibility — the one key schema v3 adds — driven through the REAL
@@ -28,7 +28,7 @@ import (
 //   - the two caps, each refused with a per-key §5.3 detail rather than
 //     silently truncated.
 //
-// Requires MOOV_TEST_DATABASE_URL; skips cleanly without it.
+// Requires MUU_TEST_DATABASE_URL; skips cleanly without it.
 
 // conflictsFolder is a name Dovecot produces by itself, with a slash inside it.
 // Named once so every test that must escape it cannot disagree about the

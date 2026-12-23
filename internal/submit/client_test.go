@@ -176,7 +176,7 @@ func testConfig(s *fakeSMTPServer) Config {
 	return Config{
 		Host:       host,
 		Port:       port,
-		Username:   "moov-test@example.test",
+		Username:   "muu-test@example.test",
 		Password:   "app-password",
 		DisableTLS: true, // the documented test-only escape hatch
 	}
@@ -184,7 +184,7 @@ func testConfig(s *fakeSMTPServer) Config {
 
 func testEnvelope() Envelope {
 	return Envelope{
-		MailFrom: "moov-test@example.test",
+		MailFrom: "muu-test@example.test",
 		RcptTo:   []string{"dest@example.test"},
 	}
 }
@@ -264,7 +264,7 @@ func TestSendRcptPermanentRefusalAbortsBeforeData(t *testing.T) {
 	srv := newFakeSMTPServer(t)
 	srv.rcptReplies = map[string]string{"bad@example.test": "550 5.1.1 no such user"}
 
-	env := Envelope{MailFrom: "moov-test@example.test",
+	env := Envelope{MailFrom: "muu-test@example.test",
 		RcptTo: []string{"good@example.test", "bad@example.test"}}
 	_, err := Send(context.Background(), testConfig(srv), env, strings.NewReader("x\r\n"), nil)
 	if err == nil {

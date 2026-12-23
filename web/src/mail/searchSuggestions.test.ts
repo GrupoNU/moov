@@ -72,10 +72,10 @@ describe("the recent-search history", () => {
   });
 
   it("returns nothing for corrupt storage rather than throwing into a render", () => {
-    expect(loadRecentSearches(fakeStorage({ "moov.search.recent": "{{{" }))).toEqual([]);
-    expect(loadRecentSearches(fakeStorage({ "moov.search.recent": '"nope"' }))).toEqual([]);
+    expect(loadRecentSearches(fakeStorage({ "muu.search.recent": "{{{" }))).toEqual([]);
+    expect(loadRecentSearches(fakeStorage({ "muu.search.recent": '"nope"' }))).toEqual([]);
     expect(
-      loadRecentSearches(fakeStorage({ "moov.search.recent": '[1, null, "ok"]' })),
+      loadRecentSearches(fakeStorage({ "muu.search.recent": '[1, null, "ok"]' })),
     ).toEqual(["ok"]);
   });
 

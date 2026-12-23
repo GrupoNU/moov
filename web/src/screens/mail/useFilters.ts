@@ -52,7 +52,7 @@ import { firstFailureMessage, hasFailures, type SetOutcome } from "../../mail/wr
  * The vendor surface has no `/changes` methods, by contract:
  *
  * > No /changes methods exist on this surface, by contract rather than
- * > omission: the capability is Moov's own, its one client is Moov's UI, and
+ * > omission: the capability is Muu's own, its one client is Muu's UI, and
  * > the SSE StateChange plus a cheap /get is the refresh path.
  *
  * So every write here RE-READS, and nothing is optimistic. That is a deliberate
@@ -90,7 +90,7 @@ export interface FiltersApi {
   readonly updateRule: (id: string, draft: FilterRuleDraft) => void;
   readonly deleteRule: (rule: FilterRule) => void;
   readonly moveRule: (id: string, direction: "up" | "down") => void;
-  /** Activates the Moov script; undefined when the server has no Sieve. */
+  /** Activates the Muu script; undefined when the server has no Sieve. */
   readonly activate: (() => void) | undefined;
   readonly isActivating: boolean;
 

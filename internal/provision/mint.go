@@ -9,15 +9,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/crypto"
-	"github.com/GrupoNU/moov/internal/mailcow"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/crypto"
+	"github.com/GrupoNU/muu/internal/mailcow"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The one minting path (docs/specs/L2-credential-lifecycle.md §4.2).
 //
-// Every credential Moov creates in Mailcow is created here: first
-// provisioning (Provision), a rotation (Reissue, `moovctl account
+// Every credential Muu creates in Mailcow is created here: first
+// provisioning (Provision), a rotation (Reissue, `muuctl account
 // rotate-credential`, `migrate-credentials`), and the accounts API's read-only
 // transition. There used to be two copies of this sequence with different
 // guarantees - Provision checked the mailbox, Reissue did not; neither proved
@@ -30,7 +30,7 @@ import (
 //	4. a policy-proof password, then the app password
 //	5. proven on every protocol it carries
 //	6. ONE transaction: secret + registry row             (SwapCredential)
-//	7. only then, the superseded one retired - if Moov minted it (A-5)
+//	7. only then, the superseded one retired - if Muu minted it (A-5)
 //	8. the daemon nudged
 //
 // A failure before step 6 deletes the app password just minted and leaves the
@@ -65,7 +65,7 @@ func DeriveScopes(a store.Account, withoutSMTP bool) ([]mailcow.Protocol, error)
 	if a.ReadOnly || withoutSMTP {
 		return []mailcow.Protocol{mailcow.ProtocolIMAP, mailcow.ProtocolSieve}, nil
 	}
-	return mailcow.MoovScopes(), nil
+	return mailcow.MuuScopes(), nil
 }
 
 // ScopeNames renders Mailcow protocols in the registry's vocabulary
@@ -165,7 +165,7 @@ func (p *Provisioner) mint(ctx context.Context, log *slog.Logger, account store.
 			// Mailcow accepted the app password and the server refused it on a
 			// protocol the MAILBOX switches off: the pre-2026-11a rule.
 			err = fmt.Errorf("%w: mailbox %s switches off %v and this Mailcow lets that limit app passwords "+
-				"(Moov supports Mailcow %s): %w", ErrMailboxUnusable, mailbox, ScopeNames(denied),
+				"(Muu supports Mailcow %s): %w", ErrMailboxUnusable, mailbox, ScopeNames(denied),
 				supportedMailcow, err)
 		}
 		return Result{}, cleanup(fmt.Errorf("proving the new credential: %w", err))
@@ -187,7 +187,7 @@ func (p *Provisioner) mint(ctx context.Context, log *slog.Logger, account store.
 			Mailbox:              mailbox,
 			Name:                 created.Name,
 			Scopes:               ScopeNames(scopes),
-			Source:               store.CredentialSourceMoov,
+			Source:               store.CredentialSourceMuu,
 			VerifiedAt:           &verified,
 		},
 	})
@@ -211,7 +211,7 @@ func (p *Provisioner) mint(ctx context.Context, log *slog.Logger, account store.
 		AppPasswordID:   created.ID,
 		AppPasswordName: created.Name,
 		Scopes:          scopes,
-		Source:          store.CredentialSourceMoov,
+		Source:          store.CredentialSourceMuu,
 		Superseded:      previous,
 	}
 
@@ -220,7 +220,7 @@ func (p *Provisioner) mint(ctx context.Context, log *slog.Logger, account store.
 	// After the commit, never before: deleting first is how a failure to
 	// record the new id used to leave the registry pointing at a credential
 	// that no longer existed, and the live one with no recorded owner. And
-	// only what Moov minted (A-5): an operator's app password may be the one
+	// only what Muu minted (A-5): an operator's app password may be the one
 	// a person types to sign in, or the one their phone uses.
 	p.retireSuperseded(ctx, log, account.ID, mailbox, &res)
 
@@ -241,9 +241,9 @@ func (p *Provisioner) retireSuperseded(ctx context.Context, log *slog.Logger, ac
 	if prev == nil {
 		return
 	}
-	if prev.Source != store.CredentialSourceMoov || prev.MailcowAppPasswordID == nil {
-		log.Warn("the previous credential was not minted by Moov and was left in Mailcow; "+
-			"retire it with `moovctl account retire-app-password` once nothing else uses it",
+	if prev.Source != store.CredentialSourceMuu || prev.MailcowAppPasswordID == nil {
+		log.Warn("the previous credential was not minted by Muu and was left in Mailcow; "+
+			"retire it with `muuctl account retire-app-password` once nothing else uses it",
 			"previous_source", prev.Source, "previous_app_password_id", prev.MailcowAppPasswordID)
 		return
 	}
@@ -263,7 +263,7 @@ func (p *Provisioner) retireSuperseded(ctx context.Context, log *slog.Logger, ac
 	default:
 		res.RetireErr = err
 		log.Error("the superseded app password could not be deleted; it is still live in Mailcow "+
-			"and recorded as superseded. Retire it with `moovctl account retire-app-password`",
+			"and recorded as superseded. Retire it with `muuctl account retire-app-password`",
 			"app_password_id", oldID, "scopes", prev.Scopes, "error", err)
 		return
 	}
@@ -309,7 +309,7 @@ func (p *Provisioner) checkMailbox(ctx context.Context, mailbox string) (mailcow
 // IMAP is always proven. Sieve and SMTP are proven when the credential carries
 // them AND the deployment installed a validator; a missing validator is logged
 // rather than fatal, because a deployment may legitimately not run that
-// protocol through Moov (MOOV_SIEVE_ENABLED=0).
+// protocol through Muu (MUU_SIEVE_ENABLED=0).
 func (p *Provisioner) prove(ctx context.Context, log *slog.Logger, mailbox, secret string, scopes []mailcow.Protocol) error {
 	if err := p.validate.Validate(ctx, p.imapConfig(mailbox, secret)); err != nil {
 		return fmt.Errorf("IMAP: %w", err)
@@ -345,13 +345,13 @@ func isRefusal(err error) bool {
 }
 
 // registerOperatorCredential is manual mode (decision A-7): the operator
-// typed an app password they created in Mailcow, and Moov proves and stores
+// typed an app password they created in Mailcow, and Muu proves and stores
 // it without ever calling the Mailcow API.
 //
 // It shares everything with mint that does not need the API: the scopes the
 // account's state allows, the single-flight lock, the proof on every
 // protocol, and the one transaction that stores the secret with its registry
-// row. The row is labeled source = operator, with no Mailcow id - Moov did
+// row. The row is labeled source = operator, with no Mailcow id - Muu did
 // not mint it, cannot name it, and will never delete it on its own.
 //
 // What the credential may carry is checked BOTH ways. A normal account's must

@@ -8,9 +8,9 @@ import (
 	"io"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/blob"
-	"github.com/GrupoNU/moov/internal/store"
-	"github.com/GrupoNU/moov/internal/submit"
+	"github.com/GrupoNU/muu/internal/blob"
+	"github.com/GrupoNU/muu/internal/store"
+	"github.com/GrupoNU/muu/internal/submit"
 )
 
 // The store-backed SubmissionStore: the only file in the JMAP surface that
@@ -18,7 +18,7 @@ import (
 // adapter.go gives the readers and write_adapter.go the writers.
 
 // SubmissionNotifier is told when the submission data of an account changed —
-// *sync.Broker through cmd/moovd, so an enqueue/cancel/destroy pushes an SSE
+// *sync.Broker through cmd/muud, so an enqueue/cancel/destroy pushes an SSE
 // StateChange exactly like a flag write does. nil is a valid, quiet wiring.
 type SubmissionNotifier interface {
 	Notify(accountID int64)
@@ -234,7 +234,7 @@ func submissionStateString(ctx context.Context, st *store.Store, accountID int64
 // re-upload by the same account dedupes onto one row.
 //
 // Retention: the pin holds the blob until blob.ExpirePins releases it (a
-// daily sweep wired in cmd/moovd), after which the ordinary GC grace period
+// daily sweep wired in cmd/muud), after which the ordinary GC grace period
 // still applies — comfortably beyond §6.1's "SHOULD keep for at least one
 // hour". An upload that got attached meanwhile lives on through the message's
 // own reference, so the pin's expiry never orphans real mail.

@@ -184,7 +184,7 @@ export const QUICK_PANEL_ROWS: ReadonlySet<string> = new Set(["theme", "density"
  *
  * Gmail's General tab offers "Mostrar [50] conversaciones por página", and it
  * is the one confirmed General row this page does not mirror. The reason is not
- * scope: Moov's list does not paginate BY A PREFERENCE. B4's pager is fixed at
+ * scope: Muu's list does not paginate BY A PREFERENCE. B4's pager is fixed at
  * 50 and the list under it is virtualized, so the number a user picked would
  * change nothing they can see — the rows they scroll past are rendered on
  * demand either way.
@@ -209,7 +209,7 @@ export const QUICK_PANEL_ROWS: ReadonlySet<string> = new Set(["theme", "density"
  */
 
 export const PAGE_SIZE_ROW_OMITTED =
-  "Gmail's page-size preference has no reader in Moov: the pager is fixed at 50 " +
+  "Gmail's page-size preference has no reader in Muu: the pager is fixed at 50 " +
   "and the list beneath it is virtualized, so the setting would change nothing.";
 
 /** One row: its strings and the words that should find it. */

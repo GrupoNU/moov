@@ -1,4 +1,4 @@
-# Moov Mail — notes for AI coding assistants
+# Muu — notes for AI coding assistants
 
 This file orients Claude Code (and similar tools) in this repository. The human
 documentation is the source of truth: [CONTRIBUTING.md](CONTRIBUTING.md) for how
@@ -11,10 +11,10 @@ installation; never commit one, and never copy its contents into the repository.
 
 ## What this is
 
-A Gmail-class webmail for Mailcow/Dovecot. A Go daemon (`moovd`) syncs mailboxes
+A Gmail-class webmail for Mailcow/Dovecot. A Go daemon (`muud`) syncs mailboxes
 over IMAP (CONDSTORE/QRESYNC/NOTIFY) into PostgreSQL plus a content-addressed
 blob store, and serves standard JMAP (RFC 8620/8621) and SSE to a React +
-TypeScript PWA (`web/`). `moovctl` is the operator CLI. License: AGPL-3.0.
+TypeScript PWA (`web/`). `muuctl` is the operator CLI. License: AGPL-3.0.
 
 ## Rules that are not negotiable
 
@@ -22,7 +22,7 @@ TypeScript PWA (`web/`). `moovctl` is the operator CLI. License: AGPL-3.0.
   Everything goes through IMAP, SMTP, Sieve and the Mailcow API.
 - **Dovecot is the source of truth for mail.** Mail in the store is a
   rebuildable cache; accounts, credentials, preferences, the outbox and audit
-  exist only in Moov (see the 2026-12-16 note in ADR-001).
+  exist only in Muu (see the 2026-12-16 note in ADR-001).
 - **`go-imap` is imported only from `internal/imap`** (enforced by depguard and
   a test). It is vendored with a local patch set under `patches/`.
 - **No new dependencies without a reason in the pull request.** The vendor tree
@@ -46,7 +46,7 @@ TypeScript PWA (`web/`). `moovctl` is the operator CLI. License: AGPL-3.0.
 ## Commands
 
 ```sh
-# Go (needs Go 1.27+; tests that need PostgreSQL read MOOV_TEST_DATABASE_URL)
+# Go (needs Go 1.27+; tests that need PostgreSQL read MUU_TEST_DATABASE_URL)
 go build ./... && go vet ./...
 golangci-lint run ./...
 go test -race ./...

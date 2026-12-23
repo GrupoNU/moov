@@ -9,7 +9,7 @@ import (
 	goimap "github.com/emersion/go-imap/v2"
 )
 
-// This file is the only place where go-imap types are translated into Moov
+// This file is the only place where go-imap types are translated into Muu
 // types and back. Keeping the conversion in one file rather than scattering it
 // through the implementation is what makes an upstream API change a
 // single-file diff.
@@ -19,7 +19,7 @@ func normalizeCap(name string) string {
 	return strings.ToLower(strings.TrimSpace(name))
 }
 
-// capsFromGoIMAP converts go-imap's capability set to Moov's.
+// capsFromGoIMAP converts go-imap's capability set to Muu's.
 func capsFromGoIMAP(set goimap.CapSet) Capabilities {
 	out := make(Capabilities, len(set))
 	for c := range set {
@@ -47,10 +47,10 @@ func rootPoolFromPEM(pem []byte) (*x509.CertPool, error) {
 	return pool, nil
 }
 
-// roleFromAttrs maps SPECIAL-USE mailbox attributes (RFC 6154) to Moov roles.
+// roleFromAttrs maps SPECIAL-USE mailbox attributes (RFC 6154) to Muu roles.
 //
 // \Important (RFC 8457) is deliberately not mapped: it is a per-message hint,
-// not a folder Moov syncs differently, and giving it a role would make the
+// not a folder Muu syncs differently, and giving it a role would make the
 // engine treat a virtual folder as a real one.
 func roleFromAttrs(name string, attrs []goimap.MailboxAttr) MailboxRole {
 	// A map rather than a switch: the SPECIAL-USE attributes are a small open
@@ -129,9 +129,9 @@ func applyStatus(info *MailboxInfo, s *goimap.StatusData) {
 	info.HighestModSeq = ModSeq(s.HighestModSeq)
 }
 
-// systemFlags maps Moov's normalized flag names to the IMAP system flags.
+// systemFlags maps Muu's normalized flag names to the IMAP system flags.
 //
-// Moov stores flags without the backslash and in lowercase because that is
+// Muu stores flags without the backslash and in lowercase because that is
 // what JMAP keywords look like ($seen, $flagged) and what ends up in the
 // store; the backslash form is a wire detail that belongs on this side of the
 // boundary.
@@ -143,9 +143,9 @@ var systemFlags = map[string]goimap.Flag{
 	"draft":    goimap.FlagDraft,
 }
 
-// flagToGoIMAP converts one Moov flag name to its wire form. A name that is
+// flagToGoIMAP converts one Muu flag name to its wire form. A name that is
 // not a known system flag is passed through as a user keyword, which is how
-// label keywords ($MoovL7) reach the server.
+// label keywords ($MuuL7) reach the server.
 func flagToGoIMAP(name string) goimap.Flag {
 	if f, ok := systemFlags[strings.ToLower(name)]; ok {
 		return f
@@ -153,7 +153,7 @@ func flagToGoIMAP(name string) goimap.Flag {
 	return goimap.Flag(name)
 }
 
-// flagsToGoIMAP converts a slice of Moov flag names.
+// flagsToGoIMAP converts a slice of Muu flag names.
 func flagsToGoIMAP(names []string) []goimap.Flag {
 	out := make([]goimap.Flag, 0, len(names))
 	for _, n := range names {
@@ -162,7 +162,7 @@ func flagsToGoIMAP(names []string) []goimap.Flag {
 	return out
 }
 
-// splitFlags separates a message's wire flags into Moov's system flags and its
+// splitFlags separates a message's wire flags into Muu's system flags and its
 // user keywords.
 //
 // \Recent is dropped: RFC 3501 makes it session-scoped and non-persistent, so
@@ -184,13 +184,13 @@ func splitFlags(flags []goimap.Flag) (system, keywords []string) {
 		}
 		// An unknown system flag (\Junk on some servers, \Forwarded) is kept
 		// verbatim as a keyword rather than dropped: it is real state another
-		// client set, and losing it would make Moov's copy lossy.
+		// client set, and losing it would make Muu's copy lossy.
 		keywords = append(keywords, s)
 	}
 	return system, keywords
 }
 
-// uidSetFromUIDs builds a go-imap UID set from Moov UIDs.
+// uidSetFromUIDs builds a go-imap UID set from Muu UIDs.
 func uidSetFromUIDs(uids []UID) goimap.UIDSet {
 	var set goimap.UIDSet
 	for _, u := range uids {
@@ -226,7 +226,7 @@ func uidsFromUIDSet(set goimap.UIDSet, limit int) (uids []UID, truncated bool) {
 
 // maxVanishedUIDs caps the expansion of a VANISHED set. A mailbox where more
 // than this many messages vanished at once is better handled by a full resync
-// than by a list, and the cap keeps a hostile or buggy server from making Moov
+// than by a list, and the cap keeps a hostile or buggy server from making Muu
 // allocate without bound.
 const maxVanishedUIDs = 1 << 20
 

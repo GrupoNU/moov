@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { MOOV_DEFAULT_BRANDING, mergeBranding, type Branding } from "./branding";
+import { MUU_DEFAULT_BRANDING, mergeBranding, type Branding } from "./branding";
 import { BrandingProvider, useBranding } from "./BrandingProvider";
 import { derivePalette } from "./palette";
 import { usePalette } from "./paletteContext";
@@ -84,10 +84,10 @@ describe("BrandingProvider", () => {
     expect(message).toContain("WCAG AA");
   });
 
-  it("stays quiet for Moov's own brand, whose dark lift is the product's own design", () => {
+  it("stays quiet for Muu's own brand, whose dark lift is the product's own design", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     render(
-      <BrandingProvider branding={MOOV_DEFAULT_BRANDING}>
+      <BrandingProvider branding={MUU_DEFAULT_BRANDING}>
         <Probe />
       </BrandingProvider>,
     );

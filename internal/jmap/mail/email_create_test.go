@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/jmap"
-	"github.com/GrupoNU/moov/internal/parser"
+	"github.com/GrupoNU/muu/internal/jmap"
+	"github.com/GrupoNU/muu/internal/parser"
 )
 
 // Email/set create (W3): the handler over a fake creator, proving the RFC
@@ -376,7 +376,7 @@ func TestEmailCreateResolvesMailboxCreationReference(t *testing.T) {
 // GC-6 (canon §4.1.2), the assembly-layer pin: no client — ours or anyone
 // else's — can put a read-receipt request on outgoing mail through the
 // header:{Name} escape hatch. Consumer Gmail refuses MDNs entirely; so does
-// Moov, and the refusal is a policy `forbidden`, not a shape error.
+// Muu, and the refusal is a policy `forbidden`, not a shape error.
 func TestEmailCreateRefusesReadReceiptRequestHeaders(t *testing.T) {
 	for _, header := range []string{
 		"header:Disposition-Notification-To",
@@ -427,7 +427,7 @@ func TestEmailCreateRefusesReadReceiptRequestHeaders(t *testing.T) {
 	f.mailboxes[testAccountID] = []MailboxRow{sampleMailbox(31, "Drafts", "drafts", 0, 0)}
 	deps := f.deps()
 	body := draftCreateBody(EncodeMailboxID(31))
-	body["header:X-Moov-Test"] = "ok"
+	body["header:X-Muu-Test"] = "ok"
 	res, merr := deps.handleEmailSet(callerCtx(), jsonArgs(t, map[string]any{
 		"accountId": testAccountJMAPID(),
 		"create":    map[string]any{"d1": body},

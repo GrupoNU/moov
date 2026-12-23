@@ -7,10 +7,10 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/GrupoNU/moov/internal/branding"
-	"github.com/GrupoNU/moov/internal/jmap"
-	"github.com/GrupoNU/moov/internal/jmap/mail"
-	"github.com/GrupoNU/moov/internal/version"
+	"github.com/GrupoNU/muu/internal/branding"
+	"github.com/GrupoNU/muu/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
+	"github.com/GrupoNU/muu/internal/version"
 )
 
 // The JMAP Session resource (RFC 8620 §2), served DIRECTLY at
@@ -55,7 +55,7 @@ func (s *Server) handleSession(w http.ResponseWriter, r *http.Request) {
 //     read-only retention phase (M1, contract §2.4). That is not a second
 //     meaning for the flag: such an account's credential was re-issued
 //     without SMTP and its submissions are refused, so "the entire account is
-//     read-only" is simply true again. Moov's vendor extension below carries
+//     read-only" is simply true again. Muu's vendor extension below carries
 //     the same fact under a name the PWA can act on without inferring
 //     product behavior from a standards flag.
 func (s *Server) sessionObject(base string, id *Identity) map[string]any {
@@ -83,7 +83,7 @@ func (s *Server) sessionObject(base string, id *Identity) map[string]any {
 		primaryAccounts[jmap.CapSubmission] = id.AccountID
 	}
 	if s.cfg.Prefs {
-		// Moov's vendor preference capability (L3 epic E0). It is advertised
+		// Muu's vendor preference capability (L3 epic E0). It is advertised
 		// in all three places a data capability belongs, mirroring submission
 		// exactly: the server-wide capabilities object, the account's
 		// accountCapabilities, and primaryAccounts.
@@ -109,7 +109,7 @@ func (s *Server) sessionObject(base string, id *Identity) map[string]any {
 		primaryAccounts[jmap.CapPrefs] = id.AccountID
 	}
 	if s.cfg.Triage {
-		// Moov's vendor triage capability (L3 epic E4): snooze and mute. Same
+		// Muu's vendor triage capability (L3 epic E4): snooze and mute. Same
 		// three-place advertisement as preferences, for the same discoverability
 		// reason.
 		capabilities[jmap.CapTriage] = triageCapability()
@@ -207,7 +207,7 @@ func submissionAccountCapability() map[string]any {
 	}
 }
 
-// prefsCapability is the server-wide value of Moov's vendor preference
+// prefsCapability is the server-wide value of Muu's vendor preference
 // capability (L3 epic E0).
 //
 // Unlike the two IETF capabilities, whose session values RFC 8621 §1.3 fixes
@@ -319,7 +319,7 @@ func prefsAccountCapability() map[string]any {
 	}
 }
 
-// triageCapability is the server-wide value of Moov's vendor triage
+// triageCapability is the server-wide value of Muu's vendor triage
 // capability (L3 epic E4).
 //
 // Like the preference capability, it carries what a client cannot discover any
@@ -391,7 +391,7 @@ func sieveAccountCapability(sc *SieveCapability) map[string]any {
 	}
 }
 
-// filtersCapability is the server-wide value of Moov's vendor filter
+// filtersCapability is the server-wide value of Muu's vendor filter
 // capability (E6, GC-4). Like the other vendor capabilities it carries what
 // a client cannot discover otherwise: the schema version of the rule model
 // and the fact that no /changes methods exist on this surface (refresh via

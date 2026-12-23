@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/config"
+	"github.com/GrupoNU/muu/internal/config"
 )
 
 // EventSource endpoint tests (W4a, RFC 8620 §7.3).

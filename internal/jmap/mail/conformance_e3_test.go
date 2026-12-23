@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/jmap/mail"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // RFC conformance for L3 epic E3, cited clause by clause, driven through the
@@ -19,7 +19,7 @@ import (
 // prove the condition SELECTS THE RIGHT MESSAGES. The two failure modes are
 // different and neither test catches the other's.
 //
-// Requires MOOV_TEST_DATABASE_URL; skips cleanly without it.
+// Requires MUU_TEST_DATABASE_URL; skips cleanly without it.
 
 // newE3Fixture seeds an account whose messages differ along every E3 axis, plus
 // a Spam and a Trash folder so the default-exclusion clauses are testable.

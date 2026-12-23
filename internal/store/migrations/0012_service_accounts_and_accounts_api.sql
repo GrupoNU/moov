@@ -1,4 +1,4 @@
--- Moov Mail — migration 0012: service accounts and the per-domain accounts API
+-- Muu — migration 0012: service accounts and the per-domain accounts API
 -- (epic M1 of the accounts API; the wire
 -- contract is docs/specs/L2-accounts-api-contract.md).
 --
@@ -6,14 +6,14 @@
 -- 1. WHAT IS STORED HERE, AND WHAT DELIBERATELY IS NOT
 -- ===========================================================================
 --
--- Dovecot stays the source of truth for MAIL (ADR-001; Moov is a rebuildable
--- cache). This migration stores facts about MOOV'S OWN BEHAVIOUR towards an
+-- Dovecot stays the source of truth for MAIL (ADR-001; Muu is a rebuildable
+-- cache). This migration stores facts about MUU'S OWN BEHAVIOUR towards an
 -- account — "sending is locked", "this account is suspended by an API
--- caller", "the purge started at T" — and mirrors of Mailcow settings Moov
+-- caller", "the purge started at T" — and mirrors of Mailcow settings Muu
 -- itself wrote (the name, the quota, the limits). None of it describes mailbox
 -- content, and every column on `accounts` has a default so the rows that
 -- predate this migration are valid without a backfill: an account provisioned
--- by `moovctl account add` is simply "active, not read-only, not suspended".
+-- by `muuctl account add` is simply "active, not read-only, not suspended".
 --
 -- ===========================================================================
 -- 2. THE ACCOUNT FACTS (contract §2.3/§2.4, deviation D3)
@@ -30,12 +30,12 @@
 -- supervisor and makes the authenticator refuse the next request — no second
 -- gate had to be taught about the new facts.
 --
--- `mailcow_app_password_id` is the id of the app password Moov minted for the
+-- `mailcow_app_password_id` is the id of the app password Muu minted for the
 -- account. Until now provisioning REPORTED it and forgot it; the read-only
 -- transition needs it to delete the old credential after re-issuing one
 -- without SMTP (contract §2.4, F0 answer P3). NULL for accounts provisioned
--- with a hand-made app password (`moovctl account add -app-password`), which
--- Moov never could revoke.
+-- with a hand-made app password (`muuctl account add -app-password`), which
+-- Muu never could revoke.
 --
 -- ===========================================================================
 -- 3. SERVICE ACCOUNTS (contract §2.1)
@@ -48,7 +48,7 @@
 -- (unique index), which is what makes authentication one indexed read.
 --
 -- One domain per key is the security boundary of the whole API (contract §4):
--- Mailcow does not scope its own key by domain, so Moov checks the address's
+-- Mailcow does not scope its own key by domain, so Muu checks the address's
 -- domain against this column BEFORE any Mailcow call.
 --
 -- ===========================================================================
@@ -82,7 +82,7 @@ ALTER TABLE accounts
     ADD COLUMN IF NOT EXISTS suspended_at              timestamptz,
     ADD COLUMN IF NOT EXISTS deleting_since            timestamptz,
     ADD COLUMN IF NOT EXISTS last_access_at            timestamptz,
-    -- Mirrors of what Moov wrote to Mailcow, and the Moov-enforced limits.
+    -- Mirrors of what Muu wrote to Mailcow, and the Muu-enforced limits.
     -- 0 / NULL means "not managed through the accounts API": the resource
     -- then reports the installation defaults.
     ADD COLUMN IF NOT EXISTS quota_mb                  integer     NOT NULL DEFAULT 0,
@@ -98,7 +98,7 @@ COMMENT ON COLUMN accounts.suspended IS
 COMMENT ON COLUMN accounts.deleting_since IS
     'Set by DELETE /admin/accounts; the row disappears when the background purge finishes.';
 COMMENT ON COLUMN accounts.mailcow_app_password_id IS
-    'Mailcow row id of the app password Moov minted, so a later re-issue can delete it. NULL when Moov did not mint it.';
+    'Mailcow row id of the app password Muu minted, so a later re-issue can delete it. NULL when Muu did not mint it.';
 
 -- +goose StatementEnd
 

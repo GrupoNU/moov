@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The E6 ledgers (migration 0010) against a real PostgreSQL: the id survives
@@ -18,7 +18,7 @@ func TestSieveScriptLedgerSyncAndRename(t *testing.T) {
 	ctx := context.Background()
 	acct := newAccount(t, s)
 
-	rows, err := s.SyncSieveScripts(ctx, acct.ID, []string{"moov", "sogo"})
+	rows, err := s.SyncSieveScripts(ctx, acct.ID, []string{"muu", "sogo"})
 	if err != nil {
 		t.Fatalf("SyncSieveScripts: %v", err)
 	}
@@ -29,25 +29,25 @@ func TestSieveScriptLedgerSyncAndRename(t *testing.T) {
 	for _, r := range rows {
 		byName[r.Name] = r
 	}
-	moovID := byName["moov"].ID
+	muuID := byName["muu"].ID
 
 	// A second sync with the same names mints nothing new.
-	rows, err = s.SyncSieveScripts(ctx, acct.ID, []string{"moov", "sogo"})
+	rows, err = s.SyncSieveScripts(ctx, acct.ID, []string{"muu", "sogo"})
 	if err != nil || len(rows) != 2 {
 		t.Fatalf("resync: rows=%d err=%v", len(rows), err)
 	}
 	for _, r := range rows {
-		if r.Name == "moov" && r.ID != moovID {
-			t.Errorf("resync changed the id of %q: %d -> %d", r.Name, moovID, r.ID)
+		if r.Name == "muu" && r.ID != muuID {
+			t.Errorf("resync changed the id of %q: %d -> %d", r.Name, muuID, r.ID)
 		}
 	}
 
 	// RFC 9661 §2.1: "id: Id (immutable; server-set)". The rename moves the
 	// name; the id stays.
-	if err := s.RenameSieveScript(ctx, acct.ID, moovID, "renamed"); err != nil {
+	if err := s.RenameSieveScript(ctx, acct.ID, muuID, "renamed"); err != nil {
 		t.Fatalf("RenameSieveScript: %v", err)
 	}
-	got, err := s.GetSieveScript(ctx, acct.ID, moovID)
+	got, err := s.GetSieveScript(ctx, acct.ID, muuID)
 	if err != nil {
 		t.Fatalf("GetSieveScript: %v", err)
 	}
@@ -60,8 +60,8 @@ func TestSieveScriptLedgerSyncAndRename(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SyncSieveScripts prune: %v", err)
 	}
-	if len(rows) != 1 || rows[0].ID != moovID {
-		t.Errorf("after prune rows = %+v, want just id %d", rows, moovID)
+	if len(rows) != 1 || rows[0].ID != muuID {
+		t.Errorf("after prune rows = %+v, want just id %d", rows, muuID)
 	}
 
 	// The count term of the state cursor fell with the prune; the watermark
@@ -80,7 +80,7 @@ func TestSieveScriptSHATouchesOnlyOnChange(t *testing.T) {
 	ctx := context.Background()
 	acct := newAccount(t, s)
 
-	row, err := s.UpsertSieveScript(ctx, acct.ID, "moov")
+	row, err := s.UpsertSieveScript(ctx, acct.ID, "muu")
 	if err != nil {
 		t.Fatalf("UpsertSieveScript: %v", err)
 	}

@@ -6,8 +6,8 @@ import (
 )
 
 // lockoutTable is the failed-attempt limiter of arbitration J-A1. It exists
-// for one hard operational reason (ADR §4): every Basic-auth validation Moov
-// forwards to Dovecot originates, from Mailcow's perspective, at MOOV's
+// for one hard operational reason (ADR §4): every Basic-auth validation Muu
+// forwards to Dovecot originates, from Mailcow's perspective, at MUU's
 // container IP. Enough forwarded failures and Mailcow's netfilter bans that
 // IP — taking down JMAP for every user at once. So failures are throttled
 // BEFORE they reach Dovecot, at two scopes:
@@ -16,7 +16,7 @@ import (
 //     for min(base·2^(n-1), max); a success clears it. This stops a
 //     misconfigured client or a targeted guesser without punishing anyone
 //     else. The client IP is the real one only when the proxy in front is
-//     listed in MOOV_TRUSTED_PROXIES (clientip.go); otherwise every client
+//     listed in MUU_TRUSTED_PROXIES (clientip.go); otherwise every client
 //     shares the proxy's IP and the key degenerates to per-account — tighter
 //     against guessing, but one stranger can then lock an account for all.
 //   - Globally: a token bucket of upstream login FAILURES. Per-pair lockout

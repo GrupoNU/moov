@@ -5,11 +5,11 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { BrandingProvider } from "../branding/BrandingProvider";
-import { MOOV_DEFAULT_BRANDING, mergeBranding, type Branding } from "../branding/branding";
+import { MUU_DEFAULT_BRANDING, mergeBranding, type Branding } from "../branding/branding";
 import { I18nProvider } from "../i18n/I18nProvider";
 import { en } from "../i18n/strings";
 import { LegalFooter } from "./LegalFooter";
-import { MOOV_LICENSE_URL, MOOV_REPO_URL, MOOV_SOURCE_URL, sourceUrlForCommit } from "./legalLinks";
+import { MUU_LICENSE_URL, MUU_REPO_URL, MUU_SOURCE_URL, sourceUrlForCommit } from "./legalLinks";
 
 /**
  * The legal footer.
@@ -17,17 +17,17 @@ import { MOOV_LICENSE_URL, MOOV_REPO_URL, MOOV_SOURCE_URL, sourceUrlForCommit } 
  * The three fixed links are a LICENSE obligation (AGPL-3.0 §13), so the tests
  * that matter most here are the ones asserting a brand cannot make them
  * disappear — a passing "renders on the default brand" would say nothing about
- * the case the clause exists for, which is a customer who rebranded Moov.
+ * the case the clause exists for, which is a customer who rebranded Muu.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
 const css = (): string => readFileSync(resolve(here, "LegalFooter.module.css"), "utf8");
 
 function brand(overrides: Partial<Branding> = {}): Branding {
-  return { ...MOOV_DEFAULT_BRANDING, name: "ACME Mail", isDefault: false, ...overrides };
+  return { ...MUU_DEFAULT_BRANDING, name: "ACME Mail", isDefault: false, ...overrides };
 }
 
-function renderFooter(branding: Branding = MOOV_DEFAULT_BRANDING) {
+function renderFooter(branding: Branding = MUU_DEFAULT_BRANDING) {
   return render(
     <I18nProvider locale="en">
       <BrandingProvider branding={branding}>
@@ -38,17 +38,17 @@ function renderFooter(branding: Branding = MOOV_DEFAULT_BRANDING) {
 }
 
 describe("the source offer (AGPL-3.0 §13)", () => {
-  it("shows attribution, source and license on Moov's own brand", () => {
+  it("shows attribution, source and license on Muu's own brand", () => {
     renderFooter();
 
     expect(screen.getByRole("link", { name: en["legal.poweredBy"] })).toHaveAttribute(
       "href",
-      MOOV_REPO_URL,
+      MUU_REPO_URL,
     );
     expect(screen.getByRole("link", { name: en["legal.sourceCode"] })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: en["legal.license"] })).toHaveAttribute(
       "href",
-      MOOV_LICENSE_URL,
+      MUU_LICENSE_URL,
     );
   });
 
@@ -76,44 +76,44 @@ describe("the source offer (AGPL-3.0 §13)", () => {
 
     const link = screen.getByRole("link", { name: en["legal.sourceCode"] });
     const href = link.getAttribute("href") ?? "";
-    // `__MOOV_COMMIT__` is inlined by Vite; under Vitest it is whatever the
+    // `__MUU_COMMIT__` is inlined by Vite; under Vitest it is whatever the
     // same config produced, so the assertion is on the SHAPE rather than on a
     // literal hash that would change with every commit.
     expect(
-      href === MOOV_SOURCE_URL || href.startsWith(`${MOOV_SOURCE_URL}/tree/`),
+      href === MUU_SOURCE_URL || href.startsWith(`${MUU_SOURCE_URL}/tree/`),
       `source link ${href}`,
     ).toBe(true);
-    expect(href.slice(`${MOOV_SOURCE_URL}/tree/`.length)).toMatch(/^([0-9a-f]{7,40})?$/);
+    expect(href.slice(`${MUU_SOURCE_URL}/tree/`.length)).toMatch(/^([0-9a-f]{7,40})?$/);
     // The commit is evidence, and evidence has to be readable: it rides in the
     // title, not in the link text.
     expect(link.getAttribute("title")).toMatch(/^Build /);
   });
 
   it("builds a tree URL for a commit and falls back to the repo for anything else", () => {
-    expect(sourceUrlForCommit("a1b2c3d")).toBe(`${MOOV_SOURCE_URL}/tree/a1b2c3d`);
-    expect(sourceUrlForCommit("  a1b2c3d4e5  ")).toBe(`${MOOV_SOURCE_URL}/tree/a1b2c3d4e5`);
+    expect(sourceUrlForCommit("a1b2c3d")).toBe(`${MUU_SOURCE_URL}/tree/a1b2c3d`);
+    expect(sourceUrlForCommit("  a1b2c3d4e5  ")).toBe(`${MUU_SOURCE_URL}/tree/a1b2c3d4e5`);
     // A source tarball built outside a checkout: a /tree/dev link would 404,
     // and a 404 is a worse offer than the repository root.
-    expect(sourceUrlForCommit("dev")).toBe(MOOV_SOURCE_URL);
-    expect(sourceUrlForCommit("")).toBe(MOOV_SOURCE_URL);
+    expect(sourceUrlForCommit("dev")).toBe(MUU_SOURCE_URL);
+    expect(sourceUrlForCommit("")).toBe(MUU_SOURCE_URL);
     // Nothing that is not a git object name reaches the URL path.
-    expect(sourceUrlForCommit("../../evil")).toBe(MOOV_SOURCE_URL);
+    expect(sourceUrlForCommit("../../evil")).toBe(MUU_SOURCE_URL);
   });
 
-  it("offers a fork's own source when the build names it (MOOV_SOURCE_URL)", () => {
-    // An operator running a modified Moov owes users THEIR source, not ours:
+  it("offers a fork's own source when the build names it (MUU_SOURCE_URL)", () => {
+    // An operator running a modified Muu owes users THEIR source, not ours:
     // the base comes from the build, and the commit still pins the revision.
-    const fork = "https://git.example.org/acme/moov";
+    const fork = "https://git.example.org/acme/muu";
     expect(sourceUrlForCommit("a1b2c3d", fork)).toBe(`${fork}/tree/a1b2c3d`);
     expect(sourceUrlForCommit("dev", fork)).toBe(fork);
   });
 
-  it("defaults the source to the upstream repository, the attribution always to Moov", () => {
+  it("defaults the source to the upstream repository, the attribution always to Muu", () => {
     // Under Vitest the define comes from the same vite.config.ts with no
-    // MOOV_SOURCE_URL set, which is the default a plain build gets.
-    expect(MOOV_SOURCE_URL).toBe("https://github.com/GrupoNU/moov");
-    expect(MOOV_REPO_URL).toBe("https://github.com/GrupoNU/moov");
-    expect(MOOV_LICENSE_URL).toBe(`${MOOV_SOURCE_URL}/blob/main/LICENSE`);
+    // MUU_SOURCE_URL set, which is the default a plain build gets.
+    expect(MUU_SOURCE_URL).toBe("https://github.com/GrupoNU/muu");
+    expect(MUU_REPO_URL).toBe("https://github.com/GrupoNU/muu");
+    expect(MUU_LICENSE_URL).toBe(`${MUU_SOURCE_URL}/blob/main/LICENSE`);
   });
 
   it("opens every external link without handing over window.opener", () => {

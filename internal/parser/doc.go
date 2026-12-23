@@ -1,4 +1,4 @@
-// Package parser turns raw RFC 5322 bytes into Moov's canonical message form.
+// Package parser turns raw RFC 5322 bytes into Muu's canonical message form.
 //
 // # Contract
 //

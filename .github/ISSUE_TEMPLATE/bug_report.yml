@@ -10,10 +10,10 @@ body:
 
         **Security issues do not belong here.** If this is a vulnerability,
         report it privately through
-        [GitHub Security Advisories](https://github.com/GrupoNU/moov/security/advisories)
-        instead — see [SECURITY.md](https://github.com/GrupoNU/moov/blob/main/SECURITY.md).
+        [GitHub Security Advisories](https://github.com/GrupoNU/muu/security/advisories)
+        instead — see [SECURITY.md](https://github.com/GrupoNU/muu/blob/main/SECURITY.md).
 
-        Note that Moov is **pre-alpha**: the sync engine is under construction
+        Note that Muu is **pre-alpha**: the sync engine is under construction
         and there is no usable release yet.
 
   - type: checkboxes
@@ -68,7 +68,7 @@ body:
         - blob store (internal/blob)
         - search index (internal/index)
         - credentials / crypto (internal/crypto)
-        - daemon / configuration (cmd/moovd)
+        - daemon / configuration (cmd/muud)
         - build, CI or tooling
         - documentation
         - not sure
@@ -78,8 +78,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Moov version
-      description: Output of `moovd -version`, or the commit you built from.
+      label: Muu version
+      description: Output of `muud -version`, or the commit you built from.
       placeholder: "dev (commit a1b2c3d4)"
     validations:
       required: true

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Tests for the store API, against a real PostgreSQL 17.
@@ -318,7 +318,7 @@ func TestInsertMessagesAndReadBack(t *testing.T) {
 			State: store.MessageState{
 				AccountID: acct.ID, MailboxID: mbox.ID,
 				UID: 1, UIDValidity: 1, Flags: store.FlagSeen,
-				Keywords: []string{"$MoovL1"}, ModSeqSeen: 100,
+				Keywords: []string{"$MuuL1"}, ModSeqSeen: 100,
 			},
 		},
 		{
@@ -365,8 +365,8 @@ func TestInsertMessagesAndReadBack(t *testing.T) {
 	if !st.Flags.Has(store.FlagSeen) {
 		t.Errorf("flags = %s, want \\Seen", st.Flags)
 	}
-	if len(st.Keywords) != 1 || st.Keywords[0] != "$MoovL1" {
-		t.Errorf("keywords = %v, want [$MoovL1]", st.Keywords)
+	if len(st.Keywords) != 1 || st.Keywords[0] != "$MuuL1" {
+		t.Errorf("keywords = %v, want [$MuuL1]", st.Keywords)
 	}
 
 	byUID, err := s.GetMessageStateByUID(ctx, mbox.ID, 1, 2)
@@ -440,7 +440,7 @@ func TestUpdateFlagsDoesNotRewriteMessageRow(t *testing.T) {
 		if err := s.UpdateFlags(ctx, []store.FlagUpdate{{
 			MessageID:  id,
 			Flags:      store.FlagSeen | store.FlagFlagged,
-			Keywords:   []string{"$MoovL2"},
+			Keywords:   []string{"$MuuL2"},
 			ModSeqSeen: int64(200 + i),
 		}}); err != nil {
 			t.Fatalf("UpdateFlags: %v", err)
@@ -837,7 +837,7 @@ func isNotFound(err error) bool {
 //
 // # The defect
 //
-// moov_sync_lag_seconds was computed from sync_log.last_success_at, which only
+// muu_sync_lag_seconds was computed from sync_log.last_success_at, which only
 // the INITIAL sync and the watcher's connection handshake ever write. The
 // engine's steady state — every incremental pass the watcher runs — advances
 // mailboxes.last_synced_at instead. So the gauge stopped moving the moment an

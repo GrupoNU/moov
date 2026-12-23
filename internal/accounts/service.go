@@ -9,9 +9,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/mailcow"
-	"github.com/GrupoNU/moov/internal/provision"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/mailcow"
+	"github.com/GrupoNU/muu/internal/provision"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // MailcowAPI is the slice of internal/mailcow this service uses.
@@ -52,7 +52,7 @@ type Store interface {
 
 // Provisioner is the slice of internal/provision this service uses. It is the
 // EXISTING flow, not a fork of it: a mailbox created here is provisioned by
-// exactly the same code path as "moovctl account add", which is what keeps
+// exactly the same code path as "muuctl account add", which is what keeps
 // one credential story in the product (ADR §4).
 type Provisioner interface {
 	Provision(ctx context.Context, req provision.Request) (provision.Result, error)
@@ -69,7 +69,7 @@ type Provisioner interface {
 //
 // It is the seam suspension and deletion need and M2 extends: the accounts
 // API must be able to say "this mailbox is done" without knowing what kinds
-// of session exist. cmd/moovd implements it over the two artifacts that exist
+// of session exist. cmd/muud implements it over the two artifacts that exist
 // today - the authenticator's credential cache and the scoped tokens - and M2
 // adds delegated sessions by calling RevokeDelegatedSessions inside that same
 // implementation, one line, with nothing here to change.
@@ -86,7 +86,7 @@ type SessionRevoker interface {
 // enough to state here rather than only at the call site. The engine discovers
 // accounts on its own schedule (sync.DefaultDiscoveryInterval), which is what
 // guarantees a provisioned mailbox is eventually supervised — including one
-// created by moovctl, by a second daemon, by an operator's SQL, or by a create
+// created by muuctl, by a second daemon, by an operator's SQL, or by a create
 // whose caller died before it could nudge anything. This seam only removes the
 // wait in the common case, where a person is watching the spinner the 201
 // started.
@@ -111,7 +111,7 @@ type Observer interface {
 // Config is the non-secret configuration of a Service.
 type Config struct {
 	// MaxQuotaMB is the installation's ceiling for quotaMB
-	// (MOOV_ACCOUNTS_MAX_QUOTA_MB). Zero means DefaultMaxQuotaMB.
+	// (MUU_ACCOUNTS_MAX_QUOTA_MB). Zero means DefaultMaxQuotaMB.
 	MaxQuotaMB int
 
 	// Now is the clock, injectable so the state machine's timestamps are
@@ -226,7 +226,7 @@ type Call struct {
 //
 // The domain is necessary and NOT sufficient (security audit 2026-12-15,
 // AUTHZ-6): the account must also be one the API manages - created by it, or
-// handed to it by an operator (`moovctl account manage`). A domain can host
+// handed to it by an operator (`muuctl account manage`). A domain can host
 // people's mailboxes next to a portal's, and a key for that domain must not be
 // able to export, suspend or delete them.
 //
@@ -259,7 +259,7 @@ func inDomain(actor Actor, address string) bool {
 // audit writes one line to the store and one to the log (contract §2.4).
 //
 // A failure to write the audit row is logged and does NOT fail the operation
-// it describes: the write already happened in Mailcow and in Moov, and
+// it describes: the write already happened in Mailcow and in Muu, and
 // answering 500 to a caller whose mailbox was in fact created would send it
 // into a retry loop against a state that is already correct. The log line is
 // the fallback record, and it carries everything the row would have.
@@ -296,7 +296,7 @@ func (s *Service) finish(ctx context.Context, c Call, action, address string, er
 
 // randomPassword produces the mailbox password the create path DISCARDS.
 //
-// Nobody is meant to log in with it: Moov authenticates with the scoped app
+// Nobody is meant to log in with it: Muu authenticates with the scoped app
 // password it mints next, and this one exists only because Mailcow requires a
 // password to create a mailbox. It is 32 bytes of entropy, with a suffix that
 // satisfies Mailcow's complexity policy whatever the encoding happened to
@@ -323,7 +323,7 @@ func classifyMailcow(summary string, err error) error {
 		return upstreamRefused(summary, err)
 	case errors.Is(err, mailcow.ErrUnauthorized), errors.Is(err, mailcow.ErrIPDenied):
 		// A key problem is an OPERATOR problem and it is not transient: 502
-		// with Moov's own summary, and the real cause in the log - never on
+		// with Muu's own summary, and the real cause in the log - never on
 		// the wire, where it would describe our key.
 		return upstreamRefused(summary, err)
 	default:

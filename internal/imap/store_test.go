@@ -10,7 +10,7 @@ import (
 
 // The conditional-STORE conflict logic is the one place in this package where
 // a bug corrupts data instead of merely failing: a rejected write that reads as
-// success leaves Moov's flag state permanently diverged from Dovecot's, and it
+// success leaves Muu's flag state permanently diverged from Dovecot's, and it
 // only happens under concurrent modification, so it does not show up in
 // ordinary use (S2 H6). These tests exercise that decision directly.
 //

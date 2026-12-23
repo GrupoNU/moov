@@ -8,7 +8,7 @@ import { createContext, useContext } from "react";
  * Through the brand-admin panel (L2-brand-admin §5) the brand becomes
  * EDITABLE from inside the running app, which it never was before: until now
  * the document was fetched once at boot and could only change by an operator
- * running `moovctl` and the user reloading. An administrator who picks a new
+ * running `muuctl` and the user reloading. An administrator who picks a new
  * primary and then keeps looking at the old accent has no way to tell whether
  * the save landed, and "reload the page to see it" is the sentence this whole
  * epic exists to avoid.

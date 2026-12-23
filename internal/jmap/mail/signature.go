@@ -8,7 +8,7 @@ import (
 	"golang.org/x/net/html/atom"
 )
 
-// HTML signature sanitization — the one place in Moov where untrusted HTML is
+// HTML signature sanitization — the one place in Muu where untrusted HTML is
 // cleaned on the way IN rather than on the way out.
 //
 // # Why this inverts parser.SanitizeHook's rule
@@ -17,12 +17,12 @@ import (
 // the store keeps what the sender sent, and sanitization happens per render,
 // "so a sanitizer bug discovered later could not be fixed by re-rendering,
 // only by re-fetching every message". That reasoning is about RECEIVED mail —
-// bytes Moov did not author, holds a canonical copy of, and only ever
+// bytes Muu did not author, holds a canonical copy of, and only ever
 // displays.
 //
 // htmlSignature is the opposite case on every axis:
 //
-//  1. It is CONTENT MOOV TRANSMITS. RFC 8621 §6 says a client "SHOULD insert"
+//  1. It is CONTENT MUU TRANSMITS. RFC 8621 §6 says a client "SHOULD insert"
 //     it into new HTML messages; whatever ends up in the outgoing body is
 //     signed by our DKIM key and carries our domain's reputation. There is no
 //     "render" step to attach the policy to — once the message is assembled

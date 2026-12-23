@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The defensive reconciler (L2 §2.5).
@@ -37,7 +37,7 @@ import (
 //
 // # What counts as a divergence
 //
-// Three server counters are compared against what Moov stored at its last pass:
+// Three server counters are compared against what Muu stored at its last pass:
 // UIDNEXT (a message arrived), MESSAGES (a message arrived or was expunged),
 // and HIGHESTMODSEQ (anything at all changed, including a pure flag toggle that
 // moves neither of the other two — S2 T4). Any of the three moving means an
@@ -88,7 +88,7 @@ type ReconcileResult struct {
 	Elapsed time.Duration
 }
 
-// Divergence is one mailbox whose server state did not match Moov's.
+// Divergence is one mailbox whose server state did not match Muu's.
 type Divergence struct {
 	Mailbox string
 
@@ -223,7 +223,7 @@ func (w *PushWatcher) Reconcile(
 
 		reason, diverged := compareMailboxState(row, info)
 
-		// The counters above compare what the server says now against what Moov
+		// The counters above compare what the server says now against what Muu
 		// RECORDED at its last pass. That catches a missed event, but not a
 		// pass that recorded a cursor without storing the messages behind it —
 		// which is exactly what an interrupted write, or a bug in this engine,
@@ -364,7 +364,7 @@ func (w *PushWatcher) Reconcile(
 // # The defect
 //
 // One production account had 24,147 messages in INBOX on Dovecot and 24,146
-// in Moov. Exactly one UID was missing — 23840, from five weeks earlier — and
+// in Muu. Exactly one UID was missing — 23840, from five weeks earlier — and
 // it was absent from message_state entirely: some one-off failure had dropped
 // it. The reconciler found the count mismatch on every sweep, ran an
 // incremental pass, and reported `repaired=1`. Overnight it did this 906 times
@@ -892,7 +892,7 @@ func (r ReconcileResult) needsDiscovery() bool {
 }
 
 // compareMailboxState reports whether the server's counters differ from what
-// Moov stored, and in what way.
+// Muu stored, and in what way.
 //
 // # Why the comparison is "differs", not "is greater"
 //

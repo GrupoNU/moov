@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // Quota (RFC 9425) — read live from Dovecot over IMAP (GETQUOTAROOT INBOX),

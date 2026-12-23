@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
+	"github.com/GrupoNU/muu/internal/imap"
 )
 
 // W3's extension to the fake server: APPEND. Same rationale as the W1/W2

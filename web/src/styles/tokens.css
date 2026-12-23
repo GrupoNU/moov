@@ -1,5 +1,5 @@
 /*
- * Moov design tokens (arbitration W-A2 of L2-pwa §3).
+ * Muu design tokens (arbitration W-A2 of L2-pwa §3).
  *
  * THE RULE THIS FILE EXISTS TO ENFORCE: no component anywhere in the app names
  * a colour, a logo or a product name. Everything reads a token. That is cheap
@@ -24,7 +24,7 @@
  *      derivePalette() (src/branding/palette.ts) moves the primary's
  *      lightness in OKLCH until every accent reads at WCAG AA on both
  *      surfaces of each theme, and a test sweeps hundreds of inputs to prove
- *      it. The defaults below ARE its output for Moov's own primary, pinned
+ *      it. The defaults below ARE its output for Muu's own primary, pinned
  *      by branding.test.ts.
  *
  *      Why one seed PER THEME rather than one --color-accent written from
@@ -55,7 +55,7 @@
   /* ---------------------------------------------------------------------
    * Layer 1 — brand seeds.
    *
-   * The values here are Moov's own, and they are REAL defaults, not
+   * The values here are Muu's own, and they are REAL defaults, not
    * placeholders: most installations never configure a brand, so this is the
    * palette most people will see. applyBranding() overwrites these
    * properties (and only these) when a customer has a brand.

@@ -28,8 +28,8 @@ describe("the web app manifest", () => {
 
   it("is valid JSON with the fields an install prompt requires", () => {
     // Chromium refuses to offer installation without all of these.
-    expect(manifest.name).toBe("Moov Mail");
-    expect(manifest.short_name).toBe("Moov");
+    expect(manifest.name).toBe("Muu");
+    expect(manifest.short_name).toBe("Muu");
     expect(manifest.start_url).toBe("/");
     expect(manifest.display).toBe("standalone");
     expect(manifest.background_color).toBe("#f6f7fb");
@@ -120,7 +120,7 @@ describe("the app shell's brand-resolved links", () => {
      * server, which answers them per Host header.
      *
      * A regression here is invisible in development (an unbranded host serves
-     * Moov's own bytes either way) and only shows up as a customer installing
+     * Muu's own bytes either way) and only shows up as a customer installing
      * an app with somebody else's icon.
      */
     expect(indexHtml).toContain('href="/branding/manifest.webmanifest"');
@@ -137,7 +137,7 @@ describe("the app shell's brand-resolved links", () => {
   });
 
   it("keeps the static originals on disk as the server's embedded defaults", () => {
-    // moovd embeds these and serves them for an unbranded host; a Go test pins
+    // muud embeds these and serves them for an unbranded host; a Go test pins
     // byte-equality against exactly these paths. Deleting them because the
     // shell stopped linking them would break the unbranded install.
     expect(() => readPublic("manifest.webmanifest")).not.toThrow();
@@ -227,12 +227,12 @@ describe("the offline page", () => {
 
   it("says what is wrong in both of the app's languages", () => {
     expect(html).toContain("Estás sin conexión");
-    expect(html).toContain("Moov needs a connection until offline mode lands.");
+    expect(html).toContain("Muu needs a connection until offline mode lands.");
   });
 
   it("carries the same pre-paint theme script as the app shell", () => {
     // Without it, a dark-mode user gets a white flash on the one screen that
     // appears when things are already going wrong.
-    expect(html).toContain("moov.theme.v1");
+    expect(html).toContain("muu.theme.v1");
   });
 });

@@ -18,7 +18,7 @@ import (
 //	jmap: method failed with serverFail ... method: FilterRule/get ...
 //	connecting managesieve for account 2: sieve: sieve: authentication failed
 //
-// The cause was a Mailcow app password registered with `moovctl account add
+// The cause was a Mailcow app password registered with `muuctl account add
 // -app-password` that had been created by hand WITHOUT sieve_access: Mailcow's
 // app-password check denies a right password for a service its row does not
 // grant (functions.auth.inc.php: `$row[$key] != '1'` => denied). IMAP kept

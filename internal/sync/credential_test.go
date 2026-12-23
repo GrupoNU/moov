@@ -3,8 +3,8 @@ package sync
 import (
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/credcheck"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/credcheck"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Which diagnosed credential states the engine still adopts (credential

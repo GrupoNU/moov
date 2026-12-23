@@ -42,7 +42,7 @@ import {
  * A server without it leaves `isAvailable` false, the app runs on
  * {@link DEFAULT_PREFS}, and the settings screen says the preferences cannot
  * be saved — which is honest (P4) and is also what makes this PWA safe to
- * point at an older moovd during a deploy.
+ * point at an older muud during a deploy.
  *
  * # The status the UI actually needs
  *
@@ -63,7 +63,7 @@ export interface PrefsContextValue {
    *
    * Detected from the RAW response by `fetchPrefs`, because `parsePrefs` fills
    * every absent key with a default and destroys the evidence. What it gates:
-   * a control whose save an older moovd would refuse with `unknownProperty`,
+   * a control whose save an older muud would refuse with `unknownProperty`,
    * silently reverting on reload. False during the load, which is correct — a
    * control must not appear enabled before we know it works.
    */

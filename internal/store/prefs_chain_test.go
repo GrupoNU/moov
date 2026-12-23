@@ -673,7 +673,7 @@ func TestEncodePrefsStampsTheCurrentVersion(t *testing.T) {
 func TestDefaultPrefsMatchTheSignedDecisions(t *testing.T) {
 	d := DefaultPrefs()
 
-	// D-3 (signed 2026-08-30): Moov diverges from Gmail's off-default.
+	// D-3 (signed 2026-08-30): Muu diverges from Gmail's off-default.
 	if !d.KeyboardShortcuts {
 		t.Error("keyboardShortcuts must default ON — decision D-3, a registered divergence from Gmail")
 	}

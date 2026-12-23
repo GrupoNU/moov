@@ -1,7 +1,7 @@
 // Command thirdpartylicenses collects the license texts of every Go module
 // linked into the given packages, for shipping next to the binaries.
 //
-// The moov image redistributes compiled third-party code, and most of those
+// The muu image redistributes compiled third-party code, and most of those
 // licenses (BSD, MIT, Apache-2.0) require their notice to travel with the
 // binary. This tool asks the toolchain which modules are ACTUALLY linked
 // (`go list -deps` over the main packages, for the target GOOS/GOARCH) rather
@@ -120,7 +120,7 @@ func copyFile(src, dst string) error {
 func collect(vendorDir, goroot, goVersion string, mods []module, outDir string) error {
 	var missing []string
 	var index strings.Builder
-	index.WriteString("# Go modules linked into the moov image's binaries, with the\n")
+	index.WriteString("# Go modules linked into the muu image's binaries, with the\n")
 	index.WriteString("# license files shipped next to this file (one directory per module).\n")
 
 	for _, m := range mods {

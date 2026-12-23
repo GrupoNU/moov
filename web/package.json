@@ -1,9 +1,9 @@
 {
-  "name": "@moov/web",
+  "name": "@muu/web",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Moov Mail — the progressive web app (L2-pwa, epic P1)",
+  "description": "Muu — the progressive web app (L2-pwa, epic P1)",
   "license": "AGPL-3.0-or-later",
   "engines": {
     "node": ">=20.19"

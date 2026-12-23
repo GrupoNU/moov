@@ -1,4 +1,4 @@
-// Command gen deterministically emits the Moov pathological MIME corpus.
+// Command gen deterministically emits the Muu pathological MIME corpus.
 //
 // Every .eml file under testdata/mime-corpus/ is produced by this program.
 // The generated files ARE committed to the repository (they are the stable

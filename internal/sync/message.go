@@ -7,8 +7,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/GrupoNU/moov/internal/parser"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/parser"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // previewLength is how much body text the message list shows. Long enough for

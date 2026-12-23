@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 /**
  * The app shell's Content-Security-Policy (audit 2026-12-15, CONT-1 /
  * INFRA-4), pinned where it is actually defined: the Caddyfiles — the generic
- * `deploy/Caddyfile` baked into the moov-web release image, plus any private
+ * `deploy/Caddyfile` baked into the muu-web release image, plus any private
  * deployment overlay in the checkout (`deploy/<name>/Caddyfile*`, git-ignored).
  * They must all carry the same policy, so every assertion below runs against each.
  *

@@ -12,7 +12,7 @@ import (
 // AUTHZ-5: the Basic path (and the token path that resolves by id) consulted
 // the store on every request but only refused `disabled`. A suspended or
 // deleting account kept being served from the credential cache — and from
-// Moov's own store, without ever touching Dovecot — until the cache TTL ran
+// Muu's own store, without ever touching Dovecot — until the cache TTL ran
 // out, whenever the suspend's cache eviction did not happen.
 func TestBasicRefusesSuspendedAndDeletingAccountsEvenFromCache(t *testing.T) {
 	t.Parallel()

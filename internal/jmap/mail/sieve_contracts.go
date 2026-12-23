@@ -22,7 +22,7 @@ var (
 	// ErrSieveManaged marks an operation on the server-managed script that
 	// RFC 9661 §4 forbids (update/destroy of the script materializing the
 	// VacationResponse): mapped to a forbidden SetError.
-	ErrSieveManaged = errors.New("mail: the moov script is server-managed")
+	ErrSieveManaged = errors.New("mail: the muu script is server-managed")
 
 	// ErrForwardingInUse refuses destroying a forwarding address the current
 	// script still redirects to.
@@ -107,7 +107,7 @@ type SieveStore interface {
 	// store so the returned BlobIDs resolve at the download route.
 	ListScripts(ctx context.Context, accountID int64) ([]SieveScriptInfo, error)
 
-	// ManagedScriptID resolves the ledger id of the Moov-managed script, ok
+	// ManagedScriptID resolves the ledger id of the Muu-managed script, ok
 	// false when it does not exist yet. The handlers use it to enforce the
 	// RFC 9661 §4 protection.
 	ManagedScriptID(ctx context.Context, accountID int64) (int64, bool, error)
@@ -204,7 +204,7 @@ type FilterConfig struct {
 	Rules      []FilterRuleValue
 	ForwardAll ForwardAllValue
 
-	// ScriptActive reports whether the Moov-managed script currently holds
+	// ScriptActive reports whether the Muu-managed script currently holds
 	// the account's active slot — the honesty bit: when another script
 	// (hand-written, SOGo's, Bulwark's) is active, these rules exist but do
 	// not filter mail, and the UI must say so instead of pretending.
@@ -254,7 +254,7 @@ type ForwardingStore interface {
 }
 
 // ForwardingTokens mints and verifies the verification tokens. Implemented
-// in cmd/moovd over the existing master keyring (crypto.Keyring seals
+// in cmd/muud over the existing master keyring (crypto.Keyring seals
 // address+expiry bound to the account by AAD) — the GC-4 rule of reusing the
 // secret infrastructure rather than inventing a scheme.
 type ForwardingTokens interface {
@@ -263,7 +263,7 @@ type ForwardingTokens interface {
 	Verify(accountID int64, token string) (string, error)
 }
 
-// VerificationMailer sends the verification mail. Implemented in cmd/moovd
+// VerificationMailer sends the verification mail. Implemented in cmd/muud
 // over the same SMTP transport the outbox uses (same credentials, same
 // submission path), synchronously — the failure surfaces to the settings UI
 // as the create's error instead of dying in a background queue.

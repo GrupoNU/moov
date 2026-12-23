@@ -1,11 +1,11 @@
--- Moov Mail — migration 0010: SieveScript id mapping + verified forwarding
+-- Muu — migration 0010: SieveScript id mapping + verified forwarding
 -- addresses (L3 epic E6).
 --
 -- # What is deliberately NOT here: the rules
 --
 -- The filter rules, the vacation response and the forward-all recipe live in
 -- the managed Sieve script ON DOVECOT (internal/sieve's metadata header) —
--- Dovecot is the source of truth, and a Moov store rebuild loses no filters.
+-- Dovecot is the source of truth, and a Muu store rebuild loses no filters.
 -- These two tables hold only what genuinely cannot live in the script:
 --
 -- # sieve_scripts — the id ledger

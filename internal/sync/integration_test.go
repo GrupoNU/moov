@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Initial sync against a real Dovecot.
@@ -23,13 +23,13 @@ import (
 // Environment (same names as internal/imap's integration suite, so one
 // configuration serves both):
 //
-//	MOOV_IMAP_TEST_HOST       required — "dovecot" inside the Mailcow network
-//	MOOV_IMAP_TEST_PORT       optional, default 143
-//	MOOV_IMAP_TEST_USER       required — a DEDICATED test mailbox
-//	MOOV_IMAP_TEST_PASSWORD   required — environment only, never a file
-//	MOOV_IMAP_TEST_SERVERNAME optional — the name the certificate carries
-//	MOOV_IMAP_TEST_INSECURE   optional — "1" to skip verification (dev only)
-//	MOOV_TEST_DATABASE_URL    required — the store
+//	MUU_IMAP_TEST_HOST       required — "dovecot" inside the Mailcow network
+//	MUU_IMAP_TEST_PORT       optional, default 143
+//	MUU_IMAP_TEST_USER       required — a DEDICATED test mailbox
+//	MUU_IMAP_TEST_PASSWORD   required — environment only, never a file
+//	MUU_IMAP_TEST_SERVERNAME optional — the name the certificate carries
+//	MUU_IMAP_TEST_INSECURE   optional — "1" to skip verification (dev only)
+//	MUU_TEST_DATABASE_URL    required — the store
 //
 // # Seeding is out of band, and why
 //
@@ -40,9 +40,9 @@ import (
 // a test, the mailbox is seeded by a separate tool and this test consumes what
 // it finds:
 //
-//	MOOV_SYNC_TEST_FOLDERS  required — "Folder:count,Folder:count,…" describing
+//	MUU_SYNC_TEST_FOLDERS  required — "Folder:count,Folder:count,…" describing
 //	                        what the seeder put where
-//	MOOV_SYNC_TEST_NEEDLE   required — a rare term planted in exactly one of
+//	MUU_SYNC_TEST_NEEDLE   required — a rare term planted in exactly one of
 //	                        those messages, used to prove the FTS path
 //
 // The contract gap is recorded in the E5 report: if the engine ever needs to
@@ -53,28 +53,28 @@ import (
 func integrationConfig(t *testing.T) imap.Config {
 	t.Helper()
 
-	host := os.Getenv("MOOV_IMAP_TEST_HOST")
-	user := os.Getenv("MOOV_IMAP_TEST_USER")
-	pass := os.Getenv("MOOV_IMAP_TEST_PASSWORD")
+	host := os.Getenv("MUU_IMAP_TEST_HOST")
+	user := os.Getenv("MUU_IMAP_TEST_USER")
+	pass := os.Getenv("MUU_IMAP_TEST_PASSWORD")
 	if host == "" || user == "" || pass == "" {
-		t.Skip("integration test: set MOOV_IMAP_TEST_HOST, MOOV_IMAP_TEST_USER and " +
-			"MOOV_IMAP_TEST_PASSWORD to run (see internal/sync/integration_test.go)")
+		t.Skip("integration test: set MUU_IMAP_TEST_HOST, MUU_IMAP_TEST_USER and " +
+			"MUU_IMAP_TEST_PASSWORD to run (see internal/sync/integration_test.go)")
 	}
 
 	cfg := imap.Config{
 		Host:          host,
 		Username:      user,
 		Password:      pass,
-		TLSServerName: os.Getenv("MOOV_IMAP_TEST_SERVERNAME"),
+		TLSServerName: os.Getenv("MUU_IMAP_TEST_SERVERNAME"),
 	}
-	if p := os.Getenv("MOOV_IMAP_TEST_PORT"); p != "" {
+	if p := os.Getenv("MUU_IMAP_TEST_PORT"); p != "" {
 		n, err := strconv.Atoi(p)
 		if err != nil {
-			t.Fatalf("MOOV_IMAP_TEST_PORT=%q is not a number: %v", p, err)
+			t.Fatalf("MUU_IMAP_TEST_PORT=%q is not a number: %v", p, err)
 		}
 		cfg.Port = n
 	}
-	if os.Getenv("MOOV_IMAP_TEST_INSECURE") == "1" {
+	if os.Getenv("MUU_IMAP_TEST_INSECURE") == "1" {
 		cfg.InsecureSkipVerify = true
 	}
 	return cfg
@@ -86,13 +86,13 @@ type expectedFolder struct {
 	count int
 }
 
-// seededFolders parses MOOV_SYNC_TEST_FOLDERS.
+// seededFolders parses MUU_SYNC_TEST_FOLDERS.
 func seededFolders(t *testing.T) []expectedFolder {
 	t.Helper()
 
-	spec := os.Getenv("MOOV_SYNC_TEST_FOLDERS")
+	spec := os.Getenv("MUU_SYNC_TEST_FOLDERS")
 	if spec == "" {
-		t.Skip("integration test: set MOOV_SYNC_TEST_FOLDERS (\"Folder:count,…\") " +
+		t.Skip("integration test: set MUU_SYNC_TEST_FOLDERS (\"Folder:count,…\") " +
 			"after seeding the mailbox; see internal/sync/integration_test.go")
 	}
 
@@ -104,16 +104,16 @@ func seededFolders(t *testing.T) []expectedFolder {
 		}
 		name, countStr, ok := strings.Cut(entry, ":")
 		if !ok {
-			t.Fatalf("MOOV_SYNC_TEST_FOLDERS entry %q is not \"Folder:count\"", entry)
+			t.Fatalf("MUU_SYNC_TEST_FOLDERS entry %q is not \"Folder:count\"", entry)
 		}
 		n, err := strconv.Atoi(strings.TrimSpace(countStr))
 		if err != nil {
-			t.Fatalf("MOOV_SYNC_TEST_FOLDERS entry %q has a non-numeric count: %v", entry, err)
+			t.Fatalf("MUU_SYNC_TEST_FOLDERS entry %q has a non-numeric count: %v", entry, err)
 		}
 		out = append(out, expectedFolder{name: strings.TrimSpace(name), count: n})
 	}
 	if len(out) == 0 {
-		t.Fatal("MOOV_SYNC_TEST_FOLDERS is set but describes no folders")
+		t.Fatal("MUU_SYNC_TEST_FOLDERS is set but describes no folders")
 	}
 	return out
 }
@@ -125,9 +125,9 @@ func TestIntegrationInitialSyncAgainstDovecot(t *testing.T) {
 	cfg := integrationConfig(t)
 	plan := seededFolders(t)
 
-	needle := os.Getenv("MOOV_SYNC_TEST_NEEDLE")
+	needle := os.Getenv("MUU_SYNC_TEST_NEEDLE")
 	if needle == "" {
-		t.Skip("integration test: set MOOV_SYNC_TEST_NEEDLE to the term planted by the seeder")
+		t.Skip("integration test: set MUU_SYNC_TEST_NEEDLE to the term planted by the seeder")
 	}
 
 	env := newTestEnv(t)

@@ -1,4 +1,4 @@
-# Moov Mail — Dependabot.
+# Muu — Dependabot.
 #
 # Weekly version updates for every ecosystem the repository ships or builds
 # with, grouped so a week's minor and patch bumps arrive as one pull request per
@@ -36,7 +36,7 @@ updates:
       prefix: "chore(deps)"
     ignore:
       # Moved by hand, never by a bot: it is pinned BY COMMIT to the tip of
-      # upstream's v2 branch (no release carries the extensions Moov needs) and
+      # upstream's v2 branch (no release carries the extensions Muu needs) and
       # carries local patches that must be rebased with every move. See
       # patches/README.md, "Bumping the pin".
       - dependency-name: "github.com/emersion/go-imap*"
@@ -82,7 +82,7 @@ updates:
 
   # ---------------------------------------------------------------------------
   # Container images: the build and runtime bases of both release images
-  # (Dockerfile: moov; web/Dockerfile: moov-web), pinned as tag@digest, and the
+  # (Dockerfile: muu; web/Dockerfile: muu-web), pinned as tag@digest, and the
   # services in the dev and deploy compose files.
   # ---------------------------------------------------------------------------
   - package-ecosystem: docker

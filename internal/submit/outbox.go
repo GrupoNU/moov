@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The outbox executor: the only component that turns a 'send' intent into an
@@ -37,7 +37,7 @@ type Queue interface {
 	GetAccount(ctx context.Context, id int64) (store.Account, error)
 }
 
-// Transport performs one SMTP transaction for one account. cmd/moovd
+// Transport performs one SMTP transaction for one account. cmd/muud
 // implements it over Send() plus the credential keyring — the same seam shape
 // as the sync engine's Connector, and for the same reason: an executor that
 // could decrypt credentials would be an executor that has to be trusted with
@@ -105,7 +105,7 @@ type Observer interface {
 }
 
 // The terminal results reported through Observer. They mirror the metrics
-// package's constants, which this package does not import; a test in cmd/moovd
+// package's constants, which this package does not import; a test in cmd/muud
 // pins the two sets together.
 const (
 	ResultSent   = "sent"
@@ -520,7 +520,7 @@ func (o *Outbox) retireScheduledDraft(ctx context.Context, in *store.SendIntent,
 //
 // maxUndoWindow is duplicated here rather than imported: internal/submit must
 // not depend on internal/jmap (the dependency runs the other way), and the
-// pair is pinned by a test in cmd/moovd — the same arrangement the three
+// pair is pinned by a test in cmd/muud — the same arrangement the three
 // submission-result constants already have.
 func ScheduledIntent(in store.SendIntent) bool {
 	return in.NotBefore.After(in.CreatedAt.Add(maxUndoWindow))

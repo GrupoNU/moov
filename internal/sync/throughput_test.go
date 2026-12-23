@@ -6,12 +6,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
+	"github.com/GrupoNU/muu/internal/imap"
 )
 
 // throughputEnv gates the 10k acceptance measurement, which needs an
 // uncontended database to mean anything.
-const throughputEnv = "MOOV_SYNC_THROUGHPUT_TEST"
+const throughputEnv = "MUU_SYNC_THROUGHPUT_TEST"
 
 // The E5 throughput acceptance criterion (L2 §3): "a new account usable
 // (INBOX 30d) in under 60 s with a 10k mailbox".
@@ -21,7 +21,7 @@ const throughputEnv = "MOOV_SYNC_THROUGHPUT_TEST"
 // engine controls: the pipeline, the parse pool and the database. A real
 // server's contribution is measured separately by the env-gated integration
 // test, whose messages/second figure is reported alongside this one — the two
-// together say whether a miss would be Moov's fault or the network's.
+// together say whether a miss would be Muu's fault or the network's.
 //
 // It is not a Benchmark because it is an acceptance criterion with a pass/fail
 // threshold, and a benchmark that never fails cannot enforce one.

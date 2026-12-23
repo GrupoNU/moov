@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The threads table, snoozes and mutes against a real PostgreSQL 17

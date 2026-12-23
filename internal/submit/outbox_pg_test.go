@@ -14,7 +14,7 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The properties that live in PostgreSQL itself, proven against a real
@@ -29,7 +29,7 @@ import (
 // Everything already proven by the in-memory suite (outbox_test.go) is not
 // repeated here; these tests exist precisely for what a fake cannot prove.
 
-const testDBEnv = "MOOV_TEST_DATABASE_URL"
+const testDBEnv = "MUU_TEST_DATABASE_URL"
 
 func pgStore(t *testing.T) *store.Store {
 	t.Helper()
@@ -80,7 +80,7 @@ func pgEnqueue(t *testing.T, s *store.Store, accountID int64, msgID string, notB
 	t.Helper()
 	payload, _ := json.Marshal(IntentEnvelope{
 		IdentityID: "primary",
-		MailFrom:   "moov-test@example.test",
+		MailFrom:   "muu-test@example.test",
 		RcptTo:     []string{"dest@example.test"},
 	})
 	in, err := s.EnqueueSendIntent(context.Background(), accountID, 7, msgID, payload, notBefore)
@@ -96,7 +96,7 @@ func pgOutbox(t *testing.T, s *store.Store, transport *fakeTransport, msgID stri
 	t.Helper()
 	raws := &fakeRaws{raw: map[int64][]byte{7: []byte("Message-ID: <" + msgID + ">\r\n" +
 		"Date: Sat, 15 Aug 2026 10:00:00 +0000\r\n" +
-		"From: moov-test@example.test\r\nTo: dest@example.test\r\nSubject: pg\r\n\r\nhello\r\n")}}
+		"From: muu-test@example.test\r\nTo: dest@example.test\r\nSubject: pg\r\n\r\nhello\r\n")}}
 	ob, err := NewOutbox(s, transport, newFakeSent(), raws, Options{
 		Logger: slog.New(slog.DiscardHandler),
 	})
@@ -131,7 +131,7 @@ func TestSkipLockedSingleExecution(t *testing.T) {
 	transport := newFakeTransport()
 	raws := &fakeRaws{raw: map[int64][]byte{7: []byte(
 		"Date: Sat, 15 Aug 2026 10:00:00 +0000\r\n" +
-			"From: moov-test@example.test\r\nTo: dest@example.test\r\nSubject: race\r\n\r\nhello\r\n")}}
+			"From: muu-test@example.test\r\nTo: dest@example.test\r\nSubject: race\r\n\r\nhello\r\n")}}
 
 	newExec := func() *Outbox {
 		ob, err := NewOutbox(s, transport, newFakeSent(), raws, Options{

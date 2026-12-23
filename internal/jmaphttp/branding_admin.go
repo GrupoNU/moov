@@ -17,12 +17,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/branding"
+	"github.com/GrupoNU/muu/internal/branding"
 )
 
 // The brand administration API (L2-brand-admin, epic BA-1): the authenticated
 // routes a Settings -> Brand screen calls to edit the brand of the host the
-// admin is on. Everything it writes is exactly what `moovctl branding` writes,
+// admin is on. Everything it writes is exactly what `muuctl branding` writes,
 // through the same writer (internal/branding), so the CLI stays the
 // operator's tool and the on-disk format does not change.
 //
@@ -30,7 +30,7 @@ import (
 //
 // A BrandAdminSource answers "is this mailbox a brand admin of this host?".
 // The first source is the operator-granted list in the host's own
-// branding.json (`moovctl branding grant`); a second, Mailcow's domain admins,
+// branding.json (`muuctl branding grant`); a second, Mailcow's domain admins,
 // is designed (L2-brand-admin §2) and slots in behind the same interface —
 // the composite below ORs its sources, and a test drives it with a fake
 // second provider. Authorization is evaluated server-side on EVERY request
@@ -41,12 +41,12 @@ import (
 // # Why a non-admin gets a 404
 //
 // The public brand document is built so that a hostname with no
-// configuration is indistinguishable from one configured to look like Moov.
+// configuration is indistinguishable from one configured to look like Muu.
 // The admin routes keep that property from the other side: an authenticated
 // user who is not an admin of the host gets the same generic 404 an unknown
 // route gets, so they learn neither whether the host is configured nor that
 // the feature exists here. When the operator disables the API
-// (MOOV_BRANDING_ADMIN=0) or configured no branding directory, every route
+// (MUU_BRANDING_ADMIN=0) or configured no branding directory, every route
 // answers that same 404.
 //
 // # Why there is no {host} in the URL
@@ -80,7 +80,7 @@ const (
 	// one asset; {kind} is logo, logoDark, icon or splash.
 	PathBrandingAdminAsset = "/branding/admin/assets/{kind}"
 
-	// PathBrandingAdminReset returns the host to Moov's brand (POST), keeping
+	// PathBrandingAdminReset returns the host to Muu's brand (POST), keeping
 	// the admin list so the caller keeps access.
 	PathBrandingAdminReset = "/branding/admin/reset"
 )
@@ -113,7 +113,7 @@ type BrandAdminSource interface {
 // branding.json.
 //
 // It reads the FILE on every decision, not the branding store's 60 s cache
-// (security audit 2026-12-15, AUTHZ-7). `moovctl branding revoke` runs in
+// (security audit 2026-12-15, AUTHZ-7). `muuctl branding revoke` runs in
 // another process and cannot invalidate this one's cache, so a cached list
 // kept a revoked admin writing the brand for up to a minute. One small file
 // read per admin request is nothing next to that; the public document keeps
@@ -319,7 +319,7 @@ func (s *Server) handleBrandAdminGet(w http.ResponseWriter, _ *http.Request, c b
 }
 
 // brandAdminPatch is the PUT /brand body: every field optional, absent means
-// unchanged, "" means clear (a color cleared goes back to Moov's default).
+// unchanged, "" means clear (a color cleared goes back to Muu's default).
 // Unknown fields are refused, so a client's typo ("color" for "colors") is a 400 rather
 // than a silent no-op.
 type brandAdminPatch struct {
@@ -342,7 +342,7 @@ type brandAdminPatch struct {
 	} `json:"colors"`
 
 	// Domains is DECODED only to be refused with a field error: the
-	// host<->mail-domain binding is the operator's (moovctl branding set
+	// host<->mail-domain binding is the operator's (muuctl branding set
 	// -domains), because it decides which mailboxes may sign in through the
 	// host — an authorization boundary a brand admin must not be able to
 	// move. Without the field the decoder's unknown-field refusal would name
@@ -406,7 +406,7 @@ func (s *Server) handleBrandAdminPut(w http.ResponseWriter, r *http.Request, c b
 func applyBrandAdminPatch(file *branding.File, p brandAdminPatch) ([]string, *brandAdminFieldError) {
 	if p.Domains != nil {
 		return nil, &brandAdminFieldError{Field: "domains",
-			Reason: "is set by the server operator (moovctl branding set -domains), not from this panel"}
+			Reason: "is set by the server operator (muuctl branding set -domains), not from this panel"}
 	}
 	type textField struct {
 		name     string
@@ -623,7 +623,7 @@ func (s *Server) handleBrandAdminDeleteAsset(w http.ResponseWriter, r *http.Requ
 	s.writeBrandAdminDoc(w, c)
 }
 
-// handleBrandAdminReset serves POST /branding/admin/reset: back to Moov's
+// handleBrandAdminReset serves POST /branding/admin/reset: back to Muu's
 // brand, admin list preserved (branding.Dir.Reset).
 func (s *Server) handleBrandAdminReset(w http.ResponseWriter, _ *http.Request, c brandAdminCall) {
 	if !s.chargeBrandWrite(w, c) {
@@ -664,7 +664,7 @@ func sha256Hex(b []byte) string {
 
 // BrandAdminDoc is what every admin route returns: the configured document
 // as the panel needs to render and edit it. Text fields are AS CONFIGURED
-// (empty when unset, so the screen shows a placeholder rather than Moov's
+// (empty when unset, so the screen shows a placeholder rather than Muu's
 // value as if the customer had typed it); colors are the EFFECTIVE values
 // the public document serves, because a color picker needs a color.
 type BrandAdminDoc struct {

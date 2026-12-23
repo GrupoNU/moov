@@ -148,7 +148,7 @@ func testPatch0003Modified(t *testing.T) {
 		t.Fatal("imapclient.FetchCommand has no Modified() method: patch 0003 is missing " +
 			"from the vendored tree. Run 'make vendor-patches'.\n" +
 			"Without it a conditional STORE that the server REJECTS is indistinguishable " +
-			"from one it applied, and Moov's flag state silently diverges from Dovecot's.")
+			"from one it applied, and Muu's flag state silently diverges from Dovecot's.")
 	}
 
 	// The method must return something a caller can actually use.

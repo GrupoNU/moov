@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // Email/query over the fakes: the translation decisions, the paging algebra,
@@ -217,7 +217,7 @@ func TestQueryUnsupportedFiltersAreRefusedByName(t *testing.T) {
 		errorCode: jmap.CodeUnsupportedFilter,
 	}, {
 		name:      "a negated user keyword would scan the whole account",
-		filter:    `{"text":"x","notKeyword":"$MoovL7"}`,
+		filter:    `{"text":"x","notKeyword":"$MuuL7"}`,
 		mustName:  "notKeyword",
 		errorCode: jmap.CodeUnsupportedFilter,
 	}, {

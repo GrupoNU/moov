@@ -8,7 +8,7 @@ import (
 )
 
 // AUTH-2: behind the public Caddy every request's TCP peer is the proxy, so
-// without MOOV_TRUSTED_PROXIES the per-IP limiters are one global limiter
+// without MUU_TRUSTED_PROXIES the per-IP limiters are one global limiter
 // that any anonymous client can drain for everybody.
 
 // pilotProxies is the shape of the pilot's configuration: the front network.

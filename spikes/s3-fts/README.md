@@ -1,6 +1,6 @@
 # Spike S3 — PostgreSQL `tsvector`+GIN full-text search at 5M messages
 
-Decides whether PostgreSQL FTS meets Moov's search bar (**p95 ≤ 100 ms warm-cache**,
+Decides whether PostgreSQL FTS meets Muu's search bar (**p95 ≤ 100 ms warm-cache**,
 Gmail/Fastmail-class) at 5M messages, or whether Meilisearch has to enter the MVP.
 
 **Outcome: it does — Meilisearch stays out of the MVP.** 8 of 10 query shapes land at
@@ -72,13 +72,13 @@ Prerequisites: Docker, ~30 GB free disk, a box with ≥8 GB RAM to spare.
 ```bash
 # 1. Postgres 17 with the spike's tuning
 export S3_PASSWORD=<any-throwaway-value>   # run-bench.sh reads it too
-docker run -d --name moov-s3-pg --cpus=6 --memory=12g --shm-size=2g \
+docker run -d --name muu-s3-pg --cpus=6 --memory=12g --shm-size=2g \
   -e POSTGRES_PASSWORD="$S3_PASSWORD" \
   -v "$PWD/pgdata:/var/lib/postgresql/data" \
   -v "$PWD:/work" \
   -v "$PWD/postgresql.conf:/etc/postgresql/postgresql.conf:ro" \
   postgres:17-bookworm -c config_file=/etc/postgresql/postgresql.conf
-docker exec moov-s3-pg psql -U postgres -c 'CREATE DATABASE moov_s3;'
+docker exec muu-s3-pg psql -U postgres -c 'CREATE DATABASE muu_s3;'
 
 # 2. Build the tools (no Go toolchain needed on the host)
 docker run --rm -v "$PWD:/src" -w /src/gen   -e GOFLAGS=-mod=mod golang:1.24-bookworm go build -o /src/scripts/gen .
@@ -98,7 +98,7 @@ nohup bash ./load.sh > logs/load.log 2>&1 &
 ./run-bench.sh mitigation -runs 30
 
 # cold-cache pass — drop BOTH PostgreSQL's buffers and the OS page cache
-docker restart moov-s3-pg && sleep 15 && sync && echo 3 > /proc/sys/vm/drop_caches
+docker restart muu-s3-pg && sleep 15 && sync && echo 3 > /proc/sys/vm/drop_caches
 ./run-bench.sh cold
 ```
 
@@ -114,7 +114,7 @@ To reproduce the *pre-tuning* baselines (i.e. to see the failures the tuning fix
 The corpus is ~23 GB. On a shared or production box, remove it when finished:
 
 ```bash
-docker rm -f moov-s3-pg && rm -rf ./pgdata
+docker rm -f muu-s3-pg && rm -rf ./pgdata
 ```
 
 ## Query shapes

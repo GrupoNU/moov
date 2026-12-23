@@ -13,9 +13,9 @@
  * poisoning the document around it.
  *
  * The difference from `mergeBranding` is what a bad field falls back TO. The
- * public document merges onto Moov's defaults, because the login screen must
+ * public document merges onto Muu's defaults, because the login screen must
  * render something. This one is an EDITOR: it falls back to the empty value,
- * because showing the administrator Moov's `#5b5bd6` in a field their server
+ * because showing the administrator Muu's `#5b5bd6` in a field their server
  * did not send would invite them to "keep" a colour that is not theirs.
  *
  * # Errors are a closed set, not strings
@@ -61,7 +61,7 @@ export type IconSource = "icon" | "logo" | "default";
  */
 export interface BrandAdminDoc {
   readonly host: string;
-  /** True while the host is still on Moov's own brand. */
+  /** True while the host is still on Muu's own brand. */
   readonly isDefault: boolean;
   readonly name: string;
   readonly shortName: string;
@@ -497,7 +497,7 @@ export class BrandAdminClient {
     return parseBrandAdminDoc(await this.json(response));
   }
 
-  /** Back to Moov's own brand. The administrator keeps their access. */
+  /** Back to Muu's own brand. The administrator keeps their access. */
   async reset(signal?: AbortSignal): Promise<BrandAdminDoc> {
     const response = await this.send(`${this.root}/reset`, { method: "POST" }, signal);
     return parseBrandAdminDoc(await this.json(response));

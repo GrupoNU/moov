@@ -9,23 +9,23 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/crypto"
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/mailcow"
+	"github.com/GrupoNU/muu/internal/crypto"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/mailcow"
 )
 
 // Integration test of the full ADR §4 flow against a REAL Dovecot and a REAL
 // Mailcow API. It is skipped unless the environment names both.
 //
-//	MOOV_IMAP_TEST_HOST            Dovecot host (e.g. "dovecot")
-//	MOOV_IMAP_TEST_USER            the test mailbox
-//	MOOV_IMAP_TEST_PASSWORD        that mailbox's own password
-//	MOOV_IMAP_TEST_SERVER_NAME     name the certificate is verified against
-//	MOOV_IMAP_TEST_INSECURE        "1" to skip certificate verification
-//	MOOV_MAILCOW_TEST_BASE_URL     the Mailcow API root
-//	MOOV_MAILCOW_TEST_API_KEY      a read-write API key
-//	MOOV_MAILCOW_TEST_HOST_HEADER  the Host header nginx routes on
-//	MOOV_MAILCOW_TEST_INSECURE     "1" to skip TLS verification
+//	MUU_IMAP_TEST_HOST            Dovecot host (e.g. "dovecot")
+//	MUU_IMAP_TEST_USER            the test mailbox
+//	MUU_IMAP_TEST_PASSWORD        that mailbox's own password
+//	MUU_IMAP_TEST_SERVER_NAME     name the certificate is verified against
+//	MUU_IMAP_TEST_INSECURE        "1" to skip certificate verification
+//	MUU_MAILCOW_TEST_BASE_URL     the Mailcow API root
+//	MUU_MAILCOW_TEST_API_KEY      a read-write API key
+//	MUU_MAILCOW_TEST_HOST_HEADER  the Host header nginx routes on
+//	MUU_MAILCOW_TEST_INSECURE     "1" to skip TLS verification
 //
 // The store is faked: this test is about the flow against the two real
 // external systems, and requiring a PostgreSQL as well would make it skip in
@@ -33,19 +33,19 @@ import (
 //
 // Everything it creates on Mailcow is deleted again.
 func TestIntegrationProvisionAgainstRealServices(t *testing.T) {
-	imapHost := os.Getenv("MOOV_IMAP_TEST_HOST")
-	mailbox := os.Getenv("MOOV_IMAP_TEST_USER")
-	password := os.Getenv("MOOV_IMAP_TEST_PASSWORD")
-	mcBaseURL := os.Getenv("MOOV_MAILCOW_TEST_BASE_URL")
-	mcAPIKey := os.Getenv("MOOV_MAILCOW_TEST_API_KEY")
+	imapHost := os.Getenv("MUU_IMAP_TEST_HOST")
+	mailbox := os.Getenv("MUU_IMAP_TEST_USER")
+	password := os.Getenv("MUU_IMAP_TEST_PASSWORD")
+	mcBaseURL := os.Getenv("MUU_MAILCOW_TEST_BASE_URL")
+	mcAPIKey := os.Getenv("MUU_MAILCOW_TEST_API_KEY")
 
 	if imapHost == "" || mailbox == "" || password == "" || mcBaseURL == "" || mcAPIKey == "" {
-		t.Skip("set MOOV_IMAP_TEST_* and MOOV_MAILCOW_TEST_* to run the provisioning integration test")
+		t.Skip("set MUU_IMAP_TEST_* and MUU_MAILCOW_TEST_* to run the provisioning integration test")
 	}
 	// The same safety rule as the mailcow package: this creates and deletes
 	// credentials on a live server.
-	if !strings.Contains(mailbox, "moov-test") && !strings.Contains(mailbox, "test@") {
-		t.Fatalf("MOOV_IMAP_TEST_USER is %q, which is not marked as a test mailbox", mailbox)
+	if !strings.Contains(mailbox, "muu-test") && !strings.Contains(mailbox, "test@") {
+		t.Fatalf("MUU_IMAP_TEST_USER is %q, which is not marked as a test mailbox", mailbox)
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
@@ -55,9 +55,9 @@ func TestIntegrationProvisionAgainstRealServices(t *testing.T) {
 	mcClient, err := mailcow.New(mailcow.Config{
 		BaseURL:            mcBaseURL,
 		APIKey:             mcAPIKey,
-		HostHeader:         os.Getenv("MOOV_MAILCOW_TEST_HOST_HEADER"),
+		HostHeader:         os.Getenv("MUU_MAILCOW_TEST_HOST_HEADER"),
 		Timeout:            20 * time.Second,
-		InsecureSkipVerify: os.Getenv("MOOV_MAILCOW_TEST_INSECURE") == "1",
+		InsecureSkipVerify: os.Getenv("MUU_MAILCOW_TEST_INSECURE") == "1",
 	})
 	if err != nil {
 		t.Fatalf("mailcow.New: %v", err)
@@ -83,8 +83,8 @@ func TestIntegrationProvisionAgainstRealServices(t *testing.T) {
 
 	p, err := New(Config{
 		IMAPHost:               imapHost,
-		IMAPServerName:         os.Getenv("MOOV_IMAP_TEST_SERVER_NAME"),
-		IMAPInsecureSkipVerify: os.Getenv("MOOV_IMAP_TEST_INSECURE") == "1",
+		IMAPServerName:         os.Getenv("MUU_IMAP_TEST_SERVER_NAME"),
+		IMAPInsecureSkipVerify: os.Getenv("MUU_IMAP_TEST_INSECURE") == "1",
 	}, NewIMAPValidator(logger), mcClient, keyring, fakeSt, logger)
 	if err != nil {
 		t.Fatalf("New: %v", err)
@@ -137,8 +137,8 @@ func TestIntegrationProvisionAgainstRealServices(t *testing.T) {
 		Host:               imapHost,
 		Username:           mailbox,
 		Password:           string(opened),
-		TLSServerName:      os.Getenv("MOOV_IMAP_TEST_SERVER_NAME"),
-		InsecureSkipVerify: os.Getenv("MOOV_IMAP_TEST_INSECURE") == "1",
+		TLSServerName:      os.Getenv("MUU_IMAP_TEST_SERVER_NAME"),
+		InsecureSkipVerify: os.Getenv("MUU_IMAP_TEST_INSECURE") == "1",
 	}
 	if err := client.Connect(ctx, loginCfg); err != nil {
 		t.Fatalf("the provisioned app password does not authenticate against Dovecot: %v", err)

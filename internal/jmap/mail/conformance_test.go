@@ -13,7 +13,7 @@ package mail_test
 //  1. LICENSING. github.com/jmapio/jmap-test-suite has no LICENSE file, no
 //     `license` field in package.json, and no license statement in its README
 //     (checked at commit 0f2c117, 2026-02-18; the GitHub API reports
-//     license: null). No license means all rights reserved. Moov is a PUBLIC
+//     license: null). No license means all rights reserved. Muu is a PUBLIC
 //     AGPL-3.0 repository whose supply chain is part of the product (regla 3),
 //     so an unlicensed dependency cannot be vendored, redistributed, or made a
 //     required CI input.
@@ -47,7 +47,7 @@ package mail_test
 // breadth this phase can honestly verify, with every phase-2 gap recorded as an
 // explicit skip (L2 §2.5: "nunca silencioso") rather than as silence.
 //
-// Requires MOOV_TEST_DATABASE_URL; skips cleanly without it.
+// Requires MUU_TEST_DATABASE_URL; skips cleanly without it.
 
 import (
 	"encoding/json"
@@ -55,8 +55,8 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/jmap"
-	"github.com/GrupoNU/moov/internal/jmap/mail"
+	"github.com/GrupoNU/muu/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
 )
 
 // newConformanceFixture seeds an account with three plain messages in INBOX.
@@ -305,7 +305,7 @@ func TestConformanceQueryRefusesUnsupportedSort(t *testing.T) {
 }
 
 // RFC 8621 §4.4.2 lists hasKeyword among the sorts a server SHOULD support.
-// Moov serves it over the bounded window (J4) — the shape Bulwark opens every
+// Muu serves it over the bounded window (J4) — the shape Bulwark opens every
 // folder with.
 func TestConformanceQueryHasKeywordSort(t *testing.T) {
 	f, _ := newConformanceFixture(t)
@@ -645,7 +645,7 @@ func TestConformanceForeignAccountIsRejected(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 // TestConformanceVendorCapabilityDoesNotLeakIntoStandardRequests is the
-// clause-by-clause check that Moov's preference extension cannot affect a
+// clause-by-clause check that Muu's preference extension cannot affect a
 // client that has never heard of it.
 //
 // RFC 8620 §1.8: "The client MUST opt in to use an extension by passing the
@@ -1065,7 +1065,7 @@ func TestConformancePhase2Gaps(t *testing.T) {
 			"the whole items map, which is a few kilobytes"},
 		{"Prefs_labels_are_presentation_only", "the label ITSELF is not a Prefs property and never " +
 			"will be: arbitrage A6 puts the assignment in IMAP keywords and the definition in a " +
-			"METADATA annotation, so a label survives in Dovecot with Moov's database deleted " +
+			"METADATA annotation, so a label survives in Dovecot with Muu's database deleted " +
 			"(ADR-001's reconstructible-cache invariant). Prefs.labels carries only the palette id " +
 			"and the sidebar visibility — creating or destroying a label is not a Prefs/set"},
 	}

@@ -44,7 +44,7 @@ type KeyID uint8
 // Errors returned by this package. They are sentinels so callers can branch on
 // the condition without matching strings.
 var (
-	// ErrNoKey is returned when the keyring holds no key at all. Moov refuses
+	// ErrNoKey is returned when the keyring holds no key at all. Muu refuses
 	// to start rather than running with credentials it cannot protect.
 	ErrNoKey = errors.New("crypto: no master key configured")
 
@@ -138,7 +138,7 @@ func NewKey(id KeyID, material []byte) (Key, error) {
 
 // derivePRFLabel separates the derivation PRF from any other use of the raw
 // material. The AES schedule and this HMAC never see each other's output.
-const derivePRFLabel = "moov/derive/v1"
+const derivePRFLabel = "muu/derive/v1"
 
 // ErrEmptyLabel is returned by Derive for an empty label: a derived key with
 // no purpose name is one that two callers can accidentally share.
@@ -177,7 +177,7 @@ func (kr *Keyring) Derive(label string) ([]byte, error) {
 // ID returns the key's identifier.
 func (k Key) ID() KeyID { return k.id }
 
-// GenerateKey returns KeySize bytes from the system CSPRNG, for `moovctl key
+// GenerateKey returns KeySize bytes from the system CSPRNG, for `muuctl key
 // generate` and for tests.
 func GenerateKey() ([]byte, error) {
 	b := make([]byte, KeySize)
@@ -200,7 +200,7 @@ type Keyring struct {
 // NewKeyring builds a keyring whose first key is the primary.
 //
 // It fails on an empty list, a duplicate id, or a zero id. There is no
-// "optional" keyring: a Moov that cannot encrypt must not run.
+// "optional" keyring: a Muu that cannot encrypt must not run.
 func NewKeyring(keys ...Key) (*Keyring, error) {
 	if len(keys) == 0 {
 		return nil, ErrNoKey
@@ -314,7 +314,7 @@ func (kr *Keyring) Open(envelope, aad []byte) ([]byte, error) {
 
 // EnvelopeKeyID reports which key sealed an envelope, without decrypting it.
 //
-// This is what makes `moovctl key rotate` cheap: it can tell which rows still
+// This is what makes `muuctl key rotate` cheap: it can tell which rows still
 // need re-sealing by reading two bytes, rather than decrypting every row.
 func EnvelopeKeyID(envelope []byte) (KeyID, error) {
 	if len(envelope) < overhead {
@@ -370,7 +370,7 @@ func (kr *Keyring) Rotate(envelope, aad []byte) (out []byte, changed bool, err e
 // AccountAAD is the additional authenticated data binding a credential
 // ciphertext to one account row.
 //
-// Format: "moov:account:<id>". It is a stable, versioned-by-prefix string
+// Format: "muu:account:<id>". It is a stable, versioned-by-prefix string
 // rather than the raw id bytes so that a future second use of this keyring
 // (say, sealing an OAuth refresh token) cannot collide with account
 // credentials by accident.
@@ -378,7 +378,7 @@ func (kr *Keyring) Rotate(envelope, aad []byte) (out []byte, changed bool, err e
 // Changing this string invalidates every stored credential. It must not be
 // changed without a re-provisioning plan.
 func AccountAAD(accountID int64) []byte {
-	return []byte("moov:account:" + strconv.FormatInt(accountID, 10))
+	return []byte("muu:account:" + strconv.FormatInt(accountID, 10))
 }
 
 // zero overwrites a plaintext buffer.

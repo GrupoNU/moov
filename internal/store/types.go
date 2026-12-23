@@ -24,7 +24,7 @@ const (
 	FlagFlagged
 	FlagDeleted
 	FlagDraft
-	// FlagRecent is accepted and stored but never set by Moov: \Recent is
+	// FlagRecent is accepted and stored but never set by Muu: \Recent is
 	// session-scoped in IMAP and cannot be meaningfully cached. It exists so a
 	// round-trip through the store does not silently drop a bit the server
 	// reported.
@@ -105,7 +105,7 @@ const (
 // backslash and lowercased. The empty value means an ordinary folder.
 type MailboxRole string
 
-// The SPECIAL-USE roles Moov recognizes (RFC 6154 plus \Inbox).
+// The SPECIAL-USE roles Muu recognizes (RFC 6154 plus \Inbox).
 const (
 	RoleNone    MailboxRole = ""
 	RoleInbox   MailboxRole = "inbox"
@@ -208,11 +208,11 @@ type Account struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 
-	// The accounts-API facts (migration 0012). They describe what MOOV does
+	// The accounts-API facts (migration 0012). They describe what MUU does
 	// with the account — never mailbox content, which stays Dovecot's.
 	//
 	// DisplayName is the name the API set (mirrored to the Mailcow mailbox
-	// and the default identity); empty for accounts provisioned by moovctl.
+	// and the default identity); empty for accounts provisioned by muuctl.
 	DisplayName string
 
 	// ReadOnly is the retention lock: the app password was re-issued without
@@ -234,7 +234,7 @@ type Account struct {
 	// (any scheme), throttled by the writer; nil until the first.
 	LastAccessAt *time.Time
 
-	// The mirrored quota and the Moov-enforced limits. QuotaMB 0 and a nil
+	// The mirrored quota and the Muu-enforced limits. QuotaMB 0 and a nil
 	// limit mean "not managed through the API"; the resource reports the
 	// installation defaults in that case.
 	QuotaMB              int
@@ -242,15 +242,15 @@ type Account struct {
 	RecipientsPerMessage *int
 	AttachmentMB         *int
 
-	// MailcowAppPasswordID is the id of the app password Moov minted, so the
-	// read-only transition can delete it after re-issuing one. nil when Moov
-	// did not mint it (moovctl account add -app-password).
+	// MailcowAppPasswordID is the id of the app password Muu minted, so the
+	// read-only transition can delete it after re-issuing one. nil when Muu
+	// did not mint it (muuctl account add -app-password).
 	MailcowAppPasswordID *int64
 
 	// APIManaged says the accounts API may act on this account at all
 	// (migration 0014, security audit 2026-12-15 AUTHZ-6): true for a
 	// mailbox the API created, or one an operator handed to it with
-	// `moovctl account manage`. A service-account key's domain is not
+	// `muuctl account manage`. A service-account key's domain is not
 	// enough on its own - a domain can also host people's mailboxes, and
 	// those must not be exportable, suspendable or deletable by a portal.
 	APIManaged bool

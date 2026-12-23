@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/GrupoNU/moov/internal/imap"
+	"github.com/GrupoNU/muu/internal/imap"
 )
 
 // IMAPLoginValidator validates credentials with a real IMAP LOGIN against
@@ -29,7 +29,7 @@ type IMAPLoginValidator struct {
 	// imap.Config.InsecureSkipVerify; internal/imap logs loudly whenever it
 	// is honored. It exists here solely so the env-gated integration test can
 	// reach a Dovecot whose certificate name cannot be matched from the test
-	// network. cmd/moovd never sets it: there is no environment variable for
+	// network. cmd/muud never sets it: there is no environment variable for
 	// it on purpose.
 	InsecureSkipVerify bool
 
@@ -54,7 +54,7 @@ func (v *IMAPLoginValidator) Validate(ctx context.Context, username, password st
 		Password:           password,
 		TLSServerName:      v.TLSServerName,
 		InsecureSkipVerify: v.InsecureSkipVerify,
-		ClientName:         "moov-jmap-auth",
+		ClientName:         "muu-jmap-auth",
 	})
 	if err == nil {
 		// Credentials are valid; the connection served its purpose.

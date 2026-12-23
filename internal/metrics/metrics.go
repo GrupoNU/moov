@@ -1,4 +1,4 @@
-// Package metrics is moovd's Prometheus exposition (E8-lite, epic J4).
+// Package metrics is muud's Prometheus exposition (E8-lite, epic J4).
 //
 // # Why this is written by hand and not with the Prometheus client library
 //
@@ -6,7 +6,7 @@
 // deliberately, and the reasoning is worth recording because "just add the
 // dependency" is the right answer in most projects:
 //
-//   - Moov vendors its ENTIRE dependency tree and builds with -mod=vendor so the
+//   - Muu vendors its ENTIRE dependency tree and builds with -mod=vendor so the
 //     production image is hermetic (see the Dockerfile). client_golang pulls
 //     client_model, common, procfs and protobuf — roughly ten modules and several
 //     megabytes of vendored code — into a public AGPL repository whose supply

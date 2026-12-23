@@ -1,7 +1,7 @@
-# Moov Mail — the PWA
+# Muu — the PWA
 
 The product's own face: a React + TypeScript progressive web app that speaks
-JMAP to Moov's server. Epics **P1** (foundations, branding, login), **P2**
+JMAP to Muu's server. Epics **P1** (foundations, branding, login), **P2**
 (reading), **P2b** (the secure HTML renderer) and **P3** (writing and sending)
 of [`docs/specs/L2-pwa.md`][spec] have landed.
 
@@ -31,7 +31,7 @@ npm run build      # tsc -b && vite build
 ```
 
 `npm run dev` proxies `/.well-known/jmap`, `/jmap*` and `/branding` to
-`MOOV_DEV_API` (default `http://localhost:8620`, a local moovd) so the app is developed
+`MUU_DEV_API` (default `http://localhost:8620`, a local muud) so the app is developed
 against the same *same-origin* topology it ships in — the production Caddy
 fronts the built assets and the API together, and CORS rules that only appear
 in one of the two environments are a class of bug worth designing out.
@@ -43,10 +43,10 @@ variables, read by `vite.config.ts` at build time (`src/build/buildInfo.ts`):
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `MOOV_SOURCE_URL` | `https://github.com/GrupoNU/moov` | The repository the footer offers as the source. **A fork that runs modified code must set it to its own repository.** https only, no query or fragment; an invalid value fails the build. |
-| `MOOV_COMMIT` | `git rev-parse --short HEAD`, else `dev` | The commit the footer links (`<source>/tree/<commit>`). Set by container builds, which have no `.git`. |
+| `MUU_SOURCE_URL` | `https://github.com/GrupoNU/muu` | The repository the footer offers as the source. **A fork that runs modified code must set it to its own repository.** https only, no query or fragment; an invalid value fails the build. |
+| `MUU_COMMIT` | `git rev-parse --short HEAD`, else `dev` | The commit the footer links (`<source>/tree/<commit>`). Set by container builds, which have no `.git`. |
 
-The "Powered by Moov" attribution always points at upstream Moov.
+The "Powered by Muu" attribution always points at upstream Muu.
 
 ---
 
@@ -64,7 +64,7 @@ The "Powered by Moov" attribution always points at upstream Moov.
 | Authenticated shell | `src/screens/shell/` |
 
 The server half lives in `internal/jmaphttp/branding.go` (the public
-`GET /branding`) and `cmd/moovctl/branding.go` (the CLI that writes it).
+`GET /branding`) and `cmd/muuctl/branding.go` (the CLI that writes it).
 
 ---
 
@@ -106,7 +106,7 @@ theme toggles end up working in one direction only.
 
 ### Why the layout works
 
-**Split screen** (product decision P2). Moov serves *one company per domain*,
+**Split screen** (product decision P2). Muu serves *one company per domain*,
 which is precisely the case where a split screen is canonical: the image means
 something to everyone who sees it. Google's single column is a consequence of
 serving billions of unrelated users; copying it would discard the one
@@ -163,7 +163,7 @@ button is above the fold and nothing scrolls horizontally, everywhere.
 
 P1 ships a **single-step** form (email + password together). Identity-first
 routing exists to choose between SSO providers, passkeys and multiple accounts;
-Moov has none of those — auth is an IMAP `LOGIN` and the domain already
+Muu has none of those — auth is an IMAP `LOGIN` and the domain already
 identifies the company — so a second step would be friction with no function.
 Fastmail and Superhuman, the actual benchmark, are single-step.
 
@@ -185,14 +185,14 @@ reused unchanged.
 ### Actionable errors — the pilot's lesson, made structural
 
 The pilot's failure: our server answers an unprovisioned mailbox with a precise
-403 — *"this mailbox authenticated correctly but is not provisioned in Moov; an
+403 — *"this mailbox authenticated correctly but is not provisioned in Muu; an
 administrator must add it"* — and Bulwark rendered **"an error occurred"**. The
 information was on the wire and the client threw it away.
 
 (Since the 2026-12-15 security audit, AUTH-4, a Basic login for a mailbox that
-is **absent** from Moov's store is refused with the wrong-password `401` before
+is **absent** from Muu's store is refused with the wrong-password `401` before
 Dovecot is asked: telling a stranger "this password is right, the mailbox just
-isn't here" made Moov a password oracle for the whole Mailcow server. The 403
+isn't here" made Muu a password oracle for the whole Mailcow server. The 403
 `not-provisioned` kind is still sent — for delegated sign-ins, disabled
 accounts after a correct password, and an account removed mid-session — so the
 mechanism below is unchanged.)
@@ -248,11 +248,11 @@ Held as an acceptance criterion, not a review item:
 
 The server resolves branding by **request Host** — never by anything the user
 types, which would make the endpoint an oracle for "which domains exist here".
-A host with no configuration gets Moov's defaults, indistinguishable from a host
-deliberately branded to look like Moov.
+A host with no configuration gets Muu's defaults, indistinguishable from a host
+deliberately branded to look like Muu.
 
 ```bash
-moovctl branding set \
+muuctl branding set \
   -host mail.acme.com \
   -name "Acme Mail" \
   -tagline "Correo corporativo" \
@@ -280,7 +280,7 @@ literals before they reach `setProperty`, asset URLs must be same-origin
 root-relative (a customer's absolute URL would be a tracking pixel on the login
 page), and `supportUrl` is restricted to `https`/`http`/`mailto`.
 
-If `/branding` is slow, broken, or returns garbage, the app silently uses Moov's
+If `/branding` is slow, broken, or returns garbage, the app silently uses Muu's
 brand. **There is no state in which the login screen fails to render.**
 
 ---
@@ -563,8 +563,8 @@ server-side with a test, never worked around with a client hack.
 
 2. **`GET /branding` is shadowed at the pilot by a Next.js app.** It answers
    `307` to `/en/branding` with `Set-Cookie: NEXT_LOCALE`, and that path 404s
-   with `X-Powered-By: Next.js`. W-A1's endpoint never reaches `moovd`, so every
-   install behind that host silently gets Moov's default brand. The JMAP paths
+   with `X-Powered-By: Next.js`. W-A1's endpoint never reaches `muud`, so every
+   install behind that host silently gets Muu's default brand. The JMAP paths
    are unaffected (401 challenges correctly). This is a routing/deployment fix,
    not a code one. P1's design degrades correctly, which is why it presents as
    two console 404s rather than a broken page.
@@ -595,7 +595,7 @@ server-side with a test, never worked around with a client hack.
 
 6. **Expunges are not reconciled into the store (observed, unresolved).** After
    moving the 620 seeded messages out of INBOX and expunging them, IMAP reports
-   `INBOX = 6` and `Trash = 0` — but Moov's store still reports
+   `INBOX = 6` and `Trash = 0` — but Muu's store still reports
    `INBOX.totalEmails = 626` and `Email/query` **still returns the deleted
    messages**, stable across roughly four minutes of polling. The Trash side
    reconciled (620 to 0); the INBOX side did not. Reproducible with a bulk
@@ -613,7 +613,7 @@ refused with `unsupportedFilter`; `canCalculateChanges` is always `false`.
 Worth recording because both argue for the Playwright step existing at all.
 
 **The Session's absolute URLs broke CORS.** `apiUrl` is
-`https://moov.example.test/jmap/api`, and using it verbatim works in
+`https://muu.example.test/jmap/api`, and using it verbatim works in
 production — where the app is served from that origin — and fails everywhere
 else. It presented as a *half*-working app: the message list loaded (its request
 went out before the Session resolved) and opening a message did not. The client
@@ -908,8 +908,8 @@ the composer's own wiring — including that a double-click sends once and that
 ### Live verification, and its honest limit
 
 **The live send/undo against the pilot was NOT performed.** The credentials for
-the dedicated test mailbox are supplied through `MOOV_TEST_USER` /
-`MOOV_TEST_PASSWORD`, and **neither variable was present in the
+the dedicated test mailbox are supplied through `MUU_TEST_USER` /
+`MUU_TEST_PASSWORD`, and **neither variable was present in the
 verification environment** (verified in both shells). Per the standing rule, no credentials
 file was opened. The pilot was confirmed reachable and correctly challenging
 (`401` on `/.well-known/jmap`), but nothing was signed into and **nothing was
@@ -935,7 +935,7 @@ Console is free of errors from this app; the only two are the pre-existing
 
 Screenshots: `docs/evidence/P3/`.
 
-**The maintainers should schedule the live pilot run** — send to `moov-test`
+**The maintainers should schedule the live pilot run** — send to `muu-test`
 itself, prove undo cancels within the window, prove a completed send lands in
 Sent exactly once — with credentials supplied and with the mailbox holder's approval.
 Every server contract that run would exercise is pinned by a unit test against
@@ -981,4 +981,4 @@ The P2 list above stands unchanged. P3 found:
   `newState` from every `/set` for exactly that.
 - **Before replacing Bulwark**, the live run described above must pass, and the
   `/branding` routing gap (2) should be fixed or every install silently shows
-  Moov's default brand.
+  Muu's default brand.

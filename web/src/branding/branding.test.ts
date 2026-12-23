@@ -8,7 +8,7 @@ import {
   deriveShortName,
   fetchBranding,
   mergeBranding,
-  MOOV_DEFAULT_BRANDING,
+  MUU_DEFAULT_BRANDING,
   SHORT_NAME_MAX_RUNES,
   type Branding,
 } from "./branding";
@@ -18,7 +18,7 @@ import { derivePalette } from "./palette";
  * Tests for the branding client.
  *
  * The theme throughout: a login screen must ALWAYS render. Every test below
- * that feeds garbage to the merge is asserting that garbage degrades to Moov's
+ * that feeds garbage to the merge is asserting that garbage degrades to Muu's
  * brand rather than to a broken page.
  */
 
@@ -60,9 +60,9 @@ describe("mergeBranding", () => {
     expect(brand.colors.primary).toBe("#c0ffee");
   });
 
-  it("falls back to the Moov defaults for a non-object", () => {
+  it("falls back to the Muu defaults for a non-object", () => {
     for (const input of [null, undefined, "a string", 42, [], true]) {
-      expect(mergeBranding(input)).toEqual(MOOV_DEFAULT_BRANDING);
+      expect(mergeBranding(input)).toEqual(MUU_DEFAULT_BRANDING);
     }
   });
 
@@ -71,7 +71,7 @@ describe("mergeBranding", () => {
     expect(brand.name).toBe("Only A Name");
     // A partially configured brand must not end up with empty colours, which
     // would render an unstyled page.
-    expect(brand.colors).toEqual(MOOV_DEFAULT_BRANDING.colors);
+    expect(brand.colors).toEqual(MUU_DEFAULT_BRANDING.colors);
     expect(brand.logoUrl).toBe("");
   });
 
@@ -86,8 +86,8 @@ describe("mergeBranding", () => {
       },
     });
     // The invalid ones fall back...
-    expect(brand.colors.primary).toBe(MOOV_DEFAULT_BRANDING.colors.primary);
-    expect(brand.colors.splashFrom).toBe(MOOV_DEFAULT_BRANDING.colors.splashFrom);
+    expect(brand.colors.primary).toBe(MUU_DEFAULT_BRANDING.colors.primary);
+    expect(brand.colors.splashFrom).toBe(MUU_DEFAULT_BRANDING.colors.splashFrom);
     // ...and the valid ones survive alongside them.
     expect(brand.colors.onPrimary).toBe("#fff");
     expect(brand.colors.splashTo).toBe("#123456");
@@ -164,13 +164,13 @@ describe("mergeBranding", () => {
     expect(mergeBranding({ name: "Supercalifragilistic Mail" }).shortName).toBe("Supercalifra");
     // Garbage falls back to deriving from the (defaulted) name.
     expect(mergeBranding({ name: "Acme Mail", shortName: 42 }).shortName).toBe("Acme Mail");
-    expect(mergeBranding({ shortName: "   " }).shortName).toBe(MOOV_DEFAULT_BRANDING.shortName);
+    expect(mergeBranding({ shortName: "   " }).shortName).toBe(MUU_DEFAULT_BRANDING.shortName);
   });
 
   it("treats a missing default flag as a configured brand", () => {
-    // Only an explicit `true` means "this is Moov's own brand"; anything else
+    // Only an explicit `true` means "this is Muu's own brand"; anything else
     // is read as a customer brand, which is the conservative direction (it
-    // only affects whether Moov's wordmark may be shown).
+    // only affects whether Muu's wordmark may be shown).
     expect(mergeBranding({ name: "X" }).isDefault).toBe(false);
     expect(mergeBranding({ name: "X", default: true }).isDefault).toBe(true);
     expect(mergeBranding({ name: "X", default: "yes" }).isDefault).toBe(false);
@@ -233,7 +233,7 @@ describe("applyBranding", () => {
 
   it("derives the palette itself when the caller does not pass one", () => {
     const root = document.createElement("div");
-    applyBranding(MOOV_DEFAULT_BRANDING, root);
+    applyBranding(MUU_DEFAULT_BRANDING, root);
     expect(root.style.getPropertyValue("--brand-accent-light")).toBe("#5b5bd6");
     expect(root.style.getPropertyValue("--brand-on-accent-light")).toBe("#ffffff");
     expect(root.style.length).toBe(24);
@@ -242,8 +242,8 @@ describe("applyBranding", () => {
 
 describe("shortName", () => {
   it("keeps a name that fits, cuts a long one to its first word", () => {
-    expect(deriveShortName("Moov Mail")).toBe("Moov Mail");
-    expect(deriveShortName("  Moov Mail  ")).toBe("Moov Mail");
+    expect(deriveShortName("Muu")).toBe("Muu");
+    expect(deriveShortName("  Muu  ")).toBe("Muu");
     expect(deriveShortName("Correo Corporativo de Acme")).toBe("Correo");
     expect(deriveShortName("Supercalifragilistic")).toBe("Supercalifra");
   });
@@ -258,11 +258,11 @@ describe("shortName", () => {
   });
 
   it("is total over the Branding type", () => {
-    const withOut: Branding = { ...MOOV_DEFAULT_BRANDING, name: "A Very Long Product Name" };
+    const withOut: Branding = { ...MUU_DEFAULT_BRANDING, name: "A Very Long Product Name" };
     // Strip the optional field to model a literal built elsewhere.
     const { shortName: _omit, ...rest } = withOut;
     expect(brandShortName(rest)).toBe("A");
-    expect(brandShortName(MOOV_DEFAULT_BRANDING)).toBe("Moov Mail");
+    expect(brandShortName(MUU_DEFAULT_BRANDING)).toBe("Muu");
   });
 });
 
@@ -319,7 +319,7 @@ describe("fetchBranding", () => {
       const brand = await fetchBranding({
         fetchImpl: failure as unknown as typeof fetch,
       });
-      expect(brand).toEqual(MOOV_DEFAULT_BRANDING);
+      expect(brand).toEqual(MUU_DEFAULT_BRANDING);
     }
   });
 
@@ -342,7 +342,7 @@ describe("fetchBranding", () => {
       });
       await vi.advanceTimersByTimeAsync(150);
 
-      expect(await pending).toEqual(MOOV_DEFAULT_BRANDING);
+      expect(await pending).toEqual(MUU_DEFAULT_BRANDING);
     } finally {
       vi.useRealTimers();
     }
@@ -351,8 +351,8 @@ describe("fetchBranding", () => {
 
 describe("the default brand", () => {
   /**
-   * The Moov palette is duplicated in three places by design — Go's
-   * DefaultBranding(), the seed block of tokens.css, and MOOV_DEFAULT_BRANDING
+   * The Muu palette is duplicated in three places by design — Go's
+   * DefaultBranding(), the seed block of tokens.css, and MUU_DEFAULT_BRANDING
    * — because each serves a consumer the others cannot reach. This test is the
    * pin that keeps the CSS copy and the TypeScript copy identical; a Go test
    * (TestBrandingDefaultColorsAreValid) pins its own.
@@ -370,14 +370,14 @@ describe("the default brand", () => {
     const seed = (name: string): string | undefined =>
       new RegExp(`--brand-${name}:\\s*(#[0-9a-fA-F]{3,6});`).exec(css)?.[1]?.toLowerCase();
 
-    expect(seed("primary")).toBe(MOOV_DEFAULT_BRANDING.colors.primary);
-    expect(seed("on-primary")).toBe(MOOV_DEFAULT_BRANDING.colors.onPrimary);
-    expect(seed("splash-from")).toBe(MOOV_DEFAULT_BRANDING.colors.splashFrom);
-    expect(seed("splash-to")).toBe(MOOV_DEFAULT_BRANDING.colors.splashTo);
+    expect(seed("primary")).toBe(MUU_DEFAULT_BRANDING.colors.primary);
+    expect(seed("on-primary")).toBe(MUU_DEFAULT_BRANDING.colors.onPrimary);
+    expect(seed("splash-from")).toBe(MUU_DEFAULT_BRANDING.colors.splashFrom);
+    expect(seed("splash-to")).toBe(MUU_DEFAULT_BRANDING.colors.splashTo);
   });
 
   /**
-   * The accent family in tokens.css is derivePalette()'s OUTPUT for the Moov
+   * The accent family in tokens.css is derivePalette()'s OUTPUT for the Muu
    * primary, copied by hand so the first paint is right before any script
    * runs. This is the pin that makes the copy safe: every one of the twenty
    * per-theme seeds — the accent family and the tonal trio — must equal what
@@ -390,8 +390,8 @@ describe("the default brand", () => {
     // Only the seed block (bare :root, before layer 3) may define --brand-*.
     const seedBlock = css.slice(0, css.indexOf("Layer 3"));
 
-    const { primary, onPrimary } = MOOV_DEFAULT_BRANDING.colors;
-    const seeds = brandSeeds(MOOV_DEFAULT_BRANDING, derivePalette(primary, onPrimary));
+    const { primary, onPrimary } = MUU_DEFAULT_BRANDING.colors;
+    const seeds = brandSeeds(MUU_DEFAULT_BRANDING, derivePalette(primary, onPrimary));
     for (const [name, value] of Object.entries(seeds)) {
       const declared = new RegExp(`${name}:\\s*([^;]+);`).exec(seedBlock)?.[1]?.trim();
       expect(declared, name).toBe(value);
@@ -443,9 +443,9 @@ describe("the default brand", () => {
   it("is a real brand rather than a placeholder", () => {
     // Most installations never configure a brand, so these values ARE the
     // product for most users.
-    expect(MOOV_DEFAULT_BRANDING.name).toBe("Moov Mail");
-    expect(MOOV_DEFAULT_BRANDING.isDefault).toBe(true);
-    for (const value of Object.values(MOOV_DEFAULT_BRANDING.colors)) {
+    expect(MUU_DEFAULT_BRANDING.name).toBe("Muu");
+    expect(MUU_DEFAULT_BRANDING.isDefault).toBe(true);
+    for (const value of Object.values(MUU_DEFAULT_BRANDING.colors)) {
       expect(value).toMatch(/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/);
     }
   });
@@ -468,7 +468,7 @@ describe("the default brand", () => {
       return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
     };
 
-    const { primary, onPrimary, splashFrom, splashTo } = MOOV_DEFAULT_BRANDING.colors;
+    const { primary, onPrimary, splashFrom, splashTo } = MUU_DEFAULT_BRANDING.colors;
 
     // The submit button: its label on its background.
     expect(contrast(onPrimary, primary)).toBeGreaterThanOrEqual(4.5);
@@ -484,7 +484,7 @@ describe("the Branding type", () => {
   it("is satisfied by the defaults", () => {
     // A compile-time assertion made visible at runtime: if the interface and
     // the constant drift, this file stops compiling.
-    const brand: Branding = MOOV_DEFAULT_BRANDING;
+    const brand: Branding = MUU_DEFAULT_BRANDING;
     expect(brand).toBeDefined();
   });
 });

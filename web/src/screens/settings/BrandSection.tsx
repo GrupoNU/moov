@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { BrandMark } from "../../components/BrandMark";
 import { useConfirm } from "../../components/useConfirm";
 import { useTranslation } from "../../i18n/I18nProvider";
-import { MOOV_DEFAULT_BRANDING, brandSeeds, type Branding } from "../../branding/branding";
+import { MUU_DEFAULT_BRANDING, brandSeeds, type Branding } from "../../branding/branding";
 import {
   THEME_SURFACES,
   derivePalette,
@@ -383,7 +383,7 @@ function ColorGroup({
 
   const effectivePrimary = HEX_PATTERN.test(primary)
     ? primary
-    : MOOV_DEFAULT_BRANDING.colors.primary;
+    : MUU_DEFAULT_BRANDING.colors.primary;
   const effectiveOnPrimary =
     onPrimaryOverride && HEX_PATTERN.test(onPrimary) ? onPrimary : undefined;
 
@@ -411,8 +411,8 @@ function ColorGroup({
    */
   const previewBranding = useMemo<Branding>(
     () => ({
-      ...MOOV_DEFAULT_BRANDING,
-      name: doc.name === "" ? MOOV_DEFAULT_BRANDING.name : doc.name,
+      ...MUU_DEFAULT_BRANDING,
+      name: doc.name === "" ? MUU_DEFAULT_BRANDING.name : doc.name,
       logoUrl: doc.assets.logo?.url ?? "",
       logoDarkUrl: doc.assets.logoDark?.url ?? "",
       colors: {
@@ -580,7 +580,7 @@ function ColorGroup({
 
           The two themes pull in opposite directions — the accent must clear
           4.5:1 against white AND against #151824 — and an exhaustive sweep of
-          the sRGB cube found ZERO colours that satisfy both untouched (Moov's
+          the sRGB cube found ZERO colours that satisfy both untouched (Muu's
           own #5b5bd6 reads at 3.29:1 on the dark surfaces and is raised). A
           branch that can never render is a claim nobody can check, so what an
           administrator gets is the two swatches plus the sentence below, which
@@ -1362,7 +1362,7 @@ function ColorField({
            primary while the hex field is empty or mid-edit. */
         value={toColorInputValue(
           value,
-          wellFallback ?? MOOV_DEFAULT_BRANDING.colors.primary,
+          wellFallback ?? MUU_DEFAULT_BRANDING.colors.primary,
         )}
         aria-label={label}
         onChange={(event) => {

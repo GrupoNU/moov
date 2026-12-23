@@ -8,14 +8,14 @@ import (
 	"time"
 )
 
-// The managed-script model (GC-4, L3 epic E6): ONE Moov-managed script whose
+// The managed-script model (GC-4, L3 epic E6): ONE Muu-managed script whose
 // authoritative state is a machine-readable JSON header inside the script
 // itself. Dovecot stores the script; Dovecot is therefore the source of truth
-// for the rules, and Moov's database holds nothing about them — a store
+// for the rules, and Muu's database holds nothing about them — a store
 // rebuild loses no filters.
 //
 // Origin partitioning (the Bulwark design docs/research/05 §1.3 tells us to
-// steal, adapted): content is either `moov` (the generated sections, editable
+// steal, adapted): content is either `muu` (the generated sections, editable
 // through the rule model) or foreign. Foreign content is preserved VERBATIM
 // in the external section — never parsed into editables, never rewritten,
 // byte-identical through any number of edit cycles (pinned by test). Its
@@ -162,7 +162,7 @@ type Actions struct {
 	// Delete files into Trash. Mutually exclusive with MoveTo.
 	Delete bool `json:"delete,omitempty"`
 
-	// Stop ends the moov script for this message after this rule (later moov
+	// Stop ends the muu script for this message after this rule (later muu
 	// rules and the external section are skipped; Dovecot's global after-
 	// scripts still apply their own semantics).
 	Stop bool `json:"stop,omitempty"`
@@ -213,7 +213,7 @@ type ForwardAll struct {
 	// Actions.Forward.
 	Address string `json:"address,omitempty"`
 
-	// Disposition is what happens to Moov's copy: "keep" leaves it in the
+	// Disposition is what happens to Muu's copy: "keep" leaves it in the
 	// inbox, "archive" files it into the Archive folder — the two Gmail
 	// dispositions the canon retains.
 	Disposition string `json:"disposition,omitempty"`

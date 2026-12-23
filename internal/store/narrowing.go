@@ -263,7 +263,7 @@ func (n Narrowing) appendConditions(conds []string, args []any, mAlias, msAlias 
 //
 // Flags is a uint64 and message_state.flags is a signed bigint, so the
 // conversion is only safe because the mask is a small set of low bits. The
-// guard says so rather than asserting it: every flag Moov defines lives below
+// guard says so rather than asserting it: every flag Muu defines lives below
 // bit 8 (types.go, where FlagSeen is fixed at bit 0), so a value with the sign
 // bit set is not a flag mask at all — it is a corrupted one, and binding it
 // would silently match the wrong messages. Returning 0 makes such a predicate

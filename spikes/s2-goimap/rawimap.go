@@ -165,11 +165,11 @@ func (rc *rawConn) close() {
 
 func buildMessage(subject, body string) string {
 	return strings.Join([]string{
-		"From: Moov Spike <moov-spike@example.invalid>",
-		"To: Moov Test <moov-test@example.test>",
+		"From: Muu Spike <muu-spike@example.invalid>",
+		"To: Muu Test <muu-test@example.test>",
 		"Subject: " + subject,
 		"Date: " + time.Now().Format(time.RFC1123Z),
-		"Message-ID: <" + strconv.FormatInt(time.Now().UnixNano(), 36) + "@moov-spike.invalid>",
+		"Message-ID: <" + strconv.FormatInt(time.Now().UnixNano(), 36) + "@muu-spike.invalid>",
 		"MIME-Version: 1.0",
 		"Content-Type: text/plain; charset=utf-8",
 		"",

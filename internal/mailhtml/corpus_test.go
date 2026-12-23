@@ -10,7 +10,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/GrupoNU/moov/internal/parser"
+	"github.com/GrupoNU/muu/internal/parser"
 )
 
 // The MIME corpus (testdata/mime-corpus, manifest-as-spec) run through the

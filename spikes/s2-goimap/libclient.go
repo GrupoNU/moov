@@ -36,7 +36,7 @@ func dialLib(cfg *Config, opts *imapclient.Options) (*imapclient.Client, error) 
 
 // appendLib appends a small test message to a mailbox and returns its UID.
 func appendLib(c *imapclient.Client, mailbox, subject string) (imap.UID, error) {
-	msg := buildMessage(subject, "moov spike S2 payload")
+	msg := buildMessage(subject, "muu spike S2 payload")
 	ac := c.Append(mailbox, int64(len(msg)), nil)
 	if _, err := ac.Write([]byte(msg)); err != nil {
 		return 0, err
@@ -81,7 +81,7 @@ func testCaps(cfg *Config) *Result {
 	res.note("library sees supported: %s", strings.Join(have, " "))
 	res.note("library sees MISSING:   %s", strings.Join(missing, " "))
 
-	// Sanity: the extensions the Moov sync engine depends on must be present.
+	// Sanity: the extensions the Muu sync engine depends on must be present.
 	for _, must := range []imap.Cap{imap.CapCondStore, imap.CapQResync, imap.CapIdle, imap.CapNotify} {
 		if !c.Caps().Has(must) {
 			res.fail("required capability %s not advertised", must)
@@ -145,11 +145,11 @@ func testCondstore(cfg *Config) *Result {
 
 	// Seed two messages so we can change exactly one of them.
 	stamp := time.Now().Format("150405")
-	uidA, err := appendLib(c, "INBOX", "moov-s2 condstore A "+stamp)
+	uidA, err := appendLib(c, "INBOX", "muu-s2 condstore A "+stamp)
 	if err != nil {
 		return res.fail("append A: %v", err)
 	}
-	uidB, err := appendLib(c, "INBOX", "moov-s2 condstore B "+stamp)
+	uidB, err := appendLib(c, "INBOX", "muu-s2 condstore B "+stamp)
 	if err != nil {
 		return res.fail("append B: %v", err)
 	}
@@ -249,7 +249,7 @@ func testCondstore(cfg *Config) *Result {
 	}
 	if len(conflictMsgs) == 0 && storeErr == nil {
 		res.note("NOTE: the library surfaced no MODIFIED detail; the rejection is only observable " +
-			"by re-reading state. Moov must verify writes rather than trust STORE's return.")
+			"by re-reading state. Muu must verify writes rather than trust STORE's return.")
 	}
 
 	// Cleanup.

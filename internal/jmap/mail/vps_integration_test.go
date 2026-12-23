@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/jmap/mail"
-	"github.com/GrupoNU/moov/internal/store"
-	syncengine "github.com/GrupoNU/moov/internal/sync"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
+	"github.com/GrupoNU/muu/internal/store"
+	syncengine "github.com/GrupoNU/muu/internal/sync"
 )
 
 // The J3 end-to-end test: the JMAP layer answering over mail that the SYNC
@@ -28,13 +28,13 @@ import (
 // Environment — the same names internal/sync's integration suite uses, so one
 // configuration serves both:
 //
-//	MOOV_IMAP_TEST_HOST       required — "dovecot" inside the Mailcow network
-//	MOOV_IMAP_TEST_PORT       optional, default 143
-//	MOOV_IMAP_TEST_USER       required — a DEDICATED test mailbox
-//	MOOV_IMAP_TEST_PASSWORD   required — environment only, never a file
-//	MOOV_IMAP_TEST_SERVERNAME optional — the name the certificate carries
-//	MOOV_IMAP_TEST_INSECURE   optional — "1" to skip verification (dev only)
-//	MOOV_TEST_DATABASE_URL    required — the store
+//	MUU_IMAP_TEST_HOST       required — "dovecot" inside the Mailcow network
+//	MUU_IMAP_TEST_PORT       optional, default 143
+//	MUU_IMAP_TEST_USER       required — a DEDICATED test mailbox
+//	MUU_IMAP_TEST_PASSWORD   required — environment only, never a file
+//	MUU_IMAP_TEST_SERVERNAME optional — the name the certificate carries
+//	MUU_IMAP_TEST_INSECURE   optional — "1" to skip verification (dev only)
+//	MUU_TEST_DATABASE_URL    required — the store
 //
 // Without them the test skips, exactly like every other integration suite in
 // this repo.
@@ -43,28 +43,28 @@ import (
 func vpsIMAPConfig(t *testing.T) imap.Config {
 	t.Helper()
 
-	host := os.Getenv("MOOV_IMAP_TEST_HOST")
-	user := os.Getenv("MOOV_IMAP_TEST_USER")
-	pass := os.Getenv("MOOV_IMAP_TEST_PASSWORD")
+	host := os.Getenv("MUU_IMAP_TEST_HOST")
+	user := os.Getenv("MUU_IMAP_TEST_USER")
+	pass := os.Getenv("MUU_IMAP_TEST_PASSWORD")
 	if host == "" || user == "" || pass == "" {
-		t.Skip("integration test: set MOOV_IMAP_TEST_HOST, MOOV_IMAP_TEST_USER and " +
-			"MOOV_IMAP_TEST_PASSWORD to run against a real Dovecot")
+		t.Skip("integration test: set MUU_IMAP_TEST_HOST, MUU_IMAP_TEST_USER and " +
+			"MUU_IMAP_TEST_PASSWORD to run against a real Dovecot")
 	}
 
 	cfg := imap.Config{
 		Host:          host,
 		Username:      user,
 		Password:      pass,
-		TLSServerName: os.Getenv("MOOV_IMAP_TEST_SERVERNAME"),
+		TLSServerName: os.Getenv("MUU_IMAP_TEST_SERVERNAME"),
 	}
-	if p := os.Getenv("MOOV_IMAP_TEST_PORT"); p != "" {
+	if p := os.Getenv("MUU_IMAP_TEST_PORT"); p != "" {
 		n, err := strconv.Atoi(p)
 		if err != nil {
-			t.Fatalf("MOOV_IMAP_TEST_PORT=%q is not a number: %v", p, err)
+			t.Fatalf("MUU_IMAP_TEST_PORT=%q is not a number: %v", p, err)
 		}
 		cfg.Port = n
 	}
-	if os.Getenv("MOOV_IMAP_TEST_INSECURE") == "1" {
+	if os.Getenv("MUU_IMAP_TEST_INSECURE") == "1" {
 		cfg.InsecureSkipVerify = true
 	}
 	return cfg

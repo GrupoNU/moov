@@ -8,7 +8,7 @@ import (
 )
 
 // IMAP QUOTA (RFC 9208 / RFC 2087) — the transport behind JMAP's Quota/get
-// (L3 epic E6). Read-only: Moov never sets quotas; Mailcow administers them.
+// (L3 epic E6). Read-only: Muu never sets quotas; Mailcow administers them.
 
 // QuotaResource is one resource of the account's quota root, in this
 // package's own vocabulary (no go-imap type escapes, per doc.go).

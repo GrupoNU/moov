@@ -12,7 +12,7 @@ import (
 // interactions (validation, String) are covered.
 
 func TestJMAPDefaults(t *testing.T) {
-	t.Setenv("MOOV_DATABASE_URL", "postgres://u:p@h/db")
+	t.Setenv("MUU_DATABASE_URL", "postgres://u:p@h/db")
 
 	cfg, err := Load()
 	if err != nil {
@@ -34,15 +34,15 @@ func TestJMAPDefaults(t *testing.T) {
 }
 
 func TestJMAPFullConfiguration(t *testing.T) {
-	t.Setenv("MOOV_DATABASE_URL", "postgres://u:p@h/db")
-	t.Setenv("MOOV_JMAP_ENABLED", "1")
-	t.Setenv("MOOV_JMAP_ADDR", ":9999")
-	t.Setenv("MOOV_JMAP_EXTERNAL_URL", "https://mail.example.com/")
-	t.Setenv("MOOV_JMAP_CORS_ORIGINS", "https://a.example, https://b.example ,")
-	t.Setenv("MOOV_JMAP_IMAP_HOST", "dovecot")
-	t.Setenv("MOOV_JMAP_IMAP_PORT", "10143")
-	t.Setenv("MOOV_JMAP_IMAP_SERVER_NAME", "mail.example.com")
-	t.Setenv("MOOV_JMAP_AUTH_CACHE_TTL", "5m")
+	t.Setenv("MUU_DATABASE_URL", "postgres://u:p@h/db")
+	t.Setenv("MUU_JMAP_ENABLED", "1")
+	t.Setenv("MUU_JMAP_ADDR", ":9999")
+	t.Setenv("MUU_JMAP_EXTERNAL_URL", "https://mail.example.com/")
+	t.Setenv("MUU_JMAP_CORS_ORIGINS", "https://a.example, https://b.example ,")
+	t.Setenv("MUU_JMAP_IMAP_HOST", "dovecot")
+	t.Setenv("MUU_JMAP_IMAP_PORT", "10143")
+	t.Setenv("MUU_JMAP_IMAP_SERVER_NAME", "mail.example.com")
+	t.Setenv("MUU_JMAP_AUTH_CACHE_TTL", "5m")
 
 	cfg, err := Load()
 	if err != nil {
@@ -67,38 +67,38 @@ func TestJMAPFullConfiguration(t *testing.T) {
 }
 
 func TestJMAPServerNameFallsBackToSyncVariable(t *testing.T) {
-	t.Setenv("MOOV_DATABASE_URL", "postgres://u:p@h/db")
-	t.Setenv("MOOV_IMAP_SERVER_NAME", "mail.example.com")
+	t.Setenv("MUU_DATABASE_URL", "postgres://u:p@h/db")
+	t.Setenv("MUU_IMAP_SERVER_NAME", "mail.example.com")
 
 	cfg, err := Load()
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
 	if cfg.JMAP.IMAPServerName != "mail.example.com" {
-		t.Fatalf("IMAPServerName = %q, want the MOOV_IMAP_SERVER_NAME fallback", cfg.JMAP.IMAPServerName)
+		t.Fatalf("IMAPServerName = %q, want the MUU_IMAP_SERVER_NAME fallback", cfg.JMAP.IMAPServerName)
 	}
 }
 
 func TestJMAPEnabledRequiresIMAPHost(t *testing.T) {
-	t.Setenv("MOOV_DATABASE_URL", "postgres://u:p@h/db")
-	t.Setenv("MOOV_JMAP_ENABLED", "1")
+	t.Setenv("MUU_DATABASE_URL", "postgres://u:p@h/db")
+	t.Setenv("MUU_JMAP_ENABLED", "1")
 
 	_, err := Load()
 	if !errors.Is(err, ErrMissingRequired) {
-		t.Fatalf("err = %v, want ErrMissingRequired for MOOV_JMAP_IMAP_HOST", err)
+		t.Fatalf("err = %v, want ErrMissingRequired for MUU_JMAP_IMAP_HOST", err)
 	}
 }
 
 func TestJMAPRejectsBadValues(t *testing.T) {
 	for name, env := range map[string][2]string{
-		"bad port":     {"MOOV_JMAP_IMAP_PORT", "eighty"},
-		"port range":   {"MOOV_JMAP_IMAP_PORT", "70000"},
-		"bad ttl":      {"MOOV_JMAP_AUTH_CACHE_TTL", "soon"},
-		"negative ttl": {"MOOV_JMAP_AUTH_CACHE_TTL", "-1m"},
-		"bad enabled":  {"MOOV_JMAP_ENABLED", "yes please"},
+		"bad port":     {"MUU_JMAP_IMAP_PORT", "eighty"},
+		"port range":   {"MUU_JMAP_IMAP_PORT", "70000"},
+		"bad ttl":      {"MUU_JMAP_AUTH_CACHE_TTL", "soon"},
+		"negative ttl": {"MUU_JMAP_AUTH_CACHE_TTL", "-1m"},
+		"bad enabled":  {"MUU_JMAP_ENABLED", "yes please"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			t.Setenv("MOOV_DATABASE_URL", "postgres://u:p@h/db")
+			t.Setenv("MUU_DATABASE_URL", "postgres://u:p@h/db")
 			t.Setenv(env[0], env[1])
 			if _, err := Load(); err == nil {
 				t.Fatalf("%s=%q was accepted", env[0], env[1])
@@ -108,9 +108,9 @@ func TestJMAPRejectsBadValues(t *testing.T) {
 }
 
 func TestJMAPStringIsGreppableAndSecretFree(t *testing.T) {
-	t.Setenv("MOOV_DATABASE_URL", "postgres://u:secret@h/db")
-	t.Setenv("MOOV_JMAP_ENABLED", "1")
-	t.Setenv("MOOV_JMAP_IMAP_HOST", "dovecot")
+	t.Setenv("MUU_DATABASE_URL", "postgres://u:secret@h/db")
+	t.Setenv("MUU_JMAP_ENABLED", "1")
+	t.Setenv("MUU_JMAP_IMAP_HOST", "dovecot")
 
 	cfg, err := Load()
 	if err != nil {
@@ -130,7 +130,7 @@ func TestJMAPStringIsGreppableAndSecretFree(t *testing.T) {
 // The SSE push cap (W4a, W-A4).
 
 func TestJMAPSSECapDefault(t *testing.T) {
-	t.Setenv("MOOV_DATABASE_URL", "postgres://u:p@h/db")
+	t.Setenv("MUU_DATABASE_URL", "postgres://u:p@h/db")
 
 	cfg, err := Load()
 	if err != nil {
@@ -142,8 +142,8 @@ func TestJMAPSSECapDefault(t *testing.T) {
 }
 
 func TestJMAPSSECapFromEnv(t *testing.T) {
-	t.Setenv("MOOV_DATABASE_URL", "postgres://u:p@h/db")
-	t.Setenv("MOOV_SSE_MAX_CONN_PER_ACCOUNT", "9")
+	t.Setenv("MUU_DATABASE_URL", "postgres://u:p@h/db")
+	t.Setenv("MUU_SSE_MAX_CONN_PER_ACCOUNT", "9")
 
 	cfg, err := Load()
 	if err != nil {
@@ -162,23 +162,23 @@ func TestJMAPSSECapFromEnv(t *testing.T) {
 func TestJMAPSSECapRejectsNonPositive(t *testing.T) {
 	for _, v := range []string{"0", "-1", "many"} {
 		t.Run(v, func(t *testing.T) {
-			t.Setenv("MOOV_DATABASE_URL", "postgres://u:p@h/db")
-			t.Setenv("MOOV_SSE_MAX_CONN_PER_ACCOUNT", v)
+			t.Setenv("MUU_DATABASE_URL", "postgres://u:p@h/db")
+			t.Setenv("MUU_SSE_MAX_CONN_PER_ACCOUNT", v)
 
 			if _, err := Load(); err == nil {
-				t.Errorf("MOOV_SSE_MAX_CONN_PER_ACCOUNT=%q was accepted", v)
+				t.Errorf("MUU_SSE_MAX_CONN_PER_ACCOUNT=%q was accepted", v)
 			}
 		})
 	}
 }
 
-// AUTH-2: MOOV_TRUSTED_PROXIES. Empty is the default and means "the TCP peer
+// AUTH-2: MUU_TRUSTED_PROXIES. Empty is the default and means "the TCP peer
 // is the client"; anything malformed, or a prefix that trusts every peer, is
 // a startup error rather than a silently spoofable limiter.
 func TestJMAPTrustedProxies(t *testing.T) {
-	t.Setenv("MOOV_DATABASE_URL", "postgres://u:p@h/db")
+	t.Setenv("MUU_DATABASE_URL", "postgres://u:p@h/db")
 
-	t.Setenv("MOOV_TRUSTED_PROXIES", "")
+	t.Setenv("MUU_TRUSTED_PROXIES", "")
 	cfg, err := Load()
 	if err != nil {
 		t.Fatalf("Load: %v", err)
@@ -187,7 +187,7 @@ func TestJMAPTrustedProxies(t *testing.T) {
 		t.Fatalf("default TrustedProxies = %v, want none", cfg.JMAP.TrustedProxies)
 	}
 
-	t.Setenv("MOOV_TRUSTED_PROXIES", " 172.19.0.0/16, 10.1.2.3 ,fd00::/8,172.20.5.9/16")
+	t.Setenv("MUU_TRUSTED_PROXIES", " 172.19.0.0/16, 10.1.2.3 ,fd00::/8,172.20.5.9/16")
 	cfg, err = Load()
 	if err != nil {
 		t.Fatalf("Load: %v", err)
@@ -205,19 +205,19 @@ func TestJMAPTrustedProxies(t *testing.T) {
 	}
 
 	for _, bad := range []string{"0.0.0.0/0", "::/0", "not-an-ip", "172.19.0.0/33"} {
-		t.Setenv("MOOV_TRUSTED_PROXIES", bad)
-		if _, err := Load(); err == nil || !strings.Contains(err.Error(), "MOOV_TRUSTED_PROXIES") {
-			t.Errorf("%q: err = %v, want a MOOV_TRUSTED_PROXIES error", bad, err)
+		t.Setenv("MUU_TRUSTED_PROXIES", bad)
+		if _, err := Load(); err == nil || !strings.Contains(err.Error(), "MUU_TRUSTED_PROXIES") {
+			t.Errorf("%q: err = %v, want a MUU_TRUSTED_PROXIES error", bad, err)
 		}
 	}
 }
 
-// CONT-8: MOOV_IMGPROXY_DENY, the host's own addresses the image proxy must
+// CONT-8: MUU_IMGPROXY_DENY, the host's own addresses the image proxy must
 // never fetch from.
 func TestJMAPImageProxyDeny(t *testing.T) {
-	t.Setenv("MOOV_DATABASE_URL", "postgres://u:p@h/db")
+	t.Setenv("MUU_DATABASE_URL", "postgres://u:p@h/db")
 
-	t.Setenv("MOOV_IMGPROXY_DENY", "")
+	t.Setenv("MUU_IMGPROXY_DENY", "")
 	cfg, err := Load()
 	if err != nil {
 		t.Fatalf("Load: %v", err)
@@ -226,7 +226,7 @@ func TestJMAPImageProxyDeny(t *testing.T) {
 		t.Fatalf("default ImageProxyDeny = %v, want none", cfg.JMAP.ImageProxyDeny)
 	}
 
-	t.Setenv("MOOV_IMGPROXY_DENY", "192.0.2.79, 198.51.100.0/24,2001:db8::1")
+	t.Setenv("MUU_IMGPROXY_DENY", "192.0.2.79, 198.51.100.0/24,2001:db8::1")
 	cfg, err = Load()
 	if err != nil {
 		t.Fatalf("Load: %v", err)
@@ -239,8 +239,8 @@ func TestJMAPImageProxyDeny(t *testing.T) {
 		t.Fatalf("ImageProxyDeny = %v, want %s", got, want)
 	}
 
-	t.Setenv("MOOV_IMGPROXY_DENY", "not-an-ip")
+	t.Setenv("MUU_IMGPROXY_DENY", "not-an-ip")
 	if _, err := Load(); err == nil {
-		t.Fatal("a malformed MOOV_IMGPROXY_DENY was accepted")
+		t.Fatal("a malformed MUU_IMGPROXY_DENY was accepted")
 	}
 }

@@ -188,7 +188,7 @@ describe("destroyMessages", () => {
 
 const baseSpec: DraftSpec = {
   mailboxId: "mbDrafts",
-  from: [{ name: "Me", email: "me@moov.test" }],
+  from: [{ name: "Me", email: "me@muu.test" }],
   to: [{ name: null, email: "you@x.com" }],
   cc: [],
   bcc: [],
@@ -445,7 +445,7 @@ describe("sendDraft", () => {
             notCreated: {
               sendIt: {
                 type: "forbiddenFrom",
-                description: "the message's From (x@y.com) is not the identity's address (me@moov.test)",
+                description: "the message's From (x@y.com) is not the identity's address (me@muu.test)",
               },
             },
           },
@@ -499,7 +499,7 @@ describe("uploadUrlFor", () => {
    * elsewhere.
    */
   it("reduces an absolute advertised URL to its path", () => {
-    expect(uploadUrlFor("https://moov.example.test/jmap/upload/{accountId}", "a1")).toBe(
+    expect(uploadUrlFor("https://muu.example.test/jmap/upload/{accountId}", "a1")).toBe(
       "/jmap/upload/a1",
     );
   });

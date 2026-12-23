@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
-	"github.com/GrupoNU/moov/internal/jmap/mail"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // J3 integration: Email/query and the changes family against a REAL store,
@@ -18,7 +18,7 @@ import (
 //
 // Same env gate and fixture as the J2 integration tests (integration_test.go):
 //
-//	MOOV_TEST_DATABASE_URL   the PostgreSQL DSN (migrations are applied)
+//	MUU_TEST_DATABASE_URL   the PostgreSQL DSN (migrations are applied)
 //
 // The point of running these against Postgres rather than the fakes is that
 // the translation layer's whole job is to produce SHAPES the store's repertoire
@@ -166,7 +166,7 @@ func TestIntegrationEmailQueryFilterShapes(t *testing.T) {
 		0, nil, base.Add(24*time.Hour))
 	needleKeyword := f.seedNeedle(t, f.inbox, 4,
 		"Etiquetado", "carol@example.test", "mensaje con etiqueta",
-		store.FlagSeen, []string{"proyecto-moov"}, base.Add(12*time.Hour))
+		store.FlagSeen, []string{"proyecto-muu"}, base.Add(12*time.Hour))
 	needleArchive := f.seedNeedle(t, archive, 5,
 		"Archivado", "dave@example.test", "en el archivo",
 		store.FlagSeen, nil, base)
@@ -228,7 +228,7 @@ func TestIntegrationEmailQueryFilterShapes(t *testing.T) {
 		want: []int64{needleUnread},
 	}, {
 		name:   "hasKeyword finds the labeled message (A6)",
-		filter: `{"text":"etiqueta","hasKeyword":"proyecto-moov"}`,
+		filter: `{"text":"etiqueta","hasKeyword":"proyecto-muu"}`,
 		want:   []int64{needleKeyword},
 	}, {
 		name: "after is the inclusive lower date bound",
@@ -691,7 +691,7 @@ func TestIntegrationMailboxChanges(t *testing.T) {
 		t.Errorf("updated = %v, want the inbox whose counts moved", keys(updated))
 	}
 	// Only a message landed, so only counts changed — RFC 8621 §2.2's property
-	// list is the honest answer, and Moov can give it because counts and rows
+	// list is the honest answer, and Muu can give it because counts and rows
 	// live in different tables.
 	props, ok := resp["updatedProperties"].([]any)
 	if !ok {

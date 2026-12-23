@@ -11,16 +11,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/credcheck"
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/mailcow"
-	"github.com/GrupoNU/moov/internal/sieve"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/credcheck"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/mailcow"
+	"github.com/GrupoNU/muu/internal/sieve"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // ---- doubles -----------------------------------------------------------
 
-const testEmail = "moov-test@example.test"
+const testEmail = "muu-test@example.test"
 
 type fakeRegistry struct {
 	reg   credcheck.Registered
@@ -172,7 +172,7 @@ func newEnv(t *testing.T) *env {
 	t.Helper()
 	e := &env{
 		reg: &fakeRegistry{found: true, reg: credcheck.Registered{
-			MailcowAppPasswordID: ptr(41), Scopes: []string{"imap", "smtp", "sieve"}, Source: "moov",
+			MailcowAppPasswordID: ptr(41), Scopes: []string{"imap", "smtp", "sieve"}, Source: "muu",
 		}},
 		mc: &fakeMailcow{
 			mailbox: mailcow.Mailbox{Username: testEmail, Active: 1},
@@ -294,7 +294,7 @@ func TestMissingScopeIsNeedsScope(t *testing.T) {
 	if len(out.Missing) != 1 || out.Missing[0] != "sieve" {
 		t.Fatalf("missing = %v, want [sieve]", out.Missing)
 	}
-	if want := "moovctl account rotate-credential " + testEmail; !strings.Contains(out.Message, want) {
+	if want := "muuctl account rotate-credential " + testEmail; !strings.Contains(out.Message, want) {
 		t.Errorf("message %q does not carry %q", out.Message, want)
 	}
 	if st, _ := e.accts.state(); st != credcheck.StateNeedsScope {

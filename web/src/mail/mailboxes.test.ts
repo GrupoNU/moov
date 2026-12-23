@@ -76,7 +76,7 @@ describe("buildMailboxTree", () => {
   });
 
   it("nests children under their parent with increasing depth", () => {
-    // The shape the pilot's own moov-test account has: S2 with five children.
+    // The shape the pilot's own muu-test account has: S2 with five children.
     const tree = buildMailboxTree([
       mailbox("m1", "S2"),
       mailbox("m2", "folder2", { parentId: "m1" }),

@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/mailcow"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/mailcow"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The credential states the diagnosis writes beyond the 0002 vocabulary
@@ -47,7 +47,7 @@ type Registered struct {
 	// Scopes are the protocols the credential must carry: "imap", "smtp",
 	// "sieve" (derived from the account's state, decision A-2).
 	Scopes []string
-	// Source is "moov" or "operator".
+	// Source is "muu" or "operator".
 	Source string
 }
 
@@ -81,7 +81,7 @@ type SessionRevoker interface {
 }
 
 // Observer receives the result of every diagnosis that ran (not the
-// throttled ones), for moov_credential_check_total. It must not block.
+// throttled ones), for muu_credential_check_total. It must not block.
 type Observer func(Result)
 
 // Result is the outcome of one diagnosis.
@@ -279,14 +279,14 @@ func (d *Diagnoser) ask(ctx context.Context, acct store.Account) Outcome {
 	switch {
 	case errors.Is(err, mailcow.ErrNotFound):
 		return Outcome{Result: ResultMailboxInactive, Message: fmt.Sprintf(
-			"the mailbox %s no longer exists in Mailcow; Moov stopped using it. "+
-				"Re-create it in Mailcow, or remove the account with moovctl", email)}
+			"the mailbox %s no longer exists in Mailcow; Muu stopped using it. "+
+				"Re-create it in Mailcow, or remove the account with muuctl", email)}
 	case err != nil:
 		return unknown(fmt.Errorf("reading the mailbox: %w", err))
 	case !mb.IsActive():
 		return Outcome{Result: ResultMailboxInactive, Message: fmt.Sprintf(
 			"the mailbox %s is disabled in Mailcow (an administrator set it inactive); "+
-				"Moov stopped using it and resumes on its own once the mailbox is active again", email)}
+				"Muu stopped using it and resumes on its own once the mailbox is active again", email)}
 	}
 
 	reg, found, err := d.registry.Registered(ctx, acct.ID)
@@ -295,9 +295,9 @@ func (d *Diagnoser) ask(ctx context.Context, acct store.Account) Outcome {
 	}
 	if !found || reg.MailcowAppPasswordID == nil {
 		return Outcome{Result: ResultUnregistered, Message: fmt.Sprintf(
-			"Mailcow refused the credential of %s, and Moov does not know which app password it is "+
-				"(an operator-made credential); move it to a Moov-minted one with: "+
-				"moovctl account rotate-credential %s", email, email)}
+			"Mailcow refused the credential of %s, and Muu does not know which app password it is "+
+				"(an operator-made credential); move it to a Muu-minted one with: "+
+				"muuctl account rotate-credential %s", email, email)}
 	}
 	id := *reg.MailcowAppPasswordID
 
@@ -308,16 +308,16 @@ func (d *Diagnoser) ask(ctx context.Context, acct store.Account) Outcome {
 	idx := slices.IndexFunc(list, func(ap mailcow.AppPassword) bool { return ap.ID == id })
 	if idx < 0 || !strings.EqualFold(list[idx].Mailbox, email) {
 		return Outcome{Result: ResultRevoked, Message: fmt.Sprintf(
-			"the Mailcow app password Moov uses for %s (id %d) was deleted in Mailcow: an administrator "+
-				"revoked it. Moov will not recreate it; it stopped syncing the account and ended its sessions. "+
-				"To restore access: moovctl account rotate-credential %s", email, id, email)}
+			"the Mailcow app password Muu uses for %s (id %d) was deleted in Mailcow: an administrator "+
+				"revoked it. Muu will not recreate it; it stopped syncing the account and ended its sessions. "+
+				"To restore access: muuctl account rotate-credential %s", email, id, email)}
 	}
 	ap := list[idx]
 	if ap.Active == 0 {
 		return Outcome{Result: ResultRevoked, Message: fmt.Sprintf(
-			"the Mailcow app password Moov uses for %s (id %d) was deactivated in Mailcow: an administrator "+
-				"revoked it. Moov stopped syncing the account and ended its sessions. Reactivating it in "+
-				"Mailcow restores the account on its own; or run: moovctl account rotate-credential %s",
+			"the Mailcow app password Muu uses for %s (id %d) was deactivated in Mailcow: an administrator "+
+				"revoked it. Muu stopped syncing the account and ended its sessions. Reactivating it in "+
+				"Mailcow restores the account on its own; or run: muuctl account rotate-credential %s",
 			email, id, email)}
 	}
 
@@ -329,8 +329,8 @@ func (d *Diagnoser) ask(ctx context.Context, acct store.Account) Outcome {
 	}
 	if len(missing) > 0 {
 		return Outcome{Result: ResultNeedsScope, Missing: missing, Message: fmt.Sprintf(
-			"the Mailcow app password Moov uses for %s (id %d) lacks %s access; Moov will not widen it on "+
-				"its own. Run: moovctl account rotate-credential %s",
+			"the Mailcow app password Muu uses for %s (id %d) lacks %s access; Muu will not widen it on "+
+				"its own. Run: muuctl account rotate-credential %s",
 			email, id, strings.Join(missing, ", "), email)}
 	}
 	return Outcome{Result: ResultHealthy, Message: fmt.Sprintf(
@@ -341,7 +341,7 @@ func (d *Diagnoser) ask(ctx context.Context, acct store.Account) Outcome {
 
 func unknown(err error) Outcome {
 	return Outcome{Result: ResultUnknown, Message: "the Mailcow API could not be asked why the credential " +
-		"was refused; nothing changed, Moov asks again later: " + err.Error()}
+		"was refused; nothing changed, Muu asks again later: " + err.Error()}
 }
 
 func hasScope(ap mailcow.AppPassword, scope string) bool {

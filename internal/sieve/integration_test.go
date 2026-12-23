@@ -14,30 +14,30 @@ import (
 // account (never a production mailbox), and the test skips cleanly — never
 // fails — when they are unset.
 //
-//	MOOV_SIEVE_TEST_HOST      ManageSieve host
-//	MOOV_SIEVE_TEST_PORT      port (default 4190)
-//	MOOV_SIEVE_TEST_USER      account (the moov-test mailbox only)
-//	MOOV_SIEVE_TEST_PASSWORD  its app password
-//	MOOV_SIEVE_TEST_TLS_NAME  certificate name, when it differs from host
+//	MUU_SIEVE_TEST_HOST      ManageSieve host
+//	MUU_SIEVE_TEST_PORT      port (default 4190)
+//	MUU_SIEVE_TEST_USER      account (the muu-test mailbox only)
+//	MUU_SIEVE_TEST_PASSWORD  its app password
+//	MUU_SIEVE_TEST_TLS_NAME  certificate name, when it differs from host
 func integrationConfig(t *testing.T) (Config, bool) {
 	t.Helper()
-	host := os.Getenv("MOOV_SIEVE_TEST_HOST")
-	user := os.Getenv("MOOV_SIEVE_TEST_USER")
-	pass := os.Getenv("MOOV_SIEVE_TEST_PASSWORD")
+	host := os.Getenv("MUU_SIEVE_TEST_HOST")
+	user := os.Getenv("MUU_SIEVE_TEST_USER")
+	pass := os.Getenv("MUU_SIEVE_TEST_PASSWORD")
 	if host == "" || user == "" || pass == "" {
-		t.Skip("MOOV_SIEVE_TEST_HOST/USER/PASSWORD not set; skipping the live ManageSieve test")
+		t.Skip("MUU_SIEVE_TEST_HOST/USER/PASSWORD not set; skipping the live ManageSieve test")
 		return Config{}, false
 	}
 	cfg := Config{
 		Host:          host,
 		Username:      user,
 		Password:      pass,
-		TLSServerName: os.Getenv("MOOV_SIEVE_TEST_TLS_NAME"),
+		TLSServerName: os.Getenv("MUU_SIEVE_TEST_TLS_NAME"),
 	}
-	if p := os.Getenv("MOOV_SIEVE_TEST_PORT"); p != "" {
+	if p := os.Getenv("MUU_SIEVE_TEST_PORT"); p != "" {
 		n, err := strconv.Atoi(p)
 		if err != nil {
-			t.Fatalf("MOOV_SIEVE_TEST_PORT: %v", err)
+			t.Fatalf("MUU_SIEVE_TEST_PORT: %v", err)
 		}
 		cfg.Port = n
 	}

@@ -1,4 +1,4 @@
-// Package sync orchestrates the mirroring of Dovecot into Moov's store.
+// Package sync orchestrates the mirroring of Dovecot into Muu's store.
 //
 // It is the only package that composes imap, parser, store, blob and index. Its
 // job is scheduling and correctness under failure; the protocol details belong
@@ -7,7 +7,7 @@
 // # Contract
 //
 // docs/specs/L2-sync-engine.md §2.5. The invariant above everything else:
-// Dovecot is the source of truth and Moov is a reconstructible cache. When the
+// Dovecot is the source of truth and Muu is a reconstructible cache. When the
 // two disagree, Dovecot wins and the local state is rebuilt.
 //
 // # Initial sync (E5) — usable fast, complete later — IMPLEMENTED

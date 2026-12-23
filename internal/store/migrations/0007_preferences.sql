@@ -1,4 +1,4 @@
--- Moov Mail — migration 0007: per-account preferences (L3 epic E0).
+-- Muu — migration 0007: per-account preferences (L3 epic E0).
 --
 -- Everything a user can configure about their own mail experience lives here:
 -- the undo-send window, whether images load, conversation view, density,
@@ -69,7 +69,7 @@
 -- suite runs packages in parallel against ONE database and several of them
 -- call store.Migrate at startup, so two runners can reach this file at the
 -- same version. Idempotent DDL costs nothing in production (migrations run
--- once, at moovd startup) and removes a flaky failure with nothing to teach.
+-- once, at muud startup) and removes a flaky failure with nothing to teach.
 CREATE TABLE IF NOT EXISTS account_prefs (
     -- The account IS the key: one preference document per mailbox, no
     -- surrogate id. A JMAP client never names a prefs id — the object is a

@@ -34,7 +34,7 @@ func pgxPassword(t *testing.T, dsn string) string {
 }
 
 func TestDatabaseURLFromEnvWithoutFileIsVerbatim(t *testing.T) {
-	const dsn = "postgres://moov:inline@postgres:5432/moov?sslmode=disable"
+	const dsn = "postgres://muu:inline@postgres:5432/muu?sslmode=disable"
 	t.Setenv(EnvDatabaseURL, dsn)
 	t.Setenv(EnvDatabasePasswordFile, "")
 
@@ -49,7 +49,7 @@ func TestDatabaseURLFromEnvWithoutFileIsVerbatim(t *testing.T) {
 // "postgres://user:" + pw + "@host" would corrupt exactly these.
 func TestDatabaseURLFromEnvInjectsPasswordIntoURL(t *testing.T) {
 	const fixture = "s3c/r+t=?@#%:x"
-	t.Setenv(EnvDatabaseURL, "postgres://moov@postgres:5432/moov?sslmode=disable")
+	t.Setenv(EnvDatabaseURL, "postgres://muu@postgres:5432/muu?sslmode=disable")
 	t.Setenv(EnvDatabasePasswordFile, writeSecret(t, fixture+"\n"))
 
 	got, err := DatabaseURLFromEnv()
@@ -60,7 +60,7 @@ func TestDatabaseURLFromEnvInjectsPasswordIntoURL(t *testing.T) {
 		t.Fatalf("pgx would send a different password (len %d, want %d)", len(pw), len(fixture))
 	}
 	cfg, _ := pgconn.ParseConfig(got)
-	if cfg.Host != "postgres" || cfg.Port != 5432 || cfg.Database != "moov" || cfg.User != "moov" {
+	if cfg.Host != "postgres" || cfg.Port != 5432 || cfg.Database != "muu" || cfg.User != "muu" {
 		t.Errorf("host/port/db/user not preserved: %s:%d/%s as %s", cfg.Host, cfg.Port, cfg.Database, cfg.User)
 	}
 	if cfg.TLSConfig != nil {
@@ -70,7 +70,7 @@ func TestDatabaseURLFromEnvInjectsPasswordIntoURL(t *testing.T) {
 
 func TestDatabaseURLFromEnvInjectsPasswordIntoKeywordForm(t *testing.T) {
 	const fixture = `it's a \ pass word`
-	t.Setenv(EnvDatabaseURL, "host=postgres user=moov dbname=moov sslmode=disable")
+	t.Setenv(EnvDatabaseURL, "host=postgres user=muu dbname=muu sslmode=disable")
 	t.Setenv(EnvDatabasePasswordFile, writeSecret(t, fixture+"\n"))
 
 	got, err := DatabaseURLFromEnv()
@@ -88,7 +88,7 @@ func TestDatabaseURLFromEnvInjectsPasswordIntoKeywordForm(t *testing.T) {
 // must derive the same bytes or the shared file is a login failure waiting
 // for a password that happens to end in a space.
 func TestDatabasePasswordFileStripsOnlyTrailingNewlines(t *testing.T) {
-	t.Setenv(EnvDatabaseURL, "postgres://moov@postgres/moov")
+	t.Setenv(EnvDatabaseURL, "postgres://muu@postgres/muu")
 	t.Setenv(EnvDatabasePasswordFile, writeSecret(t, " pw \n\n"))
 
 	got, err := DatabaseURLFromEnv()
@@ -101,15 +101,15 @@ func TestDatabasePasswordFileStripsOnlyTrailingNewlines(t *testing.T) {
 }
 
 // Both sources set is an error, never a precedence rule — the same stance as
-// MOOV_MASTER_KEY / _FILE: whoever set both believes one of them is live.
+// MUU_MASTER_KEY / _FILE: whoever set both believes one of them is live.
 func TestDatabasePasswordFileConflictsWithInlinePassword(t *testing.T) {
 	const fixture = "from-the-file"
 	path := writeSecret(t, fixture)
 	for _, dsn := range []string{
-		"postgres://moov:inline@postgres/moov",
-		"postgres://moov:@postgres/moov",
-		"host=postgres user=moov password=inline dbname=moov",
-		"host=postgres password = 'x' dbname=moov",
+		"postgres://muu:inline@postgres/muu",
+		"postgres://muu:@postgres/muu",
+		"host=postgres user=muu password=inline dbname=muu",
+		"host=postgres password = 'x' dbname=muu",
 	} {
 		t.Run(dsn, func(t *testing.T) {
 			t.Setenv(EnvDatabaseURL, dsn)
@@ -127,7 +127,7 @@ func TestDatabasePasswordFileConflictsWithInlinePassword(t *testing.T) {
 
 func TestDatabasePasswordFileErrors(t *testing.T) {
 	t.Run("unreadable", func(t *testing.T) {
-		t.Setenv(EnvDatabaseURL, "postgres://moov@postgres/moov")
+		t.Setenv(EnvDatabaseURL, "postgres://muu@postgres/muu")
 		t.Setenv(EnvDatabasePasswordFile, filepath.Join(t.TempDir(), "missing"))
 		_, err := DatabaseURLFromEnv()
 		if err == nil || !strings.Contains(err.Error(), EnvDatabasePasswordFile) {
@@ -135,14 +135,14 @@ func TestDatabasePasswordFileErrors(t *testing.T) {
 		}
 	})
 	t.Run("empty", func(t *testing.T) {
-		t.Setenv(EnvDatabaseURL, "postgres://moov@postgres/moov")
+		t.Setenv(EnvDatabaseURL, "postgres://muu@postgres/muu")
 		t.Setenv(EnvDatabasePasswordFile, writeSecret(t, "\n"))
 		if _, err := DatabaseURLFromEnv(); err == nil {
 			t.Fatal("an empty password file was accepted")
 		}
 	})
 	t.Run("URL without a user", func(t *testing.T) {
-		t.Setenv(EnvDatabaseURL, "postgres://postgres/moov")
+		t.Setenv(EnvDatabaseURL, "postgres://postgres/muu")
 		t.Setenv(EnvDatabasePasswordFile, writeSecret(t, "pw"))
 		if _, err := DatabaseURLFromEnv(); err == nil {
 			t.Fatal("a password was attached to a URL with no user")
@@ -160,7 +160,7 @@ func TestDatabasePasswordFileErrors(t *testing.T) {
 // Load wires the file in, and the result is still redacted in String().
 func TestLoadReadsDatabasePasswordFile(t *testing.T) {
 	const fixture = "a-long-store-password"
-	t.Setenv(EnvDatabaseURL, "postgres://moov@postgres:5432/moov?sslmode=disable")
+	t.Setenv(EnvDatabaseURL, "postgres://muu@postgres:5432/muu?sslmode=disable")
 	t.Setenv(EnvDatabasePasswordFile, writeSecret(t, fixture+"\n"))
 
 	c, err := Load()

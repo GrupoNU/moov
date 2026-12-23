@@ -2,14 +2,14 @@
 //
 // # The flow
 //
-// A user hands Moov the password to their own mailbox exactly once. What
+// A user hands Muu the password to their own mailbox exactly once. What
 // happens next, in order:
 //
 //  1. VALIDATE. A real IMAP LOGIN against Dovecot, using the user's password.
 //     Not an API call that reports whether the password "looks right" — an
-//     actual authenticated session against the server Moov will be syncing.
+//     actual authenticated session against the server Muu will be syncing.
 //     There is no other way to be sure the credential works, and a
-//     provisioning step that succeeds against a mailbox Moov cannot then read
+//     provisioning step that succeeds against a mailbox Muu cannot then read
 //     is worse than one that fails.
 //
 //  2. MINT. A fresh app password is generated locally from crypto/rand and
@@ -26,7 +26,7 @@
 //
 // # One minting path
 //
-// Step 2 is the same code for every credential Moov ever creates: first
+// Step 2 is the same code for every credential Muu ever creates: first
 // provisioning, a rotation, a migration off an operator's credential, and the
 // accounts API's read-only transition. It is in mint.go and follows
 // docs/specs/L2-credential-lifecycle.md §4.2: the protocols are derived from
@@ -35,11 +35,11 @@
 // time, the new credential is proven on IMAP, ManageSieve and submission
 // before it replaces anything, the secret and its registry row are stored in
 // one transaction, and only then is the superseded credential deleted - if
-// Moov minted it.
+// Muu minted it.
 //
 // # No app password, no account
 //
-// If step 2 fails, provisioning fails. Moov does not fall back to storing the
+// If step 2 fails, provisioning fails. Muu does not fall back to storing the
 // user's own password — that fallback is exactly the design decision that made
 // the Nylas breach as bad as it was (ADR §5), and it is not available here at
 // any level of the API. The store's credential column holds one thing: an

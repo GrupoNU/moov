@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/jmap/mail"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // jmap-perl parity (a J2 acceptance criterion).
@@ -17,10 +17,10 @@ import (
 // "ante duda de mapeo, se compara respuesta contra él" (L2 §2.5).
 //
 // This test compares the SHAPE of our responses against oracle captures taken
-// from that live instance, over the same moov-test mailbox. It is env-gated on
+// from that live instance, over the same muu-test mailbox. It is env-gated on
 // the capture directory because the oracle lives on a VPN-only host:
 //
-//	MOOV_JMAP_PARITY_DIR   directory holding the captured oracle responses
+//	MUU_JMAP_PARITY_DIR   directory holding the captured oracle responses
 //	                       (mailbox-get.json, email-get.json, …)
 //
 // # What this test does and does not assert
@@ -37,9 +37,9 @@ import (
 
 func parityDir(t *testing.T) string {
 	t.Helper()
-	dir := os.Getenv("MOOV_JMAP_PARITY_DIR")
+	dir := os.Getenv("MUU_JMAP_PARITY_DIR")
 	if dir == "" {
-		t.Skip("MOOV_JMAP_PARITY_DIR is not set; " +
+		t.Skip("MUU_JMAP_PARITY_DIR is not set; " +
 			"capture jmap-perl responses from the S1 stack to run the parity check")
 	}
 	return dir
@@ -126,8 +126,8 @@ func TestParityMailboxProperties(t *testing.T) {
 // they are in jmap-perl. What still diverges (classified in the J2 report,
 // updated by W1):
 //
-//	jmap-perl adds a non-standard "mayAdmin" member, which Moov omits because
-//	RFC 8621 §2 does not define it; and Moov still reports the
+//	jmap-perl adds a non-standard "mayAdmin" member, which Muu omits because
+//	RFC 8621 §2 does not define it; and Muu still reports the
 //	mailbox-mutation rights (mayCreateChild/mayRename/mayDelete) and
 //	maySubmit true since W2/W3 made both real.
 func TestParityMailboxRightsDivergence(t *testing.T) {
@@ -176,7 +176,7 @@ func TestParityMailboxRightsDivergence(t *testing.T) {
 		t.Error("mayAddItems/mayRemoveItems must be true since W1: Email/set moves and destroys are real")
 	}
 	if oracleRights["mayAddItems"] && ourRights["mayAddItems"] {
-		t.Logf("W1 closed the phase-1 divergence: both the oracle and Moov grant mayAddItems")
+		t.Logf("W1 closed the phase-1 divergence: both the oracle and Muu grant mayAddItems")
 	}
 	if _, ok := ourRights["mayAdmin"]; ok {
 		t.Error(`we emit "mayAdmin", which RFC 8621 §2 does not define`)

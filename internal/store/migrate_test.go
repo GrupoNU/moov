@@ -11,20 +11,20 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib" // database/sql driver "pgx"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // These tests run against a real PostgreSQL 17. They are not skipped in CI: the
-// workflow starts a postgres:17 service container and sets MOOV_TEST_DATABASE_URL,
+// workflow starts a postgres:17 service container and sets MUU_TEST_DATABASE_URL,
 // because the whole point of migration 0001 is that the S3 settings are ACTIVE,
 // and a skipped test proves nothing about that. Locally, `make db-up` starts the
 // same server through docker-compose.dev.yml.
 //
-// Without MOOV_TEST_DATABASE_URL the tests skip with an explicit message, so a
+// Without MUU_TEST_DATABASE_URL the tests skip with an explicit message, so a
 // contributor with no Docker can still run `go test ./...` and see why these
 // were not executed.
 
-const testDBEnv = "MOOV_TEST_DATABASE_URL"
+const testDBEnv = "MUU_TEST_DATABASE_URL"
 
 func openTestDB(t *testing.T) *sql.DB {
 	t.Helper()
@@ -234,7 +234,7 @@ func TestVolatileColumnsAreNotOnMessages(t *testing.T) {
 	}
 }
 
-// Migrations must be idempotent: moovd runs them on every start.
+// Migrations must be idempotent: muud runs them on every start.
 func TestMigrateIsIdempotent(t *testing.T) {
 	db := migrated(t)
 	ctx := context.Background()

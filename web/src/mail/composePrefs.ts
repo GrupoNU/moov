@@ -34,7 +34,7 @@
  *   `Prefs/get` with this as the migration source.
  */
 
-const STORAGE_KEY = "moov.composeBodyMode.v1";
+const STORAGE_KEY = "muu.composeBodyMode.v1";
 
 /** The two surfaces `BodyEditor` already implements. */
 export type BodyMode = "rich" | "plain";

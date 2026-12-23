@@ -1,7 +1,7 @@
 package main
 
 // The ten query shapes under test. Each is parameterised by account_id ($1)
-// plus whatever the shape needs. They are written the way the Moov JMAP layer
+// plus whatever the shape needs. They are written the way the Muu JMAP layer
 // would emit them for an Email/query call: a tsv match, an account scope, an
 // ordering, and LIMIT 50 (one screen of results).
 //

@@ -38,7 +38,7 @@
 
 import type { AddressAutocompleteMode } from "./prefs";
 
-const STORAGE_KEY = "moov.addressAutocomplete.v1";
+const STORAGE_KEY = "muu.addressAutocomplete.v1";
 
 /**
  * The default: ON, as Gmail's is.

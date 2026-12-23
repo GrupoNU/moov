@@ -10,8 +10,8 @@ import (
 )
 
 // Dir is one host's branding directory: <root>/<host>. It is the ONE writer
-// of a brand — `moovctl branding` and the admin API both go through it, and a
-// test in cmd/moovctl runs the same scenario through both and diffs the
+// of a brand — `muuctl branding` and the admin API both go through it, and a
+// test in cmd/muuctl runs the same scenario through both and diffs the
 // directories.
 //
 // # What every write guarantees
@@ -19,9 +19,9 @@ import (
 //   - The document is written ATOMICALLY (temp file in the same directory,
 //     then rename). The server reads it on a timer, and a torn write would be
 //     read as malformed JSON — which, per the server's fallback rule, would
-//     silently serve Moov's brand to a customer for as long as the tear lasted.
+//     silently serve Muu's brand to a customer for as long as the tear lasted.
 //   - Assets are written the same way, so a reader never sees half a PNG.
-//   - Directories are 0755 and files 0644. Not laxity: moovd runs distroless
+//   - Directories are 0755 and files 0644. Not laxity: muud runs distroless
 //     as a DIFFERENT, unprivileged user than the operator running the CLI and
 //     must traverse and read these, and every byte here is published to
 //     anonymous callers by design. There is nothing secret to protect.
@@ -57,7 +57,7 @@ func (d Dir) ConfigPath() string { return filepath.Join(d.path, ConfigFile) }
 //
 // It answers a BOOLEAN question, deliberately, rather than returning the
 // os.Stat error. "This host has no branding" is a normal, reportable state —
-// the host is served Moov's defaults — and a permission error is treated as
+// the host is served Muu's defaults — and a permission error is treated as
 // "absent" for the same reason: nothing useful can be said about a directory
 // that cannot be read, and any subsequent write fails loudly with the cause.
 func (d Dir) Exists() bool {
@@ -194,7 +194,7 @@ func (d Dir) RemoveAsset(name string) error {
 // only those, by their recorded names, never a blanket wipe of a directory
 // that might hold something an operator put there. The directory itself is
 // removed only if that left it empty. Nothing is preserved: this is the
-// operator's full reset, `moovctl branding unset`.
+// operator's full reset, `muuctl branding unset`.
 func (d Dir) Unset(keepAssets bool) error {
 	f, err := d.Read()
 	if err != nil {
@@ -210,7 +210,7 @@ func (d Dir) Unset(keepAssets bool) error {
 	return nil
 }
 
-// Reset returns the host to Moov's brand while PRESERVING the operator's
+// Reset returns the host to Muu's brand while PRESERVING the operator's
 // state: every visible field is cleared and every recorded asset removed, and
 // the document is rewritten with only BrandAdmins and Domains in it — so an
 // admin who resets the brand from the panel keeps the access to build it

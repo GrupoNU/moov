@@ -78,7 +78,7 @@ export type DelegatedOutcome =
    * user sees "open the mail again from the portal", never a login form.
    */
   | { readonly kind: "invalid" }
-  /** 403 `notProvisioned` — the mailbox is not set up in Moov. */
+  /** 403 `notProvisioned` — the mailbox is not set up in Muu. */
   | { readonly kind: "not-provisioned" }
   /** 403 `suspended` / `disabled` — the account cannot be used. */
   | { readonly kind: "unusable"; readonly code: string }

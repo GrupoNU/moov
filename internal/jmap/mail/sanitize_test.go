@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/parser"
+	"github.com/GrupoNU/muu/internal/parser"
 )
 
 // Layer 1 of ADR-001 §5 at the point where it matters: the HTML Email/get

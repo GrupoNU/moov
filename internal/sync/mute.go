@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Mute, in the engine (L3 epic E4, arbitration GC-10).
@@ -24,10 +24,10 @@ import (
 //	2. "The message is sent to a Google Group you're in."
 //	3. "Someone adds you to the 'To' or 'Cc' fields."
 //
-// GC-10 fixes the mechanism: the state is Moov-side with a DURABLE key (the
+// GC-10 fixes the mechanism: the state is Muu-side with a DURABLE key (the
 // thread's root Message-ID, migration 0009), and the EFFECT is executed in
 // Dovecot — the engine archives the arriving reply — so every other IMAP
-// client sees the same mailbox contents Moov does.
+// client sees the same mailbox contents Muu does.
 //
 // ===========================================================================
 // THE THREE HATCHES, AS IMPLEMENTED
@@ -53,7 +53,7 @@ import (
 // Gmail's hatch works because Google Workspace knows the user's group
 // memberships: it can see that `team@company.com` is a group and that this
 // user is in it, and therefore that a message addressed to the group is
-// addressed to them personally. Moov has no such directory. Dovecot knows one
+// addressed to them personally. Muu has no such directory. Dovecot knows one
 // mailbox; Mailcow knows aliases, but a mailing list the user subscribed to
 // externally (the actual common case — a project list, a vendor's
 // announcements) is invisible to both.

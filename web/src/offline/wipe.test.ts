@@ -20,7 +20,7 @@ import {
  * on the device.
  *
  * Before this module, sign-out erased the credential and nothing else: the
- * `moov-offline` database kept headers, the last hundred bodies, the address
+ * `muu-offline` database kept headers, the last hundred bodies, the address
  * index and the outbox in clear on disk, and `deleteDatabase` — documented as
  * "the sign-out path" — had no caller outside its own test.
  */
@@ -170,14 +170,14 @@ function fakeCaches(
 describe("purgeServiceWorkerCaches", () => {
   it("drops everything that is not the public shell, the offline page or a hashed asset", async () => {
     const caches = fakeCaches({
-      "moov-v2": {
+      "muu-v2": {
         // CONT-6: the pre-fix worker stored ANY 200 navigation as the shell.
         "/index.html": "application/zip",
         "/offline.html": "text/html; charset=utf-8",
         "/assets/index-abc.js": "text/javascript",
         "/admin/exports/x": "application/zip",
       },
-      "moov-v3": {
+      "muu-v3": {
         "/index.html": "text/html; charset=utf-8",
       },
       // A co-hosted app's cache is none of our business.
@@ -187,8 +187,8 @@ describe("purgeServiceWorkerCaches", () => {
     await purgeServiceWorkerCaches(caches);
 
     expect(caches.snapshot()).toEqual({
-      "moov-v2": ["/offline.html", "/assets/index-abc.js"],
-      "moov-v3": ["/index.html"],
+      "muu-v2": ["/offline.html", "/assets/index-abc.js"],
+      "muu-v3": ["/index.html"],
       "other-app": ["/private"],
     });
   });

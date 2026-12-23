@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
-	syncengine "github.com/GrupoNU/moov/internal/sync"
+	"github.com/GrupoNU/muu/internal/store"
+	syncengine "github.com/GrupoNU/muu/internal/sync"
 )
 
 // The store-and-executor-backed implementation of TriageStore (L3 epic E4).

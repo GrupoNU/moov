@@ -12,7 +12,7 @@ import (
 // never be observed half-way through it.
 
 // AccountFacts is what the accounts API sets on creation and on PATCH: the
-// mirrored name and quota, and the Moov-enforced limits. A nil limit leaves
+// mirrored name and quota, and the Muu-enforced limits. A nil limit leaves
 // the column NULL ("installation default"); DisplayName and QuotaMB are
 // written as given.
 type AccountFacts struct {
@@ -42,7 +42,7 @@ func (s *Store) SetAccountFacts(ctx context.Context, accountID int64, f AccountF
 
 // SetAccountAPIManaged hands an account to the accounts API (true) or takes
 // it back (false). The API's create sets it on the mailboxes it makes;
-// `moovctl account manage` is the operator's explicit grant for any other.
+// `muuctl account manage` is the operator's explicit grant for any other.
 func (s *Store) SetAccountAPIManaged(ctx context.Context, accountID int64, managed bool) error {
 	tag, err := s.pool.Exec(ctx, `
 		UPDATE accounts SET api_managed = $2, updated_at = now() WHERE id = $1`,
@@ -181,7 +181,7 @@ func (s *Store) AccountBlobHashes(ctx context.Context, accountID int64) ([][]byt
 }
 
 // AccountSyncSummary is what the accounts API reports as `sync`: the message
-// count Moov holds, the most recent mailbox sync, whether any mailbox has been
+// count Muu holds, the most recent mailbox sync, whether any mailbox has been
 // synced at all, and whether a breaker is open.
 type AccountSyncSummary struct {
 	Messages    int64

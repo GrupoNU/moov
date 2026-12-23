@@ -63,12 +63,12 @@ describe("loadPaneSize", () => {
 
   it("clamps a stored value that is out of range", () => {
     // The case a future build's different bounds would produce.
-    localStorage.setItem("moov.chrome.readerWidth", "5000");
+    localStorage.setItem("muu.chrome.readerWidth", "5000");
     expect(loadPaneSize("width")).toBe(PANE_BOUNDS.width.max);
   });
 
   it("falls back to the default for a stored value that is not a number", () => {
-    localStorage.setItem("moov.chrome.readerWidth", "[object Object]");
+    localStorage.setItem("muu.chrome.readerWidth", "[object Object]");
     expect(loadPaneSize("width")).toBe(PANE_BOUNDS.width.default);
   });
 
@@ -96,9 +96,9 @@ describe("loadSidebarCollapsed", () => {
     // A permissive read (`raw !== null`) would make a leftover "false" from
     // some other build collapse the rail — a bug impossible to reproduce from
     // a user's description.
-    localStorage.setItem("moov.chrome.sidebarCollapsed", "false");
+    localStorage.setItem("muu.chrome.sidebarCollapsed", "false");
     expect(loadSidebarCollapsed()).toBe(false);
-    localStorage.setItem("moov.chrome.sidebarCollapsed", "yes");
+    localStorage.setItem("muu.chrome.sidebarCollapsed", "yes");
     expect(loadSidebarCollapsed()).toBe(false);
   });
 });

@@ -217,7 +217,7 @@ function rendered(table: Record<string, unknown>, key: string): string {
   const value = table[key];
   if (typeof value === "string") return value;
   if (typeof value === "function") {
-    return (value as (brand: BrandName) => string)(brandName("Moov Mail"));
+    return (value as (brand: BrandName) => string)(brandName("Muu"));
   }
   return "";
 }

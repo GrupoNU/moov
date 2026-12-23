@@ -368,7 +368,7 @@ func (s *Store) TombstoneMailbox(ctx context.Context, mailboxID int64) (int, err
 // Case folding matches IMAP's own flag comparison (RFC 3501 §2.3.2:
 // keywords are case-insensitive), because "Work" and "work" occupy ONE slot in
 // dovecot-keywords, not two. Counting them separately would let a client cross
-// the real ceiling while Moov believed it had room.
+// the real ceiling while Muu believed it had room.
 //
 // Tombstoned messages are excluded: their keywords are not in the live folder
 // any more. That is a deliberate under-count in one narrow case — Dovecot may

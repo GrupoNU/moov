@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // Mailbox/set — RFC 8620 §5.3 over the RFC 8621 §2.5 Mailbox object.
@@ -20,7 +20,7 @@ import (
 // implementation honors:
 //
 //   - role. §2 types it as "immutable; server-set" and §2.5 says the server
-//     "MAY reject" an attempt to set one. Moov rejects: a role is a
+//     "MAY reject" an attempt to set one. Muu rejects: a role is a
 //     SPECIAL-USE attribute Dovecot assigns, the store enforces exactly one
 //     mailbox per role per account (a partial unique index), and a client
 //     minting a second \Sent would produce a tree the store cannot hold. The
@@ -44,7 +44,7 @@ import (
 //    will be removed from it, and they will be destroyed when no Mailbox
 //    contains them any longer."
 //
-//    Moov implements the false branch exactly. For the true branch it moves the
+//    Muu implements the false branch exactly. For the true branch it moves the
 //    messages to \Trash first and then deletes the now-empty folder, instead of
 //    destroying them outright. That is a REAL deviation and it is chosen on
 //    purpose: it is the same arbitrage W-A2 already made for Email/set destroy
@@ -60,7 +60,7 @@ import (
 //    vanishing — a difference it discovers by reading, not by losing data.
 //
 // 2. PROTECTED ROLES REFUSE BOTH DESTROY AND RENAME. §2.5 says only "The server
-//    MAY reject the destruction of the Mailbox if it has a role". Moov extends
+//    MAY reject the destruction of the Mailbox if it has a role". Muu extends
 //    that refusal to rename for the role mailboxes an account cannot function
 //    without — inbox, trash, sent, drafts, junk, archive — because Dovecot's
 //    SPECIAL-USE assignment and the account's Sieve rules key on those folders,
@@ -524,7 +524,7 @@ func interpretMailboxCreate(tree *mailboxTree, raw json.RawMessage) (*mailboxCre
 //
 // RFC 8621 §2: "name: String — User-visible name for the Mailbox... This MUST
 // be a Net-Unicode string of at least 1 character in length, subject to the
-// maximum size given in the capability object." Two extra refusals are Moov's
+// maximum size given in the capability object." Two extra refusals are Muu's
 // and are named as such:
 //
 //   - a name containing the hierarchy delimiter. JMAP expresses hierarchy with

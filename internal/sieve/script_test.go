@@ -219,7 +219,7 @@ func TestVacationEmission(t *testing.T) {
 	}
 	s := string(content)
 	for _, want := range []string{
-		"vacation :days 4 :handle \"moov-vacation-",
+		"vacation :days 4 :handle \"muu-vacation-",
 		`not header :contains "x-spam-flag" "YES"`,
 		`not exists ["list-id", "list-unsubscribe", "list-post"]`,
 		`not header :is "precedence" ["bulk", "list", "junk"]`,

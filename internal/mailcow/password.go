@@ -23,7 +23,7 @@ const GeneratedPasswordLength = 32
 
 // maxGeneratedPasswordLength bounds what a policy can ask for. Mailcow's own
 // form allows any length >= 3; a policy asking for more than this is a
-// misconfiguration Moov reports instead of obeying.
+// misconfiguration Muu reports instead of obeying.
 const maxGeneratedPasswordLength = 256
 
 // The character classes of a generated password, one per rule of Mailcow's
@@ -128,7 +128,7 @@ func (c *Client) GetPasswordPolicy(ctx context.Context) (PasswordPolicy, error) 
 // satisfies every rule Mailcow's policy can impose, at the default length.
 //
 // The plaintext is returned to the caller and exists nowhere else: Mailcow
-// stores only a hash of it, and Moov stores only the AES-256-GCM sealed form.
+// stores only a hash of it, and Muu stores only the AES-256-GCM sealed form.
 // Losing it means re-provisioning, which is the correct trade.
 func GeneratePassword() (string, error) { return GeneratePasswordFor(PasswordPolicy{}) }
 
@@ -153,7 +153,7 @@ func GeneratePasswordFor(policy PasswordPolicy) (string, error) {
 		length = policy.Length
 	}
 	if length > maxGeneratedPasswordLength {
-		return "", fmt.Errorf("%w: Mailcow's password policy asks for %d characters; Moov generates at most %d",
+		return "", fmt.Errorf("%w: Mailcow's password policy asks for %d characters; Muu generates at most %d",
 			ErrInvalidConfig, policy.Length, maxGeneratedPasswordLength)
 	}
 

@@ -58,7 +58,7 @@ const (
 	// exceeds maxObjectsInGet / maxObjectsInSet.
 	CodeRequestTooLarge ErrorCode = "requestTooLarge"
 	// CodeCannotCalculateChanges (§5.2 /changes, §5.6 /queryChanges): the
-	// server cannot calculate changes from the given state. Moov returns it
+	// server cannot calculate changes from the given state. Muu returns it
 	// for every Foo/queryChanges in phase 1 (L2 §2.3 — a legitimate answer).
 	CodeCannotCalculateChanges ErrorCode = "cannotCalculateChanges"
 	// CodeStateMismatch (§5.3 /set): ifInState did not match the current

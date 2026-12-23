@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/GrupoNU/moov/internal/parser"
+	"github.com/GrupoNU/muu/internal/parser"
 )
 
 // Per-part blob ids (closes web/README.md gaps 5 and 9).

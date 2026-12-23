@@ -17,7 +17,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/branding"
+	"github.com/GrupoNU/muu/internal/branding"
 )
 
 // Branding (arbitration W-A1 of L2-pwa §3): a PUBLIC, unauthenticated
@@ -43,11 +43,11 @@ import (
 //
 // A parameter (or worse, the email address the user is typing) would turn this
 // into an oracle for "which domains exist on this server": an attacker could
-// enumerate the customer list of a Moov installation one guess at a time. The
+// enumerate the customer list of a Muu installation one guess at a time. The
 // Host header is not that: the caller already had to know the hostname to send
-// the request, and a hostname with no configuration is answered with the Moov
+// the request, and a hostname with no configuration is answered with the Muu
 // defaults — INDISTINGUISHABLE from a hostname that is configured to look like
-// Moov. Existence is never confirmed or denied.
+// Muu. Existence is never confirmed or denied.
 
 // BrandingPaths are the routes the branding feature adds. Two more — the
 // per-host PWA manifest and the generated icons — live in branding_pwa.go and
@@ -73,7 +73,7 @@ const (
 	MaxBrandingAssetBytes = branding.MaxAssetBytes
 
 	// brandingCacheTTL is how long a resolved document is remembered in
-	// process. Short enough that `moovctl branding set` shows up without a
+	// process. Short enough that `muuctl branding set` shows up without a
 	// restart, long enough that the login page of a busy morning does not stat
 	// the filesystem for every visitor.
 	brandingCacheTTL = 60 * time.Second
@@ -85,7 +85,7 @@ const (
 	BrandingMaxAge = 300
 )
 
-// brandingConfigFile is the per-host document a writer produces — `moovctl
+// brandingConfigFile is the per-host document a writer produces — `muuctl
 // branding` or the admin API (branding_admin.go), both through
 // internal/branding, the only supported writer.
 const brandingConfigFile = branding.ConfigFile
@@ -124,7 +124,7 @@ type Branding struct {
 	// is legible but is a plate the customer did not design.
 	//
 	// It plays NO part in generating the PWA icons: that chain is icon, then
-	// logo, then Moov's own, and a second wordmark would only add a way for the
+	// logo, then Muu's own, and a second wordmark would only add a way for the
 	// home screen to disagree with the top bar.
 	LogoDarkURL string `json:"logoDarkUrl"`
 
@@ -177,7 +177,7 @@ type Branding struct {
 	// footer. Empty renders no link at all.
 	//
 	// Distinct from the source and license links the footer also carries:
-	// those are Moov's AGPL-3.0 section 13 obligation and are not
+	// those are Muu's AGPL-3.0 section 13 obligation and are not
 	// configurable. This one is the OPERATOR's obligation to their own users,
 	// and only they can say where it lives. Restricted to the same schemes as
 	// SupportURL, for the same reason: it becomes an href.
@@ -187,7 +187,7 @@ type Branding struct {
 	// PrivacyURL documents.
 	TermsURL string `json:"termsUrl,omitempty"`
 
-	// Default reports whether this document is the built-in Moov branding
+	// Default reports whether this document is the built-in Muu branding
 	// (true) or a configured customer brand (false).
 	//
 	// It is deliberately NOT an existence oracle: it says what the caller is
@@ -217,7 +217,7 @@ type BrandingColors struct {
 	SplashTo   string `json:"splashTo"`
 }
 
-// DefaultBranding is Moov's own brand — the document served for any host with
+// DefaultBranding is Muu's own brand — the document served for any host with
 // no configuration, which per L2-pwa §2 (P3) is what MOST installations will
 // ever show. It is a real brand, not a placeholder.
 //
@@ -228,10 +228,10 @@ type BrandingColors struct {
 // those numbers in a test rather than trusting this comment.
 func DefaultBranding() Branding {
 	return Branding{
-		Name: "Moov Mail",
-		// "Moov", not the derived "Moov Mail": the embedded manifest says so,
+		Name: "Muu",
+		// "Muu", not the derived "Muu": the embedded manifest says so,
 		// and a test pins the two together.
-		ShortName:   "Moov",
+		ShortName:   "Muu",
 		LogoURL:     "",
 		SplashURL:   "",
 		IconURL:     "",
@@ -251,10 +251,10 @@ func DefaultBranding() Branding {
 
 // BrandingConfig configures the branding endpoint.
 type BrandingConfig struct {
-	// Dir is the root the per-host directories live under (MOOV_BRANDING_DIR,
-	// e.g. /etc/moov/branding, holding <host>/branding.json and its assets).
+	// Dir is the root the per-host directories live under (MUU_BRANDING_DIR,
+	// e.g. /etc/muu/branding, holding <host>/branding.json and its assets).
 	// Empty disables customisation entirely: every host is answered with the
-	// Moov defaults, which is a perfectly good production configuration and is
+	// Muu defaults, which is a perfectly good production configuration and is
 	// what the pilot runs.
 	Dir string
 }
@@ -293,7 +293,7 @@ type brandingEntry struct {
 
 	// iconFile is the validated asset filename the icons are RENDERED from —
 	// the configured square icon when there is a usable one, otherwise the
-	// logo — or "" when there is nothing to render from and Moov's icons are
+	// logo — or "" when there is nothing to render from and Muu's icons are
 	// the answer.
 	iconFile string
 	// iconSum is the hex SHA-256 of iconFile's bytes at resolve time; it is
@@ -305,7 +305,7 @@ type brandingEntry struct {
 	iconSource string
 	// iconIssue is non-empty when an icon source IS configured but cannot be
 	// turned into icons (WebP, undecodable, oversized, missing) and nothing
-	// further down the chain could either. The icon route then serves Moov's
+	// further down the chain could either. The icon route then serves Muu's
 	// icons, and the reason was logged once when this entry was built — which
 	// is what "declared, rate-limited by the TTL" means.
 	iconIssue string
@@ -401,7 +401,7 @@ func (s *Server) handleBrandingAsset(w http.ResponseWriter, r *http.Request) {
 // that is not a plain hostname — no path separators, no "..", no percent
 // escapes, no empty labels. The refusal returns "", which resolve and
 // openAsset both treat as "no configuration", so a hostile Host header
-// degrades to the Moov defaults rather than to a filesystem read.
+// degrades to the Muu defaults rather than to a filesystem read.
 //
 // The rule itself lives in internal/branding (NormalizeHost) so the writers
 // apply exactly it: a host the CLI accepts but the server rejects would be a
@@ -411,7 +411,7 @@ func resolveBrandingHost(raw string) string { return branding.NormalizeHost(raw)
 // resolve returns the branding document for a host and its ETag.
 //
 // It never returns an error: a missing directory, an unreadable file or a
-// malformed document all resolve to the Moov defaults, because a login screen
+// malformed document all resolve to the Muu defaults, because a login screen
 // that refuses to render is a far worse outcome than one that renders
 // unbranded. A malformed document IS logged, so an operator learns their
 // typo did not take effect.
@@ -528,7 +528,7 @@ func (b *brandingStore) load(host string) brandingEntry {
 	entry := fallback
 	doc := &entry.doc
 	// A document that configures nothing visible — one holding only an admin
-	// list, as the panel's "reset" leaves behind — IS Moov's brand, and says
+	// list, as the panel's "reset" leaves behind — IS Muu's brand, and says
 	// so. Default is not an existence oracle either way (see Branding).
 	doc.Default = !file.HasBrand()
 	for _, a := range file.BrandAdmins {
@@ -539,8 +539,8 @@ func (b *brandingStore) load(host string) brandingEntry {
 
 	if n := strings.TrimSpace(file.Name); n != "" {
 		doc.Name = truncateRunes(n, 64)
-		// A customer's name gets a customer's short name; Moov's authored
-		// "Moov" only survives when the name is still Moov's.
+		// A customer's name gets a customer's short name; Muu's authored
+		// "Muu" only survives when the name is still Muu's.
 		doc.ShortName = deriveShortName(doc.Name)
 	}
 	if s := strings.TrimSpace(file.ShortName); s != "" {
@@ -560,7 +560,7 @@ func (b *brandingStore) load(host string) brandingEntry {
 	}
 
 	// A color is taken only if it is a valid CSS hex literal. An invalid one
-	// falls back to Moov's, so a typo produces a slightly-off brand rather
+	// falls back to Muu's, so a typo produces a slightly-off brand rather
 	// than an unstyled or unreadable page.
 	if c := normalizeHexColor(file.Colors.Primary); c != "" {
 		doc.Colors.Primary = c
@@ -570,7 +570,7 @@ func (b *brandingStore) load(host string) brandingEntry {
 	}
 	// The gradient stops follow the primary when the brand did not choose them.
 	//
-	// Falling back to MOOV's violet here was the bug an operator found on the first
+	// Falling back to MUU's violet here was the bug an operator found on the first
 	// real use of the brand panel: they set a pale cyan primary, left the two
 	// splash fields alone because they had no opinion about them, and got a
 	// violet login panel that belonged to a different product. A brand that
@@ -609,7 +609,7 @@ func (b *brandingStore) load(host string) brandingEntry {
 	}
 
 	// The fallback chain for the RENDERED icons: the configured icon, then the
-	// logo, then Moov's own. The icon wins whenever it is usable, because a
+	// logo, then Muu's own. The icon wins whenever it is usable, because a
 	// brand that bothered to supply a square mark supplied it for exactly this.
 	switch {
 	case icon.usable():
@@ -705,7 +705,7 @@ func brandingIconIssue(icon, logo brandingCandidate, source string) string {
 		return ""
 	}
 	return strings.Join(parts, "; ") +
-		" (the icons are rendered from icon, then logo, then Moov's own; " +
+		" (the icons are rendered from icon, then logo, then Muu's own; " +
 		"this host is being served " + brandingIconUsing(source) + ")"
 }
 
@@ -717,7 +717,7 @@ func brandingIconUsing(source string) string {
 	case brandingSourceLogo:
 		return "the configured logo"
 	default:
-		return "Moov's icons"
+		return "Muu's icons"
 	}
 }
 
@@ -829,7 +829,7 @@ func (b *brandingStore) openAsset(host, name string) ([]byte, string, error) {
 // The rule is branding.SafeAssetName, shared with the writers.
 func safeAssetName(name string) string { return branding.SafeAssetName(name) }
 
-// AllowedBrandingExtensions are the file extensions `moovctl branding set`
+// AllowedBrandingExtensions are the file extensions `muuctl branding set`
 // accepts. The SERVER does not trust extensions at all (it sniffs), but the
 // CLI checks them so an operator gets a clear refusal at the moment they pass
 // a .svg rather than a silently unbranded login page later.
@@ -893,7 +893,7 @@ func etagMatches(header, etag string) bool {
 
 // brandingDirIsUsable reports whether a configured branding directory can be
 // read, for the startup log line. It never fails startup: an unreadable
-// directory degrades to the Moov defaults, which is a working server.
+// directory degrades to the Muu defaults, which is a working server.
 func brandingDirIsUsable(dir string) error {
 	if dir == "" {
 		return nil

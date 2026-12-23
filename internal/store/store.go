@@ -16,7 +16,7 @@ import (
 // deliberately not leaked, because it would tie every caller to the driver.
 var ErrNotFound = errors.New("store: not found")
 
-// Store is Moov's PostgreSQL persistence layer.
+// Store is Muu's PostgreSQL persistence layer.
 //
 // It exposes methods, never SQL (L2 §4.3). The JMAP layer reads through this
 // type and may not emit queries of its own — that is what keeps the
@@ -81,7 +81,7 @@ const (
 
 // Open connects both pools and verifies the database is reachable.
 //
-// It does not run migrations: that is Migrate, called explicitly by moovd on
+// It does not run migrations: that is Migrate, called explicitly by muud on
 // start, so that a process which only reads cannot silently alter the schema.
 func Open(ctx context.Context, cfg Config) (*Store, error) {
 	if cfg.DSN == "" {

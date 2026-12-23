@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // referenceNow is the fixed "now" every test uses, so the 30-day window covers
@@ -264,7 +264,7 @@ func TestRerunIsIdempotent(t *testing.T) {
 	}
 }
 
-// TestUIDValidityChangeInvalidatesAndResyncs covers the rule that keeps Moov
+// TestUIDValidityChangeInvalidatesAndResyncs covers the rule that keeps Muu
 // from attaching new mail to old identities (L2 §2.5).
 func TestUIDValidityChangeInvalidatesAndResyncs(t *testing.T) {
 	env := newTestEnv(t)
@@ -370,7 +370,7 @@ func TestFlagsAndKeywordsSurvive(t *testing.T) {
 	inbox := srv.addMailbox("INBOX", imap.RoleInbox, 100)
 	seedMailbox(inbox, 8, referenceNow, "Inbox")
 	inbox.messages[0].flags = []string{"seen", "flagged", "answered"}
-	inbox.messages[0].keywords = []string{"$MoovL1", "$Forwarded"}
+	inbox.messages[0].keywords = []string{"$MuuL1", "$Forwarded"}
 	inbox.messages[1].flags = nil
 	inbox.messages[1].keywords = nil
 

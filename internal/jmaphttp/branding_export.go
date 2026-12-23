@@ -1,18 +1,18 @@
 package jmaphttp
 
 // Exported handles onto the branding rules, for the ONE consumer that must
-// agree with them byte for byte: `moovctl branding`, which writes the
+// agree with them byte for byte: `muuctl branding`, which writes the
 // directories this package reads.
 //
 // # Why these are exported at all
 //
-// The CLI lives in a different module path (cmd/moovctl) and therefore cannot
+// The CLI lives in a different module path (cmd/muuctl) and therefore cannot
 // see this package's unexported identifiers, not even from a test. Without a
 // seam, the two implementations of "what is a valid host" and "what is the
 // config file called" drift silently — and the symptom of that drift is the
 // worst kind: an operator runs `branding set`, it reports success, and the
 // login page never changes, because the directory was written under a name the
-// server refuses to resolve. A test in cmd/moovctl pins them against these.
+// server refuses to resolve. A test in cmd/muuctl pins them against these.
 //
 // They are deliberately thin and read-only: they expose the RULES, never the
 // store, so nothing here widens the package's real API. The names carry the

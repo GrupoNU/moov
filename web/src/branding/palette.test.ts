@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { AA_NORMAL_TEXT, contrastRatio, parseHex } from "../mail/labelPalette";
-import { MOOV_DEFAULT_BRANDING } from "./branding";
+import { MUU_DEFAULT_BRANDING } from "./branding";
 import {
   compositeOver,
   deltaE,
@@ -30,7 +30,7 @@ import {
  * Every constraint the module's header states is asserted here over a sweep
  * wide enough that a customer cannot find a hex that slips through: every hue
  * at 15° steps, at several lightness and chroma levels, plus the corners of
- * the sRGB cube, greys, and the Moov default.
+ * the sRGB cube, greys, and the Muu default.
  */
 
 const THEMES: readonly ThemeName[] = ["light", "dark"];
@@ -103,7 +103,7 @@ describe("the sweep covers what it claims", () => {
     for (const edge of ["#000000", "#ffffff", "#ffff00", "#00ffff", "#ff0000", "#808080"]) {
       expect(INPUTS).toContain(edge);
     }
-    expect(INPUTS).toContain(MOOV_DEFAULT_BRANDING.colors.primary);
+    expect(INPUTS).toContain(MUU_DEFAULT_BRANDING.colors.primary);
   });
 });
 
@@ -444,7 +444,7 @@ describe("derivePalette — the tonal containers", () => {
     }
   });
 
-  it("documents the trio for the Moov default", () => {
+  it("documents the trio for the Muu default", () => {
     // The values tokens.css carries by hand; branding.test.ts pins that copy.
     const p = derivePalette("#5b5bd6", "#ffffff");
     expect(p.light.accentContainer).toBe("#c6cdff");
@@ -540,8 +540,8 @@ describe("derivePalette — adjusting, and saying so", () => {
     expect(derivePalette("#fff")).toEqual(derivePalette("#ffffff"));
   });
 
-  it("does not shift the Moov brand: #5b5bd6 stays #5b5bd6 with white on it, in light", () => {
-    const { primary, onPrimary } = MOOV_DEFAULT_BRANDING.colors;
+  it("does not shift the Muu brand: #5b5bd6 stays #5b5bd6 with white on it, in light", () => {
+    const { primary, onPrimary } = MUU_DEFAULT_BRANDING.colors;
     const palette = derivePalette(primary, onPrimary);
     expect(palette.light.accent).toBe("#5b5bd6");
     expect(palette.light.onAccent).toBe("#ffffff");
@@ -657,7 +657,7 @@ describe("the login gradient derived from the primary", () => {
   /**
    * The pilot finding: they set a pale cyan primary, left the two gradient
    * stops alone, and their login panel came out VIOLET — the stops still fell
-   * back to Moov's. A brand that configures a primary has already said what its
+   * back to Muu's. A brand that configures a primary has already said what its
    * gradient should be.
    *
    * The SERVER is the authority (`branding.DeriveSplashColors` in Go); this
@@ -671,7 +671,7 @@ describe("the login gradient derived from the primary", () => {
     // The pastel cyan that found the bug. 0xb8=184, 0xfa=250, 0xff=255.
     // 30% -> 55.2/75/76.5 -> #374b4d; 65% -> 119.6/162.5/165.75 -> #78a3a6.
     ["#b8faff", "#374b4d", "#78a3a6"],
-    // Moov's own indigo: 0x5b=91, 0xd6=214.
+    // Muu's own indigo: 0x5b=91, 0xd6=214.
     ["#5b5bd6", "#1b1b40", "#3b3b8b"],
     ["#000000", "#000000", "#000000"],
     ["#ffffff", "#4d4d4d", "#a6a6a6"],

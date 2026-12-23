@@ -10,7 +10,7 @@ import (
 
 // TestSyncDefaults checks the defaults an unconfigured daemon runs with.
 func TestSyncDefaults(t *testing.T) {
-	t.Setenv("MOOV_DATABASE_URL", "postgres://moov@localhost/moov")
+	t.Setenv("MUU_DATABASE_URL", "postgres://muu@localhost/muu")
 
 	got, err := Load()
 	if err != nil {
@@ -54,18 +54,18 @@ func TestSyncDefaults(t *testing.T) {
 // TestSyncReadsEveryVariable is the coverage that stops a setting from being
 // added to the struct and silently never read.
 func TestSyncReadsEveryVariable(t *testing.T) {
-	t.Setenv("MOOV_DATABASE_URL", "postgres://moov@localhost/moov")
-	t.Setenv("MOOV_SYNC_ENABLED", "1")
-	t.Setenv("MOOV_SYNC_WATCHER", "0")
-	t.Setenv("MOOV_BLOB_ROOT", "/srv/moov/blobs")
-	t.Setenv("MOOV_SYNC_CONNECTIONS", "3")
-	t.Setenv("MOOV_SYNC_PARSE_WORKERS", "12")
-	t.Setenv("MOOV_SYNC_ACCOUNTS", "7")
-	t.Setenv("MOOV_SYNC_BREAKER_THRESHOLD", "9")
-	t.Setenv("MOOV_IMAP_SERVER_NAME", "mail.example.test")
-	t.Setenv("MOOV_SYNC_DEBOUNCE", "250ms")
-	t.Setenv("MOOV_SYNC_RECONCILE_INTERVAL", "2h")
-	t.Setenv("MOOV_SYNC_BREAKER_COOLDOWN", "20m")
+	t.Setenv("MUU_DATABASE_URL", "postgres://muu@localhost/muu")
+	t.Setenv("MUU_SYNC_ENABLED", "1")
+	t.Setenv("MUU_SYNC_WATCHER", "0")
+	t.Setenv("MUU_BLOB_ROOT", "/srv/muu/blobs")
+	t.Setenv("MUU_SYNC_CONNECTIONS", "3")
+	t.Setenv("MUU_SYNC_PARSE_WORKERS", "12")
+	t.Setenv("MUU_SYNC_ACCOUNTS", "7")
+	t.Setenv("MUU_SYNC_BREAKER_THRESHOLD", "9")
+	t.Setenv("MUU_IMAP_SERVER_NAME", "mail.example.test")
+	t.Setenv("MUU_SYNC_DEBOUNCE", "250ms")
+	t.Setenv("MUU_SYNC_RECONCILE_INTERVAL", "2h")
+	t.Setenv("MUU_SYNC_BREAKER_COOLDOWN", "20m")
 
 	got, err := Load()
 	if err != nil {
@@ -74,12 +74,12 @@ func TestSyncReadsEveryVariable(t *testing.T) {
 	s := got.Sync
 
 	if !s.Enabled {
-		t.Error("Enabled = false with MOOV_SYNC_ENABLED=1")
+		t.Error("Enabled = false with MUU_SYNC_ENABLED=1")
 	}
 	if s.WatcherEnabled {
-		t.Error("WatcherEnabled = true with MOOV_SYNC_WATCHER=0")
+		t.Error("WatcherEnabled = true with MUU_SYNC_WATCHER=0")
 	}
-	if s.BlobRoot != "/srv/moov/blobs" {
+	if s.BlobRoot != "/srv/muu/blobs" {
 		t.Errorf("BlobRoot = %q", s.BlobRoot)
 	}
 	if s.Connections != 3 || s.ParseWorkers != 12 || s.Accounts != 7 || s.BreakerThreshold != 9 {
@@ -110,23 +110,23 @@ func TestSyncRejectsBadValues(t *testing.T) {
 	cases := []struct {
 		key, value string
 	}{
-		{"MOOV_SYNC_CONNECTIONS", "many"},
-		{"MOOV_SYNC_CONNECTIONS", "-1"},
-		{"MOOV_SYNC_PARSE_WORKERS", "lots"},
-		{"MOOV_SYNC_ACCOUNTS", "-4"},
-		{"MOOV_SYNC_BREAKER_THRESHOLD", "-1"},
-		{"MOOV_SYNC_DEBOUNCE", "soon"},
-		{"MOOV_SYNC_DEBOUNCE", "0s"},
-		{"MOOV_SYNC_DEBOUNCE", "-1s"},
-		{"MOOV_SYNC_RECONCILE_INTERVAL", "never"},
-		{"MOOV_SYNC_BREAKER_COOLDOWN", "-5m"},
-		{"MOOV_SYNC_ENABLED", "perhaps"},
-		{"MOOV_SYNC_WATCHER", "sometimes"},
+		{"MUU_SYNC_CONNECTIONS", "many"},
+		{"MUU_SYNC_CONNECTIONS", "-1"},
+		{"MUU_SYNC_PARSE_WORKERS", "lots"},
+		{"MUU_SYNC_ACCOUNTS", "-4"},
+		{"MUU_SYNC_BREAKER_THRESHOLD", "-1"},
+		{"MUU_SYNC_DEBOUNCE", "soon"},
+		{"MUU_SYNC_DEBOUNCE", "0s"},
+		{"MUU_SYNC_DEBOUNCE", "-1s"},
+		{"MUU_SYNC_RECONCILE_INTERVAL", "never"},
+		{"MUU_SYNC_BREAKER_COOLDOWN", "-5m"},
+		{"MUU_SYNC_ENABLED", "perhaps"},
+		{"MUU_SYNC_WATCHER", "sometimes"},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.key+"="+tc.value, func(t *testing.T) {
-			t.Setenv("MOOV_DATABASE_URL", "postgres://moov@localhost/moov")
+			t.Setenv("MUU_DATABASE_URL", "postgres://muu@localhost/muu")
 			t.Setenv(tc.key, tc.value)
 
 			if _, err := Load(); err == nil {
@@ -146,9 +146,9 @@ func TestSyncRejectsBadValues(t *testing.T) {
 // internal/crypto and must never pass through this struct.
 func TestSyncStringIsLoggableAndComplete(t *testing.T) {
 	const secret = "hunter2"
-	t.Setenv("MOOV_DATABASE_URL", "postgres://moov:"+secret+"@localhost/moov")
-	t.Setenv("MOOV_SYNC_ENABLED", "1")
-	t.Setenv("MOOV_SYNC_DEBOUNCE", "300ms")
+	t.Setenv("MUU_DATABASE_URL", "postgres://muu:"+secret+"@localhost/muu")
+	t.Setenv("MUU_SYNC_ENABLED", "1")
+	t.Setenv("MUU_SYNC_DEBOUNCE", "300ms")
 
 	got, err := Load()
 	if err != nil {

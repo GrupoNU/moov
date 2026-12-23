@@ -5,7 +5,7 @@ import "net/http"
 // CORS (L2 §2.4). Spike S1 H7 established this as a day-one requirement:
 // Bulwark in a browser cannot reach a JMAP server on another origin without
 // it, and jmap-proxy's total lack of CORS forced the same-origin Caddy
-// workaround. Moov implements it properly, behind an explicit allow-list.
+// workaround. Muu implements it properly, behind an explicit allow-list.
 //
 // # The wildcard-with-credentials rule
 //

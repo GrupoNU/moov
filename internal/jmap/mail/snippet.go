@@ -6,7 +6,7 @@ import (
 	"html"
 	"strings"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // SearchSnippet/get — RFC 8621 §5.
@@ -20,7 +20,7 @@ import (
 //
 // Gmail's web UI has no API for it, and Bulwark never calls it. It is
 // implemented anyway, and the reason is in the L3 plan's own words for epic E3:
-// this is one of the places Moov exceeds both references rather than matching
+// this is one of the places Muu exceeds both references rather than matching
 // them. A search result list that shows WHY each row matched — the sentence
 // containing the term, with the term marked — is the difference between a
 // result list and a search engine, and RFC 8621 already specifies exactly how

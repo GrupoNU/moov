@@ -114,7 +114,7 @@ const zip = () =>
   });
 
 describe("sw.js navigation caching", () => {
-  it("never intercepts moovd's accounts API or delegated sign-in endpoints", async () => {
+  it("never intercepts muud's accounts API or delegated sign-in endpoints", async () => {
     const worker = loadWorker(zip);
     expect(await worker.navigate("/admin/exports/x1?exp=1&sig=abc")).toBeUndefined();
     expect(await worker.navigate("/auth/delegated/renew")).toBeUndefined();

@@ -8,7 +8,7 @@ Validación exigida por la L2 §2.3 como AC explícito de E2. El arbitraje A6 po
 la **asignación** de labels en keywords IMAP y la **definición** (nombre, color,
 orden, mapping keyword↔label) en una anotación **IMAP METADATA** privada, para
 que ambas sean reconstruibles desde Dovecot y la invariante del ADR-001 —
-"Dovecot es la fuente de verdad, Moov es cache reconstruible" — siga valiendo
+"Dovecot es la fuente de verdad, Muu es cache reconstruible" — siga valiendo
 también para labels.
 
 Eso solo se sostiene si METADATA y las keywords de Maildir aguantan en la
@@ -23,11 +23,11 @@ práctica. Esto lo mide.
 | Servidor | Mailcow `mailcowdockerized-dovecot-mailcow-1` |
 | Dovecot | 2.3.21.1 |
 | Acceso | `dovecot:143` STARTTLS desde `mailcowdockerized_mailcow-network` |
-| Cuenta | `moov-test@example.test` (buzón dedicado, sin datos reales) |
+| Cuenta | `muu-test@example.test` (buzón dedicado, sin datos reales) |
 | `mail_location` | `maildir:~/` — **Maildir real**, no mdbox |
 | `imap_metadata` | **`no` global**, `yes` dentro de `protocol imap` |
 | `mail_attribute_dict` | `file:%h/dovecot-attributes` |
-| Arnés | `internal/imap/v1probe_test.go` (`MOOV_IMAP_V1_PROBE=1`) |
+| Arnés | `internal/imap/v1probe_test.go` (`MUU_IMAP_V1_PROBE=1`) |
 
 ---
 
@@ -99,14 +99,14 @@ no una invitación a usarlo.
 
 Que el server-level (nombre de buzón vacío) sea escribible abre una opción que
 **no tomamos**: una sola anotación para toda la cuenta en vez de una por buzón.
-Se descarta porque `/private/vendor/moov/labels` sobre el buzón raíz ya es
+Se descarta porque `/private/vendor/muu/labels` sobre el buzón raíz ya es
 suficiente y el scope de servidor es más ancho que el problema.
 
 ⚠️ **`imap_metadata = no` es el default global de Mailcow.** Está en `yes`
 únicamente dentro del bloque `protocol imap`, que es el que aplica a clientes
 IMAP — o sea, a nosotros. Pero es una config que otra instalación puede no
 tener. Es exactamente el riesgo 4 de la L2 §5, ahora con nombre y lugar: **la
-guía de instalación de Moov tiene que documentar `imap_metadata = yes` como
+guía de instalación de Muu tiene que documentar `imap_metadata = yes` como
 requisito**, y el engine debería verificar la capability METADATA al conectar
 (ya lo hace: `internal/imap` la exige antes de cualquier operación de
 anotación) y degradar con un error claro en vez de perder definiciones.
@@ -117,7 +117,7 @@ Esta es la medición que corrige un supuesto del arbitraje.
 
 ### Lo que devuelve el servidor en vivo
 
-Agregando keywords `$MoovL1`, `$MoovL2`, … de a una y releyendo los flags del
+Agregando keywords `$MuuL1`, `$MuuL2`, … de a una y releyendo los flags del
 mensaje después de cada `STORE`:
 
 ```
@@ -137,17 +137,17 @@ Con 40 keywords sobre un mensaje, tras un `doveadm force-resync` completo, el
 estado real del Maildir es:
 
 ```
-$ cat .MoovE2Durability/dovecot-keywords     # 26 líneas, índices 0..25
-0 $MoovL1
-1 $MoovL2
+$ cat .MuuE2Durability/dovecot-keywords     # 26 líneas, índices 0..25
+0 $MuuL1
+1 $MuuL2
 …
-25 $MoovL26
+25 $MuuL26
 
-$ ls .MoovE2Durability/cur/
+$ ls .MuuE2Durability/cur/
 1786370770.M706657P1159986...,S=248,W=257:2,abcdefghijklmnopqrstuvwxyz
 ```
 
-El archivo `dovecot-keywords` corta en el índice **25** (`$MoovL26`) y la
+El archivo `dovecot-keywords` corta en el índice **25** (`$MuuL26`) y la
 sección de flags del nombre de archivo es exactamente el alfabeto completo:
 `abcdefghijklmnopqrstuvwxyz`, **26 letras**.
 
@@ -190,9 +190,9 @@ corte limpio en 26, no una corrupción progresiva.
 
 ## Decisiones que salen de V1
 
-1. **A6 se confirma.** METADATA en `/private/vendor/moov/labels` es persistente,
+1. **A6 se confirma.** METADATA en `/private/vendor/muu/labels` es persistente,
    sobra en tamaño y es reconstruible. No se toma el fallback a DB.
-2. **El límite de labels por carpeta es 26**, impuesto por Moov en el engine,
+2. **El límite de labels por carpeta es 26**, impuesto por Muu en el engine,
    con error explícito al intentar el 27. Nunca confiar en que el servidor
    rechace: no lo hace.
 3. **`imap_metadata = yes` es un requisito de instalación documentado.** El
@@ -212,17 +212,17 @@ corte limpio en 26, no una corrupción progresiva.
 ## Reproducir
 
 ```bash
-MOOV_IMAP_V1_PROBE=1 \
-MOOV_IMAP_TEST_HOST=dovecot MOOV_IMAP_TEST_PORT=143 \
-MOOV_IMAP_TEST_USER=moov-test@example.test \
-MOOV_IMAP_TEST_PASSWORD=<secreto> MOOV_IMAP_TEST_INSECURE=1 \
+MUU_IMAP_V1_PROBE=1 \
+MUU_IMAP_TEST_HOST=dovecot MUU_IMAP_TEST_PORT=143 \
+MUU_IMAP_TEST_USER=muu-test@example.test \
+MUU_IMAP_TEST_PASSWORD=<secreto> MUU_IMAP_TEST_INSECURE=1 \
   go test -count=1 -v -run TestV1 ./internal/imap/
 ```
 
 Para V1.5 hay que además inspeccionar el disco, que es donde está el hallazgo:
 
 ```bash
-doveadm force-resync -u moov-test@example.test <carpeta>
+doveadm force-resync -u muu-test@example.test <carpeta>
 cat /var/vmail/<dominio>/<usuario>/Maildir/.<carpeta>/dovecot-keywords | wc -l
 ls /var/vmail/<dominio>/<usuario>/Maildir/.<carpeta>/cur/
 ```

@@ -1,4 +1,4 @@
--- Moov Mail — migration 0004: real threading.
+-- Muu — migration 0004: real threading.
 --
 -- Source of truth: L2-sync-engine.md §2.3 ("Threading propio por References /
 -- In-Reply-To + fallback por subject normalizado; algoritmo JWZ simplificado"),
@@ -27,7 +27,7 @@
 --      merge the Threads, it MUST handle this by deleting and reinserting
 --      (with a new Email id) the Emails that change 'threadId'."
 --
--- Moov cannot reinsert an Email with a new id: the Email id IS messages.id,
+-- Muu cannot reinsert an Email with a new id: the Email id IS messages.id,
 -- which anchors message_state's IMAP identity (mailbox, uidvalidity, uid) and
 -- every blob reference. Destroying and recreating a message row on a THREADING
 -- event would make an IMAP-sourced identity churn for a reason that has nothing
@@ -108,7 +108,7 @@
 -- Message-ID, then subject-fallback among the remainder), not the transitive
 -- closure. A full JWZ pass over an existing corpus is the job of a reindex
 -- command, not of a migration: it is unbounded work with no natural batch
--- boundary. `moovctl reindex-threads` (internal/store.ReindexThreads) does the
+-- boundary. `muuctl reindex-threads` (internal/store.ReindexThreads) does the
 -- transitive convergence incrementally, in bounded batches, ONLINE — and it is
 -- idempotent, so it is also the recovery path if this backfill is skipped on a
 -- large install. See internal/store/threads.go.
@@ -216,7 +216,7 @@ UPDATE messages m
 -- Three passes are run instead, which resolves every chain up to 8 hops deep
 -- (each pass squares the reachable depth: 2 -> 4 -> 8). Deeper chains that
 -- References did not already flatten are left partially split and are converged
--- by `moovctl reindex-threads`, which is idempotent and online. That is the
+-- by `muuctl reindex-threads`, which is idempotent and online. That is the
 -- honest trade: a bounded migration plus a documented online completion, rather
 -- than an unbounded migration that might not finish.
 --
@@ -388,7 +388,7 @@ COMMENT ON TABLE thread_subject_keys IS
 -- The table is therefore left EMPTY, and that is the correct state: an empty
 -- hint table makes the subject fallback a no-op, so threading falls back to the
 -- Message-ID graph — exactly what migration steps 2 and 3 above computed.
--- `moovctl reindex-threads` (store.ReindexThreads) populates it with the real
+-- `muuctl reindex-threads` (store.ReindexThreads) populates it with the real
 -- normalization.
 --
 -- This comment exists so a reader does not wonder whether the backfill was
@@ -415,7 +415,7 @@ COMMENT ON TABLE thread_subject_keys IS
 -- pg_get_serial_sequence resolves the identity sequence by name, so the trigger
 -- does not hard-code a sequence name that a table rewrite could change.
 -- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION moov_thread_id_default()
+CREATE OR REPLACE FUNCTION muu_thread_id_default()
 RETURNS trigger
 LANGUAGE plpgsql
 AS $$
@@ -436,7 +436,7 @@ $$;
 CREATE TRIGGER messages_thread_id_default
     BEFORE INSERT ON messages
     FOR EACH ROW
-    EXECUTE FUNCTION moov_thread_id_default();
+    EXECUTE FUNCTION muu_thread_id_default();
 
 -- +goose StatementEnd
 
@@ -444,7 +444,7 @@ CREATE TRIGGER messages_thread_id_default
 -- +goose StatementBegin
 
 DROP TRIGGER IF EXISTS messages_thread_id_default ON messages;
-DROP FUNCTION IF EXISTS moov_thread_id_default();
+DROP FUNCTION IF EXISTS muu_thread_id_default();
 DROP TABLE IF EXISTS thread_subject_keys;
 DROP INDEX IF EXISTS messages_acct_thread;
 ALTER TABLE messages DROP COLUMN IF EXISTS thread_id;

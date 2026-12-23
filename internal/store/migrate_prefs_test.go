@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Migration 0007 (account_prefs) against a real PostgreSQL 17.
@@ -13,7 +13,7 @@ import (
 // exist with the shape the store expects, the two CHECK constraints are the
 // DATABASE's and not a convention the Go code politely observes (that half is
 // in prefs_test.go, where the constraint can be provoked with a direct
-// INSERT), and the migration is replay-safe — moovd runs Migrate on every
+// INSERT), and the migration is replay-safe — muud runs Migrate on every
 // start, so a file that is not idempotent breaks the next deploy rather than
 // the one that introduced it.
 
@@ -106,7 +106,7 @@ func TestPrefsSchemaExists(t *testing.T) {
 	})
 }
 
-// TestPrefsMigrationIsReplaySafe pins what moovd does on every start. Unlike
+// TestPrefsMigrationIsReplaySafe pins what muud does on every start. Unlike
 // 0006 this migration writes no rows, so the risk is narrower — but the
 // CREATE ... IF NOT EXISTS forms are what make a re-run a no-op rather than a
 // "relation already exists" failure, and they are load-bearing for the

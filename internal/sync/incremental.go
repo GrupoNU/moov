@@ -7,8 +7,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The incremental half of the sync engine (L2 §2.5).
@@ -20,7 +20,7 @@ import (
 //
 //   - EXPUNGED messages arrive as VANISHED (EARLIER) — either during the
 //     QRESYNC SELECT (the reconnection path) or alongside a CHANGEDSINCE fetch
-//     (the live path). Missing one leaves a message visible in Moov that no
+//     (the live path). Missing one leaves a message visible in Muu that no
 //     longer exists in Dovecot: a user clicks a ghost.
 //   - CHANGED FLAGS arrive as FETCH responses above the stored modseq. They
 //     must land in message_state and nowhere else — that is arbitration A5, and
@@ -97,7 +97,7 @@ func (s *Syncer) incrementalMailbox(
 	known, storedModSeq := mailboxCursor(mb.row)
 	res.FromModSeq = storedModSeq
 
-	// A mailbox Moov has never selected has no delta to ask for: it needs the
+	// A mailbox Muu has never selected has no delta to ask for: it needs the
 	// initial sync, not an incremental pass. Saying so explicitly beats issuing
 	// a QRESYNC SELECT with a zero cursor, which the server answers with the
 	// entire mailbox as if everything had just changed.
@@ -345,7 +345,7 @@ func (s *Syncer) applyVanished(ctx context.Context, mb syncMailbox, uidValidity 
 // # Why unknown UIDs are not an error
 //
 // A CHANGEDSINCE pass reports every message above the cursor, including ones
-// Moov has never stored: a message that arrived and had its flags set before
+// Muu has never stored: a message that arrived and had its flags set before
 // this pass ran is both "new" and "changed". Those are handed to the new-message
 // path instead, which fetches their bodies properly. Treating them as an error
 // here would make an ordinary interleaving fatal.
@@ -459,7 +459,7 @@ func newUIDCandidates(row store.Mailbox, delta mailboxDelta) []imap.UID {
 		out = append(out, u)
 	}
 
-	// The arrival range: from the UIDNEXT Moov last recorded up to the one the
+	// The arrival range: from the UIDNEXT Muu last recorded up to the one the
 	// server reports now. A stored UIDNEXT of 0 means the mailbox was never
 	// selected, which incrementalMailbox has already refused.
 	if row.UIDNext != nil && *row.UIDNext > 0 && delta.uidNext > 0 {

@@ -385,7 +385,7 @@ export function LabelsSection({
  *
  * Gmail's Etiquetas tab opens with a "System labels" table — Recibidos,
  * Destacados, Enviados… each with mostrar / ocultar — above the user's own
- * labels. This is that table, for the thing Moov has that Gmail does not: an
+ * labels. This is that table, for the thing Muu has that Gmail does not: an
  * IMAP account whose folder list includes Calendario, Diario, Fuentes RSS and
  * Problemas de sincronización, none of which hold mail.
  *

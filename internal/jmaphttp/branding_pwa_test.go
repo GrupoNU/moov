@@ -22,9 +22,9 @@ import (
 // Tests for the per-host PWA manifest and icons (branding_pwa.go). The
 // properties pinned here are the ones a browser or a launcher would otherwise
 // be the first to notice: the embedded defaults ARE web/public's files, an
-// unconfigured host and a Moov-lookalike answer identically, a rendered icon
+// unconfigured host and a Muu-lookalike answer identically, a rendered icon
 // has the size and opacity its purpose demands, and a logo that cannot be
-// rendered falls back to Moov's icons out loud rather than in silence.
+// rendered falls back to Muu's icons out loud rather than in silence.
 
 // --- fixtures ---------------------------------------------------------------
 
@@ -189,7 +189,7 @@ func TestEmbeddedManifestNamesOnlyRenderedIcons(t *testing.T) {
 	}
 }
 
-// TestDefaultBrandingMatchesEmbeddedManifest: Moov's document and Moov's
+// TestDefaultBrandingMatchesEmbeddedManifest: Muu's document and Muu's
 // manifest say the same thing, so the default rewrite is a no-op in value.
 func TestDefaultBrandingMatchesEmbeddedManifest(t *testing.T) {
 	raw, err := brandAssets.ReadFile("brandassets/manifest.webmanifest")
@@ -302,11 +302,11 @@ func TestBrandingManifestBranded(t *testing.T) {
 	}
 }
 
-// TestBrandingPWAIsIndistinguishableForMoovLookalike is the non-enumeration
-// property on the new routes: a host configured to look exactly like Moov and
+// TestBrandingPWAIsIndistinguishableForMuuLookalike is the non-enumeration
+// property on the new routes: a host configured to look exactly like Muu and
 // a host with no configuration answer byte for byte the same on the manifest
 // AND on every icon, ETags included.
-func TestBrandingPWAIsIndistinguishableForMoovLookalike(t *testing.T) {
+func TestBrandingPWAIsIndistinguishableForMuuLookalike(t *testing.T) {
 	root := t.TempDir()
 	def := DefaultBranding()
 	writeBrand(t, root, "lookalike.test", map[string]any{
@@ -324,16 +324,16 @@ func TestBrandingPWAIsIndistinguishableForMoovLookalike(t *testing.T) {
 	plainBody, plainETag := getManifest(t, srv, "nobody.test")
 	likeBody, likeETag := getManifest(t, srv, "lookalike.test")
 	if !bytes.Equal(plainBody, likeBody) || plainETag != likeETag {
-		t.Errorf("manifests differ between an unconfigured host and a Moov lookalike:\n%s\n%s", plainBody, likeBody)
+		t.Errorf("manifests differ between an unconfigured host and a Muu lookalike:\n%s\n%s", plainBody, likeBody)
 	}
 
 	for _, spec := range brandingIconSpecs {
 		plain := getIcon(t, srv, "nobody.test", spec.name)
 		like := getIcon(t, srv, "lookalike.test", spec.name)
 		if !bytes.Equal(plain, like) {
-			t.Errorf("%s differs between an unconfigured host and a Moov lookalike", spec.name)
+			t.Errorf("%s differs between an unconfigured host and a Muu lookalike", spec.name)
 		}
-		// And both are Moov's own bytes.
+		// And both are Muu's own bytes.
 		want, _ := defaultIcon(spec)
 		if !bytes.Equal(plain, want) {
 			t.Errorf("%s for an unconfigured host is not the embedded default", spec.name)
@@ -533,7 +533,7 @@ func (c *logCapture) count(substr string) int {
 	return n
 }
 
-// TestBrandingIconsFallBackAndDeclare: every unusable logo yields Moov's
+// TestBrandingIconsFallBackAndDeclare: every unusable logo yields Muu's
 // icons — byte-identical to an unconfigured host — and exactly one log line
 // per host per TTL says so. For WebP the login-page logo itself STILL works;
 // only the icons fall back.
@@ -597,7 +597,7 @@ func TestBrandingIconsFallBackAndDeclare(t *testing.T) {
 }
 
 // TestBrandingIconsSilentWhenNoLogo: a host with no logo is not a fallback
-// worth a warning — it is a brand without a mark, served Moov's icons quietly.
+// worth a warning — it is a brand without a mark, served Muu's icons quietly.
 func TestBrandingIconsSilentWhenNoLogo(t *testing.T) {
 	root := t.TempDir()
 	writeBrand(t, root, "nologo.test", map[string]any{"name": "No Logo"}, nil)
@@ -805,7 +805,7 @@ func TestValidateBrandingIconSource(t *testing.T) {
 
 func TestDeriveShortName(t *testing.T) {
 	cases := map[string]string{
-		"Moov Mail":                 "Moov Mail",
+		"Muu":                       "Muu",
 		"Acme":                      "Acme",
 		"  Acme Mail  ":             "Acme Mail",
 		"Corporate Mailbox Acme":    "Corporate",
@@ -831,8 +831,8 @@ func TestBrandingShortNameInDocument(t *testing.T) {
 	writeBrand(t, root, "nameless.test", map[string]any{"tagline": "just a tagline"}, nil)
 	srv := brandingServer(t, root)
 
-	if doc := decodeBranding(t, getBranding(t, srv, PathBranding, "nobody.test", nil)); doc.ShortName != "Moov" {
-		t.Errorf("default shortName = %q, want Moov", doc.ShortName)
+	if doc := decodeBranding(t, getBranding(t, srv, PathBranding, "nobody.test", nil)); doc.ShortName != "Muu" {
+		t.Errorf("default shortName = %q, want Muu", doc.ShortName)
 	}
 	if doc := decodeBranding(t, getBranding(t, srv, PathBranding, "derived.test", nil)); doc.ShortName != "Acme" {
 		t.Errorf("derived shortName = %q, want Acme", doc.ShortName)
@@ -843,10 +843,10 @@ func TestBrandingShortNameInDocument(t *testing.T) {
 	if doc := decodeBranding(t, getBranding(t, srv, PathBranding, "toolong.test", nil)); doc.ShortName != "ABCDEFGHIJKL" {
 		t.Errorf("capped shortName = %q, want 12 runes", doc.ShortName)
 	}
-	// A configured host that did not change the name keeps Moov's authored
-	// short name rather than a derivation of "Moov Mail".
-	if doc := decodeBranding(t, getBranding(t, srv, PathBranding, "nameless.test", nil)); doc.ShortName != "Moov" {
-		t.Errorf("nameless shortName = %q, want Moov", doc.ShortName)
+	// A configured host that did not change the name keeps Muu's authored
+	// short name rather than a derivation of "Muu".
+	if doc := decodeBranding(t, getBranding(t, srv, PathBranding, "nameless.test", nil)); doc.ShortName != "Muu" {
+		t.Errorf("nameless shortName = %q, want Muu", doc.ShortName)
 	}
 }
 

@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/sieve"
+	"github.com/GrupoNU/muu/internal/sieve"
 )
 
 // The -app-password (pilot) path registers a credential an operator created

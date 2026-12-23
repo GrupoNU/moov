@@ -1,4 +1,4 @@
-module github.com/GrupoNU/moov
+module github.com/GrupoNU/muu
 
 // The module targets the newest supported Go release (1.27; Go supports the
 // two latest minors, so 1.25 and older get no security fixes). The directive

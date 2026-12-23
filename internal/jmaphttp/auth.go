@@ -11,18 +11,18 @@ import (
 	"sync"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/jmap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Authentication per arbitration J-A1 (L2 §2.2): HTTP Basic, where the
 // password is validated against Dovecot — the source of truth for auth
 // (ADR §4) — by a real IMAP LOGIN. Positive results are cached (authcache.go)
 // so not every request pays a LOGIN; failures are rate-limited (lockout.go)
-// so Moov never becomes the IP Mailcow's fail2ban bans.
+// so Muu never becomes the IP Mailcow's fail2ban bans.
 //
 // Only provisioned accounts are served: a login Dovecot accepts for an
-// account moovctl has not added answers 403 with a clear message. The server
+// account muuctl has not added answers 403 with a clear message. The server
 // NEVER auto-provisions — provisioning creates state (app passwords, sync
 // workers) that must remain an explicit operator action.
 
@@ -129,7 +129,7 @@ const (
 	DefaultLockoutMax          = 30 * time.Minute
 	DefaultGlobalFailureBudget = 20
 	DefaultGlobalFailureWindow = 10 * time.Minute
-	DefaultRealm               = "Moov JMAP"
+	DefaultRealm               = "Muu JMAP"
 )
 
 // validateTimeout bounds one upstream LOGIN validation, independently of the
@@ -222,8 +222,8 @@ func (a *Authenticator) Authenticate(w http.ResponseWriter, r *http.Request) (*I
 		return nil, false
 	}
 
-	// AUTH-4: ask the store BEFORE Dovecot. A mailbox Moov does not serve
-	// gets the wrong-password refusal without a LOGIN — otherwise Moov is a
+	// AUTH-4: ask the store BEFORE Dovecot. A mailbox Muu does not serve
+	// gets the wrong-password refusal without a LOGIN — otherwise Muu is a
 	// password oracle for every mailbox on the Mailcow server (401 wrong,
 	// 403 right), behind Mailcow's netfilter, and every guess spends the
 	// global failure budget real users' logins depend on. The lockout is
@@ -276,14 +276,14 @@ func (a *Authenticator) requireProvisioned(ctx context.Context, w http.ResponseW
 	acct, err := a.directory.GetAccountByEmail(ctx, userKey)
 	switch {
 	case errors.Is(err, store.ErrNotFound):
-		// J-A1: valid Dovecot login, no Moov account → a clear 403, never
+		// J-A1: valid Dovecot login, no Muu account → a clear 403, never
 		// auto-provisioning. Since AUTH-4 an uncached login never gets here
 		// for an absent account (Authenticate refuses it before the LOGIN);
 		// this answers an account removed between that check and now, and a
 		// cached credential whose account has since been deleted.
 		writeGenericProblem(w, http.StatusForbidden,
-			"this mailbox authenticated correctly but is not provisioned in Moov; "+
-				"an administrator must add it with `moovctl account add` first")
+			"this mailbox authenticated correctly but is not provisioned in Muu; "+
+				"an administrator must add it with `muuctl account add` first")
 		return nil, false
 	case err != nil:
 		a.log.Error("jmaphttp: account lookup failed", "user", userKey, "error", err)
@@ -293,7 +293,7 @@ func (a *Authenticator) requireProvisioned(ctx context.Context, w http.ResponseW
 
 	if acct.State == store.AccountDisabled {
 		writeGenericProblem(w, http.StatusForbidden,
-			"this account is disabled in Moov")
+			"this account is disabled in Muu")
 		return nil, false
 	}
 	if refuseAccountLifecycle(w, acct) {
@@ -307,7 +307,7 @@ func (a *Authenticator) requireProvisioned(ctx context.Context, w http.ResponseW
 // suspended or is deleting, and reports whether it did (AUTHZ-5).
 //
 // Suspend evicts the account's cached credentials, but that eviction is one
-// of several steps and can fail on its own; and Moov serves mail from its own
+// of several steps and can fail on its own; and Muu serves mail from its own
 // store, so a cached Basic credential never meets Dovecot's refusal. This
 // check is the per-request backstop that makes the store's word final on
 // every path — Basic, minted tokens and delegated sessions alike.
@@ -321,7 +321,7 @@ func refuseAccountLifecycle(w http.ResponseWriter, acct store.Account) bool {
 		writeAccountProblem(w, "suspended", "this account is suspended")
 		return true
 	case acct.IsDeleting():
-		writeGenericProblem(w, http.StatusForbidden, "this account is being deleted in Moov")
+		writeGenericProblem(w, http.StatusForbidden, "this account is being deleted in Muu")
 		return true
 	}
 	return false

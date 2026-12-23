@@ -1,7 +1,7 @@
-// Command s2-goimap is the Moov spike S2 harness.
+// Command s2-goimap is the Muu spike S2 harness.
 //
 // It empirically validates, against a REAL Dovecot (Mailcow) server, the IMAP
-// extensions the Moov sync engine depends on:
+// extensions the Muu sync engine depends on:
 //
 //	t1-qresync   raw-protocol QRESYNC validation (no library involved)
 //	condstore    go-imap/v2 CONDSTORE support

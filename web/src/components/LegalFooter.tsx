@@ -1,6 +1,6 @@
 import { useBranding } from "../branding/BrandingProvider";
 import { useTranslation } from "../i18n/I18nProvider";
-import { MOOV_LICENSE_URL, MOOV_REPO_URL, sourceUrlForCommit } from "./legalLinks";
+import { MUU_LICENSE_URL, MUU_REPO_URL, sourceUrlForCommit } from "./legalLinks";
 import styles from "./LegalFooter.module.css";
 
 export interface LegalFooterProps {
@@ -18,8 +18,8 @@ export interface LegalFooterProps {
  *
  * # Why the source link cannot be branded away
  *
- * Moov is AGPL-3.0, and §13 is the clause that makes that meaningful for a
- * hosted product: an operator who modifies Moov and lets users interact with
+ * Muu is AGPL-3.0, and §13 is the clause that makes that meaningful for a
+ * hosted product: an operator who modifies Muu and lets users interact with
  * it over a network must offer those users the corresponding source. A footer
  * link is how every other AGPL web product discharges that, and a
  * customer-configurable one would discharge nothing — so `branding` cannot
@@ -36,7 +36,7 @@ export interface LegalFooterProps {
 export function LegalFooter({ placement }: LegalFooterProps): React.JSX.Element {
   const { t, format } = useTranslation();
   const branding = useBranding();
-  const commit = __MOOV_COMMIT__;
+  const commit = __MUU_COMMIT__;
 
   return (
     <footer
@@ -48,7 +48,7 @@ export function LegalFooter({ placement }: LegalFooterProps): React.JSX.Element 
         that keeps the opened page from reaching back through `window.opener`
         — the same treatment the login screen's support link gets.
       */}
-      <a className={styles.link} href={MOOV_REPO_URL} rel="noopener noreferrer" target="_blank">
+      <a className={styles.link} href={MUU_REPO_URL} rel="noopener noreferrer" target="_blank">
         {t("legal.poweredBy")}
       </a>
       <span className={styles.separator} aria-hidden="true">
@@ -72,7 +72,7 @@ export function LegalFooter({ placement }: LegalFooterProps): React.JSX.Element 
       <span className={styles.separator} aria-hidden="true">
         ·
       </span>
-      <a className={styles.link} href={MOOV_LICENSE_URL} rel="noopener noreferrer" target="_blank">
+      <a className={styles.link} href={MUU_LICENSE_URL} rel="noopener noreferrer" target="_blank">
         {t("legal.license")}
       </a>
 

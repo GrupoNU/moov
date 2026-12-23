@@ -6,13 +6,13 @@
  * are typechecked by both tsconfig projects and unit-tested with the app.
  */
 
-/** Upstream Moov. The default offer, and what a plain build ships. */
-export const DEFAULT_SOURCE_URL = "https://github.com/GrupoNU/moov";
+/** Upstream Muu. The default offer, and what a plain build ships. */
+export const DEFAULT_SOURCE_URL = "https://github.com/GrupoNU/muu";
 
 /**
- * The repository a build offers as "the source" (MOOV_SOURCE_URL).
+ * The repository a build offers as "the source" (MUU_SOURCE_URL).
  *
- * §13 obliges whoever runs a MODIFIED Moov to offer users the source of that
+ * §13 obliges whoever runs a MODIFIED Muu to offer users the source of that
  * modification, so a fork must be able to point the footer at its own
  * repository without patching code. The value is validated here, at build
  * time, because a malformed one would ship a dead or misleading offer to
@@ -27,7 +27,7 @@ export function resolveSourceUrl(raw: string | undefined): string {
   if (value === "") return DEFAULT_SOURCE_URL;
 
   const refuse = (why: string): never => {
-    throw new Error(`MOOV_SOURCE_URL ${JSON.stringify(value)} is not usable: ${why}`);
+    throw new Error(`MUU_SOURCE_URL ${JSON.stringify(value)} is not usable: ${why}`);
   };
 
   if (/\s/.test(value)) refuse("it contains whitespace");
@@ -51,7 +51,7 @@ export function resolveSourceUrl(raw: string | undefined): string {
 /**
  * The commit a build was made from.
  *
- * MOOV_COMMIT first: a container build has no .git in its context, so the
+ * MUU_COMMIT first: a container build has no .git in its context, so the
  * release pipeline passes the commit in. "unknown" is the Dockerfile's own
  * default for an unset build argument and means "not given". Otherwise git,
  * and "dev" when there is no git either — a downstream source tarball must

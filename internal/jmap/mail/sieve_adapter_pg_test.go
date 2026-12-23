@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/blob"
-	"github.com/GrupoNU/moov/internal/jmap/mail"
-	"github.com/GrupoNU/moov/internal/sieve"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/blob"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
+	"github.com/GrupoNU/muu/internal/sieve"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The SieveAdapter against a REAL store and blob tree (env-gated like every
@@ -122,7 +122,7 @@ func (c *capturingMailer) SendVerification(_ context.Context, _ int64, to, token
 }
 
 // plainTokens is a transparent ForwardingTokens for the adapter tests (the
-// real keyring-sealed implementation lives in cmd/moovd with its own test).
+// real keyring-sealed implementation lives in cmd/muud with its own test).
 type plainTokens struct{}
 
 func (plainTokens) Mint(accountID int64, email string, expires time.Time) (string, error) {
@@ -184,8 +184,8 @@ func TestSieveAdapterVacationRoundTripThroughRealScript(t *testing.T) {
 		t.Fatalf("SetVacation: %v", err)
 	}
 
-	script, ok := f.client.scripts["moov"]
-	if !ok || f.client.active != "moov" {
+	script, ok := f.client.scripts["muu"]
+	if !ok || f.client.active != "muu" {
 		t.Fatalf("the managed script was not stored+activated: %v (active %q)", mapKeys(f.client.scripts), f.client.active)
 	}
 	for _, want := range []string{"vacation :days 4", `:subject "Fuera de la oficina"`, `not header :contains "x-spam-flag" "YES"`} {
@@ -225,14 +225,14 @@ func TestSieveAdapterTakeoverPreservesForeignScript(t *testing.T) {
 	if got := string(f.client.scripts["sogo"]); got != foreign {
 		t.Errorf("the foreign script was modified:\n got %q\nwant %q", got, foreign)
 	}
-	if got := string(f.client.scripts["moov-backup-sogo"]); got != foreign {
+	if got := string(f.client.scripts["muu-backup-sogo"]); got != foreign {
 		t.Errorf("no byte-identical backup: %q", got)
 	}
-	ours := string(f.client.scripts["moov"])
+	ours := string(f.client.scripts["muu"])
 	if !strings.Contains(ours, "# sogo made this") || !strings.Contains(ours, `fileinto "X"`) {
 		t.Errorf("the foreign rules were not imported:\n%s", ours)
 	}
-	if f.client.active != "moov" {
+	if f.client.active != "muu" {
 		t.Errorf("active = %q", f.client.active)
 	}
 
@@ -283,7 +283,7 @@ func TestSieveAdapterForwardingVerificationGatesTheGenerator(t *testing.T) {
 	if err := forward(); err != nil {
 		t.Fatalf("a verified address still refused: %v", err)
 	}
-	if !strings.Contains(string(f.client.scripts["moov"]), `redirect :copy "dest@other.example"`) {
+	if !strings.Contains(string(f.client.scripts["muu"]), `redirect :copy "dest@other.example"`) {
 		t.Error("the generated script is missing the redirect")
 	}
 

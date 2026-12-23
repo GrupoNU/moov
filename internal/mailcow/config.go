@@ -14,52 +14,52 @@ import (
 const (
 	// EnvBaseURL is the API root, with or without the /api/v1 suffix:
 	// "https://nginx" and "https://nginx/api/v1" both work.
-	EnvBaseURL = "MOOV_MAILCOW_BASE_URL"
+	EnvBaseURL = "MUU_MAILCOW_BASE_URL"
 
 	// EnvAPIKey holds a read-write Mailcow API key. Read-only keys cannot
 	// create app passwords.
 	//
 	// #nosec G101 -- this is the NAME of an environment variable, not a key.
-	EnvAPIKey = "MOOV_MAILCOW_API_KEY"
+	EnvAPIKey = "MUU_MAILCOW_API_KEY"
 
 	// EnvAPIKeyFile points at a file containing the key, for deployments that
 	// pass secrets as mounted files rather than environment variables.
 	//
 	// #nosec G101 -- likewise a variable name, not a credential.
-	EnvAPIKeyFile = "MOOV_MAILCOW_API_KEY_FILE"
+	EnvAPIKeyFile = "MUU_MAILCOW_API_KEY_FILE"
 
 	// EnvWriteKey holds the read-write key the DAEMON uses for the accounts
 	// API (epic M1). It is a different variable from EnvAPIKey on purpose:
 	// the CLI's key lives on the operator's machine for the length of one
-	// command (cmd/moovctl's "why a separate binary"), while this one lives in
+	// command (cmd/muuctl's "why a separate binary"), while this one lives in
 	// the long-running, network-facing process — a new trust boundary the
 	// operator opts into by setting it (contract §4). Absent ⇒ the accounts
 	// API does not exist on the installation.
 	//
 	// #nosec G101 -- the NAME of an environment variable, not a key.
-	EnvWriteKey = "MOOV_MAILCOW_WRITE_KEY"
+	EnvWriteKey = "MUU_MAILCOW_WRITE_KEY"
 
 	// EnvWriteKeyFile is the file form of EnvWriteKey.
 	//
 	// #nosec G101 -- likewise a variable name, not a credential.
-	EnvWriteKeyFile = "MOOV_MAILCOW_WRITE_KEY_FILE"
+	EnvWriteKeyFile = "MUU_MAILCOW_WRITE_KEY_FILE"
 
 	// EnvHostHeader overrides the Host header. It is needed when the API is
 	// reached at a container name or IP while Mailcow's nginx routes by the
 	// public hostname — the normal case inside the Docker network.
-	EnvHostHeader = "MOOV_MAILCOW_HOST_HEADER"
+	EnvHostHeader = "MUU_MAILCOW_HOST_HEADER"
 
 	// EnvInsecureSkipVerify disables TLS verification. Development only; see
 	// Config.InsecureSkipVerify.
-	EnvInsecureSkipVerify = "MOOV_MAILCOW_INSECURE_SKIP_VERIFY"
+	EnvInsecureSkipVerify = "MUU_MAILCOW_INSECURE_SKIP_VERIFY"
 
 	// EnvTLSServerName is the name the API's certificate is verified against
 	// (and sent as SNI). See Config.TLSServerName.
-	EnvTLSServerName = "MOOV_MAILCOW_TLS_SERVER_NAME"
+	EnvTLSServerName = "MUU_MAILCOW_TLS_SERVER_NAME"
 
 	// EnvCAFile is a PEM bundle trusted IN ADDITION to the system roots, for
 	// a Mailcow whose certificate comes from a private CA. See Config.CAFile.
-	EnvCAFile = "MOOV_MAILCOW_CA_FILE"
+	EnvCAFile = "MUU_MAILCOW_CA_FILE"
 )
 
 // Default values applied by Normalize.
@@ -69,10 +69,10 @@ const (
 	// is a stuck request, not a slow one.
 	DefaultTimeout = 30 * time.Second
 
-	// DefaultAppNamePrefix is the app_name every Moov-minted app password
+	// DefaultAppNamePrefix is the app_name every Muu-minted app password
 	// starts with, so an administrator looking at the Mailcow UI can tell at a
 	// glance which credentials belong to the webmail (ADR §4: "webmail-*").
-	DefaultAppNamePrefix = "moov-webmail"
+	DefaultAppNamePrefix = "muu-webmail"
 
 	// apiPath is the versioned API root appended to a base URL that does not
 	// already carry it.
@@ -84,7 +84,7 @@ var ErrInvalidConfig = errors.New("mailcow: invalid config")
 
 // Config describes how to reach one Mailcow instance's admin API.
 type Config struct {
-	// BaseURL is the API root. Required. Inside the Moov deployment this is
+	// BaseURL is the API root. Required. Inside the Muu deployment this is
 	// the Mailcow nginx container on the shared Docker network.
 	BaseURL string
 
@@ -122,7 +122,7 @@ type Config struct {
 
 	// InsecureSkipVerify disables TLS certificate verification.
 	//
-	// DEVELOPMENT ONLY. With it set, Moov cannot distinguish the real Mailcow
+	// DEVELOPMENT ONLY. With it set, Muu cannot distinguish the real Mailcow
 	// from anything that intercepts the connection, and it sends that impostor
 	// an API key that can create credentials for every mailbox on the server.
 	//
@@ -153,8 +153,8 @@ type Config struct {
 // (EnvAPIKey / EnvAPIKeyFile).
 //
 // When neither CLI variable is set it falls back to the daemon's key
-// (EnvWriteKey / EnvWriteKeyFile). The documented way to run moovctl on a
-// deployment is `docker compose exec moovd moovctl …`, inside the daemon's
+// (EnvWriteKey / EnvWriteKeyFile). The documented way to run muuctl on a
+// deployment is `docker compose exec muud muuctl …`, inside the daemon's
 // container, where the daemon's key is the only one there is; using it there
 // widens nothing, because that process already holds it. An explicit CLI key
 // always wins.
@@ -166,7 +166,7 @@ func LoadConfig() (Config, error) {
 	}
 	c, err := loadConfig(EnvAPIKey, EnvAPIKeyFile)
 	if err != nil && !cliSet && !daemonSet && errors.Is(err, ErrInvalidConfig) && c.BaseURL != "" {
-		return c, fmt.Errorf("%w: no Mailcow API key: set %s (or %s), or run moovctl where %s is set",
+		return c, fmt.Errorf("%w: no Mailcow API key: set %s (or %s), or run muuctl where %s is set",
 			ErrInvalidConfig, EnvAPIKey, EnvAPIKeyFile, EnvWriteKey)
 	}
 	return c, err

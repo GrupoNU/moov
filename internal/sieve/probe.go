@@ -13,7 +13,7 @@ import (
 //
 // It exists for the session object: the RFC 9661 capability advertises the
 // live SIEVE extension list and notification methods, which are server-wide
-// facts (one Dovecot behind every account) that cmd/moovd probes once at
+// facts (one Dovecot behind every account) that cmd/muud probes once at
 // startup rather than per request. Username/Password are ignored; every
 // other Config field keeps its Connect meaning, TLS verification included.
 func Probe(ctx context.Context, cfg Config) (Capabilities, error) {

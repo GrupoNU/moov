@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The bulk COPY path and the ON CONFLICT idempotency E6 added.
@@ -265,7 +265,7 @@ func TestMessageStatesByUID(t *testing.T) {
 	for i := range 5 {
 		m := bulkMessage(t, s, acct.ID, mbox.ID, int64(i+1), fmt.Sprintf("State %d", i))
 		m.State.Flags = store.FlagSeen
-		m.State.Keywords = []string{"$MoovL1"}
+		m.State.Keywords = []string{"$MuuL1"}
 		msgs = append(msgs, m)
 	}
 	if _, err := s.InsertMessages(ctx, msgs); err != nil {
@@ -287,8 +287,8 @@ func TestMessageStatesByUID(t *testing.T) {
 		if !row.Flags.Has(store.FlagSeen) {
 			t.Errorf("uid %d has flags %v, want \\Seen", uid, row.Flags)
 		}
-		if len(row.Keywords) != 1 || row.Keywords[0] != "$MoovL1" {
-			t.Errorf("uid %d has keywords %v, want [$MoovL1]", uid, row.Keywords)
+		if len(row.Keywords) != 1 || row.Keywords[0] != "$MuuL1" {
+			t.Errorf("uid %d has keywords %v, want [$MuuL1]", uid, row.Keywords)
 		}
 	}
 

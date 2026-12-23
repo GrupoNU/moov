@@ -192,7 +192,7 @@ func TestLoadKeyringMultiKeyFile(t *testing.T) {
 }
 
 func TestLoadKeyringRefusesMissingKey(t *testing.T) {
-	// The headline refusal: no key configured means Moov does not start.
+	// The headline refusal: no key configured means Muu does not start.
 	t.Setenv(EnvMasterKey, "")
 	t.Setenv(EnvMasterKeyFile, "")
 
@@ -201,7 +201,7 @@ func TestLoadKeyringRefusesMissingKey(t *testing.T) {
 		t.Fatalf("LoadKeyring: got %v, want ErrNoKey", err)
 	}
 	// The message must tell the operator how to fix it.
-	for _, want := range []string{EnvMasterKey, EnvMasterKeyFile, "moovctl key generate"} {
+	for _, want := range []string{EnvMasterKey, EnvMasterKeyFile, "muuctl key generate"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("error %q does not mention %q", err, want)
 		}

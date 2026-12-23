@@ -21,7 +21,7 @@ import (
 // shared config type would be a dependency between them for the sake of six
 // fields.
 type Config struct {
-	// Host is the ManageSieve server hostname — inside the Moov deployment,
+	// Host is the ManageSieve server hostname — inside the Muu deployment,
 	// the Docker network alias "dovecot".
 	Host string
 

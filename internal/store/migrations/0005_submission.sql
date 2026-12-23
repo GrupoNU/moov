@@ -1,4 +1,4 @@
--- Moov Mail — migration 0005: the transactional outbox (W3, L2-jmap-write W-A3).
+-- Muu — migration 0005: the transactional outbox (W3, L2-jmap-write W-A3).
 --
 -- Source of truth: ADR-001 §4 ("Outbox transaccional: SMTP → APPEND a \Sent;
 -- nunca reintentar SMTP tras 250; dedupe por Message-ID"), L2-jmap-write §2

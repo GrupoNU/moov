@@ -1,17 +1,17 @@
-# Moov Mail — the generic edge, baked into the moov-web release image
+# Muu — the generic edge, baked into the muu-web release image
 # (built from web/Dockerfile).
 #
 # One container is the whole public front of an installation: it terminates
 # TLS (automatic HTTPS, Let's Encrypt or ZeroSSL), serves the PWA, and proxies
-# the API routes to moovd. It is configured ONLY through the environment:
+# the API routes to muud. It is configured ONLY through the environment:
 #
-#   MOOV_DOMAINS      required. The site address(es) this front answers for,
+#   MUU_DOMAINS      required. The site address(es) this front answers for,
 #                     separated by spaces and/or commas: "mail.example.org"
 #                     or "mail.example.org mail.example.net". A certificate is
 #                     obtained for each, and every one serves the same app (the
-#                     brand is chosen per Host by moovd).
-#   MOOV_ACME_EMAIL   required. The ACME account contact.
-#   MOOV_UPSTREAM     optional, default "moovd:8620". moovd's JMAP listener as
+#                     brand is chosen per Host by muud).
+#   MUU_ACME_EMAIL   required. The ACME account contact.
+#   MUU_UPSTREAM     optional, default "muud:8620". muud's JMAP listener as
 #                     seen from this container.
 #
 # The image's entrypoint checks the two required variables and refuses to
@@ -48,7 +48,7 @@
 # /etc/caddy/Caddyfile — but keep the invariants the tests above describe.
 {
 	# The ACME account address.
-	email {$MOOV_ACME_EMAIL}
+	email {$MUU_ACME_EMAIL}
 
 	# No admin API. It is unauthenticated-by-design on localhost and this
 	# container has no need for it; leaving it off removes the endpoint entirely
@@ -63,13 +63,13 @@
 	}
 }
 
-{$MOOV_DOMAINS} {
+{$MUU_DOMAINS} {
 	# --- Security headers ---
 	#
 	# Applied to every response: everything that is safe to assert
 	# generically. The strict Content-Security-Policy of the PWA shell is NOT
 	# here — it is set in the PWA's own `handle` below, because it describes
-	# what that client loads and must not land on moovd's responses, which
+	# what that client loads and must not land on muud's responses, which
 	# carry their own (see the `?` note on the CSP line).
 	header {
 		# HSTS: two years, subdomains included. No `preload` directive: preload
@@ -86,11 +86,11 @@
 		# The CSP is a DEFAULT (`?`: set only if the response has none), and
 		# that prefix is load-bearing. The `-Server` deletion below makes this
 		# whole block deferred — applied as the response is written, AFTER
-		# moovd's headers are copied in — so a plain set here would REPLACE the
-		# `default-src 'none'; sandbox` moovd puts on attachment downloads, the
+		# muud's headers are copied in — so a plain set here would REPLACE the
+		# `default-src 'none'; sandbox` muud puts on attachment downloads, the
 		# image proxy and branding assets (audit 2026-12-15, CONT-2): an inline
 		# PDF would then render in the app's origin without its sandbox. With
-		# `?`, moovd's policy survives, the PWA's own handle sets the shell
+		# `?`, muud's policy survives, the PWA's own handle sets the shell
 		# policy below, and this line only covers what neither one answers.
 		X-Frame-Options "DENY"
 		?Content-Security-Policy "frame-ancestors 'none'"
@@ -111,7 +111,7 @@
 		-Server
 	}
 
-	# --- API routes -> moovd ---
+	# --- API routes -> muud ---
 	#
 	# Byte-for-byte the reference deployment's path set, which is also the
 	# set web/vite.config.ts's dev proxy covers: dev and production must route
@@ -122,20 +122,20 @@
 	#       route vocabularies clients may request.
 	#   /branding*
 	#       the per-Host brand document, assets, PWA manifest and icons. They
-	#       are moovd's, not the static PWA's: without this entry the SPA shell
-	#       answers those URLs with index.html and every host installs as Moov.
+	#       are muud's, not the static PWA's: without this entry the SPA shell
+	#       answers those URLs with index.html and every host installs as Muu.
 	#   /admin/*, /auth/delegated/*
 	#       the accounts API and delegated sign-in. The TRAILING SLASH of the
-	#       second one is load-bearing: moovd owns /auth/delegated/exchange,
+	#       second one is load-bearing: muud owns /auth/delegated/exchange,
 	#       /renew, /logout and /revoke, while /auth/delegated itself (no
 	#       slash) is a PWA ROUTE — the screen that reads the token out of the
 	#       fragment. A `/auth/delegated*` matcher would hand that screen to
-	#       moovd, which answers 404. Without these entries Caddy would treat
+	#       muud, which answers 404. Without these entries Caddy would treat
 	#       the paths as static files and answer 405, which is louder than the
 	#       contract's indistinguishable 404.
 	@jmap path /jmap* /.well-known/jmap* /session* /raw/* /upload/* /eventsource* /branding* /admin/* /auth/delegated/*
 	handle @jmap {
-		reverse_proxy {$MOOV_UPSTREAM:moovd:8620} {
+		reverse_proxy {$MUU_UPSTREAM:muud:8620} {
 			# SSE (/jmap/eventsource) is a long-lived stream that must not be
 			# buffered or the push feels broken; and it must not be cut by a
 			# proxy read timeout while it is legitimately idle between events.
@@ -152,7 +152,7 @@
 	# like /mail/inbox survive a reload: the file does not exist, so the SPA
 	# shell is served and the router resolves the path.
 	handle {
-		root * /srv/moov-pwa
+		root * /srv/muu-pwa
 		try_files {path} /index.html
 
 		# --- The shell's Content-Security-Policy (audit 2026-12-15, CONT-1) ---

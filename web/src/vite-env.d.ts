@@ -52,10 +52,10 @@ declare module "*?raw" {
  * Declared as a global rather than read from `import.meta.env` because this
  * file deliberately does not load `vite/client` — see the note at the top.
  */
-declare const __MOOV_COMMIT__: string;
+declare const __MUU_COMMIT__: string;
 
 /**
  * The repository the legal footer offers as the source (AGPL-3.0 §13),
- * inlined by Vite's `define` from MOOV_SOURCE_URL; upstream by default.
+ * inlined by Vite's `define` from MUU_SOURCE_URL; upstream by default.
  */
-declare const __MOOV_SOURCE_URL__: string;
+declare const __MUU_SOURCE_URL__: string;

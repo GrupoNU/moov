@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The store-backed IdentityStore: the only file in the JMAP surface that knows

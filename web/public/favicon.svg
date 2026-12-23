@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Moov Mail">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Muu">
   <!--
-    Moov's mark as a favicon: the same rounded plate and continuous "M" stroke
+    Muu's mark as a favicon: the same rounded plate and continuous "M" stroke
     the app draws inline (components/BrandMark.tsx), so the tab icon and the
     in-app logo are one design rather than two that drifted.
 

@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/crypto"
-	"github.com/GrupoNU/moov/internal/mailcow"
-	"github.com/GrupoNU/moov/internal/store"
-	"github.com/GrupoNU/moov/internal/submit"
+	"github.com/GrupoNU/muu/internal/crypto"
+	"github.com/GrupoNU/muu/internal/mailcow"
+	"github.com/GrupoNU/muu/internal/store"
+	"github.com/GrupoNU/muu/internal/submit"
 )
 
 // The acceptance criteria of docs/specs/L2-credential-lifecycle.md §6 that
@@ -24,7 +24,7 @@ import (
 //	CA 2  TestCA2_*   two concurrent mints: one credential, no orphan
 //	CA 3  TestCA3_*   a failure at every step leaves the old credential working
 //	CA 4  TestCA4_*   the superseded credential is retired after the swap, and
-//	                  only if Moov minted it
+//	                  only if Muu minted it
 //	CA 9  TestCA9_*   addresses are normalized (the provisioning half)
 
 const testMailbox = "user@example.com"
@@ -61,7 +61,7 @@ func (f *fakeNudger) Nudge() {
 }
 
 // mintHarness is a harness with every validator installed and one account
-// already provisioned on a Moov-minted credential (Mailcow id 100).
+// already provisioned on a Muu-minted credential (Mailcow id 100).
 type mintHarness struct {
 	*harness
 	sieve  *fakeSieveValidator
@@ -148,8 +148,8 @@ func TestCA1_DeriveScopes(t *testing.T) {
 		want        []mailcow.Protocol
 		refused     bool
 	}{
-		{"normal", store.Account{State: store.AccountActive}, false, mailcow.MoovScopes(), false},
-		{"paused is still a normal account", store.Account{State: store.AccountPaused}, false, mailcow.MoovScopes(), false},
+		{"normal", store.Account{State: store.AccountActive}, false, mailcow.MuuScopes(), false},
+		{"paused is still a normal account", store.Account{State: store.AccountPaused}, false, mailcow.MuuScopes(), false},
 		{"read-only", store.Account{State: store.AccountActive, ReadOnly: true}, false,
 			[]mailcow.Protocol{mailcow.ProtocolIMAP, mailcow.ProtocolSieve}, false},
 		{"normal, entering read-only", store.Account{State: store.AccountActive}, true,
@@ -451,7 +451,7 @@ func TestCA3_AnOrphanThatCannotBeCleanedIsNamed(t *testing.T) {
 	if !errors.Is(err, ErrOrphanedAppPassword) {
 		t.Fatalf("got %v, want ErrOrphanedAppPassword", err)
 	}
-	for _, want := range []string{"101", "moov-webmail-test", testMailbox} {
+	for _, want := range []string{"101", "muu-webmail-test", testMailbox} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("the error does not name %q: %v", want, err)
 		}
@@ -560,10 +560,10 @@ func TestCA4_RetirementWaitsForTheCommit(t *testing.T) {
 	}
 }
 
-// TestCA4_AnOperatorCredentialIsNeverRetiredByMoov is decision A-5: Moov
-// deletes only what Moov minted. An operator's app password may be what a
+// TestCA4_AnOperatorCredentialIsNeverRetiredByMuu is decision A-5: Muu
+// deletes only what Muu minted. An operator's app password may be what a
 // person types to sign in, or what their phone uses.
-func TestCA4_AnOperatorCredentialIsNeverRetiredByMoov(t *testing.T) {
+func TestCA4_AnOperatorCredentialIsNeverRetiredByMuu(t *testing.T) {
 	h := newMintHarness(t)
 	const operatorSecret = "TEST-OPERATOR-APP-PASSWORD-0001" // secret-guard:allow — test fixture
 	// The operator's app password exists in Mailcow as id 7.
@@ -585,7 +585,7 @@ func TestCA4_AnOperatorCredentialIsNeverRetiredByMoov(t *testing.T) {
 		t.Error("the result claims the operator's credential was retired")
 	}
 	if h.api.deleteCall != 0 {
-		t.Errorf("Mailcow received %d deletes; Moov must not delete a credential it did not mint", h.api.deleteCall)
+		t.Errorf("Mailcow received %d deletes; Muu must not delete a credential it did not mint", h.api.deleteCall)
 	}
 	if !slices.Contains(h.api.liveIDs(), int64(7)) {
 		t.Error("the operator's app password was deleted")
@@ -606,7 +606,7 @@ func TestMintProvesEveryProtocolWithTheMintedSecret(t *testing.T) {
 	minted := h.api.lastCreated(t).Password
 
 	// IMAP twice: the human proof with the user's password, then the minted
-	// secret. The second is what proves the credential Moov will actually use.
+	// secret. The second is what proves the credential Muu will actually use.
 	if n := len(h.validator.calls); n != 2 {
 		t.Fatalf("IMAP validations = %d, want 2 (the user's password, then the minted secret)", n)
 	}
@@ -630,8 +630,8 @@ func TestMintProvesEveryProtocolWithTheMintedSecret(t *testing.T) {
 		t.Fatalf("%d active rows, want 1", len(active))
 	}
 	row := active[0]
-	if row.Source != store.CredentialSourceMoov || row.MailcowAppPasswordID == nil || *row.MailcowAppPasswordID != res.AppPasswordID ||
-		row.Mailbox != testMailbox || row.Name != "moov-webmail-test" || row.VerifiedAt == nil ||
+	if row.Source != store.CredentialSourceMuu || row.MailcowAppPasswordID == nil || *row.MailcowAppPasswordID != res.AppPasswordID ||
+		row.Mailbox != testMailbox || row.Name != "muu-webmail-test" || row.VerifiedAt == nil ||
 		!slices.Equal(row.Scopes, []string{"imap", "smtp", "sieve"}) {
 		t.Errorf("registry row = %+v", row)
 	}

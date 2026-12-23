@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/parser"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/parser"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Unit tests for the pure helpers. They need no database and run under
@@ -29,7 +29,7 @@ func TestStoreFlagsMapsSystemFlagsAndIgnoresKeywords(t *testing.T) {
 		// A user keyword is not a system flag: it must not land in the bitmask,
 		// because the bitmask is a closed set and a stray bit would be
 		// indistinguishable from a real flag.
-		{"keyword ignored", []string{"$MoovL3", "seen"}, store.FlagSeen},
+		{"keyword ignored", []string{"$MuuL3", "seen"}, store.FlagSeen},
 		{"only keywords", []string{"$Forwarded", "$MDNSent"}, 0},
 	}
 

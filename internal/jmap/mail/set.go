@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // The /set method skeleton (RFC 8620 §5.3), shared by Email/set today and by
@@ -62,7 +62,7 @@ type setError struct {
 //
 //   - setErrStateMismatch: §5.3 defines stateMismatch only as the
 //     whole-method answer to ifInState, and registers no SetError for a
-//     per-record optimistic-concurrency refusal. Moov applies writes to
+//     per-record optimistic-concurrency refusal. Muu applies writes to
 //     Dovecot with UNCHANGEDSINCE (W-A1), so a single message CAN be refused
 //     because it changed concurrently while the rest of the batch succeeds —
 //     per-id granularity is a W1 acceptance criterion. Reusing the reserved

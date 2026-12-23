@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The defensive reconciler: it must find what push missed.
@@ -106,7 +106,7 @@ func TestReconcilerFindsAndRepairsAMissedDelivery(t *testing.T) {
 //
 // A \Flagged toggle changes neither MESSAGES nor UIDNEXT (S2 T4), so a
 // reconciler comparing only counts would report the mailbox as healthy while
-// Moov shows the wrong flags indefinitely.
+// Muu shows the wrong flags indefinitely.
 func TestReconcilerFindsAMissedFlagChange(t *testing.T) {
 	f := newReconcilerFixture(t, 5)
 
@@ -237,7 +237,7 @@ func TestReconcilerDiscoversAMailboxCreatedSilently(t *testing.T) {
 }
 
 // TestReconcilerNoticesAMailboxDeletedOnTheServer covers the other structural
-// direction. It is reported rather than silently ignored: a folder Moov still
+// direction. It is reported rather than silently ignored: a folder Muu still
 // shows but the server no longer has is a visible inconsistency for the user.
 func TestReconcilerNoticesAMailboxDeletedOnTheServer(t *testing.T) {
 	f := newReconcilerFixture(t, 3)
@@ -377,7 +377,7 @@ func TestCompareMailboxState(t *testing.T) {
 // The idle heartbeat (c6b0850) probes a quiet session by running Reconcile. It
 // fired 906 times overnight and reported 180 divergences — all on one account,
 // always INBOX, zero errors. The account had 24,147 messages in INBOX on
-// Dovecot and 24,146 in Moov, and diffing the UID lists gave exactly one
+// Dovecot and 24,146 in Muu, and diffing the UID lists gave exactly one
 // missing UID: 23840, a message from five weeks earlier that some one-off
 // failure had lost. It was absent from message_state entirely.
 //

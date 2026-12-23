@@ -76,7 +76,7 @@ export interface FiltersSectionProps {
   readonly onDelete: (rule: FilterRule) => void;
   readonly onMove: (id: string, direction: "up" | "down") => void;
   /**
-   * Activates the Moov script. Absent when the server has no Sieve capability —
+   * Activates the Muu script. Absent when the server has no Sieve capability —
    * which removes the button and leaves the banner's explanation, because the
    * situation is still true and only the remedy is unavailable.
    */

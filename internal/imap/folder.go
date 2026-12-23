@@ -14,7 +14,7 @@ import (
 //
 // They join Client for the same product reason Move and Expunge did in W1 —
 // a user creating a folder in the webmail must create it in Dovecot, because
-// Dovecot is the source of truth (ADR-001) and Moov's store is a cache. What
+// Dovecot is the source of truth (ADR-001) and Muu's store is a cache. What
 // testsupport.go's MailboxMutator has carried for the integration suites is
 // promoted here, with the production-grade guards the test helper never
 // needed: an INBOX rename refusal, name validation before the wire, and
@@ -78,7 +78,7 @@ func (cl *client) CreateMailbox(ctx context.Context, name string) error {
 // Exposing that through a JMAP Mailbox/set update would be a lie in both
 // directions: the client asked to rename one object and would instead get a
 // new mailbox, an emptied INBOX, and a set of children left behind under the
-// old path — none of which JMAP's update model can express. Moov therefore
+// old path — none of which JMAP's update model can express. Muu therefore
 // refuses it here, in the layer that knows the protocol, so no caller can
 // reach it by accident. The JMAP layer refuses it earlier and more legibly,
 // as a role-protection SetError; this is the backstop.
@@ -190,7 +190,7 @@ func (cl *client) DeleteMailbox(ctx context.Context, name string) error {
 //
 // Subscription is what RFC 8621 §2's isSubscribed maps onto, and it is stored
 // server-side, so it belongs with the other folder mutations rather than in
-// Moov's own row: a folder Moov unsubscribes must be unsubscribed for every
+// Muu's own row: a folder Muu unsubscribes must be unsubscribed for every
 // client of that account.
 func (cl *client) SetSubscribed(ctx context.Context, name string, subscribed bool) error {
 	if name == "" {
@@ -286,7 +286,7 @@ func validateMailboxName(name string) error {
 // MaxMailboxNameBytes bounds a mailbox name.
 //
 // RFC 3501 sets no limit, but Maildir++ encodes the whole path into a
-// directory name and every filesystem Moov can run on caps a path component
+// directory name and every filesystem Muu can run on caps a path component
 // somewhere near 255 bytes. 512 is deliberately looser than that — the server
 // is still the authority and will refuse what it cannot store — and tight
 // enough that a megabyte-long name never reaches the wire.

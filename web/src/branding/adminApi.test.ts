@@ -117,7 +117,7 @@ describe("parsing refuses what it cannot render safely", () => {
     expect(doc.iconUrls["icon-512"]).toBeUndefined();
   });
 
-  it("falls back to the EMPTY value, never to Moov's defaults", () => {
+  it("falls back to the EMPTY value, never to Muu's defaults", () => {
     /*
      * The difference from `mergeBranding`, and it is deliberate: this is an
      * EDITOR. Showing an administrator a colour their server did not send

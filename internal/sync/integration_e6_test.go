@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // E6 against a real Dovecot.
@@ -29,7 +29,7 @@ import (
 // engine → store) rather than through a spike's bespoke client.
 //
 // Environment: the same variables as internal/imap's suite plus
-// MOOV_TEST_DATABASE_URL. See integration_test.go.
+// MUU_TEST_DATABASE_URL. See integration_test.go.
 
 // e6Env is a real-server fixture: a scratch folder on the test mailbox, a
 // synced account, and a mutator to change the folder from outside the engine.
@@ -76,7 +76,7 @@ func newE6Env(t *testing.T, seed int) *e6Env {
 	// A scratch folder per test: the test mailbox is shared with the other
 	// suites, and a test that mutated INBOX would corrupt their fixtures and
 	// theirs would corrupt this one.
-	folder := fmt.Sprintf("MoovE6/%s-%d", sanitizeTestName(t.Name()), time.Now().UnixNano())
+	folder := fmt.Sprintf("MuuE6/%s-%d", sanitizeTestName(t.Name()), time.Now().UnixNano())
 	if err := mutator.CreateMailbox(ctx, folder); err != nil {
 		t.Fatalf("creating %q: %v", folder, err)
 	}
@@ -144,10 +144,10 @@ func newE6Env(t *testing.T, seed int) *e6Env {
 // what a real server requires.
 func realMessage(idx int, subject string) []byte {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Message-ID: <e6-%d-%d@moov.test>\r\n", idx, time.Now().UnixNano())
+	fmt.Fprintf(&b, "Message-ID: <e6-%d-%d@muu.test>\r\n", idx, time.Now().UnixNano())
 	fmt.Fprintf(&b, "Date: %s\r\n", time.Now().Format(time.RFC1123Z))
-	fmt.Fprintf(&b, "From: Moov E6 <moov-test@example.com>\r\n")
-	fmt.Fprintf(&b, "To: Moov E6 <moov-test@example.com>\r\n")
+	fmt.Fprintf(&b, "From: Muu E6 <muu-test@example.com>\r\n")
+	fmt.Fprintf(&b, "To: Muu E6 <muu-test@example.com>\r\n")
 	fmt.Fprintf(&b, "Subject: %s\r\n", subject)
 	b.WriteString("MIME-Version: 1.0\r\n")
 	b.WriteString("Content-Type: text/plain; charset=utf-8\r\n")
@@ -323,7 +323,7 @@ func TestIntegrationE6DeltaAfterOfflineChanges(t *testing.T) {
 //
 // It is the whole product claim of regla 1 ("push real") reduced to a number: a
 // message is appended by another client, and the time until it is queryable in
-// Moov's store is what a user experiences as the mail arriving.
+// Muu's store is what a user experiences as the mail arriving.
 func TestIntegrationE6NotifyLatency(t *testing.T) {
 	e := newE6Env(t, 3)
 
@@ -566,7 +566,7 @@ func TestIntegrationE6ReconcilerRepairsAnInjectedDivergence(t *testing.T) {
 // visibly WRONG mail rather than merely missing mail, against a real server.
 //
 // A folder deleted and recreated under the same name gets a fresh UIDVALIDITY,
-// so every UID Moov holds now names a different message. The engine must throw
+// so every UID Muu holds now names a different message. The engine must throw
 // the local state away rather than deltaing across the discontinuity.
 //
 // # What this test established about Dovecot, which shaped the code

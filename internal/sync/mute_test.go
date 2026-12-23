@@ -162,7 +162,7 @@ func TestMuteMalformedAddressesArchive(t *testing.T) {
 // documented.
 //
 // Gmail's second hatch — "The message is sent to a Google Group you're in" —
-// depends on Google Workspace knowing the user's group memberships. Moov has
+// depends on Google Workspace knowing the user's group memberships. Muu has
 // no group directory: Dovecot knows one mailbox, and a mailing list the user
 // subscribed to externally is invisible to it. mute.go's header records the
 // three alternatives and why each was refused.
@@ -175,8 +175,8 @@ func TestMuteGroupHatchIsUnimplemented(t *testing.T) {
 	own := map[string]bool{"me@example.test": true}
 
 	// A post to a list the user belongs to. Gmail would let this through;
-	// Moov archives it.
-	raw := addressDoc(t, []string{"moov-dev@lists.test"}, nil)
+	// Muu archives it.
+	raw := addressDoc(t, []string{"muu-dev@lists.test"}, nil)
 	got := evaluateMuteHatches(raw, own)
 	if !got.Archive {
 		t.Fatalf("group mail was let through with reason %q — if hatch 2 is now implemented, "+

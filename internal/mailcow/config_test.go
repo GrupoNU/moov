@@ -187,8 +187,8 @@ func TestConfigStringRedactsTheKey(t *testing.T) {
 	}
 }
 
-// moovctl runs inside the moovd container (deploy/README: `docker compose exec
-// moovd moovctl …`), where the only key is the daemon's. Without a CLI key of
+// muuctl runs inside the muud container (deploy/README: `docker compose exec
+// muud muuctl …`), where the only key is the daemon's. Without a CLI key of
 // its own it must use that one rather than refuse: an operator rotating a
 // credential on a production install hit "APIKey is required" (2026-12-16).
 func TestLoadConfigFallsBackToTheDaemonKey(t *testing.T) {

@@ -121,7 +121,7 @@ function scriptedClient(initial: {
         case "Quota/get":
           return [name, { list: initial.quotas ?? [], state: "q" }, id];
         case "SieveScript/get":
-          return [name, { list: [{ id: "S1", name: "moov", isActive: false }], state: "sc" }, id];
+          return [name, { list: [{ id: "S1", name: "muu", isActive: false }], state: "sc" }, id];
         case "SieveScript/set":
           return [name, { newState: "sc2" }, id];
         default:

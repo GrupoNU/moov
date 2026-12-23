@@ -9,7 +9,7 @@
  * and not the others — `internal/jmaphttp/session.go` gates them on four
  * independent config fields (`Sieve`, `Vacation`, `Quota`, `Filters`).
  *
- *   - **{@link CAP_FILTERS}** (`https://moov.email/ns/filters`, vendor) —
+ *   - **{@link CAP_FILTERS}** (`https://github.com/GrupoNU/muu/ns/filters`, vendor) —
  *     `FilterRule/get|set`, `Forwarding/get|set`, `ForwardingAddress/get|set`.
  *     This is the surface the Filtros, Bloqueados and Reenvío sections are
  *     built on. `internal/jmap/mail/filters.go` states the contract this file
@@ -63,7 +63,7 @@ import { MailApiError, isMethodError } from "./api";
 import { readSetResponse, type SetOutcome } from "./write";
 
 /** The vendor capability the rule surface lives under (jmap.CapFilters). */
-export const CAP_FILTERS = "https://moov.email/ns/filters";
+export const CAP_FILTERS = "https://github.com/GrupoNU/muu/ns/filters";
 
 /** RFC 8621 §1.3.3 (jmap.CapVacation). */
 export const CAP_VACATION = "urn:ietf:params:jmap:vacationresponse";
@@ -217,7 +217,7 @@ export interface FilterConfig {
   readonly rules: readonly FilterRule[];
   readonly forwardAll: ForwardAll;
   /**
-   * Whether the Moov-managed script holds the account's active slot.
+   * Whether the Muu-managed script holds the account's active slot.
    *
    * `false` means the rules below EXIST and DO NOT RUN. The UI must say so —
    * that is the whole reason the server invented this property.
@@ -663,14 +663,14 @@ export async function persistRuleOrder(
 /**
  * The export envelope, and the honest statement of what it is NOT.
  *
- * # This is Moov's format, not Gmail's
+ * # This is Muu's format, not Gmail's
  *
  * Gmail exports filters as an Atom XML document whose entries carry
  * `apps:property` elements from Google's own namespace. We do not read or write
  * that, and pretending otherwise by naming the file `mailFilters.xml` would be
  * the worst of both: a user would hand it to Gmail and get an error with no
  * explanation. So the file is JSON, the envelope names itself, and the UI says
- * in one line that it round-trips with Moov and not with Gmail.
+ * in one line that it round-trips with Muu and not with Gmail.
  *
  * Importing Gmail's XML is a real want and a real piece of work — the criteria
  * do not map one-to-one (Gmail's `hasTheWord` is a search query; ours is a
@@ -687,7 +687,7 @@ export async function persistRuleOrder(
  * other write uses — no translation layer, and nothing that could accept a file
  * the server would then refuse.
  */
-export const FILTERS_EXPORT_KIND = "moov.filters";
+export const FILTERS_EXPORT_KIND = "muu.filters";
 
 /** Bumped only when the payload shape changes incompatibly. */
 export const FILTERS_EXPORT_VERSION = 1;
@@ -724,7 +724,7 @@ export function exportFilters(rules: readonly FilterRule[]): FiltersExport {
 /** The suggested filename, dated so two exports do not overwrite each other. */
 export function filtersExportFilename(now: Date = new Date()): string {
   const day = now.toISOString().slice(0, 10);
-  return `moov-filtros-${day}.json`;
+  return `muu-filtros-${day}.json`;
 }
 
 /** Why an import file was refused. The UI maps each to one sentence. */
@@ -1019,7 +1019,7 @@ export interface SieveScript {
 }
 
 /** The managed script's name (`sieve.ManagedScriptName`). */
-export const MANAGED_SCRIPT_NAME = "moov";
+export const MANAGED_SCRIPT_NAME = "muu";
 
 export async function fetchSieveScripts(
   client: JmapClient,
@@ -1043,7 +1043,7 @@ export async function fetchSieveScripts(
 }
 
 /**
- * Activates the Moov-managed script — the fix the `scriptActive` banner offers.
+ * Activates the Muu-managed script — the fix the `scriptActive` banner offers.
  *
  * # Why activation is allowed when update and destroy are not
  *
@@ -1057,7 +1057,7 @@ export async function fetchSieveScripts(
  * if extras.OnSuccessActivateScript != nil { … d.Sieve.ActivateScript(…) }
  * ```
  *
- * So "activar las reglas de Moov" is a legal operation on the server's own
+ * So "activar las reglas de Muu" is a legal operation on the server's own
  * terms, and the banner can offer a button instead of instructions. The call is
  * a `/set` with NO creations, updates or destructions — `allOK` is vacuously
  * true, which §2.4 requires before the activation argument applies — carrying

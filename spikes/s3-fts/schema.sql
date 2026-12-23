@@ -1,4 +1,4 @@
--- Moov Mail — Spike S3: PostgreSQL tsvector+GIN FTS benchmark
+-- Muu — Spike S3: PostgreSQL tsvector+GIN FTS benchmark
 -- Schema mirrors the sync-store shape from ADR-001.
 --
 -- Load order matters: this file creates the table WITHOUT the GIN index.

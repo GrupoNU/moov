@@ -265,7 +265,7 @@ func (s *Store) ClaimDueSendIntents(ctx context.Context, accountID int64, limit 
 // history, and so a row that keeps stranding climbs toward the attempt cap
 // instead of looping forever.
 //
-// The single-daemon assumption is load-bearing and stated: with one moovd, an
+// The single-daemon assumption is load-bearing and stated: with one muud, an
 // in_flight row at startup can have no living owner. A multi-instance
 // deployment would need a lease column before it may call this.
 func (s *Store) RecoverInFlightSendIntents(ctx context.Context) ([]SendIntent, error) {
@@ -400,8 +400,8 @@ const IntentCanceled IntentState = "canceled"
 // the given RFC 5322 Message-ID — the ADR §4 dedupe question, asked against
 // \Sent before ever appending a copy there.
 //
-// It reads Moov's own store rather than issuing an IMAP SEARCH, which is exact
-// for every copy Moov itself put there (the write path reflects synchronously)
+// It reads Muu's own store rather than issuing an IMAP SEARCH, which is exact
+// for every copy Muu itself put there (the write path reflects synchronously)
 // and lags only by the watcher's latency for copies other software delivered.
 // internal/submit documents the consequence honestly: the worst outcome of
 // that lag is a duplicate \Sent COPY, never a duplicate SEND.

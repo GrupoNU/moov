@@ -19,8 +19,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/jmap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Scoped, short-lived access tokens for the two routes a browser cannot send
@@ -172,7 +172,7 @@ const (
 // tokenCanonical is the byte string the HMAC covers. Versioned and
 // NUL-separated for the same reasons imgproxy's signCanonical is.
 func tokenCanonical(payload string) []byte {
-	return []byte("moov-token-v1\x00" + payload)
+	return []byte("muu-token-v1\x00" + payload)
 }
 
 // errTokenInvalid is the single external truth about any refused token. The
@@ -565,7 +565,7 @@ func (a *Authenticator) requireProvisionedByID(ctx context.Context, w http.Respo
 		return nil, false
 	}
 	if acct.State == store.AccountDisabled {
-		writeGenericProblem(w, http.StatusForbidden, "this account is disabled in Moov")
+		writeGenericProblem(w, http.StatusForbidden, "this account is disabled in Muu")
 		return nil, false
 	}
 	if refuseAccountLifecycle(w, acct) {

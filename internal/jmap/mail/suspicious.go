@@ -3,8 +3,8 @@ package mail
 import (
 	"strings"
 
-	"github.com/GrupoNU/moov/internal/parser"
-	"github.com/GrupoNU/moov/internal/sieve"
+	"github.com/GrupoNU/muu/internal/parser"
+	"github.com/GrupoNU/muu/internal/sieve"
 )
 
 // Suspicious-mail surfacing (L3 epic E10; canon §4.1.15).
@@ -35,9 +35,9 @@ import (
 //
 // What is deliberately NOT invented: a borderline-score heuristic. The
 // scanner's own boolean verdict is the only signal surfaced; parsing scores
-// out of X-Spamd-Result and drawing our own line would make Moov a second
+// out of X-Spamd-Result and drawing our own line would make Muu a second
 // spam filter with an unauditable threshold. If the headers are absent (mail
-// that never crossed Rspamd — e.g. Sent copies appended by Moov itself), the
+// that never crossed Rspamd — e.g. Sent copies appended by Muu itself), the
 // message is simply not suspicious.
 //
 // # Trust boundary, stated honestly
@@ -71,7 +71,7 @@ import (
 // PropSuspicious is the vendor Email property carrying the scanner's spam
 // verdict. Vendor-prefixed so it can never collide with a future RFC 8621
 // property or with the `header:*` request grammar.
-const PropSuspicious = "moov:suspicious"
+const PropSuspicious = "muu:suspicious"
 
 // suspiciousVerdict reports whether the scanner declared this message spam.
 //

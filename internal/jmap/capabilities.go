@@ -1,6 +1,6 @@
 package jmap
 
-// The capability URIs Moov's phase-1 server implements.
+// The capability URIs Muu's phase-1 server implements.
 //
 // A capability URI names a specification the client opts into via the "using"
 // property of the Request object (RFC 8620 §3.3). The server advertises the
@@ -24,7 +24,7 @@ const (
 	// (maxDelayedSend, submissionExtensions) live in accountCapabilities.
 	CapSubmission = "urn:ietf:params:jmap:submission"
 
-	// CapPrefs is Moov's VENDOR capability for per-account preferences (L3
+	// CapPrefs is Muu's VENDOR capability for per-account preferences (L3
 	// epic E0): the Prefs singleton and its /get and /set methods.
 	//
 	// # Why a vendor capability rather than an extension of the mail one
@@ -40,7 +40,7 @@ const (
 	//
 	// Those two sentences together are exactly the property epic E0 needs and
 	// an extra key on urn:ietf:params:jmap:mail could not give: a client that
-	// has never heard of Moov's preferences — Bulwark, or any other JMAP
+	// has never heard of Muu's preferences — Bulwark, or any other JMAP
 	// client — never puts this URI in "using", never sees Prefs/get exist, and
 	// is completely unaffected. Bolting preference properties onto the
 	// standard mail capability would instead hand every conforming client
@@ -49,14 +49,14 @@ const (
 	//
 	// # The URI
 	//
-	// An https URI under a domain Moov controls, per §2's "a URI they control"
+	// An https URI under a domain Muu controls, per §2's "a URI they control"
 	// requirement. It is an identifier, not an endpoint: nothing dereferences
 	// it, and it deliberately does not use the urn:ietf:params:jmap: prefix,
 	// which is an IANA registry (RFC 8620 §8.4) reserved for standards-track
 	// specifications and which a vendor extension must not squat.
-	CapPrefs = "https://moov.email/ns/prefs"
+	CapPrefs = "https://github.com/GrupoNU/muu/ns/prefs"
 
-	// CapTriage is Moov's VENDOR capability for the triage verbs RFC 8621 has
+	// CapTriage is Muu's VENDOR capability for the triage verbs RFC 8621 has
 	// no vocabulary for: snooze and mute (L3 epic E4, canon §2.2).
 	//
 	// # Why these need a capability of their own
@@ -79,7 +79,7 @@ const (
 	// A client that never names this URI never sees Snooze/set or Mute/set
 	// exist, and — the property that matters for the Bulwark oracle — is
 	// completely unaffected by their presence.
-	CapTriage = "https://moov.email/ns/triage"
+	CapTriage = "https://github.com/GrupoNU/muu/ns/triage"
 
 	// CapSieve is the JMAP Sieve capability (RFC 9661 §1.2.1): the
 	// SieveScript data type and its /get, /set, /validate and /query methods
@@ -99,19 +99,19 @@ const (
 	// accountCapabilities property."
 	CapQuota = "urn:ietf:params:jmap:quota"
 
-	// CapFilters is Moov's VENDOR capability for the server-side rule model
+	// CapFilters is Muu's VENDOR capability for the server-side rule model
 	// (L3 epic E6, GC-4): FilterRule and ForwardingAddress objects.
 	//
 	// # Why a vendor surface EXISTS next to urn:ietf:params:jmap:sieve
 	//
 	// RFC 9661 moves raw scripts; it has no notion of a rule, a blocked
 	// sender, or a verified forwarding address. Bulwark solves that
-	// client-side (an ~800-line Sieve tokenizer in the browser). Moov's UI
+	// client-side (an ~800-line Sieve tokenizer in the browser). Muu's UI
 	// gets the rule model SERVER-side instead — the parse/generate round
 	// trip, the origin partitioning and the verified-forward enforcement
 	// live in internal/sieve where they are pinned by tests — so the UI
 	// renders "Filtros", "Bloqueados" and "Reenvío" from typed objects. Same
 	// vendor-URI reasoning as CapPrefs; a client that never opts in is
 	// unaffected.
-	CapFilters = "https://moov.email/ns/filters"
+	CapFilters = "https://github.com/GrupoNU/muu/ns/filters"
 )

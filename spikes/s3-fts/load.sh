@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Moov Mail — Spike S3: load the 5M-message corpus and build the indexes.
+# Muu — Spike S3: load the 5M-message corpus and build the indexes.
 #
 # Run on the VPS under nohup; it takes tens of minutes:
-#   nohup bash /root/moov-s3/load.sh > /root/moov-s3/logs/load.log 2>&1 &
+#   nohup bash /root/muu-s3/load.sh > /root/muu-s3/logs/load.log 2>&1 &
 #
 # Safety: aborts if free space on / drops below the threshold.
 set -euo pipefail
 
 N=${N:-5000000}
 SEED=${SEED:-20260808}
-CONTAINER=${CONTAINER:-moov-s3-pg}
-DB=${DB:-moov_s3}
-WORK=/root/moov-s3
+CONTAINER=${CONTAINER:-muu-s3-pg}
+DB=${DB:-muu_s3}
+WORK=/root/muu-s3
 MIN_FREE_GB=${MIN_FREE_GB:-60}
 
 psql() { docker exec -i "$CONTAINER" psql -U postgres -d "$DB" "$@"; }

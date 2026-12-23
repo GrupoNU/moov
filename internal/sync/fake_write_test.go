@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/GrupoNU/moov/internal/imap"
+	"github.com/GrupoNU/muu/internal/imap"
 )
 
 // W1's extensions to the fake server: the write primitives Move and Expunge,

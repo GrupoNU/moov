@@ -11,7 +11,7 @@ import {
 } from "./errors";
 import { messageForError } from "./errorMessages";
 import { brandName, en, es, type Strings } from "../i18n/strings";
-import { MOOV_DEFAULT_BRANDING } from "../branding/branding";
+import { MUU_DEFAULT_BRANDING } from "../branding/branding";
 import type { Translation } from "../i18n/I18nProvider";
 
 /**
@@ -48,11 +48,11 @@ function response(
 function translationFor(strings: Strings): Translation {
   return {
     locale: "en",
-    brand: MOOV_DEFAULT_BRANDING.name,
+    brand: MUU_DEFAULT_BRANDING.name,
     t: (key) => {
       const value = strings[key];
       return typeof value === "function"
-        ? (value)(brandName(MOOV_DEFAULT_BRANDING.name))
+        ? (value)(brandName(MUU_DEFAULT_BRANDING.name))
         : value;
     },
     format: (key, ...args) =>
@@ -80,8 +80,8 @@ describe("readProblemDetail", () => {
   it("reads the detail from an RFC 7807 body", async () => {
     // The server's real 403 text.
     const detail =
-      "this mailbox authenticated correctly but is not provisioned in Moov; " +
-      "an administrator must add it with `moovctl account add` first";
+      "this mailbox authenticated correctly but is not provisioned in Muu; " +
+      "an administrator must add it with `muuctl account add` first";
     const problem = { type: "about:blank", status: 403, detail };
     expect(await readProblemDetail(response(403, problem))).toBe(detail);
   });
@@ -112,7 +112,7 @@ describe("parseRetryAfter", () => {
 
 describe("apiErrorFromResponse", () => {
   it("carries the server's own detail through", async () => {
-    const detail = "this account is disabled in Moov";
+    const detail = "this account is disabled in Muu";
     const error = await apiErrorFromResponse(response(403, { detail }));
 
     expect(error.kind).toBe("not-provisioned");

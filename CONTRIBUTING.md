@@ -1,13 +1,13 @@
-# Contributing to Moov Mail
+# Contributing to Muu
 
-Thank you for considering a contribution. Moov Mail is the first open source
+Thank you for considering a contribution. Muu is the first open source
 product of [NU Desarrollos Conscientes](https://github.com/GrupoNU), and the quality of
 its code, documentation and governance is part of the product rather than an
 afterthought. This document explains what that means in practice.
 
-**Please read the status section of the [README](README.md) first.** Moov is
+**Please read the status section of the [README](README.md) first.** Muu is
 1.x and follows semantic versioning: a change that breaks the JMAP surface
-(standard or vendor), the configuration, the `moovctl` commands or stored data
+(standard or vendor), the configuration, the `muuctl` commands or stored data
 is a major-version change, and needs a conversation before code. The
 experimental accounts API and delegated sign-in are the exception, as the
 [CHANGELOG](CHANGELOG.md) states. How decisions are made, and how to become a
@@ -27,7 +27,7 @@ maintainer, is in [GOVERNANCE.md](GOVERNANCE.md).
 
 ## Before you write code
 
-For anything beyond a typo fix, **open an issue first**. Moov has an accepted
+For anything beyond a typo fix, **open an issue first**. Muu has an accepted
 architecture ([ADR-001](docs/adr/ADR-001-arquitectura.md)) and a specification
 per subsystem, each derived from evidence rather than preference: the
 [L2s](docs/specs/) for the sync engine, the JMAP server, writes and the PWA, and
@@ -47,7 +47,7 @@ Two invariants are not negotiable and no pull request may weaken them:
 1. **Mailcow is never modified, and its mail store on disk is never touched.**
    Everything goes through IMAP, SMTP, Sieve and the Mailcow API. Mounting or
    writing `vmail` corrupts mailboxes.
-2. **Dovecot is the source of truth; Moov's store is a reconstructible cache.**
+2. **Dovecot is the source of truth; Muu's store is a reconstructible cache.**
    Any local state must be rebuildable from the server.
 
 There is also a mechanically enforced architecture rule: **`go-imap` may only be
@@ -61,8 +61,8 @@ You need **Go 1.27+**, **Docker** (for the development database), **Node 20+**
 (for the PWA) and **git**.
 
 ```sh
-git clone https://github.com/GrupoNU/moov.git
-cd moov
+git clone https://github.com/GrupoNU/muu.git
+cd muu
 
 make db-up        # PostgreSQL 17 on 127.0.0.1:5433
 make migrate      # apply the migrations
@@ -73,7 +73,7 @@ make ci           # the full local gate: fmt, vendor check, vet, lint, build, co
 
 | Target | What it does |
 |---|---|
-| `make build` | Build `moovd` into `./bin`, with version stamped in |
+| `make build` | Build `muud` into `./bin`, with version stamped in |
 | `make test` | Full test suite (`-race`) |
 | `make test-short` | Skip anything needing external services |
 | `make fmt` / `make fmt-check` | Format / verify formatting |
@@ -85,7 +85,7 @@ make ci           # the full local gate: fmt, vendor check, vet, lint, build, co
 ### The tests that need a database
 
 The store, blob and sync suites talk to a real PostgreSQL. They read
-`MOOV_TEST_DATABASE_URL` and skip with an explanatory message when it is unset —
+`MUU_TEST_DATABASE_URL` and skip with an explanatory message when it is unset —
 so a bare `make test` passes without proving anything about them. Run them in
 two phases, the way CI does:
 
@@ -94,7 +94,7 @@ two phases, the way CI does:
 make test-short
 
 # Phase 2 — the database-backed suites
-export MOOV_TEST_DATABASE_URL='postgres://moov:moov@localhost:5433/moov?sslmode=disable'
+export MUU_TEST_DATABASE_URL='postgres://muu:muu@localhost:5433/muu?sslmode=disable'
 go test -race -count=1 -p 1 ./internal/store/... ./internal/blob/... ./internal/sync/...
 ```
 
@@ -185,7 +185,7 @@ and about what happens to a mailbox when your code is wrong.
 
 ## Sign-off (DCO)
 
-Moov uses the [Developer Certificate of Origin](https://developercertificate.org/).
+Muu uses the [Developer Certificate of Origin](https://developercertificate.org/).
 It is a lightweight statement that you wrote the contribution, or otherwise have
 the right to submit it under the project's license. There is no CLA and you do
 not assign copyright to anyone.
@@ -206,10 +206,10 @@ By signing off you certify the DCO, whose full text is at the link above.
 
 ## License
 
-Moov Mail is licensed under the **GNU Affero General Public License v3.0**. By
+Muu is licensed under the **GNU Affero General Public License v3.0**. By
 contributing, you agree that your contribution is licensed under the same terms.
 
-AGPL-3.0 is a deliberate choice: it means anyone who runs a modified Moov as a
+AGPL-3.0 is a deliberate choice: it means anyone who runs a modified Muu as a
 network service has to share those modifications. That is the point.
 
 ## Security
@@ -227,4 +227,4 @@ contribution.
 Every space of this project — issues, pull requests, reviews, advisories — is
 covered by the [Code of Conduct](CODE_OF_CONDUCT.md), the Contributor Covenant
 2.1. Report a violation privately to **security@gruponu.com** with
-`[moov] conduct` in the subject.
+`[muu] conduct` in the subject.

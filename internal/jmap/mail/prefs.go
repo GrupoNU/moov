@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
-// Prefs — Moov's per-account preferences, served as a JMAP object under the
+// Prefs — Muu's per-account preferences, served as a JMAP object under the
 // VENDOR capability jmap.CapPrefs (L3 epic E0).
 //
 // # The shape: a singleton, deliberately
@@ -1690,7 +1690,7 @@ func parseSignatureItems(raw json.RawMessage) (map[string]SignatureItemValue, st
 			// per-identity htmlSignature uses. signature.go documents why that
 			// one string inverts the project's sanitize-on-render rule, and
 			// every word of it applies identically to a named signature: it is
-			// content Moov transmits under its own DKIM key, the database is
+			// content Muu transmits under its own DKIM key, the database is
 			// the only copy, and it is served back into a contenteditable.
 			item.HTMLBody = sanitizeHTMLSignature(s)
 		}

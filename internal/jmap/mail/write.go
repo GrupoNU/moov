@@ -92,7 +92,7 @@ var (
 // next time that index is rebuilt from disk: silently, all at once, possibly
 // weeks later (validation V1, imap.MaxDurableKeywordsPerMailbox).
 //
-// So the server cannot be asked and the write cannot be verified. Moov has to
+// So the server cannot be asked and the write cannot be verified. Muu has to
 // count the mailbox's keywords itself and refuse the 27th — which is what makes
 // this a JMAP-layer concern rather than a store detail: the refusal has to
 // reach the client as a SetError it can show a user, before anything is
@@ -130,7 +130,7 @@ func (b KeywordBudget) Remaining() int {
 // Has reports whether a keyword already occupies a slot, matched
 // case-insensitively — because dovecot-keywords allocates ONE slot per
 // case-folded name, so "Work" and "work" are the same slot and counting them
-// as two would let a client cross the real ceiling while Moov thought it had
+// as two would let a client cross the real ceiling while Muu thought it had
 // room.
 func (b KeywordBudget) Has(keyword string) bool {
 	want := strings.ToLower(strings.TrimSpace(keyword))

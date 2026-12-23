@@ -1,4 +1,4 @@
-# Moov Mail — developer and CI entry points.
+# Muu — developer and CI entry points.
 #
 # Portability: this Makefile is run both from Git Bash on Windows and from
 # Linux CI, so every recipe is POSIX sh. No bashisms, no `find -printf`, no
@@ -13,7 +13,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 COMMIT  ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 DATE    ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 
-VERSION_PKG := github.com/GrupoNU/moov/internal/version
+VERSION_PKG := github.com/GrupoNU/muu/internal/version
 LDFLAGS := -X $(VERSION_PKG).Version=$(VERSION) \
            -X $(VERSION_PKG).Commit=$(COMMIT) \
            -X $(VERSION_PKG).Date=$(DATE)
@@ -41,17 +41,17 @@ help: ## Show this help
 # ---------------------------------------------------------------------------
 # Build & run
 # ---------------------------------------------------------------------------
-build: ## Build moovd into ./bin
+build: ## Build muud into ./bin
 	@mkdir -p $(BIN_DIR)
 	$(GO) build -trimpath -ldflags "$(LDFLAGS)" -o $(BIN_DIR)/ ./cmd/...
 
-run: ## Run moovd from source
-	$(GO) run -ldflags "$(LDFLAGS)" ./cmd/moovd
+run: ## Run muud from source
+	$(GO) run -ldflags "$(LDFLAGS)" ./cmd/muud
 
 # ---------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------
-test: ## Run all tests (store tests need MOOV_TEST_DATABASE_URL)
+test: ## Run all tests (store tests need MUU_TEST_DATABASE_URL)
 	$(GO) test -race -count=1 ./...
 
 test-short: ## Run tests without the ones requiring external services
@@ -61,11 +61,11 @@ test-short: ## Run tests without the ones requiring external services
 # unless these are set, and the password MUST come from the environment: this
 # repository is public and no credential may ever be written into a file here.
 #
-#   MOOV_IMAP_TEST_HOST=dovecot MOOV_IMAP_TEST_USER=... \
-#   MOOV_IMAP_TEST_PASSWORD=... make test-imap-integration
+#   MUU_IMAP_TEST_HOST=dovecot MUU_IMAP_TEST_USER=... \
+#   MUU_IMAP_TEST_PASSWORD=... make test-imap-integration
 test-imap-integration: ## Run internal/imap against a real Dovecot (env-gated)
-	@if [ -z "$$MOOV_IMAP_TEST_HOST" ]; then \
-	  echo "Set MOOV_IMAP_TEST_HOST, MOOV_IMAP_TEST_USER and MOOV_IMAP_TEST_PASSWORD."; \
+	@if [ -z "$$MUU_IMAP_TEST_HOST" ]; then \
+	  echo "Set MUU_IMAP_TEST_HOST, MUU_IMAP_TEST_USER and MUU_IMAP_TEST_PASSWORD."; \
 	  echo "See internal/imap/integration_test.go for the full list."; \
 	  exit 1; \
 	fi

@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/jmap/mail"
-	syncengine "github.com/GrupoNU/moov/internal/sync"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
+	syncengine "github.com/GrupoNU/muu/internal/sync"
 )
 
 // THREADING, END TO END, OVER REAL MAIL.
@@ -287,7 +287,7 @@ func TestVPSIntegrationThreadingOverSyncedMail(t *testing.T) {
 }
 
 // seededThreadFolder is the folder scratchpad/seed_thread.py appends to.
-const seededThreadFolder = "MoovThreadTest"
+const seededThreadFolder = "MuuThreadTest"
 
 // assertSeededChain checks the known reply chain, if the seed folder is synced.
 //
@@ -349,11 +349,11 @@ func assertSeededChain(t *testing.T, f *fixture, mailboxes []any) {
 
 	// The four chain messages must be ONE thread. Three joined by References
 	// (two of them only after the late parent merged them) and one by subject.
-	chainThread := bySubject["Presupuesto del proyecto Moov"]
+	chainThread := bySubject["Presupuesto del proyecto Muu"]
 	if chainThread == "" {
 		t.Fatalf("the seeded root is not in %s: subjects seen = %v", seededThreadFolder, keysOf(bySubject))
 	}
-	if replyThread := bySubject["Re: Presupuesto del proyecto Moov"]; replyThread != chainThread {
+	if replyThread := bySubject["Re: Presupuesto del proyecto Muu"]; replyThread != chainThread {
 		t.Errorf("the seeded replies are in thread %s but the root is in %s; "+
 			"the out-of-order parent did not merge them", replyThread, chainThread)
 	}

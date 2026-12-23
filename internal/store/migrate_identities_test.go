@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Migration 0006 (identities) against a real PostgreSQL 17.
@@ -271,7 +271,7 @@ func TestIdentityBackfillReachesPreExistingAccounts(t *testing.T) {
 	}
 }
 
-// Re-running the whole migration set must be a no-op, because moovd runs
+// Re-running the whole migration set must be a no-op, because muud runs
 // migrations on every start (migrate.go) — including the four-account pilot.
 func TestIdentityMigrationIsIdempotent(t *testing.T) {
 	db := migrated(t)
@@ -292,6 +292,6 @@ func TestIdentityMigrationIsIdempotent(t *testing.T) {
 	}
 	if before != after {
 		t.Errorf("re-running migrations changed the identity count: %d -> %d "+
-			"(the backfill would duplicate rows on every moovd start)", before, after)
+			"(the backfill would duplicate rows on every muud start)", before, after)
 	}
 }

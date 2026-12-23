@@ -39,7 +39,7 @@ function message(overrides: Partial<Email> = {}): Email {
   return {
     id: "e1",
     from: [{ name: "Ana", email: "ana@x.com" }],
-    to: [{ name: null, email: "me@moov.test" }],
+    to: [{ name: null, email: "me@muu.test" }],
     subject: "Presupuesto",
     sentAt: "2026-08-20T10:00:00Z",
     receivedAt: "2026-08-20T10:00:05Z",
@@ -71,7 +71,7 @@ describe("newDraft", () => {
 
 describe("replyDraft", () => {
   it("addresses the sender, prefixes Re:, and threads", () => {
-    const draft = replyDraft(message(), "me@moov.test", false, strings);
+    const draft = replyDraft(message(), "me@muu.test", false, strings);
     expect(draft.to.map((chip) => chip.email)).toEqual(["ana@x.com"]);
     expect(draft.subject).toBe("Re: Presupuesto");
     expect(draft.inReplyTo).toEqual(["<orig@x.com>"]);
@@ -84,30 +84,30 @@ describe("replyDraft", () => {
    * other people's words.
    */
   it("opens with blank space above the quote", () => {
-    const draft = replyDraft(message(), "me@moov.test", false, strings);
+    const draft = replyDraft(message(), "me@muu.test", false, strings);
     expect(draft.text.startsWith("\n\n")).toBe(true);
     expect(draft.html?.startsWith("<p><br></p>")).toBe(true);
   });
 
   it("quotes the original with an attribution line", () => {
-    const draft = replyDraft(message(), "me@moov.test", false, strings);
+    const draft = replyDraft(message(), "me@muu.test", false, strings);
     expect(draft.text).toContain("On 2026-08-20T10:00:00Z, Ana <ana@x.com> wrote:");
     expect(draft.text).toContain("> El presupuesto adjunto.");
   });
 
   it("focuses the body — the recipients and subject are already right", () => {
-    expect(replyDraft(message(), "me@moov.test", false, strings).focusField).toBe("body");
+    expect(replyDraft(message(), "me@muu.test", false, strings).focusField).toBe("body");
   });
 
   it("reply-all cc's the others and never the account itself", () => {
     const original = message({
       to: [
-        { name: null, email: "me@moov.test" },
+        { name: null, email: "me@muu.test" },
         { name: "Bea", email: "bea@y.com" },
       ],
       cc: [{ name: null, email: "carlos@z.com" }],
     });
-    const draft = replyDraft(original, "me@moov.test", true, strings);
+    const draft = replyDraft(original, "me@muu.test", true, strings);
     expect(draft.to.map((chip) => chip.email)).toEqual(["ana@x.com"]);
     expect(draft.cc.map((chip) => chip.email)).toEqual(["bea@y.com", "carlos@z.com"]);
   });
@@ -120,13 +120,13 @@ describe("replyDraft", () => {
         "1": { value: "<p>con <b>formato</b></p>", isEncodingProblem: false, isTruncated: false },
       },
     });
-    const draft = replyDraft(original, "me@moov.test", false, strings);
+    const draft = replyDraft(original, "me@muu.test", false, strings);
     expect(draft.html).toContain("<p>con <b>formato</b></p>");
     expect(draft.html).toContain('type="cite"');
   });
 
   it("converts a text-only original into HTML for the rich quote", () => {
-    const draft = replyDraft(message(), "me@moov.test", false, strings);
+    const draft = replyDraft(message(), "me@muu.test", false, strings);
     expect(draft.html).toContain("<p>El presupuesto adjunto.</p>");
   });
 
@@ -138,7 +138,7 @@ describe("replyDraft", () => {
    */
   it("escapes a hostile display name in the HTML attribution", () => {
     const original = message({ from: [{ name: '<img src=x onerror=alert(1)>', email: "a@x.com" }] });
-    const draft = replyDraft(original, "me@moov.test", false, strings);
+    const draft = replyDraft(original, "me@muu.test", false, strings);
     expect(draft.html).not.toContain("<img src=x");
     expect(draft.html).toContain("&lt;img src=x");
   });
@@ -157,7 +157,7 @@ describe("forwardDraft", () => {
     expect(draft.text).toContain("---------- Forwarded message ----------");
     expect(draft.text).toContain("From: Ana <ana@x.com>");
     expect(draft.text).toContain("Subject: Presupuesto");
-    expect(draft.text).toContain("To: me@moov.test");
+    expect(draft.text).toContain("To: me@muu.test");
   });
 
   /*

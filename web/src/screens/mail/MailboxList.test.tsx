@@ -202,7 +202,7 @@ describe("the always-visible virtual entries", () => {
     renderSidebar({ starred: { isSelected: false, onSelect: vi.fn() } });
 
     const names = screen.getAllByRole("treeitem").map((item) => item.textContent ?? "");
-    // Moov's own name for the inbox is "Bandeja de entrada"; Gmail says
+    // Muu's own name for the inbox is "Bandeja de entrada"; Gmail says
     // "Recibidos". That difference is not this test's subject — the ORDER is.
     const inbox = names.findIndex((name) => /bandeja de entrada/i.test(name));
     const starred = names.findIndex((name) => /destacados/i.test(name));

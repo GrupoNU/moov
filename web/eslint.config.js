@@ -6,7 +6,7 @@ import jsxA11y from "eslint-plugin-jsx-a11y";
 import tseslint from "typescript-eslint";
 
 /**
- * ESLint for the Moov PWA.
+ * ESLint for the Muu PWA.
  *
  * Two rule sets carry real weight here rather than being defaults:
  *

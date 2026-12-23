@@ -27,22 +27,22 @@ import (
 	_ "image/gif"
 	_ "image/jpeg"
 
-	"github.com/GrupoNU/moov/internal/branding"
+	"github.com/GrupoNU/muu/internal/branding"
 )
 
 // The per-host PWA manifest and icons.
 //
 // The web shell links `/branding/manifest.webmanifest` and the icons under
 // `/branding/icons/` instead of the static files under /icons/, so that an
-// installed Moov on a branded host carries the CUSTOMER's name and mark on the
-// home screen — the one place a login-page brand would otherwise leak Moov's
+// installed Muu on a branded host carries the CUSTOMER's name and mark on the
+// home screen — the one place a login-page brand would otherwise leak Muu's
 // through. Both routes resolve the Host header exactly as GET /branding does,
 // with the same non-enumeration property: a host with no configuration and a
-// host configured to look exactly like Moov answer byte for byte the same.
+// host configured to look exactly like Muu answer byte for byte the same.
 //
 // # Defaults are embedded, not derived
 //
-// Moov's own manifest and icons are copied verbatim from web/public into
+// Muu's own manifest and icons are copied verbatim from web/public into
 // brandassets/ and embedded. A test pins the two copies byte for byte, so the
 // PWA's static files and the server's defaults cannot drift apart. The only
 // generated default is favicon-32, which web/public does not have as a PNG;
@@ -51,7 +51,7 @@ import (
 // # Icons are rendered, cached, and fall back loudly
 //
 // The icons are rendered from the brand's optional SQUARE `icon` when it has
-// one, and from its `logo` otherwise — a chain of icon, then logo, then Moov's
+// one, and from its `logo` otherwise — a chain of icon, then logo, then Muu's
 // own. The two exist separately because the maskable and Apple icons sit on an
 // opaque plate, so a wordmark that assumes a light page behind it needs a
 // square glyph drawn for a plate; that glyph goes in `icon`.
@@ -74,15 +74,15 @@ import (
 // A light mark on the transparent canvas is the case nothing here can fix —
 // plating the favicon is what was just removed, and recoloring somebody's mark
 // wrecks any logo that is not a flat silhouette. It is DECLARED instead, in the
-// admin document's warnings and in `moovctl branding show`.
+// admin document's warnings and in `muuctl branding show`.
 //
 // The chosen source (PNG, JPEG or GIF; dimensions capped before decoding) is
 // rendered into every icon size on demand and cached by host, source digest,
 // which source it was, accent color and name for the document cache's TTL. A source that cannot be
 // rendered — WebP, undecodable, oversized, missing — falls through to the next
 // link AND is declared: one log line per host per TTL naming the file that
-// failed and where the icons are coming from instead, and a line in `moovctl
-// branding show`. Silent fallback would put Moov's mark on a customer's
+// failed and where the icons are coming from instead, and a line in `muuctl
+// branding show`. Silent fallback would put Muu's mark on a customer's
 // phone with nothing to tell the operator why.
 
 const (
@@ -201,11 +201,11 @@ func (s *Server) handleBrandingManifest(w http.ResponseWriter, r *http.Request) 
 }
 
 // renderBrandingManifest produces the manifest for one resolved brand: the
-// embedded Moov manifest with name, short_name and theme_color replaced and
+// embedded Muu manifest with name, short_name and theme_color replaced and
 // every icon URL pointed at the per-host icon route.
 //
-// It is the SAME transformation for the default brand, with Moov's values, so
-// an unconfigured host and a host configured to look like Moov are
+// It is the SAME transformation for the default brand, with Muu's values, so
+// an unconfigured host and a host configured to look like Muu are
 // indistinguishable. Everything else — id, start_url, scope, display,
 // protocol_handlers, shortcuts — is passed through untouched: those describe
 // the application, not the brand.
@@ -309,7 +309,7 @@ func (s *Server) handleBrandingIcon(w http.ResponseWriter, r *http.Request) {
 }
 
 // icon returns the PNG bytes and ETag of one icon for a host: rendered from
-// the winner of the icon -> logo -> Moov chain. It never fails — the fallback
+// the winner of the icon -> logo -> Muu chain. It never fails — the fallback
 // IS the answer for every failure.
 func (b *brandingStore) icon(host string, spec iconSpec) ([]byte, string) {
 	if b == nil || b.dir == "" || host == "" {
@@ -317,7 +317,7 @@ func (b *brandingStore) icon(host string, spec iconSpec) ([]byte, string) {
 	}
 	e := b.resolveEntry(host)
 	// iconFile is already the winner of the chain, and it is empty precisely
-	// when Moov's own icons are the answer.
+	// when Muu's own icons are the answer.
 	if e.iconFile == "" {
 		return defaultIcon(spec)
 	}
@@ -374,7 +374,7 @@ var (
 	defaultIcons     map[string]iconEntry
 )
 
-// defaultIcon returns Moov's own icon for a spec. Five come straight from the
+// defaultIcon returns Muu's own icon for a spec. Five come straight from the
 // embedded files; favicon-32 is rendered once from the embedded 192 px icon
 // because web/public ships the favicon as SVG, which the server cannot
 // rasterize. Both paths are deterministic, so the ETag is stable across
@@ -420,7 +420,7 @@ func loadDefaultIcons() {
 
 // ValidateBrandingIconSource reports whether a logo's bytes can be rendered
 // into PWA icons, and if not, why — in a sentence an operator can act on. It
-// is exported for `moovctl branding`, which uses it to warn at `set` time and
+// is exported for `muuctl branding`, which uses it to warn at `set` time and
 // to explain the fallback in `show`; the server applies the same function when
 // it resolves a host, so the CLI's verdict and the server's cannot disagree.
 //
@@ -496,7 +496,7 @@ func renderBrandingIcon(logo *image.RGBA, spec iconSpec, primaryHex string) ([]b
 // against, and it is the ground the light plate on the login panel already uses
 // for exactly this reason.
 //
-// A malformed primary falls back to Moov's, so a typo produces a slightly-off
+// A malformed primary falls back to Muu's, so a typo produces a slightly-off
 // icon rather than a black one.
 func iconPlateColor(logo *image.RGBA, primaryHex string) color.NRGBA {
 	if branding.IconIsDark(logo) {

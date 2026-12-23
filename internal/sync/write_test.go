@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The write executor's unit suite (W1). Fake server, real store — the same
@@ -180,7 +180,7 @@ func TestApplyFlagChangeReplaceConflictIsSurfaced(t *testing.T) {
 	st := e.stateByUID(t, "INBOX", 1)
 
 	// Another client changes the message AFTER the store's snapshot: the
-	// modseq moves and the content genuinely differs from what Moov served.
+	// modseq moves and the content genuinely differs from what Muu served.
 	e.srv.setFlags("INBOX", 1, []string{"seen", "answered"}, []string{"racing"})
 
 	_, err := e.exec.ApplyFlagChange(context.Background(), e.account.ID, st.MessageID,

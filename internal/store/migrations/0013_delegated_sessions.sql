@@ -1,7 +1,7 @@
--- Moov Mail — migration 0013: delegated sessions and the replay cache behind
+-- Muu — migration 0013: delegated sessions and the replay cache behind
 -- them (epic M2, docs/specs/L2-accounts-api-contract.md §3).
 --
--- Delegated sign-in turns an issuer-signed JWT into an opaque Moov session
+-- Delegated sign-in turns an issuer-signed JWT into an opaque Muu session
 -- token. Two facts have to outlive the process for the contract to hold:
 --
 --   1. THE SESSION. The token the browser holds is `mds1_` + 32 random bytes;
@@ -10,11 +10,11 @@
 --      the session's whole life: when it was issued, when it expires, the
 --      absolute lifetime it may be renewed up to, and when it was revoked.
 --      Keeping it in the store rather than in process memory is what makes
---      "the user is still signed in after moovd restarts" true, and what lets
+--      "the user is still signed in after muud restarts" true, and what lets
 --      an issuer-initiated revoke (§3.6) or an accounts-API suspend (§2.4)
 --      name every live session of one mailbox.
 --
---   2. THE `jti` REPLAY CACHE. §3.2: "Moov remembers every accepted jti until
+--   2. THE `jti` REPLAY CACHE. §3.2: "Muu remembers every accepted jti until
 --      its exp: a second presentation is refused". A process-local cache would
 --      re-admit a captured token across a restart inside its five-minute
 --      window; the table makes the refusal durable. Rows are tiny and
@@ -23,7 +23,7 @@
 --      traffic.
 --
 -- The session's account is a real foreign key with ON DELETE CASCADE: deleting
--- an account (accounts API, moovctl) takes its sessions with it, so a session
+-- an account (accounts API, muuctl) takes its sessions with it, so a session
 -- can never outlive the mailbox it grants.
 --
 -- +goose Up

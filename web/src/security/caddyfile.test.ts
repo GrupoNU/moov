@@ -6,26 +6,26 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
- * The edge Caddyfiles: the GENERIC one baked into the moov-web release image
+ * The edge Caddyfiles: the GENERIC one baked into the muu-web release image
  * (`deploy/Caddyfile`), plus any private deployment overlay present in the
  * checkout (`deploy/<name>/Caddyfile*`; such directories are git-ignored, so
  * an operator who keeps their own edge config there gets it pinned too).
  *
  * An overlay must stay equivalent to the generic file on everything that is
- * security or routing: the site-wide headers, the routes handed to moovd, the
+ * security or routing: the site-wide headers, the routes handed to muud, the
  * cache policy and the access-log redaction. The shell CSP is pinned in csp.test.ts; the log
- * redaction against moovd's capabilities in internal/jmaphttp/caddy_log_test.go.
+ * redaction against muud's capabilities in internal/jmaphttp/caddy_log_test.go.
  *
- * # The edge must not overwrite moovd's own Content-Security-Policy
+ * # The edge must not overwrite muud's own Content-Security-Policy
  * (audit 2026-12-15, CONT-2)
  *
- * moovd answers attachment downloads, the image proxy and branding assets with
+ * muud answers attachment downloads, the image proxy and branding assets with
  * `Content-Security-Policy: default-src 'none'; sandbox` — the layer that keeps
  * an attacker-supplied file served `inline` (a PDF) from running in the app's
  * origin. Caddy's site-wide `header` block contains a deletion (`-Server`),
  * which makes the whole block DEFERRED: it runs when the response is written,
  * after the upstream's headers are copied, so a plain `Content-Security-Policy
- * "frame-ancestors 'none'"` there REPLACED moovd's policy on every proxied
+ * "frame-ancestors 'none'"` there REPLACED muud's policy on every proxied
  * response. The `?` prefix sets it only when the response has none.
  */
 
@@ -60,7 +60,7 @@ function siteHeaderBlock(caddyfile: string): string {
   return match?.[1] ?? "";
 }
 
-/** The path matcher of the routes handed to moovd. */
+/** The path matcher of the routes handed to muud. */
 function jmapPaths(caddyfile: string): string[] {
   const match = /^\s*@jmap path (.+)$/m.exec(caddyfile);
   expect(match, "the @jmap matcher").not.toBeNull();
@@ -77,7 +77,7 @@ function jmapHandle(caddyfile: string): string {
 describe.each(CADDYFILES)("%s site-wide headers", (path) => {
   const caddyfile = read(path);
 
-  it("sets the CSP only when the response has none, so moovd's survives", () => {
+  it("sets the CSP only when the response has none, so muud's survives", () => {
     const csp = directiveLines(siteHeaderBlock(caddyfile)).filter((line) =>
       /^[?+>-]?Content-Security-Policy\b/i.test(line),
     );
@@ -131,15 +131,15 @@ describe.each(OVERLAYS)("the overlay %s", (path) => {
     );
   });
 
-  it("hands moovd exactly the generic routes", () => {
+  it("hands muud exactly the generic routes", () => {
     expect(jmapPaths(overlay)).toEqual(jmapPaths(generic));
   });
 });
 
-describe("the generic Caddyfile (moov-web release image)", () => {
+describe("the generic Caddyfile (muu-web release image)", () => {
   const generic = read(GENERIC);
 
-  it("hands moovd the delegated-session routes, not the PWA route", () => {
+  it("hands muud the delegated-session routes, not the PWA route", () => {
     // The trailing slash of /auth/delegated/ is load-bearing: /auth/delegated
     // itself is a PWA route (see the comment in the Caddyfile).
     expect(jmapPaths(generic)).toContain("/auth/delegated/*");
@@ -147,11 +147,11 @@ describe("the generic Caddyfile (moov-web release image)", () => {
   });
 
   it("is configured only through the documented environment variables", () => {
-    expect(generic).toMatch(/^\s*email \{\$MOOV_ACME_EMAIL\}$/m);
-    expect(generic).toMatch(/^\{\$MOOV_DOMAINS\} \{$/m);
-    expect(generic).toMatch(/^\s*reverse_proxy \{\$MOOV_UPSTREAM:moovd:8620\} \{$/m);
+    expect(generic).toMatch(/^\s*email \{\$MUU_ACME_EMAIL\}$/m);
+    expect(generic).toMatch(/^\{\$MUU_DOMAINS\} \{$/m);
+    expect(generic).toMatch(/^\s*reverse_proxy \{\$MUU_UPSTREAM:muud:8620\} \{$/m);
     const variables = new Set([...generic.matchAll(/\{\$([A-Z0-9_]+)/g)].map((m) => m[1]));
-    expect([...variables].sort()).toEqual(["MOOV_ACME_EMAIL", "MOOV_DOMAINS", "MOOV_UPSTREAM"]);
+    expect([...variables].sort()).toEqual(["MUU_ACME_EMAIL", "MUU_DOMAINS", "MUU_UPSTREAM"]);
   });
 
   it("names no deployment: no hostname, address or mailbox of anyone's install", () => {
@@ -194,7 +194,7 @@ describe("the generic Caddyfile (moov-web release image)", () => {
   });
 
   it("serves the PWA from the path the image installs it at", () => {
-    expect(generic).toMatch(/^\s*root \* \/srv\/moov-pwa$/m);
+    expect(generic).toMatch(/^\s*root \* \/srv\/muu-pwa$/m);
     expect(generic).toMatch(/^\s*try_files \{path\} \/index\.html$/m);
   });
 });

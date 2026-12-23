@@ -1,4 +1,4 @@
-# Moov Mail — code owners (INFRA-18).
+# Muu — code owners (INFRA-18).
 #
 # The paths below decide what runs, what ships, or what third-party code is
 # trusted, so a change to any of them needs a review from an owner. Enforced
@@ -7,7 +7,7 @@
 # Later rules take precedence. There is no catch-all owner on purpose: the
 # rest of the tree follows the normal review rules in CONTRIBUTING.md.
 
-# Third-party code that ships, and Moov's patches to it.
+# Third-party code that ships, and Muu's patches to it.
 /vendor/            @GrupoNU
 /patches/           @GrupoNU
 /go.mod             @GrupoNU

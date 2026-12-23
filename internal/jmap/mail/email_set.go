@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // Email/set — RFC 8620 §5.3 over the RFC 8621 §4.6 mutable properties.
@@ -24,7 +24,7 @@ import (
 //
 // # The one-mailbox constraint (phase 2)
 //
-// A message lives in exactly one mailbox: Moov mirrors IMAP, where a message
+// A message lives in exactly one mailbox: Muu mirrors IMAP, where a message
 // IS a (mailbox, UID) pair, and the A6 label model puts Gmail-style multi
 // membership on keywords, not on folders (ADR-001 mapping decisions; the
 // session advertises maxMailboxesPerEmail accordingly). An update whose net
@@ -366,7 +366,7 @@ func (d *Deps) checkKeywordCeilingNames(ctx context.Context, accountID, mailboxI
 				"keywords permanently (dovecot-keywords encodes each as one letter a-z in the message "+
 				"filename), %d are already in use here and %d slot(s) remain, but this change needs %d new "+
 				"one(s): %s. Dovecot would ACCEPT this write and lose those keywords silently the next time "+
-				"its index is rebuilt, so Moov refuses it instead. Standard keywords other clients set "+
+				"its index is rebuilt, so Muu refuses it instead. Standard keywords other clients set "+
 				"($forwarded, $mdnsent, NonJunk) consume from the same budget; the four system keywords "+
 				"($seen, $flagged, $answered, $draft) do not. Reuse an existing keyword, or remove one from "+
 				"every message in this mailbox to free a slot.",

@@ -18,16 +18,16 @@ import (
 // reports whether the stored bytes still equal what the parsed model
 // generates, and the manager backs the drifted bytes up before pushing.
 
-// ErrNotManaged reports content without a Moov metadata header: a foreign
+// ErrNotManaged reports content without a Muu metadata header: a foreign
 // script (hand-written, SOGo's, Bulwark's). Foreign content is never parsed
 // into editables — it is imported verbatim (ImportForeign).
-var ErrNotManaged = errors.New("sieve: script has no Moov metadata header")
+var ErrNotManaged = errors.New("sieve: script has no Muu metadata header")
 
 // ParseManaged reads a managed script: metadata JSON plus the verbatim
 // external section.
 //
 // drifted reports that the stored bytes are NOT what the model generates —
-// the script was edited outside Moov. The caller decides what that means;
+// the script was edited outside Muu. The caller decides what that means;
 // the manager's answer is "back the bytes up before regenerating" (never
 // destroy what we did not write, applied to our own script's file).
 //

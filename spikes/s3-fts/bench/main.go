@@ -50,7 +50,7 @@ func main() {
 		mode    = flag.String("mode", "warm", "needles|warm|cold|explain|inserts|concurrency|mitigation|sizes")
 		runs    = flag.Int("runs", 50, "runs per shape (warm)")
 		warmups = flag.Int("warmups", 5, "warm-up runs per shape before timing")
-		dsn     = flag.String("dsn", envOr("PGDSN", "postgres://postgres@localhost/moov_s3"), "postgres DSN")
+		dsn     = flag.String("dsn", envOr("PGDSN", "postgres://postgres@localhost/muu_s3"), "postgres DSN")
 		dur     = flag.Duration("duration", 60*time.Second, "concurrency test duration")
 		clients = flag.Int("clients", 8, "concurrency test clients")
 		// Shapes #9 (ts_rank_cd) and #10 (exact count) have no LIMIT shortcut

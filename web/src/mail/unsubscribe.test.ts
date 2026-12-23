@@ -144,13 +144,13 @@ describe("what the reader gets", () => {
 describe("the list's display name", () => {
   it("prefers the human half of List-ID", () => {
     expect(
-      listIdLabel(withHeaders([{ name: "List-ID", value: 'Moov News <news.moov.example>' }])),
-    ).toBe("Moov News");
+      listIdLabel(withHeaders([{ name: "List-ID", value: 'Muu News <news.muu.example>' }])),
+    ).toBe("Muu News");
   });
 
   it("falls back to the bracketed identifier when there is no name", () => {
-    expect(listIdLabel(withHeaders([{ name: "List-ID", value: "<news.moov.example>" }]))).toBe(
-      "news.moov.example",
+    expect(listIdLabel(withHeaders([{ name: "List-ID", value: "<news.muu.example>" }]))).toBe(
+      "news.muu.example",
     );
   });
 

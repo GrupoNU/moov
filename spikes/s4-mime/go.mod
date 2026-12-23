@@ -1,4 +1,4 @@
-module github.com/GrupoNU/moov/spikes/s4-mime
+module github.com/GrupoNU/muu/spikes/s4-mime
 
 go 1.25.0
 

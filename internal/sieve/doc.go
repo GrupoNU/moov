@@ -1,4 +1,4 @@
-// Package sieve is the only package in Moov that speaks ManageSieve
+// Package sieve is the only package in Muu that speaks ManageSieve
 // (RFC 5804).
 //
 // # Architecture rule
@@ -6,8 +6,8 @@
 // The same confinement discipline internal/imap applies to go-imap applies
 // here to the ManageSieve wire protocol: no raw protocol detail — commands,
 // response codes, literals, capability lines — may appear outside this
-// package. Everything else in Moov talks to Dovecot's script storage through
-// the Client interface, expressed in Moov's own types. There is no external
+// package. Everything else in Muu talks to Dovecot's script storage through
+// the Client interface, expressed in Muu's own types. There is no external
 // library to confine (the protocol is small enough that this package IS the
 // implementation), so the rule here is about the wire format itself.
 //

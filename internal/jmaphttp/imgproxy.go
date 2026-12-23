@@ -29,7 +29,7 @@ import (
 // location, client fingerprint and the exact moment the message was opened.
 // The PWA therefore blocks remote images by default, and when the user opts
 // in, the bytes come through HERE — the sender's server sees one request from
-// Moov's infrastructure with a generic User-Agent, never the reader.
+// Muu's infrastructure with a generic User-Agent, never the reader.
 //
 // # The two halves, and why signing is separate from fetching
 //
@@ -115,7 +115,7 @@ const (
 	maxSignURLBytes = 2048
 
 	// maxConcurrentImageFetches bounds simultaneous upstream fetches across
-	// the whole server: "make Moov hold open ten thousand slow upstream
+	// the whole server: "make Muu hold open ten thousand slow upstream
 	// sockets" is a 503 after this many. Fetches are I/O, so the number is
 	// generous; fairness between readers is the per-account bound's job.
 	maxConcurrentImageFetches = 64
@@ -202,7 +202,7 @@ type imageProxy struct {
 
 // newImageProxy builds the proxy with a fresh random key.
 //
-// deny is the operator's extra refusal list (MOOV_IMGPROXY_DENY, CONT-8):
+// deny is the operator's extra refusal list (MUU_IMGPROXY_DENY, CONT-8):
 // the host's own public addresses, which pass every range check in vetIP
 // and would otherwise let the proxy GET Mailcow's, Postal's or Caddy's public
 // vhosts on the same machine by hairpin.
@@ -401,7 +401,7 @@ func vetIP(addr netip.Addr) error {
 // the account (CONT-7), so a signed path is charged to the account that
 // asked for it and cannot be re-attributed.
 func signCanonical(u string, e, account int64) []byte {
-	return []byte("moov-imgproxy-v2\x00" + u + "\x00" + strconv.FormatInt(e, 10) +
+	return []byte("muu-imgproxy-v2\x00" + u + "\x00" + strconv.FormatInt(e, 10) +
 		"\x00" + strconv.FormatInt(account, 10))
 }
 
@@ -600,7 +600,7 @@ func (s *Server) handleImageProxy(w http.ResponseWriter, r *http.Request) {
 	}
 	// A generic client identity; nothing about the reader crosses this hop.
 	// (Fastmail's proxy documents the same posture.)
-	req.Header.Set("User-Agent", "MoovMail-ImageProxy/1")
+	req.Header.Set("User-Agent", "Muu-ImageProxy/1")
 	req.Header.Set("Accept", "image/*")
 
 	resp, err := p.client.Do(req) // #nosec G704 -- see above: dialVetted is the guard.

@@ -10,7 +10,7 @@
 
 export type ThemePreference = "light" | "dark" | "system";
 
-const STORAGE_KEY = "moov.theme.v1";
+const STORAGE_KEY = "muu.theme.v1";
 
 /**
  * The default, for a visitor who has never chosen.

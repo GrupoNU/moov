@@ -16,11 +16,11 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib" // database/sql driver for migrations
 
-	"github.com/GrupoNU/moov/internal/blob"
-	"github.com/GrupoNU/moov/internal/jmap"
-	"github.com/GrupoNU/moov/internal/jmap/mail"
-	"github.com/GrupoNU/moov/internal/parser"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/blob"
+	"github.com/GrupoNU/muu/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
+	"github.com/GrupoNU/muu/internal/parser"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Integration tests for the J2 readers against a REAL store and a real blob
@@ -28,11 +28,11 @@ import (
 // MIME corpus — so the structure the JMAP layer renders is the structure the
 // production parser actually produces, not a fixture someone wrote by hand.
 //
-//	MOOV_TEST_DATABASE_URL   the PostgreSQL DSN (migrations are applied)
+//	MUU_TEST_DATABASE_URL   the PostgreSQL DSN (migrations are applied)
 //
 // Without it the tests skip, following the convention of internal/store.
 
-const testDBEnv = "MOOV_TEST_DATABASE_URL"
+const testDBEnv = "MUU_TEST_DATABASE_URL"
 
 type fixture struct {
 	store   *store.Store
@@ -344,7 +344,7 @@ func TestIntegrationEmailGetOverRealStore(t *testing.T) {
 	f := newFixture(t)
 
 	raw := corpusMessage(t, "09-real-world/011-apple-inline-image-in-alternative.eml")
-	id := f.seedRaw(t, raw, f.inbox, 1, store.FlagSeen|store.FlagFlagged, []string{"$MoovL7"})
+	id := f.seedRaw(t, raw, f.inbox, 1, store.FlagSeen|store.FlagFlagged, []string{"$MuuL7"})
 
 	got := f.call(t, "Email/get", `{"accountId":"`+f.accountID()+
 		`","ids":["`+mail.EncodeEmailID(id)+`"],"fetchTextBodyValues":true,"fetchHTMLBodyValues":true}`)
@@ -369,7 +369,7 @@ func TestIntegrationEmailGetOverRealStore(t *testing.T) {
 
 	// Flags and the A6 label both surface as JMAP keywords.
 	kw := object(t, e, "keywords")
-	for _, want := range []string{mail.KeywordSeen, mail.KeywordFlagged, "$moovl7"} {
+	for _, want := range []string{mail.KeywordSeen, mail.KeywordFlagged, "$muul7"} {
 		if kw[want] != true {
 			t.Errorf("keywords = %#v, want %s", kw, want)
 		}

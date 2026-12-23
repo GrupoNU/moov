@@ -3,7 +3,7 @@ package mail
 import (
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 func TestThreadGetReturnsEmailIDsInOrder(t *testing.T) {

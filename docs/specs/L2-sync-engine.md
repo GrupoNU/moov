@@ -1,7 +1,7 @@
-# Spec L2 — Sync Engine de Moov Mail (fase 1)
+# Spec L2 — Sync Engine de Muu (fase 1)
 
 > **Estado:** ACEPTADA — arbitrajes A5/A6/A7 y orden de épicas decididos el 2026-08-09 bajo la regla 2 del proyecto · **Fecha:** 2026-08-09
-> **Autor:** mantenedores de Moov · **Nivel:** L2 (brief estructurado con contracts y ACs)
+> **Autor:** mantenedores de Muu · **Nivel:** L2 (brief estructurado con contracts y ACs)
 > **Base:** ADR-001 + hallazgos de los 4 spikes (S1 H1-H7 · S2 H1-H9 · S3 H1-H11 · S4 H1-H9)
 > **Alcance:** el sync engine completo (IMAP → store) y sus fundaciones de repo/CI. La capa JMAP y la PWA tendrán sus propias L2 contra los contracts definidos acá.
 
@@ -9,7 +9,7 @@
 
 ## 1. Objetivo
 
-Construir el corazón de Moov: un servicio Go que sincroniza buzones Dovecot vía IMAP a un store PostgreSQL propio (metadata + FTS + blobs content-addressed), manteniendo la invariante del ADR — **Dovecot es la fuente de verdad; Moov es cache reconstruible** — con la performance que exige la regla 1 (deltas en <1 s vía push real, búsqueda <100 ms).
+Construir el corazón de Muu: un servicio Go que sincroniza buzones Dovecot vía IMAP a un store PostgreSQL propio (metadata + FTS + blobs content-addressed), manteniendo la invariante del ADR — **Dovecot es la fuente de verdad; Muu es cache reconstruible** — con la performance que exige la regla 1 (deltas en <1 s vía push real, búsqueda <100 ms).
 
 **No-scope de esta L2:** servidor JMAP (L2 propia, consume los contracts de §4), PWA, undo send, proxy de imágenes, sanitización HTML (el pipeline la deja preparada: ver E4).
 
@@ -18,7 +18,7 @@ Construir el corazón de Moov: un servicio Go que sincroniza buzones Dovecot ví
 ### 2.1 Topología de módulos
 
 ```
-cmd/moovd/            — daemon principal (config, lifecycle, señales)
+cmd/muud/            — daemon principal (config, lifecycle, señales)
 internal/imap/        — ÚNICO paquete que importa go-imap (regla ADR). Interfaz propia.
 internal/parser/      — cascada MIME (S4). Sin dependencias de imap ni store.
 internal/store/       — PostgreSQL: schema, queries, migraciones. Interfaz propia.
@@ -54,7 +54,7 @@ Schema base = el validado en S3 (`spikes/s3-fts/schema.sql` + `indexes.sql`) con
 **IDs estables (S2 H8 — sin OBJECTID):** `message_id` interno = surrogate; identidad de contenido = `sha256` del blob crudo (dedupe + sobrevive moves); identidad IMAP = `(mailbox_id, uidvalidity, uid)` en `message_state`. Un move = UPDATE de `message_state`, el contenido no se toca. Threading propio por `References`/`In-Reply-To` + fallback por subject normalizado (algoritmo JWZ simplificado; el detalle en la L2 de JMAP `Thread/*`).
 
 **A6 — Arbitraje: modelo de labels híbrido con METADATA (resuelve el pendiente del ADR §9).**
-- **Asignación** de label a mensaje = IMAP keyword (`$MoovL<n>` o keyword estándar si existe) — viaja por IMAP, visible para otros clientes, reconstruible.
+- **Asignación** de label a mensaje = IMAP keyword (`$MuuL<n>` o keyword estándar si existe) — viaja por IMAP, visible para otros clientes, reconstruible.
 - **Definición** de labels (nombre, color, orden, mapping keyword↔label) = **IMAP METADATA** (anotación privada del buzón raíz) — nuestro Dovecot lo anuncia (S2 caps) y go-imap lo soporta (`Enable(METADATA)` ya probado en S2). Así la definición TAMBIÉN es reconstruible desde Dovecot y la invariante "cache reconstruible" queda intacta.
 - Límite práctico de keywords en Maildir — **medido por V1 (2026-08-10): el techo durable es 26**, compartido con las keywords estándar (`$Forwarded`, `$MDNSent`, …). Dovecot ACEPTA y sirve más de 26, pero `dovecot-keywords` solo persiste los índices 0-25: las excedentes desaparecen en el próximo rebuild del índice, en silencio y posiblemente semanas después. El read-back NO lo detecta (en ese momento la keyword existe). Por lo tanto: el engine cuenta keywords por mailbox contra `MaxDurableKeywordsPerMailbox = 26` (exportada por `internal/imap`) y **rechaza la 27ª con error claro** — el enforcement vive en la capa que crea labels.
 - **Validación V1 ejecutada (E2, `docs/spikes/V1-metadata-dovecot.md`):** METADATA sólido — anotaciones de hasta 64 MiB, persistencia tras reconexión, `/private/` operativo. **A6 se sostiene sin fallback**, con la corrección del techo de 26 de arriba.

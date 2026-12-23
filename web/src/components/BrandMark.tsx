@@ -10,7 +10,7 @@ import {
 import styles from "./BrandMark.module.css";
 
 /**
- * The brand's visual mark: a customer's logo when they have one, Moov's own
+ * The brand's visual mark: a customer's logo when they have one, Muu's own
  * wordmark when they do not.
  *
  * # Why the fallback is drawn rather than shipped as an image
@@ -23,7 +23,7 @@ import styles from "./BrandMark.module.css";
  * the brand instead of being a fixed-colour bitmap that clashes with it.
  *
  * The mark itself: a rounded square with an "M" cut through it as a continuous
- * stroke, suggesting a path/route (the product is "Moov"). It reads at 24px.
+ * stroke, suggesting a path/route (the product is "Muu"). It reads at 24px.
  *
  * # A WIDE logo replaces the name; a SQUARE one cannot
  *
@@ -188,7 +188,7 @@ export function BrandMark({
         </>
       ) : (
         <>
-          <MoovGlyph />
+          <MuuGlyph />
           {showName && <span className={styles.name}>{branding.name}</span>}
         </>
       )}
@@ -300,8 +300,8 @@ function LogoImages({
   );
 }
 
-/** Moov's own mark, inheriting currentColor. */
-function MoovGlyph(): React.JSX.Element {
+/** Muu's own mark, inheriting currentColor. */
+function MuuGlyph(): React.JSX.Element {
   return (
     <svg
       className={styles.glyph}

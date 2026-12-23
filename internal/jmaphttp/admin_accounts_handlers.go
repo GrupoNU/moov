@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/accounts"
+	"github.com/GrupoNU/muu/internal/accounts"
 )
 
 // The handlers of the accounts API (contract §2). admin_accounts.go holds the

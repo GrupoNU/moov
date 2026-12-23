@@ -319,7 +319,7 @@ vendored tree. Re-verify with:
 git clone --branch v2 https://github.com/emersion/go-imap.git /tmp/goimap
 cd /tmp/goimap
 git rev-parse HEAD    # expect f68ef419e622a283e0cf8ddab4498b84f9bd038d
-git apply --check /path/to/moov/patches/0002-notify-encoder-rfc5465.patch
+git apply --check /path/to/muu/patches/0002-notify-encoder-rfc5465.patch
 ```
 
 If HEAD has moved by submission time, re-run that check: the fix is confined to

@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/GrupoNU/moov/internal/imap"
+	"github.com/GrupoNU/muu/internal/imap"
 )
 
 // W2's extensions to the fake server: the folder mutations CREATE, RENAME,

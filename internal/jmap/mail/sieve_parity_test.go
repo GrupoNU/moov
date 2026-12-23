@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/sieve"
+	"github.com/GrupoNU/muu/internal/sieve"
 )
 
 // The FilterRuleValue <-> sieve.Rule mapping is 1:1 by contract

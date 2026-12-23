@@ -65,8 +65,8 @@ func TestSplitFlags(t *testing.T) {
 		},
 		{
 			name:         "user keywords pass through verbatim",
-			in:           []goimap.Flag{"$MoovL7", "NonJunk"},
-			wantKeywords: []string{"$MoovL7", "NonJunk"},
+			in:           []goimap.Flag{"$MuuL7", "NonJunk"},
+			wantKeywords: []string{"$MuuL7", "NonJunk"},
 			why:          "label keywords (A6) must survive the round trip byte for byte",
 		},
 		{
@@ -86,16 +86,16 @@ func TestSplitFlags(t *testing.T) {
 		{
 			name: "unknown backslash flags are kept as keywords",
 			in:   []goimap.Flag{"\\Forwarded"},
-			// Real state another client set. Dropping it would make Moov's
-			// copy lossy, which breaks "Moov is a faithful cache".
+			// Real state another client set. Dropping it would make Muu's
+			// copy lossy, which breaks "Muu is a faithful cache".
 			wantKeywords: []string{"\\Forwarded"},
 			why:          "an unrecognized flag is still somebody's data",
 		},
 		{
 			name:         "mixed",
-			in:           []goimap.Flag{goimap.FlagAnswered, "$MoovL1", "\\Recent", goimap.FlagDraft},
+			in:           []goimap.Flag{goimap.FlagAnswered, "$MuuL1", "\\Recent", goimap.FlagDraft},
 			wantSystem:   []string{"answered", "draft"},
-			wantKeywords: []string{"$MoovL1"},
+			wantKeywords: []string{"$MuuL1"},
 			why:          "the common case",
 		},
 	}
@@ -117,7 +117,7 @@ func TestSplitFlags(t *testing.T) {
 // to the server and read back must be the same keyword. If normalization were
 // lossy, a label would silently rename itself on every sync.
 func TestFlagRoundTrip(t *testing.T) {
-	cases := []string{"seen", "answered", "flagged", "deleted", "draft", "$MoovL1", "$MoovL42", "NonJunk"}
+	cases := []string{"seen", "answered", "flagged", "deleted", "draft", "$MuuL1", "$MuuL42", "NonJunk"}
 	for _, name := range cases {
 		t.Run(name, func(t *testing.T) {
 			wire := flagToGoIMAP(name)

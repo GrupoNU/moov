@@ -124,7 +124,7 @@ function recipientsOf(email: Record<string, unknown> | undefined): readonly stri
  *
  * Returns them soonest-first. Ordinary sends inside their undo window are
  * FILTERED OUT here rather than by the server: the server cannot know the
- * account's undo window is the dividing line (it is a Moov preference, not a
+ * account's undo window is the dividing line (it is a Muu preference, not a
  * JMAP concept), and `EmailSubmission/query`'s `after` filter would express the
  * wrong thing — a cutoff computed from the client's clock, sent to a server
  * whose clock is the authority on `sendAt`.

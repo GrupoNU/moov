@@ -13,13 +13,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/accounts"
-	"github.com/GrupoNU/moov/internal/jmap"
-	"github.com/GrupoNU/moov/internal/jmap/mail"
+	"github.com/GrupoNU/muu/internal/accounts"
+	"github.com/GrupoNU/muu/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
 )
 
 // Timeouts for the *http.Server that mounts Handler. They are exported so
-// cmd/moovd constructs its server from the same values this package was
+// cmd/muud constructs its server from the same values this package was
 // designed against.
 const (
 	// ReadHeaderTimeout bounds reading the request headers; it is the defense
@@ -104,7 +104,7 @@ type Config struct {
 	// capability.
 	Submission bool
 
-	// Prefs advertises and accepts Moov's vendor preference capability
+	// Prefs advertises and accepts Muu's vendor preference capability
 	// (jmap.CapPrefs, L3 epic E0). Same rule as Submission: it must be set
 	// exactly when RegisterPrefsMethods was called on this server's registry.
 	//
@@ -114,7 +114,7 @@ type Config struct {
 	// touching any standards-conforming client (capabilities.go).
 	Prefs bool
 
-	// Triage advertises and accepts Moov's vendor triage capability
+	// Triage advertises and accepts Muu's vendor triage capability
 	// (jmap.CapTriage, L3 epic E4: snooze and mute). Same rule again: it must
 	// be set exactly when RegisterTriageMethods was called on this server's
 	// registry.
@@ -145,12 +145,12 @@ type Config struct {
 	Metrics RequestRecorder
 
 	// BrandingDir is the root of the per-host branding directories (W-A1,
-	// MOOV_BRANDING_DIR). Empty serves the Moov defaults to every host, which
+	// MUU_BRANDING_DIR). Empty serves the Muu defaults to every host, which
 	// is a complete and supported configuration — it is what the pilot runs.
 	BrandingDir string
 
 	// DisableBrandingAdmin turns off the authenticated brand administration
-	// API (branding_admin.go; MOOV_BRANDING_ADMIN=0): every /branding/admin
+	// API (branding_admin.go; MUU_BRANDING_ADMIN=0): every /branding/admin
 	// route answers the generic 404. The zero value keeps it ON whenever
 	// BrandingDir is set — with no directory there is nothing to administer
 	// and the routes answer 404 regardless.
@@ -179,7 +179,7 @@ type Config struct {
 	// RegisterQuotaMethods was called.
 	Quota bool
 
-	// Filters advertises Moov's vendor filter capability (jmap.CapFilters);
+	// Filters advertises Muu's vendor filter capability (jmap.CapFilters);
 	// set exactly when RegisterFilterMethods was called.
 	Filters bool
 
@@ -197,13 +197,13 @@ type Config struct {
 	Accounts *AccountsAPIConfig
 	// Delegated enables delegated sign-in (epic M2, delegated.go): the
 	// /auth/delegated/* routes and the `Authorization: Bearer` scheme. nil —
-	// the default, and what MOOV_DELEGATED_ISSUERS unset produces — leaves
+	// the default, and what MUU_DELEGATED_ISSUERS unset produces — leaves
 	// every one of those routes answering the generic 404 and Bearer refused
 	// everywhere, so an installation that never configures an issuer has no
 	// second authentication path at all.
 	Delegated *DelegatedConfig
 	// TrustedProxies are the networks of the reverse proxies in front of
-	// this server (MOOV_TRUSTED_PROXIES). Only a request whose TCP peer is in
+	// this server (MUU_TRUSTED_PROXIES). Only a request whose TCP peer is in
 	// one of them has its client address taken from X-Forwarded-For — the
 	// right-most entry that is not itself a trusted proxy. Empty, the
 	// default, means the TCP peer is the client, as before. See clientip.go.
@@ -211,7 +211,7 @@ type Config struct {
 
 	// ImageProxyDeny are addresses the image proxy must never fetch from on
 	// top of every private and special range it always refuses — in practice
-	// the host's own public addresses (MOOV_IMGPROXY_DENY, CONT-8).
+	// the host's own public addresses (MUU_IMGPROXY_DENY, CONT-8).
 	ImageProxyDeny []netip.Prefix
 }
 
@@ -233,7 +233,7 @@ type AccountsAPIConfig struct {
 }
 
 // SieveCapability carries the live server facts the RFC 9661 §1.2.1 account
-// capability advertises. cmd/moovd fills it from sieve.Probe at startup.
+// capability advertises. cmd/muud fills it from sieve.Probe at startup.
 type SieveCapability struct {
 	// Extensions is the server's SIEVE list, verbatim (case-sensitive per
 	// §1.2.1).
@@ -353,11 +353,11 @@ func New(cfg Config, auth *Authenticator) (*Server, error) {
 	}
 
 	// A configured-but-unusable branding directory is a warning, never a
-	// startup failure: the fallback is Moov's own brand, so the login page
+	// startup failure: the fallback is Muu's own brand, so the login page
 	// still renders. Failing to boot the mail server over a missing logo
 	// directory would be the wrong trade by a wide margin.
 	if err := brandingDirIsUsable(cfg.BrandingDir); err != nil {
-		cfg.Logger.Warn("jmaphttp: branding directory is unusable; serving Moov defaults",
+		cfg.Logger.Warn("jmaphttp: branding directory is unusable; serving Muu defaults",
 			"dir", cfg.BrandingDir, "error", err)
 	}
 

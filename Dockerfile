@@ -1,9 +1,9 @@
-# Moov Mail — moovd container image (ghcr.io/gruponu/moov: moovd + moovctl).
+# Muu — muud container image (ghcr.io/gruponu/muu: muud + muuctl).
 #
 # Multi-stage, and deliberately built from the VENDORED tree: `go build -mod=vendor`
 # needs no network at all, so the binaries cannot be changed by an upstream
 # module disappearing or being retagged. It is also the only honest way to ship
-# go-imap/v2, which is pinned by commit and carries Moov's own patch set
+# go-imap/v2, which is pinned by commit and carries Muu's own patch set
 # (patches/README.md) — a proxy fetch would silently drop those patches. CI
 # proves vendor/ is exactly what go.sum plus the patch set produce (ci.yml,
 # job `vendor`).
@@ -18,7 +18,7 @@
 # provenance attestation (.github/workflows/release.yml), not on rebuilding it.
 #
 # The runtime is distroless/static: no shell, no package manager, no libc to
-# patch. moovd is a static Go binary, so nothing else is needed, and an attacker
+# patch. muud is a static Go binary, so nothing else is needed, and an attacker
 # who reaches code execution finds no tools to pivot with.
 #
 # Multi-arch (linux/amd64, linux/arm64): the build stage runs on the BUILDER's
@@ -62,13 +62,13 @@ ARG TARGETARCH
 # (Go panics carry their own line tables).
 ENV CGO_ENABLED=0 GOFLAGS=-mod=vendor
 RUN export GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" \
- && for cmd in moovd moovctl; do \
+ && for cmd in muud muuctl; do \
       go build \
         -trimpath \
         -ldflags "-w -s \
-          -X github.com/GrupoNU/moov/internal/version.Version=${VERSION} \
-          -X github.com/GrupoNU/moov/internal/version.Commit=${COMMIT} \
-          -X github.com/GrupoNU/moov/internal/version.Date=${BUILD_DATE}" \
+          -X github.com/GrupoNU/muu/internal/version.Version=${VERSION} \
+          -X github.com/GrupoNU/muu/internal/version.Commit=${COMMIT} \
+          -X github.com/GrupoNU/muu/internal/version.Date=${BUILD_DATE}" \
         -o "/out/${cmd}" "./cmd/${cmd}" || exit 1; \
     done
 
@@ -79,7 +79,7 @@ RUN export GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" \
 # linked module ships no license file.
 RUN go build -o /tmp/thirdpartylicenses ./tools/thirdpartylicenses \
  && GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" \
-      /tmp/thirdpartylicenses -out /out/doc/third_party/go ./cmd/moovd ./cmd/moovctl \
+      /tmp/thirdpartylicenses -out /out/doc/third_party/go ./cmd/muud ./cmd/muuctl \
  && cp LICENSE NOTICE /out/doc/
 
 # An empty directory for the runtime stage to copy in as the blob root and the
@@ -91,7 +91,7 @@ RUN mkdir -p /blobroot
 # Runtime stage
 # ---------------------------------------------------------------------------
 # distroless/static-debian12:nonroot, the multi-arch index digest: CA
-# certificates (moovd speaks TLS to Dovecot and to the Mailcow API),
+# certificates (muud speaks TLS to Dovecot and to the Mailcow API),
 # /etc/passwd with a nonroot user, tzdata, and nothing else.
 FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
 
@@ -101,8 +101,8 @@ ARG BUILD_DATE=unknown
 
 # OCI annotations, so `docker inspect` answers "what is this" without the
 # registry. The release workflow sets the same keys from docker/metadata-action.
-LABEL org.opencontainers.image.title="moov" \
-      org.opencontainers.image.description="Moov Mail: moovd (sync engine and JMAP server) and moovctl" \
+LABEL org.opencontainers.image.title="muu" \
+      org.opencontainers.image.description="Muu: muud (sync engine and JMAP server) and muuctl" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${COMMIT}" \
@@ -119,27 +119,27 @@ LABEL org.opencontainers.image.title="moov" \
 #
 # distroless has no shell and no mkdir, so this uses COPY --chown from a stage
 # that does have them: build (debian) prepares the empty directory.
-COPY --from=build --chown=nonroot:nonroot /blobroot /var/lib/moov/blobs
+COPY --from=build --chown=nonroot:nonroot /blobroot /var/lib/muu/blobs
 
 # Declared so a deployment that forgets to mount a volume gets an anonymous one
 # rather than writing blobs into the container's writable layer, where they would
 # vanish on the next `docker compose up -d --force-recreate`.
-VOLUME ["/var/lib/moov/blobs"]
+VOLUME ["/var/lib/muu/blobs"]
 
-# The per-domain branding directory (MOOV_BRANDING_DIR), owned by nonroot for
+# The per-domain branding directory (MUU_BRANDING_DIR), owned by nonroot for
 # the same reason as the blob root: a named volume mounted here inherits this
-# owner, and the brand panel and `moovctl branding set` write into it. A
+# owner, and the brand panel and `muuctl branding set` write into it. A
 # root-owned volume fails those writes with "permission denied".
-COPY --from=build --chown=nonroot:nonroot /blobroot /etc/moov/branding
+COPY --from=build --chown=nonroot:nonroot /blobroot /etc/muu/branding
 
 # License, NOTICE and the third-party notices (root-owned, read-only to the
 # daemon: nothing at runtime needs to write them).
-COPY --from=build /out/doc /usr/share/doc/moov
+COPY --from=build /out/doc /usr/share/doc/muu
 
-COPY --from=build /out/moovd /usr/local/bin/moovd
-COPY --from=build /out/moovctl /usr/local/bin/moovctl
+COPY --from=build /out/muud /usr/local/bin/muud
+COPY --from=build /out/muuctl /usr/local/bin/muuctl
 
-# nonroot (uid 65532) comes from the base image. moovd binds 8620 and 8080 —
+# nonroot (uid 65532) comes from the base image. muud binds 8620 and 8080 —
 # both above 1024, so no capability is needed to drop.
 USER nonroot:nonroot
 
@@ -149,4 +149,4 @@ USER nonroot:nonroot
 #   8080  operational HTTP: /healthz, /metrics
 EXPOSE 8620 8080
 
-ENTRYPOINT ["/usr/local/bin/moovd"]
+ENTRYPOINT ["/usr/local/bin/muud"]

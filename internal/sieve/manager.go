@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// The manager: the takeover-safe orchestration of the ONE Moov-managed
+// The manager: the takeover-safe orchestration of the ONE Muu-managed
 // script against a connected Client. Every rule the epic's invariants state
 // is enforced here, in one place:
 //
@@ -24,11 +24,11 @@ import (
 //   - Our own script, hand-edited: the drifted bytes are backed up before
 //     the regeneration overwrites them.
 
-// ManagedScriptName is the name of the Moov-managed script.
-const ManagedScriptName = "moov"
+// ManagedScriptName is the name of the Muu-managed script.
+const ManagedScriptName = "muu"
 
 // BackupPrefix prefixes the safety copies made before any takeover.
-const BackupPrefix = "moov-backup-"
+const BackupPrefix = "muu-backup-"
 
 // ManagedState is what Read learned about the account's script storage.
 type ManagedState struct {
@@ -40,7 +40,7 @@ type ManagedState struct {
 	Exists bool
 
 	// Drifted reports that the stored managed script was edited outside
-	// Moov (parse.go's byte comparison).
+	// Muu (parse.go's byte comparison).
 	Drifted bool
 
 	// ActiveScript is the name of the currently active script, "" when none.
@@ -119,15 +119,15 @@ func (m *Manager) Read(ctx context.Context, env GenerateEnv) (*ManagedState, err
 // The preservation ladder, in order:
 //
 //  1. The stored managed script drifted (hand-edited or overwritten): its
-//     exact bytes are backed up as "moov-backup-moov" before regeneration.
-//     If it carries no Moov metadata at all, it is ALSO imported into the
+//     exact bytes are backed up as "muu-backup-muu" before regeneration.
+//     If it carries no Muu metadata at all, it is ALSO imported into the
 //     external section — those are someone's rules, and they keep running.
 //  2. A DIFFERENT script is active: imported verbatim into the external
 //     section (requires lifted and merged), backed up as
-//     "moov-backup-<name>", and left stored untouched. Only after both does
+//     "muu-backup-<name>", and left stored untouched. Only after both does
 //     SETACTIVE move to ours. The original remains as an inactive script
 //     the user can reactivate at any time — reactivating it simply parks
-//     Moov's filtering again (Read reports OursActive false).
+//     Muu's filtering again (Read reports OursActive false).
 func (m *Manager) Push(ctx context.Context, model *Script, env GenerateEnv) (warnings string, err error) {
 	env = env.withDefaults()
 	caps := m.c.Capabilities()

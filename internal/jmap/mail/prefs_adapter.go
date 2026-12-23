@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The store-backed PrefsStore: the only file in the preference surface that

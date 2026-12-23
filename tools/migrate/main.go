@@ -1,6 +1,6 @@
-// Command migrate applies Moov's database migrations from the command line.
+// Command migrate applies Muu's database migrations from the command line.
 //
-// moovd applies migrations itself on start, so this tool is not part of the
+// muud applies migrations itself on start, so this tool is not part of the
 // deployment path. It exists for development and for operators: applying
 // migrations to a fresh dev database, inspecting the current version, and
 // rolling one back deliberately.
@@ -11,8 +11,8 @@
 //	migrate [-db DSN] down      roll back exactly one migration
 //	migrate [-db DSN] version   print the applied version
 //
-// The DSN comes from -db, or from MOOV_DATABASE_URL, or from
-// MOOV_TEST_DATABASE_URL, in that order.
+// The DSN comes from -db, or from MUU_DATABASE_URL, or from
+// MUU_TEST_DATABASE_URL, in that order.
 package main
 
 import (
@@ -25,11 +25,11 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib" // database/sql driver "pgx"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 func main() {
-	dsn := flag.String("db", "", "PostgreSQL connection string (default: $MOOV_DATABASE_URL)")
+	dsn := flag.String("db", "", "PostgreSQL connection string (default: $MUU_DATABASE_URL)")
 	timeout := flag.Duration("timeout", 2*time.Minute, "overall timeout")
 	flag.Parse()
 
@@ -41,7 +41,7 @@ func main() {
 
 func run(dsn, command string, timeout time.Duration) error {
 	if dsn == "" {
-		for _, env := range []string{"MOOV_DATABASE_URL", "MOOV_TEST_DATABASE_URL"} {
+		for _, env := range []string{"MUU_DATABASE_URL", "MUU_TEST_DATABASE_URL"} {
 			if v := os.Getenv(env); v != "" {
 				dsn = v
 				break
@@ -49,7 +49,7 @@ func run(dsn, command string, timeout time.Duration) error {
 		}
 	}
 	if dsn == "" {
-		return fmt.Errorf("no database configured: pass -db or set MOOV_DATABASE_URL")
+		return fmt.Errorf("no database configured: pass -db or set MUU_DATABASE_URL")
 	}
 	if command == "" {
 		command = "up"

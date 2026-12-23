@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Search correctness, one planted needle per shape.
@@ -107,7 +107,7 @@ func seedSearchCorpus(t *testing.T, s *store.Store) searchCorpus {
 
 	// Keyword/label membership (A6).
 	add(inbox, 6, "Etiquetado zanzibarita", "etiqueta@example.test",
-		"mensaje con etiqueta y zanzibarita", store.FlagSeen, []string{"$MoovL3"}, 6*time.Hour)
+		"mensaje con etiqueta y zanzibarita", store.FlagSeen, []string{"$MuuL3"}, 6*time.Hour)
 
 	// Shape #5 — prefix: a longer word sharing a stem-like prefix.
 	add(archive, 7, "Area de "+needlePrefix, "admin@example.test",
@@ -338,7 +338,7 @@ func TestSearchFilters(t *testing.T) {
 
 	t.Run("keyword", func(t *testing.T) {
 		got, err := s.Search(ctx, store.SearchQuery{
-			AccountID: c.Account.ID, Text: needleRare, Keyword: "$MoovL3",
+			AccountID: c.Account.ID, Text: needleRare, Keyword: "$MuuL3",
 		})
 		if err != nil {
 			t.Fatalf("Search: %v", err)

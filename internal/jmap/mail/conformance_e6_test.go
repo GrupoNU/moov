@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // RFC conformance for L3 epic E6, cited clause by clause and driven through
@@ -42,7 +42,7 @@ type fakeSieve struct {
 	scripts  []SieveScriptInfo
 	contents map[int64][]byte
 	nextID   int64
-	managed  int64 // ledger id of the "moov" script, 0 = none
+	managed  int64 // ledger id of the "muu" script, 0 = none
 
 	vacation VacationValue
 	vacState int
@@ -383,7 +383,7 @@ func (f *e6Fixture) uploadScript(id string, content string) string {
 func TestConformanceSieveScriptGetNullIDs(t *testing.T) {
 	f := newE6Fixture()
 	f.sieve.scripts = []SieveScriptInfo{
-		{ID: 1, Name: "moov", Active: true, BlobID: "sha-1", Size: 10},
+		{ID: 1, Name: "muu", Active: true, BlobID: "sha-1", Size: 10},
 		{ID: 2, Name: "old", BlobID: "sha-2", Size: 20},
 	}
 	out := f.e6Call(t, "SieveScript/get", fmt.Sprintf(`{"accountId":%q,"ids":null}`, testAccountJMAPID()))
@@ -482,7 +482,7 @@ func TestConformanceSieveScriptInvalidSieve(t *testing.T) {
 // 'forbidden' SetError."
 func TestConformanceManagedScriptProtectedPerSection4(t *testing.T) {
 	f := newE6Fixture()
-	f.sieve.scripts = []SieveScriptInfo{{ID: 1, Name: "moov", Active: false}}
+	f.sieve.scripts = []SieveScriptInfo{{ID: 1, Name: "muu", Active: false}}
 	f.sieve.managed = 1
 	blob := f.uploadScript("b1", "keep;\r\n")
 	wire := EncodeSieveScriptID(1)

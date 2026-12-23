@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/branding"
+	"github.com/GrupoNU/muu/internal/branding"
 )
 
 // Tests for the public branding endpoint (W-A1). The security-relevant claims
@@ -371,7 +371,7 @@ func TestBrandingResolvesByHost(t *testing.T) {
 	}
 
 	// Another host on the same server falls back — and is INDISTINGUISHABLE
-	// from a host branded to look like Moov, which is the non-enumeration
+	// from a host branded to look like Muu, which is the non-enumeration
 	// property W-A1 asks for.
 	other := decodeBranding(t, getBranding(t, srv, PathBranding, "mail.other.test", nil))
 	if other.Name != DefaultBranding().Name || !other.Default {
@@ -452,7 +452,7 @@ func TestBrandingHostTraversalCannotEscape(t *testing.T) {
 // --- malformed configuration ------------------------------------------------
 
 // TestBrandingMalformedFallsBack covers the rule that a login screen must
-// always render: every kind of broken configuration degrades to Moov's brand.
+// always render: every kind of broken configuration degrades to Muu's brand.
 func TestBrandingMalformedFallsBack(t *testing.T) {
 	root := t.TempDir()
 	hostDir := filepath.Join(root, "broken.test")
@@ -499,7 +499,7 @@ func TestBrandingPartialConfigKeepsDefaults(t *testing.T) {
 	}
 }
 
-// TestBrandingInvalidColorFallsBack: a typo'd color uses Moov's rather than
+// TestBrandingInvalidColorFallsBack: a typo'd color uses Muu's rather than
 // emitting an unparseable custom property.
 func TestBrandingInvalidColorFallsBack(t *testing.T) {
 	root := t.TempDir()
@@ -817,7 +817,7 @@ func TestBrandingAssetUnknownHost(t *testing.T) {
 // --- caching behavior of the store ----------------------------------------
 
 // TestBrandingStoreCachesAndExpires pins the TTL behavior: a change is picked
-// up without a restart (the operational promise `moovctl branding set` prints),
+// up without a restart (the operational promise `muuctl branding set` prints),
 // but not at the cost of a filesystem read per request.
 func TestBrandingStoreCachesAndExpires(t *testing.T) {
 	root := t.TempDir()
@@ -983,7 +983,7 @@ func TestBrandingLegalURLSchemes(t *testing.T) {
 }
 
 // TestBrandingLegalURLsAbsentByDefault: an operator who configured neither gets
-// neither in the document, so the client renders no dead links. Moov's own
+// neither in the document, so the client renders no dead links. Muu's own
 // source and license links are NOT in the branding document at all — they are
 // an AGPL-3.0 obligation the client carries unconditionally.
 func TestBrandingLegalURLsAbsentByDefault(t *testing.T) {
@@ -1005,7 +1005,7 @@ func TestBrandingLegalURLsAbsentByDefault(t *testing.T) {
 
 // TestBrandingSplashFollowsPrimaryWhenUnset: a brand that configures a primary
 // and leaves the gradient alone gets a gradient DERIVED from that primary, not
-// Moov's violet.
+// Muu's violet.
 //
 // This is the bug an operator found on the first real use of the brand panel:
 // they set a pale cyan primary, had no opinion about the two splash stops, and
@@ -1030,7 +1030,7 @@ func TestBrandingSplashFollowsPrimaryWhenUnset(t *testing.T) {
 	}
 	def := DefaultBranding()
 	if doc.Colors.SplashFrom == def.Colors.SplashFrom || doc.Colors.SplashTo == def.Colors.SplashTo {
-		t.Error("the gradient is still Moov's violet; the derivation did not run")
+		t.Error("the gradient is still Muu's violet; the derivation did not run")
 	}
 }
 
@@ -1056,9 +1056,9 @@ func TestBrandingSplashOverrideWinsPerStop(t *testing.T) {
 	}
 }
 
-// TestBrandingSplashKeepsMoovWithoutPrimary: with no primary configured there
-// is nothing to derive from, so Moov's own gradient is still the answer.
-func TestBrandingSplashKeepsMoovWithoutPrimary(t *testing.T) {
+// TestBrandingSplashKeepsMuuWithoutPrimary: with no primary configured there
+// is nothing to derive from, so Muu's own gradient is still the answer.
+func TestBrandingSplashKeepsMuuWithoutPrimary(t *testing.T) {
 	root := t.TempDir()
 	writeBrand(t, root, "noprimary.test", map[string]any{"name": "No Primary"}, nil)
 
@@ -1067,14 +1067,14 @@ func TestBrandingSplashKeepsMoovWithoutPrimary(t *testing.T) {
 
 	def := DefaultBranding()
 	if doc.Colors.SplashFrom != def.Colors.SplashFrom || doc.Colors.SplashTo != def.Colors.SplashTo {
-		t.Errorf("gradient = %q -> %q, want Moov's %q -> %q",
+		t.Errorf("gradient = %q -> %q, want Muu's %q -> %q",
 			doc.Colors.SplashFrom, doc.Colors.SplashTo,
 			def.Colors.SplashFrom, def.Colors.SplashTo)
 	}
 }
 
 // TestBrandingSplashIgnoresInvalidPrimary: a primary that is not a color
-// derives nothing — the document falls back to Moov's for BOTH the primary and
+// derives nothing — the document falls back to Muu's for BOTH the primary and
 // the gradient rather than deriving a gradient from a value it rejected.
 func TestBrandingSplashIgnoresInvalidPrimary(t *testing.T) {
 	root := t.TempDir()
@@ -1088,7 +1088,7 @@ func TestBrandingSplashIgnoresInvalidPrimary(t *testing.T) {
 
 	def := DefaultBranding()
 	if doc.Colors.SplashFrom != def.Colors.SplashFrom || doc.Colors.SplashTo != def.Colors.SplashTo {
-		t.Errorf("gradient = %q -> %q, want Moov's",
+		t.Errorf("gradient = %q -> %q, want Muu's",
 			doc.Colors.SplashFrom, doc.Colors.SplashTo)
 	}
 }
@@ -1108,7 +1108,7 @@ func TestBrandingSplashTextDefaultsToTrue(t *testing.T) {
 		t.Error("splashText = false for a brand that never mentioned it")
 	}
 	if !DefaultBranding().SplashText {
-		t.Error("Moov's own brand must draw its panel text")
+		t.Error("Muu's own brand must draw its panel text")
 	}
 }
 
@@ -1143,7 +1143,7 @@ func TestBrandingSplashTextIsAlwaysEmitted(t *testing.T) {
 }
 
 // TestBrandingSplashTextIsBrandState: a document holding only this field IS a
-// configured brand, so it must not be flagged as Moov's default.
+// configured brand, so it must not be flagged as Muu's default.
 //
 // HasBrand is what decides that, and the failure it guards is subtle: an
 // operator who turns the panel text off and configures nothing else would
@@ -1156,6 +1156,6 @@ func TestBrandingSplashTextIsBrandState(t *testing.T) {
 	srv := brandingServer(t, root)
 	doc := decodeBranding(t, getBranding(t, srv, PathBranding, "only.test", nil))
 	if doc.Default {
-		t.Error("a host that configured splashText is not on Moov's default brand")
+		t.Error("a host that configured splashText is not on Muu's default brand")
 	}
 }

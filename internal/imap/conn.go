@@ -139,7 +139,7 @@ func (cl *client) Connect(ctx context.Context, cfg Config) error {
 		return fmt.Errorf("imap: ENABLE QRESYNC (is the go-imap patch set applied? see patches/README.md): %w", err)
 	}
 
-	// Identify Moov in Dovecot's logs. Best-effort: a server that dislikes ID
+	// Identify Muu in Dovecot's logs. Best-effort: a server that dislikes ID
 	// is no reason to fail the connection.
 	if caps.Has("id") {
 		if _, err := gc.ID(&goimap.IDData{Name: cfg.ClientName}).Wait(); err != nil {

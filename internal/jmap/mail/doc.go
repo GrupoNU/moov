@@ -1,5 +1,5 @@
 // Package mail implements the JMAP Mail data types of RFC 8621 — Mailbox,
-// Thread and Email, and since W3 EmailSubmission and Identity — over Moov's
+// Thread and Email, and since W3 EmailSubmission and Identity — over Muu's
 // store, blob, parser and submit packages.
 //
 // # Why this package exists separately from internal/jmap

@@ -11,13 +11,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // A database of the test's own, for the few tests whose subject is the state of
 // the whole database rather than the rows of one account.
 //
-// Every other store test shares MOOV_TEST_DATABASE_URL and scopes itself to an
+// Every other store test shares MUU_TEST_DATABASE_URL and scopes itself to an
 // account it creates and deletes. That is the right discipline for behavior,
 // and the wrong one for two kinds of test:
 //
@@ -58,7 +58,7 @@ func freshDatabase(t *testing.T) string {
 			"(CI and `make db-up` run as a superuser)", testDBEnv)
 	}
 
-	name := fmt.Sprintf("moovtest_%d_%d", time.Now().UnixNano(), freshDBCounter.Add(1))
+	name := fmt.Sprintf("muutest_%d_%d", time.Now().UnixNano(), freshDBCounter.Add(1))
 	if _, err := admin.ExecContext(ctx, "CREATE DATABASE "+name); err != nil {
 		t.Fatalf("CREATE DATABASE %s: %v", name, err)
 	}

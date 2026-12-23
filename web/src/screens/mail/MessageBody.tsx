@@ -51,7 +51,7 @@ export interface MessageBodyProps {
    * E5 / D-4: load remote images WITHOUT asking, for every message.
    *
    * This is the `imagesPolicy: "always"` pole, and the reason it is
-   * defensible is the proxy: every remote image is fetched through Moov's
+   * defensible is the proxy: every remote image is fetched through Muu's
    * HMAC-signed, anti-SSRF proxy, so the sender's server sees our host and
    * learns nothing about the reader — no IP, no user agent, no read receipt
    * (canon §4.1.1, which is exactly the condition Gmail states for its own

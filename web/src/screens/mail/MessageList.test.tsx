@@ -301,7 +301,7 @@ describe("the star", () => {
 /**
  * B-09 (canon 07 §3): the conversation's size, beside the sender.
  *
- * Gmail writes "Google 2" and Moov's rows wrote "Google", losing the one signal
+ * Gmail writes "Google 2" and Muu's rows wrote "Google", losing the one signal
  * that says a row is a conversation rather than a message. The mechanism was
  * already here — `groupByThread` computes the size and distinguishes an exact
  * count from a windowed one — so what this pins is that the number REACHES the

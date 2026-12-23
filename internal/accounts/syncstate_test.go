@@ -3,7 +3,7 @@ package accounts
 import (
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // TestBrokenCredentialStatesAreSyncErrors: the credential diagnosis (L2

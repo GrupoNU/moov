@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
-	"github.com/GrupoNU/moov/internal/jmap/mail"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // RFC conformance for L3 epic E4, cited clause by clause, driven through the
@@ -22,7 +22,7 @@ import (
 // prove the STORE agrees with it — Thread/changes reads real thread rows, and
 // the merge tombstone it reports is one the real threading code wrote.
 //
-// Requires MOOV_TEST_DATABASE_URL; skips cleanly without it.
+// Requires MUU_TEST_DATABASE_URL; skips cleanly without it.
 
 // e4Call dispatches one method through the engine with the triage capability
 // available, so the vendor gate is exercised rather than bypassed.
@@ -222,7 +222,7 @@ func TestConformanceThreadChangesRefusesAnUnknownCursor(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// Snooze and Mute — Moov's vendor objects, over RFC 8620 §5.1/§5.3
+// Snooze and Mute — Muu's vendor objects, over RFC 8620 §5.1/§5.3
 // ---------------------------------------------------------------------------
 
 // triageEngine mounts the triage methods over the real store-backed adapter.
@@ -312,7 +312,7 @@ func TestConformanceMuteSetOverTheRealStore(t *testing.T) {
 	call := func(args string) map[string]any {
 		t.Helper()
 		body := fmt.Sprintf(
-			`{"using":["urn:ietf:params:jmap:core","https://moov.email/ns/triage"],`+
+			`{"using":["urn:ietf:params:jmap:core","https://github.com/GrupoNU/muu/ns/triage"],`+
 				`"methodCalls":[["Mute/set",%s,"c1"]]}`, args)
 		resp, rerr := engine.Process(f.callerCtx(), []byte(body), "session-1")
 		if rerr != nil {
@@ -410,7 +410,7 @@ func TestConformanceMuteGetAnswersIsMuted(t *testing.T) {
 
 	engine := triageEngine(t, f, storeTriage{f})
 	body := fmt.Sprintf(
-		`{"using":["urn:ietf:params:jmap:core","https://moov.email/ns/triage"],`+
+		`{"using":["urn:ietf:params:jmap:core","https://github.com/GrupoNU/muu/ns/triage"],`+
 			`"methodCalls":[["Mute/get",{"accountId":%q,"ids":[%q,%q]},"c1"]]}`,
 		f.accountID(), mail.EncodeThreadID(msgA.ThreadID), mail.EncodeThreadID(msgB.ThreadID))
 	resp, rerr := engine.Process(f.callerCtx(), []byte(body), "session-1")

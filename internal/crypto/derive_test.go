@@ -9,11 +9,11 @@ import (
 func TestDeriveIsDeterministicPerKeyAndLabel(t *testing.T) {
 	kr := testRing(t, testKey(t, 1, 0xA1))
 
-	a, err := kr.Derive("moov/exports/v1")
+	a, err := kr.Derive("muu/exports/v1")
 	if err != nil {
 		t.Fatalf("Derive: %v", err)
 	}
-	b, err := kr.Derive("moov/exports/v1")
+	b, err := kr.Derive("muu/exports/v1")
 	if err != nil {
 		t.Fatalf("Derive: %v", err)
 	}
@@ -25,7 +25,7 @@ func TestDeriveIsDeterministicPerKeyAndLabel(t *testing.T) {
 	}
 
 	// A different label is an independent secret.
-	c, err := kr.Derive("moov/other/v1")
+	c, err := kr.Derive("muu/other/v1")
 	if err != nil {
 		t.Fatalf("Derive: %v", err)
 	}
@@ -36,7 +36,7 @@ func TestDeriveIsDeterministicPerKeyAndLabel(t *testing.T) {
 	// A different primary key is an independent secret: rotation invalidates
 	// what the old key signed, by design.
 	other := testRing(t, testKey(t, 2, 0xB2), testKey(t, 1, 0xA1))
-	d, err := other.Derive("moov/exports/v1")
+	d, err := other.Derive("muu/exports/v1")
 	if err != nil {
 		t.Fatalf("Derive: %v", err)
 	}
@@ -47,7 +47,7 @@ func TestDeriveIsDeterministicPerKeyAndLabel(t *testing.T) {
 	// A ring whose primary is the SAME key derives the same value regardless
 	// of which other keys it carries — the secondary keys do not participate.
 	same := testRing(t, testKey(t, 1, 0xA1), testKey(t, 2, 0xB2))
-	e, err := same.Derive("moov/exports/v1")
+	e, err := same.Derive("muu/exports/v1")
 	if err != nil {
 		t.Fatalf("Derive: %v", err)
 	}

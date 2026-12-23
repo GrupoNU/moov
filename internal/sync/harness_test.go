@@ -13,8 +13,8 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib" // database/sql driver for the migrator
 
-	"github.com/GrupoNU/moov/internal/blob"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/blob"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The store-integration harness.
@@ -24,10 +24,10 @@ import (
 // what makes a duplicate impossible, and a transaction boundary is what makes a
 // checkpoint honest. A mocked store would test the mock.
 //
-// MOOV_TEST_DATABASE_URL is the same variable internal/store uses, so one
+// MUU_TEST_DATABASE_URL is the same variable internal/store uses, so one
 // `make db-up` serves both suites and CI's PG service container needs no
 // additional configuration.
-const testDBEnv = "MOOV_TEST_DATABASE_URL"
+const testDBEnv = "MUU_TEST_DATABASE_URL"
 
 // testEnv is everything one test needs: a migrated store, a blob store on a
 // temp dir, and an account of its own.

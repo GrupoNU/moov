@@ -14,7 +14,7 @@ import (
 // key minted by a sequence. It is stable while the store lives and it is
 // GONE the moment the store is rebuilt, because a rebuild re-inserts every
 // message and the sequence hands out different numbers. ADR-001 makes that
-// rebuild an ordinary operation ("Dovecot es la fuente de verdad; Moov es
+// rebuild an ordinary operation ("Dovecot es la fuente de verdad; Muu es
 // cache reconstruible"), so anything keyed on thread_id is state a rebuild
 // silently destroys.
 //

@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/GrupoNU/moov/internal/accounts"
+	"github.com/GrupoNU/muu/internal/accounts"
 )
 
 // Every route the JMAP server exposes, in one place (L2 §2.4). Spike S1 H7's

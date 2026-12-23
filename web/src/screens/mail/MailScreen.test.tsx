@@ -55,7 +55,7 @@ const SESSION = {
   },
   accounts: {
     [ACCOUNT]: {
-      name: "moov-test@example.test",
+      name: "muu-test@example.test",
       isPersonal: true,
       isReadOnly: false,
       // Required by RFC 8620 §2 and always sent by our server. A first draft of
@@ -69,7 +69,7 @@ const SESSION = {
     "urn:ietf:params:jmap:mail": ACCOUNT,
     "urn:ietf:params:jmap:submission": ACCOUNT,
   },
-  username: "moov-test@example.test",
+  username: "muu-test@example.test",
   apiUrl: "http://localhost/jmap/api",
   downloadUrl: "http://localhost/jmap/download/{accountId}/{blobId}/{name}",
   uploadUrl: "http://localhost/jmap/upload/{accountId}",
@@ -100,7 +100,7 @@ const EMAILS = [
     subject: "The first message",
     preview: "Preview of the first",
     from: [{ name: "Ana", email: "ana@example.test" }],
-    to: [{ name: null, email: "moov-test@example.test" }],
+    to: [{ name: null, email: "muu-test@example.test" }],
     receivedAt: "2026-08-30T10:00:00Z",
     size: 1024,
     hasAttachment: false,
@@ -113,7 +113,7 @@ const EMAILS = [
     subject: "The second message",
     preview: "Preview of the second",
     from: [{ name: "Beatriz", email: "bea@example.test" }],
-    to: [{ name: null, email: "moov-test@example.test" }],
+    to: [{ name: null, email: "muu-test@example.test" }],
     receivedAt: "2026-08-30T09:00:00Z",
     size: 2048,
     hasAttachment: false,
@@ -146,7 +146,7 @@ const E2_NEWER = {
   subject: "The second message",
   preview: "Preview of the newer reply",
   from: [{ name: "Beatriz", email: "bea@example.test" }],
-  to: [{ name: null, email: "moov-test@example.test" }],
+  to: [{ name: null, email: "muu-test@example.test" }],
   receivedAt: "2026-08-30T11:00:00Z",
   size: 512,
   hasAttachment: false,
@@ -361,8 +361,8 @@ describe("MailScreen — the shell's canary", () => {
     // client from. Both read the same storage, which is what makes one write
     // here enough.
     window.sessionStorage.setItem(
-      "moov.session.v1",
-      JSON.stringify({ username: "moov-test@example.test", password: "secret" }),
+      "muu.session.v1",
+      JSON.stringify({ username: "muu-test@example.test", password: "secret" }),
     );
     vi.stubGlobal("fetch", vi.fn(fakeFetch));
     vi.stubGlobal("EventSource", StubEventSource);
@@ -915,8 +915,8 @@ describe("E-14 — a results list says what it is", () => {
 describe("A-11 — Pospuestos vacío keeps the toolbar", () => {
   beforeEach(() => {
     window.sessionStorage.setItem(
-      "moov.session.v1",
-      JSON.stringify({ username: "moov-test@example.test", password: "secret" }),
+      "muu.session.v1",
+      JSON.stringify({ username: "muu-test@example.test", password: "secret" }),
     );
     vi.stubGlobal("fetch", vi.fn(fakeFetch));
     vi.stubGlobal("EventSource", StubEventSource);

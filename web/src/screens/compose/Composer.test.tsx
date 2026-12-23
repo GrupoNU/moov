@@ -20,8 +20,8 @@ import { newDraft } from "./composerState";
 
 const identity: Identity = {
   id: "primary",
-  name: "Moov Test",
-  email: "moov-test@example.test",
+  name: "Muu Test",
+  email: "muu-test@example.test",
   replyTo: null,
   bcc: null,
   textSignature: "",
@@ -329,7 +329,7 @@ describe("the signature", () => {
     const user = userEvent.setup();
     const { client, requests } = harness([sendResponse(0)]);
     renderComposer(client, {
-      identity: { ...identity, textSignature: "Moov Test\\nGrupo NU" },
+      identity: { ...identity, textSignature: "Muu Test\\nGrupo NU" },
     });
 
     await user.type(screen.getByLabelText("To"), "someone@example.com{Enter}");

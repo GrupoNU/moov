@@ -1,4 +1,4 @@
-module github.com/GrupoNU/moov/spikes/s3-fts/bench
+module github.com/GrupoNU/muu/spikes/s3-fts/bench
 
 go 1.24
 

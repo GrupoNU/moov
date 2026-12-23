@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // Email/set create — RFC 8621 §4.6 over the assembler in mime.go. The product
@@ -206,10 +206,10 @@ var modeledHeaders = map[string]bool{
 // REFUSES to put on outgoing mail, from any client (GC-6; canon §4.1.2).
 //
 // Gmail's posture, adopted whole: consumer Gmail refuses MDNs entirely —
-// never answers a request, never makes one. Moov's composer never sets these
+// never answers a request, never makes one. Muu's composer never sets these
 // (pinned in web write.test.ts), and this refusal is the assembly-layer pin
 // that holds for EVERY JMAP client, not just ours: the `header:{Name}`
-// escape hatch would otherwise let any client mint a tracking request Moov's
+// escape hatch would otherwise let any client mint a tracking request Muu's
 // own UI refuses to offer. The refusal is a dedicated `forbidden` SetError
 // rather than a generic invalidProperties, because the client did nothing
 // malformed — the server is declining on policy, and says which.

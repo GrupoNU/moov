@@ -3,7 +3,7 @@ package sync
 import (
 	"context"
 
-	"github.com/GrupoNU/moov/internal/imap"
+	"github.com/GrupoNU/muu/internal/imap"
 )
 
 // connPool hands out the account's IMAP connections one goroutine at a time.

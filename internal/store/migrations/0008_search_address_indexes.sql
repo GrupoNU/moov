@@ -1,4 +1,4 @@
--- Moov Mail — migration 0008: address-substring indexes for the cc and bcc
+-- Muu — migration 0008: address-substring indexes for the cc and bcc
 -- search filters (L3 epic E3).
 --
 -- Source of truth: RFC 8621 §4.4.1 (the `cc` and `bcc` FilterConditions),

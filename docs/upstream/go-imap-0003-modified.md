@@ -218,7 +218,7 @@ Signed-off-by: <name> <email>
 
 ### Suggested addition before submitting
 
-The patch as carried has **no test** — it was written to unblock Moov, whose own
+The patch as carried has **no test** — it was written to unblock Muu, whose own
 coverage lives in `internal/imap`. A maintainer will reasonably want one, and it
 does not need a live server: `imapclient` has a client–server test harness
 (`newClientServerPair`), and the decoding path can be exercised by a server stub
@@ -254,7 +254,7 @@ Checked on 2026-08-18.
 ### Interaction with patch 0001
 
 Patch 0001 (upstream [PR #757](https://github.com/emersion/go-imap/pull/757),
-QRESYNC client support) also touches `imapclient/fetch.go`. In the Moov tree the
+QRESYNC client support) also touches `imapclient/fetch.go`. In the Muu tree the
 patches are applied in order for that reason. **The upstream PR for 0003 should
 be opened against a clean `v2`, independent of #757** — the two changes edit
 different regions of `fetch.go` (0001 adds `FetchOptions.Vanished`, 0003 adds a
@@ -268,12 +268,12 @@ Re-verify with:
 git clone --branch v2 https://github.com/emersion/go-imap.git /tmp/goimap
 cd /tmp/goimap
 git rev-parse HEAD    # expect f68ef419e622a283e0cf8ddab4498b84f9bd038d
-git apply --check /path/to/moov/patches/0003-expose-condstore-modified.patch
+git apply --check /path/to/muu/patches/0003-expose-condstore-modified.patch
 ```
 
 ---
 
-## 6. What Moov keeps regardless of the outcome
+## 6. What Muu keeps regardless of the outcome
 
 `internal/imap/store.go` retains its read-back verification of conditional
 writes. Both paths stay live: `[MODIFIED]` is used when the server sends it, and
@@ -281,6 +281,6 @@ the read-back covers a server that omits the code or a vendored tree that lost
 the patch. `StoreResult.VerifiedByReadBack` reports which one answered, so the
 fallback can be retired later on measurements rather than on assumption.
 
-This matters for the submission in one way: Moov is not blocked on the PR being
+This matters for the submission in one way: Muu is not blocked on the PR being
 accepted, so there is no reason to press the maintainer for a decision or to
 accept a worse API shape to get it merged quickly.

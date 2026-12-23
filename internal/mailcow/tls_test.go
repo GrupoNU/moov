@@ -14,7 +14,7 @@ import (
 
 // INFRA-6 (security audit 2026-12-15). The daemon reaches Mailcow's API at a
 // container address whose certificate names the PUBLIC hostname, so the
-// pilot ran with MOOV_MAILCOW_INSECURE_SKIP_VERIFY=1 — sending the read-write
+// pilot ran with MUU_MAILCOW_INSECURE_SKIP_VERIFY=1 — sending the read-write
 // key to whatever answered on the bridge. These pin the two knobs that make
 // verification possible there: the name to verify (defaulting to the Host
 // header the request is addressed to) and a CA bundle for a private CA.
@@ -100,16 +100,16 @@ func TestLoadConfigReadsTheTLSKnobs(t *testing.T) {
 	t.Setenv(EnvAPIKey, "k")
 	t.Setenv(EnvAPIKeyFile, "")
 	t.Setenv(EnvTLSServerName, "mail.example.com")
-	t.Setenv(EnvCAFile, "/etc/moov/mailcow-ca.pem")
+	t.Setenv(EnvCAFile, "/etc/muu/mailcow-ca.pem")
 	c, err := LoadConfig()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.TLSServerName != "mail.example.com" || c.CAFile != "/etc/moov/mailcow-ca.pem" {
+	if c.TLSServerName != "mail.example.com" || c.CAFile != "/etc/muu/mailcow-ca.pem" {
 		t.Fatalf("TLS knobs not loaded: %s", c)
 	}
 	if s := c.String(); !strings.Contains(s, "tls_server_name=mail.example.com") ||
-		!strings.Contains(s, "ca_file=/etc/moov/mailcow-ca.pem") {
+		!strings.Contains(s, "ca_file=/etc/muu/mailcow-ca.pem") {
 		t.Fatalf("String() does not report the TLS knobs: %s", s)
 	}
 }

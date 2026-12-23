@@ -24,7 +24,7 @@ import (
 // the condition without matching strings.
 var (
 	// ErrUnauthorized is returned for HTTP 401 — a wrong API key, or a key
-	// whose allowlist does not contain the address Moov presented (the S1 H5
+	// whose allowlist does not contain the address Muu presented (the S1 H5
 	// failure mode). Mailcow reports both the same way.
 	ErrUnauthorized = errors.New("mailcow: API rejected the key or the source address")
 
@@ -51,7 +51,7 @@ var (
 // Mailcow's `protocols` array uses.
 type Protocol string
 
-// The protocol scopes. Moov provisions exactly imap+smtp+sieve (ADR §4): IMAP
+// The protocol scopes. Muu provisions exactly imap+smtp+sieve (ADR §4): IMAP
 // to sync, SMTP to send, Sieve for filters. Notably NOT dav_access, eas_access
 // or pop3_access — SOGo keeps CalDAV/CardDAV/ActiveSync, and an app password
 // that cannot do those things is a smaller blast radius if it leaks.
@@ -64,11 +64,11 @@ const (
 	ProtocolEAS   Protocol = "eas_access"
 )
 
-// MoovScopes is the scope set Moov provisions: imap+smtp+sieve, nothing else.
+// MuuScopes is the scope set Muu provisions: imap+smtp+sieve, nothing else.
 //
 // It is a function rather than a package-level slice so a caller cannot mutate
 // the shared value and silently widen every future provisioning call.
-func MoovScopes() []Protocol {
+func MuuScopes() []Protocol {
 	return []Protocol{ProtocolIMAP, ProtocolSMTP, ProtocolSieve}
 }
 
@@ -185,7 +185,7 @@ func newHTTPClient(cfg Config) (*http.Client, error) {
 	}, nil
 }
 
-// Mailbox is the subset of a Mailcow mailbox object Moov needs.
+// Mailbox is the subset of a Mailcow mailbox object Muu needs.
 //
 // Mailcow returns a large object with a nested attributes map of string-typed
 // booleans; only the fields provisioning actually uses are decoded, so an
@@ -296,7 +296,7 @@ func (m Mailbox) DeniedProtocols(scopes []Protocol) []Protocol {
 	return denied
 }
 
-// Domain is the subset of a Mailcow domain object Moov needs: whether it is
+// Domain is the subset of a Mailcow domain object Muu needs: whether it is
 // enabled. A mailbox of an inactive domain cannot authenticate whatever its
 // own switches say (apppass_login checks domain.active).
 type Domain struct {
@@ -333,7 +333,7 @@ func (c *Client) GetDomain(ctx context.Context, domain string) (Domain, error) {
 // Mailcow cannot return the plaintext, which is why provisioning generates it
 // locally and keeps its own encrypted copy. The hash is decoded into an
 // unexported field and exposed only through Matches: nothing outside this
-// package can read it, log it or store it, and the one thing Moov does with it
+// package can read it, log it or store it, and the one thing Muu does with it
 // is answer "is this the app password my stored secret belongs to?".
 type AppPassword struct {
 	ID      int64  `json:"id"`
@@ -378,7 +378,7 @@ func (a *AppPassword) UnmarshalJSON(b []byte) error {
 // IsActive reports whether the app password is switched on.
 func (a AppPassword) IsActive() bool { return a.Active != 0 }
 
-// Protocols returns the Moov-relevant protocols this app password grants.
+// Protocols returns the Muu-relevant protocols this app password grants.
 func (a AppPassword) Protocols() []Protocol {
 	var out []Protocol
 	if a.IMAPAccess != 0 {
@@ -437,7 +437,7 @@ func (c *Client) emptyObject(what string) error {
 // non-empty object with a version string — never `{}` — so a valid key is
 // positively identified rather than inferred from the absence of an error.
 // The accounts API calls it at startup and refuses to enable itself when it
-// fails; moovctl calls it before provisioning for the same reason.
+// fails; muuctl calls it before provisioning for the same reason.
 func (c *Client) ValidateKey(ctx context.Context) error {
 	body, err := c.do(ctx, http.MethodGet, statusVersionPath, nil)
 	if err != nil {
@@ -491,12 +491,12 @@ type CreateAppPasswordRequest struct {
 	// Password is the plaintext app password to register. Required.
 	//
 	// The caller generates it — provisioning does, with crypto/rand — so that
-	// the plaintext exists in Moov's process before it exists anywhere else
+	// the plaintext exists in Muu's process before it exists anywhere else
 	// and can be sealed immediately. Mailcow stores only a bcrypt hash and can
 	// never give it back.
 	Password string
 
-	// Scopes are the protocols to grant. Empty means MoovScopes().
+	// Scopes are the protocols to grant. Empty means MuuScopes().
 	//
 	// It is never sent empty on the wire: Mailcow treats a missing protocols
 	// array as "grant nothing" and creates a credential that authenticates
@@ -537,7 +537,7 @@ func (c *Client) CreateAppPassword(ctx context.Context, req CreateAppPasswordReq
 
 	scopes := req.Scopes
 	if len(scopes) == 0 {
-		scopes = MoovScopes()
+		scopes = MuuScopes()
 	}
 	protocols := make([]string, len(scopes))
 	for i, s := range scopes {
@@ -705,7 +705,7 @@ func (c *Client) do(ctx context.Context, method, path string, payload any) ([]by
 
 	req.Header.Set("X-API-Key", c.cfg.APIKey)
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "moov/provisioning")
+	req.Header.Set("User-Agent", "muu/provisioning")
 	if encoded != nil {
 		// json_api.php only reads the request body as JSON when the
 		// Content-Type says so; without this it falls back to form parsing and

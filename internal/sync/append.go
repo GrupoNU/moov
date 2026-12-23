@@ -8,10 +8,10 @@ import (
 	"io"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/blob"
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/parser"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/blob"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/parser"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The APPEND half of the write executor (W3, L2-jmap-write §3): Email/set
@@ -257,7 +257,7 @@ func (w *WriteExecutor) reflectAppend(ctx context.Context, accountID, mailboxID 
 // question of ADR §4, asked before ever appending a copy and again during
 // crash recovery.
 //
-// It reads Moov's own store (store.MailboxContainsMessageID), which is exact
+// It reads Muu's own store (store.MailboxContainsMessageID), which is exact
 // for every copy this executor put there and for the draft the §7.5
 // onSuccessUpdateEmail moved there (both reflect synchronously), and lags only
 // by the watcher's latency for copies OTHER software delivered — a

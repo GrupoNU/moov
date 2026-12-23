@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // hasKeyword has to consult BOTH places a keyword can live: the flags bitmask
@@ -15,7 +15,7 @@ import (
 func TestHasKeywordConsultsFlagsAndKeywords(t *testing.T) {
 	row := store.SearchResult{
 		Flags:    store.FlagSeen | store.FlagFlagged,
-		Keywords: []string{"$pinned", "$MoovL7"},
+		Keywords: []string{"$pinned", "$MuuL7"},
 	}
 
 	cases := []struct {
@@ -28,8 +28,8 @@ func TestHasKeywordConsultsFlagsAndKeywords(t *testing.T) {
 		{"$answered", false, "a system flag that is NOT set"},
 		{"$draft", false, "a system flag that is NOT set"},
 		{"$pinned", true, "a custom keyword held in the array"},
-		{"$MoovL7", true, "an A6 label, which is a keyword"},
-		{"$moovl7", true, "keywords are case-insensitive (RFC 8621 §4.1.1)"},
+		{"$MuuL7", true, "an A6 label, which is a keyword"},
+		{"$muul7", true, "keywords are case-insensitive (RFC 8621 §4.1.1)"},
 		{"$FLAGGED", true, "case-insensitive for system flags too"},
 		{"$nonexistent", false, "absent from both places"},
 	}
@@ -70,8 +70,8 @@ func TestKeywordsDropFlagsWithNoJMAPEquivalent(t *testing.T) {
 
 func TestKeywordsCustomAndLabels(t *testing.T) {
 	// A6 stores labels as IMAP keywords; their case must survive.
-	got := jmapKeywords(0, []string{"$MoovL7", "Important", "$Seen"})
-	want := []string{"$moovl7", "$seen", "Important"}
+	got := jmapKeywords(0, []string{"$MuuL7", "Important", "$Seen"})
+	want := []string{"$muul7", "$seen", "Important"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("keywords = %v, want %v", got, want)
 	}
@@ -104,8 +104,8 @@ func TestKeywordsAreSortedAndStable(t *testing.T) {
 }
 
 func TestKeywordSetRendersAsJMAPSet(t *testing.T) {
-	set := keywordSet([]string{KeywordSeen, "$moovl7"})
-	if set[KeywordSeen] != true || set["$moovl7"] != true || len(set) != 2 {
+	set := keywordSet([]string{KeywordSeen, "$muul7"})
+	if set[KeywordSeen] != true || set["$muul7"] != true || len(set) != 2 {
 		t.Errorf("set = %#v", set)
 	}
 }

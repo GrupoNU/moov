@@ -1,5 +1,5 @@
 /*
- * Moov's service worker (E9, decision D-1: Moov is an installable PWA).
+ * Muu's service worker (E9, decision D-1: Muu is an installable PWA).
  *
  * # The governing rule: this worker must never be able to show stale mail
  *
@@ -62,7 +62,7 @@
 // response (a mailbox export ZIP) under the shell's key. Bumping retires every
 // v2 cache, and with it anything stored that way.
 const CACHE_VERSION = "v3";
-const CACHE_PREFIX = "moov-";
+const CACHE_PREFIX = "muu-";
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;
 
 /** The offline page, precached at install so it is there when it is needed. */
@@ -81,7 +81,7 @@ const SHELL_URL = "/index.html";
 /*
  * Paths this worker must never see, let alone cache.
  *
- * These are the exact route vocabularies the Caddyfile sends to moovd, plus
+ * These are the exact route vocabularies the Caddyfile sends to muud, plus
  * the two the app builds itself (blob hrefs and the SSE stream). They are
  * matched by PREFIX on the pathname, so `/jmap/eventsource` is covered by
  * `/jmap` and a future sub-route is covered by construction.

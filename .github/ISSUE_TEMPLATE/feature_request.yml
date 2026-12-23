@@ -7,9 +7,9 @@ body:
     attributes:
       value: |
         Before proposing something substantial, it is worth reading
-        [ADR-001](https://github.com/GrupoNU/moov/blob/main/docs/adr/ADR-001-arquitectura.md)
+        [ADR-001](https://github.com/GrupoNU/muu/blob/main/docs/adr/ADR-001-arquitectura.md)
         (the accepted architecture) and the
-        [current phase specification](https://github.com/GrupoNU/moov/blob/main/docs/specs/L2-sync-engine.md).
+        [current phase specification](https://github.com/GrupoNU/muu/blob/main/docs/specs/L2-sync-engine.md).
         Both are currently in Spanish; the English summary of each package's
         contract lives in its `doc.go`.
 
@@ -18,7 +18,7 @@ body:
 
         1. **Mailcow is never modified and its mail store on disk is never
            touched.** Everything goes through IMAP, SMTP, Sieve and the API.
-        2. **Dovecot is the source of truth; Moov's store is a reconstructible
+        2. **Dovecot is the source of truth; Muu's store is a reconstructible
            cache.**
 
   - type: textarea
@@ -83,7 +83,7 @@ body:
       label: Compatibility with the project's invariants
       options:
         - label: This does not require modifying Mailcow or touching its mail store directly
-        - label: This keeps Moov's store reconstructible from Dovecot
+        - label: This keeps Muu's store reconstructible from Dovecot
         - label: I am not sure, and would like to discuss it
 
   - type: checkboxes

@@ -3,8 +3,8 @@ package accounts
 import (
 	"time"
 
-	"github.com/GrupoNU/moov/internal/mailcow"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/mailcow"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The account resource of contract §2.3 and its derived headline state.
@@ -23,7 +23,7 @@ const (
 // SyncState is the sync half of the resource.
 type SyncState string
 
-// The four sync states §2.3 defines. They describe MOOV's mirror, not the
+// The four sync states §2.3 defines. They describe MUU's mirror, not the
 // mailbox: "paused" is a suspended or deleting account, "error" a broken
 // credential or an open breaker, "initial" an account with no checkpoint yet.
 const (
@@ -33,14 +33,14 @@ const (
 	SyncError   SyncState = "error"
 )
 
-// Quota mirrors what Mailcow reports (real disk usage), never Moov's store.
+// Quota mirrors what Mailcow reports (real disk usage), never Muu's store.
 type Quota struct {
 	LimitMB   int
 	UsedBytes int64
 	Messages  int64
 }
 
-// Sync is what Moov's own store holds.
+// Sync is what Muu's own store holds.
 type Sync struct {
 	State      SyncState
 	LastSyncAt *time.Time
@@ -95,7 +95,7 @@ func deriveState(a store.Account) State {
 }
 
 // effectiveLimits fills the installation defaults in for the columns the
-// accounts API never wrote (an account provisioned by moovctl account add).
+// accounts API never wrote (an account provisioned by muuctl account add).
 func effectiveLimits(a store.Account) EffectiveLimits {
 	l := EffectiveLimits{
 		SendPerDay:           DefaultSendPerDay,
@@ -146,10 +146,10 @@ func credentialBroken(s store.CredentialState) bool {
 }
 
 // buildResource assembles the published resource from the three sources it
-// has: the account row (Moov's own facts), the sync summary (Moov's store)
+// has: the account row (Muu's own facts), the sync summary (Muu's store)
 // and the Mailcow mailbox (real disk usage). mb may be the zero value when
-// Mailcow could not be read for a GET — quota then reports what Moov mirrored
-// and zero usage, which is honest: Moov does not know the usage.
+// Mailcow could not be read for a GET — quota then reports what Muu mirrored
+// and zero usage, which is honest: Muu does not know the usage.
 func buildResource(a store.Account, sum store.AccountSyncSummary, mb mailcow.Mailbox) Account {
 	name := a.DisplayName
 	if name == "" {

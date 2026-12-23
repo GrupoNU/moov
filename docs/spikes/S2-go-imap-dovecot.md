@@ -21,7 +21,7 @@
 
 ## Hallazgos de ingeniería (insumos para el sync engine)
 
-| # | Hallazgo | Implicancia para Moov |
+| # | Hallazgo | Implicancia para Muu |
 |---|---|---|
 | H1 | **QRESYNC de Dovecot validado a nivel protocolo**: reconexión con `SELECT (QRESYNC (uidvalidity modseq))` devuelve exactamente el delta (expunges como `VANISHED (EARLIER)`, cambios de flags con MODSEQ); HIGHESTMODSEQ monotónico en cada mutación | La base del resync incremental del engine es sólida en el servidor. Cualquier problema de QRESYNC de acá en más es problema del cliente |
 | H2 | **go-imap/v2 beta.8 no tiene QRESYNC** (el allowlist de `Enable()` lo rechaza antes de tocar la red, sin escape hatch raw) **ni NOTIFY** (mergeado a rama `v2` 7 días después del tag). Pin usado: `v2.0.0-beta.8.0.20260702120225-f68ef419e622`. Ojo: `@v2` no resuelve (el nombre de rama colisiona con el sufijo de major version) — pinnear por commit | El engine se construye sobre la **rama v2 pinneada por commit exacto**, vendorizada. No esperar v2.0.0 estable antes de shippear |

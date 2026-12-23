@@ -6,15 +6,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/jmap"
-	"github.com/GrupoNU/moov/internal/jmap/mail"
+	"github.com/GrupoNU/muu/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap/mail"
 )
 
 // The Identity end-to-end suite (RFC 8621 §6): the signature save that
 // motivated the epic, exercised through the real handlers over a real
 // PostgreSQL, with a real account row.
 //
-// Environment: MOOV_TEST_DATABASE_URL, the same variable every other
+// Environment: MUU_TEST_DATABASE_URL, the same variable every other
 // integration suite here uses. Unlike the W1/J3 suites this one needs no IMAP
 // connection — an identity is server-side state, never touched on Dovecot —
 // so it is gated on the database alone and skips without it.
@@ -22,7 +22,7 @@ import (
 // SAFETY: the fixture creates its OWN throwaway account (newFixture) and
 // deletes it on the way out. It never names a pilot mailbox. That matters
 // more than usual here because the pilot database holds three accounts that
-// belong to real people besides moov-test; this test cannot reach them, by
+// belong to real people besides muu-test; this test cannot reach them, by
 // construction rather than by care.
 
 // identityCall dispatches one Identity method through the real engine.

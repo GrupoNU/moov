@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The push watcher (L2 §2.5, S2 T2d/T4).
@@ -502,7 +502,7 @@ func (w *PushWatcher) runOnce(ctx context.Context, account store.Account, log *s
 	// disconnect re-open the breaker immediately, however healthy the server
 	// was. Measured on the pilot, that left four accounts at one connection
 	// attempt per 15-minute cooldown with no live watcher in between, which is
-	// how 620 messages expunged by another client stayed visible in Moov.
+	// how 620 messages expunged by another client stayed visible in Muu.
 	//
 	// It is placed after the sweep rather than after Connect because a
 	// connection that authenticates and then fails its first command is not a

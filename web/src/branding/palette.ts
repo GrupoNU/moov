@@ -28,7 +28,7 @@
  *     The customer's `onPrimary` is a hint: it is used when it clears the
  *     constraint against the final accent, and replaced (and declared) when
  *     it does not.
- *   - A primary that already passes is returned EXACTLY, so Moov's own
+ *   - A primary that already passes is returned EXACTLY, so Muu's own
  *     `#5b5bd6` never shifts.
  *   - The TONAL family — `accentContainer` / `onAccentContainer` /
  *     `selectedRow` / `activePill`, Gmail's three related tones of one accent

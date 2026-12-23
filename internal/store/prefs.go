@@ -161,7 +161,7 @@ type Prefs struct {
 	//
 	// DEFAULT TRUE, which is a REGISTERED DIVERGENCE from Gmail, not an
 	// oversight: Gmail ships shortcuts off, Superhuman ships them on, and
-	// decision D-3 (signed 2026-08-30) chose on for Moov's audience under
+	// decision D-3 (signed 2026-08-30) chose on for Muu's audience under
 	// governing rule 2. The canon's own filter (§1.2) permits divergence only
 	// when Gmail's reason is not a security or privacy stance; Google
 	// publishes no reason for this default at all, which is precisely the case
@@ -216,7 +216,7 @@ type Prefs struct {
 	//
 	// The label ITSELF is not here and never will be: arbitrage A6 puts the
 	// assignment in IMAP keywords and the definition in a METADATA annotation,
-	// so a label survives in Dovecot with Moov's database deleted — the "Moov
+	// so a label survives in Dovecot with Muu's database deleted — the "Muu
 	// is a reconstructible cache" invariant of ADR-001. What lives here is the
 	// part Dovecot has no place for and no opinion about: which swatch the
 	// chip is drawn in, and whether the label shows in the sidebar.
@@ -255,7 +255,7 @@ type Prefs struct {
 	//
 	// DEFAULT TRUE, which is a REGISTERED DIVERGENCE from Gmail (whose setting
 	// ships off) and, unusually, one taken after the fact rather than before:
-	// the button already shipped visible in Moov's composer, so a default of
+	// the button already shipped visible in Muu's composer, so a default of
 	// false would REMOVE a control users already have. Changing what an
 	// existing user sees is a worse failure than differing from Gmail on a
 	// setting Google publishes no security reason for — the canon's §1.2 filter
@@ -286,11 +286,11 @@ type Prefs struct {
 	//
 	// The rule, stated once so both layers can cite it:
 	//
-	//	MOOV's own PWA, composing new mail : if Signatures.ForNew names an
+	//	MUU's own PWA, composing new mail : if Signatures.ForNew names an
 	//	                                     existing item, use that item's
 	//	                                     body; otherwise fall back to the
 	//	                                     Identity's signature.
-	//	MOOV's own PWA, composing a reply  : the same, with ForReply.
+	//	MUU's own PWA, composing a reply  : the same, with ForReply.
 	//	Any other JMAP client              : the Identity's signature, always.
 	//	                                     It never learns this key exists —
 	//	                                     the vendor capability gates it.
@@ -330,7 +330,7 @@ type Prefs struct {
 	// defaults-on-read mechanism exists to prevent, reintroduced one level down.
 	//
 	// The key is a display name rather than a mailbox id for the same reason
-	// Labels' key is a label name: an id is a row in a cache Moov can rebuild
+	// Labels' key is a label name: an id is a row in a cache Muu can rebuild
 	// (ADR-001's reconstructible-cache invariant), and a preference that dies
 	// with a resync is not a preference. A renamed folder loses its entry, which
 	// is honest — the user hid a folder called something else.
@@ -415,7 +415,7 @@ type SignatureItem struct {
 	// same division of labor the file header states: this file owns the shape,
 	// the protocol layer owns the values. It matters more here than elsewhere
 	// because the reason signatures are sanitized on the way IN
-	// (internal/jmap/mail/signature.go) is that they are content MOOV
+	// (internal/jmap/mail/signature.go) is that they are content MUU
 	// TRANSMITS under its own DKIM key — so the write path is the only place
 	// the cleaning can happen, and a second sanitizer here would be a second
 	// policy to drift.

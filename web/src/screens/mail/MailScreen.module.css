@@ -283,7 +283,7 @@
  *
  * Gmail paints one light grey behind the whole chrome — top bar, left rail and
  * the gutter around the panes — and floats the message list and the reader on
- * it as white cards. Moov painted rail and list the same `--surface-default`,
+ * it as white cards. Muu painted rail and list the same `--surface-default`,
  * so the only thing telling them apart was a 1px hairline: the rail read as
  * the left edge of the list rather than as a separate surface, and its text
  * had no ground of its own to lift off.
@@ -348,7 +348,7 @@
  * B-06: the chrome strip and the verb strip share ONE row.
  *
  * Gmail draws both sets of controls in the same place and swaps them the moment
- * something is selected. Moov stacked them, so every list carried a second row
+ * something is selected. Muu stacked them, so every list carried a second row
  * of eleven greyed-out buttons — a toolbar where nothing is live reads as
  * broken rather than as available.
  *

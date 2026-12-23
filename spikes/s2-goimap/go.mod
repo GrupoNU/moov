@@ -1,4 +1,4 @@
-module github.com/GrupoNU/moov/spikes/s2-goimap
+module github.com/GrupoNU/muu/spikes/s2-goimap
 
 go 1.24
 

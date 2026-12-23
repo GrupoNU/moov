@@ -9,7 +9,7 @@ import (
 )
 
 // queryCapabilities is every query parameter whose VALUE is an access
-// capability somewhere in moovd: whoever reads it off a log line holds the
+// capability somewhere in muud: whoever reads it off a log line holds the
 // access it grants. A new one belongs here in the same change that introduces
 // it, and the test below then forces the public edge to redact it.
 var queryCapabilities = map[string]string{
@@ -19,7 +19,7 @@ var queryCapabilities = map[string]string{
 }
 
 // caddyfiles are the edge configurations that write an access log: the
-// generic one baked into the moov-web release image, plus any private
+// generic one baked into the muu-web release image, plus any private
 // deployment overlay in the checkout (deploy/<name>/Caddyfile*; those
 // directories are git-ignored, so an operator's own edge config is pinned too).
 func caddyfiles(t *testing.T) []string {

@@ -104,13 +104,13 @@ describe("the quoted tail", () => {
     // NOT merely hidden with CSS: the bytes are absent, so a select-all inside
     // the frame cannot copy text the reader was told was trimmed away.
     expect(doc).not.toContain("the quoted original");
-    expect(doc).not.toContain("moov-quoted");
+    expect(doc).not.toContain("muu-quoted");
   });
 
   it("emits the tail in its own wrapper when shown", () => {
     const doc = buildSrcDoc(visible, origin, { quotedHtml: quoted, showQuoted: true });
     expect(doc).toContain("the reply");
-    expect(doc).toContain('<div class="moov-quoted">');
+    expect(doc).toContain('<div class="muu-quoted">');
     expect(doc).toContain("the quoted original");
     // The order is the message's own order: reply first, quote after.
     expect(doc.indexOf("the reply")).toBeLessThan(doc.indexOf("the quoted original"));
@@ -127,7 +127,7 @@ describe("the quoted tail", () => {
 
   it("adds no quote styling to a message that has no tail", () => {
     const doc = buildSrcDoc(visible, origin, { quotedHtml: "", showQuoted: true });
-    expect(doc).not.toContain("moov-quoted");
+    expect(doc).not.toContain("muu-quoted");
   });
 
   it("is identical to the two-argument form when no tail is given", () => {
@@ -144,7 +144,7 @@ describe("the quoted tail", () => {
      */
     const doc = buildSrcDoc(visible, origin, { quotedHtml: quoted, showQuoted: true });
     const body = doc.slice(doc.indexOf("<body>") + "<body>".length, doc.indexOf("</body>"));
-    expect(body.replace('<div class="moov-quoted">', "").replace(/<\/div>$/, "")).toBe(
+    expect(body.replace('<div class="muu-quoted">', "").replace(/<\/div>$/, "")).toBe(
       visible + quoted,
     );
   });

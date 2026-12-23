@@ -1,4 +1,4 @@
-// Package imap is the only package in Moov that may import go-imap.
+// Package imap is the only package in Muu that may import go-imap.
 //
 // # Architecture rule
 //
@@ -11,7 +11,7 @@
 // rule is live.
 //
 // Everything outside this package talks to Dovecot through the Client
-// interface, expressed in Moov's own types. No go-imap type may appear in an
+// interface, expressed in Muu's own types. No go-imap type may appear in an
 // exported signature here.
 //
 // # Contract

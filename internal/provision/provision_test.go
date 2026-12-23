@@ -13,10 +13,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/crypto"
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/mailcow"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/crypto"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/mailcow"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // userPassword is the value the whole package exists to NOT persist. It is
@@ -141,7 +141,7 @@ func (f *fakeMailcowAPI) CreateAppPassword(_ context.Context, req mailcow.Create
 		hook()
 	}
 	return mailcow.AppPassword{
-		ID: id, Name: "moov-webmail-test", Mailbox: req.Mailbox,
+		ID: id, Name: "muu-webmail-test", Mailbox: req.Mailbox,
 	}, nil
 }
 
@@ -327,7 +327,7 @@ func (f *fakeStore) SwapCredential(_ context.Context, p store.SwapCredentialPara
 	acct.IMAPAppPassword = p.Sealed
 	acct.CredentialState = store.CredentialActive
 	acct.MailcowAppPasswordID = nil
-	if row.Source == store.CredentialSourceMoov {
+	if row.Source == store.CredentialSourceMuu {
 		acct.MailcowAppPasswordID = row.MailcowAppPasswordID
 	}
 	f.accounts[email] = acct
@@ -590,7 +590,7 @@ func TestAppPasswordIsNeverLoggedEither(t *testing.T) {
 
 func TestProvisionValidatesWithARealLogin(t *testing.T) {
 	// Step 1 of ADR §4: the credential is proven by an actual IMAP LOGIN
-	// against the server Moov will sync, not by an API that reports on it.
+	// against the server Muu will sync, not by an API that reports on it.
 	h := newHarness(t)
 
 	if _, err := h.p.Provision(context.Background(), Request{
@@ -648,7 +648,7 @@ func TestProvisionMintsScopedAppPassword(t *testing.T) {
 	}
 	for _, s := range req.Scopes {
 		if !want[s] {
-			t.Errorf("unexpected scope %q: Moov provisions imap+smtp+sieve only", s)
+			t.Errorf("unexpected scope %q: Muu provisions imap+smtp+sieve only", s)
 		}
 	}
 	// The minted password must not be the user's.
@@ -788,7 +788,7 @@ func TestProvisionNoAppPasswordMeansNoAccount(t *testing.T) {
 }
 
 func TestProvisionRollsBackTheAppPasswordOnFailure(t *testing.T) {
-	// A credential created on Mailcow that Moov then fails to store is an
+	// A credential created on Mailcow that Muu then fails to store is an
 	// orphan: nobody tracks it and nobody can revoke it. It must be removed.
 	h := newHarness(t)
 	h.store.setErr = errors.New("the database went away")
@@ -822,7 +822,7 @@ func TestProvisionReportsAnOrphanItCannotClean(t *testing.T) {
 		t.Fatalf("got %v, want ErrOrphanedAppPassword", err)
 	}
 	msg := err.Error()
-	for _, want := range []string{"100", "moov-webmail-test", "user@example.com"} {
+	for _, want := range []string{"100", "muu-webmail-test", "user@example.com"} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("the error does not name %q, so an operator cannot find the orphan: %v", want, err)
 		}

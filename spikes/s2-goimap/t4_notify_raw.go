@@ -56,7 +56,7 @@ func testNotifyRaw(cfg *Config) *Result {
 		w.readUntilTagged("W800")
 		drainMark := len(tr)
 
-		uid, err := m.append("\""+mailbox+"\"", "moov-s2 notify-raw "+label, "probe")
+		uid, err := m.append("\""+mailbox+"\"", "muu-s2 notify-raw "+label, "probe")
 		if err != nil {
 			return nil, err
 		}

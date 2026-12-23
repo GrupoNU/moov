@@ -35,7 +35,7 @@ type CreateMailboxRequest struct {
 	// Name is the display name Mailcow shows. Required by the API.
 	Name string
 	// Password is the mailbox's own password. The accounts API generates a
-	// random one and DISCARDS it: Moov authenticates with an app password it
+	// random one and DISCARDS it: Muu authenticates with an app password it
 	// mints next, and nobody is meant to log in with this one. Mailcow
 	// enforces its complexity policy on it (password_complexity).
 	Password string

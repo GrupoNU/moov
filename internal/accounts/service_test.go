@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/mailcow"
-	"github.com/GrupoNU/moov/internal/provision"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/mailcow"
+	"github.com/GrupoNU/muu/internal/provision"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The acceptance tests of contract §6 M1, one Go test per lettered criterion,
@@ -554,7 +554,7 @@ func TestM1a_ForeignDomainIsNotFoundBeforeAnyMailcowCall(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			h := newHarness(t)
-			// The foreign mailbox EXISTS in Mailcow and in Moov. That is the
+			// The foreign mailbox EXISTS in Mailcow and in Muu. That is the
 			// realistic shape — two consumers on one installation — and it is
 			// what makes the test meaningful: the refusal cannot be coming
 			// from the address simply being unknown.
@@ -659,7 +659,7 @@ func TestM1b_RepeatCreateIgnoresADifferentBody(t *testing.T) {
 // --- §6 (c) rollback ---------------------------------------------------------
 
 // TestM1c_MailcowFailureAfterCreationLeavesNothingBehind is criterion (c):
-// a failure AFTER the mailbox exists leaves no Moov account and no mailbox —
+// a failure AFTER the mailbox exists leaves no Muu account and no mailbox —
 // so the caller's 502 really does mean "nothing was left half-done" (§2.2).
 func TestM1c_MailcowFailureAfterCreationLeavesNothingBehind(t *testing.T) {
 	t.Parallel()
@@ -724,7 +724,7 @@ func TestM1c_RollbackNeverDeletesAMailboxItDidNotCreate(t *testing.T) {
 	ctx := context.Background()
 	addr := "preexisting@" + testDomain
 
-	// The mailbox exists in Mailcow but has no Moov account — an earlier
+	// The mailbox exists in Mailcow but has no Muu account — an earlier
 	// create that died between the two, or an operator's handiwork.
 	h.mailcow.mu.Lock()
 	h.mailcow.mailboxes[addr] = mailcow.Mailbox{Username: addr, Active: 1, Quota: 2048 << 20}
@@ -939,7 +939,7 @@ func TestM1e_ReadOnlyIsIdempotent(t *testing.T) {
 
 // TestM1f_SuspendRevokesEverySession is criterion (f): after a suspend, a live
 // session's next request fails. The service's half of that promise is calling
-// the revoker; cmd/moovd's serverRevoker is what makes it real.
+// the revoker; cmd/muud's serverRevoker is what makes it real.
 func TestM1f_SuspendRevokesEverySession(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
@@ -1055,7 +1055,7 @@ func TestM1g_DeleteRevokesPurgesAndThenIsNotFound(t *testing.T) {
 
 // TestM1g_DeleteProceedsWhenMailcowSaysTheMailboxIsAlreadyGone: F0 rule 7 —
 // Mailcow reports "no such entity" as access_denied. A mailbox already gone
-// is not a reason to refuse to purge Moov's own rows, which is what the
+// is not a reason to refuse to purge Muu's own rows, which is what the
 // caller is actually asking for.
 func TestM1g_DeleteProceedsWhenMailcowSaysTheMailboxIsAlreadyGone(t *testing.T) {
 	t.Parallel()
@@ -1108,7 +1108,7 @@ func TestUpstreamRefusalAndOutageAreDifferentAnswers(t *testing.T) {
 }
 
 // TestUpstreamErrorNeverCarriesTheMailcowBody is §2.2's "never the raw
-// upstream body, never a credential". The summary is Moov's; the cause stays
+// upstream body, never a credential". The summary is Muu's; the cause stays
 // in the log.
 func TestUpstreamErrorNeverCarriesTheMailcowBody(t *testing.T) {
 	t.Parallel()
@@ -1272,7 +1272,7 @@ func TestCreateWithoutANudgerStillSucceeds(t *testing.T) {
 // --- AUTHZ-6: only the API's own mailboxes ----------------------------------
 
 // human seeds a mailbox of the key's OWN domain that the API did not create:
-// a person's mailbox, provisioned by `moovctl account add`.
+// a person's mailbox, provisioned by `muuctl account add`.
 func (h *harness) human(address string) store.Account {
 	a := h.existing(address)
 	_ = h.store.SetAccountAPIManaged(context.Background(), a.ID, false)
@@ -1285,7 +1285,7 @@ func (h *harness) human(address string) store.Account {
 // the whole boundary: a key for a domain that also hosts people's mailboxes
 // could export one (a zip of all its mail), suspend it or delete it. Now the
 // API acts only on mailboxes it created itself (or that an operator handed
-// to it with `moovctl account manage`); a human mailbox of the same domain
+// to it with `muuctl account manage`); a human mailbox of the same domain
 // answers exactly like a foreign one - ErrNotFound, no Mailcow call, no
 // audit row naming it.
 func TestAuthz6_UnmanagedMailboxIsNotFoundForEveryRoute(t *testing.T) {

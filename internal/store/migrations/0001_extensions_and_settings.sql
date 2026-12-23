@@ -1,4 +1,4 @@
--- Moov Mail — migration 0001: extensions and database-level settings.
+-- Muu — migration 0001: extensions and database-level settings.
 --
 -- Everything here comes from spike S3 (docs/spikes/S3-benchmark-fts.md) and is
 -- recorded as non-negotiable in docs/specs/L2-sync-engine.md §2.3. This
@@ -43,7 +43,7 @@ CREATE EXTENSION IF NOT EXISTS unaccent SCHEMA public;
 -- microseconds of planning and saves seconds of execution.
 --
 -- WHERE IT IS SET, and why here rather than per connection: this is an
--- ALTER DATABASE, so every connection to the Moov database inherits it,
+-- ALTER DATABASE, so every connection to the Muu database inherits it,
 -- including psql sessions, migrations, and any future service. Setting it per
 -- connection in the search pool alone would leave the setting silently absent
 -- wherever someone forgot to apply it — exactly the class of drift that makes a

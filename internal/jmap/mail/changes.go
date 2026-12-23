@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/jmap"
+	"github.com/GrupoNU/muu/internal/jmap"
 )
 
 // Email/changes and Mailbox/changes — RFC 8620 §5.2, extended for Mailbox by
@@ -192,7 +192,7 @@ func (d *Deps) handleMailboxChanges(ctx context.Context, args json.RawMessage) (
 	// will be the list of properties that may have changed. If the server is
 	// unable to tell if only counts have changed, it MUST just be null."
 	//
-	// Moov CAN tell: counts move in message_state, everything else moves in the
+	// Muu CAN tell: counts move in message_state, everything else moves in the
 	// mailboxes row, and the two were queried separately. So when no mailbox
 	// row changed, the honest answer is the property list — which lets the
 	// client back-reference it into a Mailbox/get and fetch four integers

@@ -40,15 +40,15 @@ func TestIsStaleIndexError(t *testing.T) {
 			// Verbatim from the E6 run: a folder deleted and recreated while
 			// another connection held it open.
 			name: "SERVERBUG after a recreated mailbox",
-			err: serverErr(`imap: SELECT "MoovE6/x": imap: NO [SERVERBUG] Internal error occurred. ` +
+			err: serverErr(`imap: SELECT "MuuE6/x": imap: NO [SERVERBUG] Internal error occurred. ` +
 				`Refer to server log for more information. [2026-08-11 01:41:37] (0.001 + 0.000 + 0.001 secs).`),
 			want: true,
 		},
 		{
 			// The other shape, and the one an ordinary user produces by
-			// deleting a folder in a webmail while Moov has it open.
+			// deleting a folder in a webmail while Muu has it open.
 			name: "mailbox deleted under us",
-			err:  serverErr(`imap: SELECT "MoovE6/x": imap: NO Mailbox was deleted under us (0.001 + 0.000 secs).`),
+			err:  serverErr(`imap: SELECT "MuuE6/x": imap: NO Mailbox was deleted under us (0.001 + 0.000 secs).`),
 			want: true,
 		},
 		{

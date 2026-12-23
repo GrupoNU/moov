@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/imap"
+	"github.com/GrupoNU/muu/internal/imap"
 )
 
 // A fake imap.Client with a deterministic corpus.
@@ -535,7 +535,7 @@ func buildMessage(idx int, subject string, date time.Time, body string) []byte {
 	fmt.Fprintf(&b, "Message-ID: <msg-%d@fake.test>\r\n", idx)
 	fmt.Fprintf(&b, "Date: %s\r\n", date.Format(time.RFC1123Z))
 	fmt.Fprintf(&b, "From: Sender %d <sender%d@fake.test>\r\n", idx, idx)
-	fmt.Fprintf(&b, "To: Moov Test <moov-test@fake.test>\r\n")
+	fmt.Fprintf(&b, "To: Muu Test <muu-test@fake.test>\r\n")
 	fmt.Fprintf(&b, "Subject: %s\r\n", subject)
 	b.WriteString("MIME-Version: 1.0\r\n")
 	b.WriteString("Content-Type: text/plain; charset=utf-8\r\n")

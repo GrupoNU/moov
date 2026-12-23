@@ -22,7 +22,7 @@ type notifyEvent struct {
 
 // testNotify is the core of spike S2.
 //
-// Question: can ONE connection watch MANY mailboxes, so the Moov sync engine
+// Question: can ONE connection watch MANY mailboxes, so the Muu sync engine
 // avoids one IMAP connection per folder per user (the fan-out problem)?
 //
 // Method: create S2/folder1..5, issue a single NOTIFY SET covering the whole
@@ -69,7 +69,7 @@ func testNotify(cfg *Config) *Result {
 
 	// statusDetail renders a NOTIFY-induced STATUS so we can inspect exactly
 	// which attributes Dovecot chose to include. HIGHESTMODSEQ is the one that
-	// decides whether Moov can resync from the notification alone.
+	// decides whether Muu can resync from the notification alone.
 	statusDetail := func(d *imap.StatusData) string {
 		var parts []string
 		if d.NumMessages != nil {
@@ -249,7 +249,7 @@ func testNotify(cfg *Config) *Result {
 
 	// 1. MessageNew in three different, non-selected folders.
 	for _, f := range []string{"S2/folder1", "S2/folder3", "S2/folder5"} {
-		uid, err := appendLib(mut, f, fmt.Sprintf("moov-s2 notify %s %s", f, stamp))
+		uid, err := appendLib(mut, f, fmt.Sprintf("muu-s2 notify %s %s", f, stamp))
 		if err != nil {
 			res.fail("append to %s: %v", f, err)
 			continue
@@ -373,7 +373,7 @@ func testNotify(cfg *Config) *Result {
 	res.note("FlagChange notification observable through the library: %v", flagChangeSeen)
 	if !flagChangeSeen {
 		res.note("  => with `NOTIFY SET (PERSONAL ...)` a flag change that does not alter " +
-			"MESSAGES/UNSEEN is INVISIBLE to the watcher. Moov MUST fix the encoder to emit " +
+			"MESSAGES/UNSEEN is INVISIBLE to the watcher. Muu MUST fix the encoder to emit " +
 			"the STATUS keyword, otherwise flag sync silently breaks.")
 	}
 

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The folder half of the write executor (W2): create, rename and destroy a
@@ -287,7 +287,7 @@ func (w *WriteExecutor) ApplyMailboxRename(ctx context.Context, accountID, mailb
 //
 // It does NOT move anything: whatever is inside is destroyed with the folder,
 // which is what RFC 3501 §6.3.4's DELETE means. The decision about whether that
-// is acceptable — and the Trash detour Moov performs first when it is not —
+// is acceptable — and the Trash detour Muu performs first when it is not —
 // belongs to the JMAP layer, which is the one that knows the client said
 // onDestroyRemoveEmails.
 func (w *WriteExecutor) ApplyMailboxDestroy(ctx context.Context, accountID, mailboxID int64) (MailboxWriteResult, error) {

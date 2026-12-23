@@ -25,8 +25,8 @@ import { newDraft } from "./composerState";
 
 const identity: Identity = {
   id: "primary",
-  name: "Moov Test",
-  email: "moov-test@example.test",
+  name: "Muu Test",
+  email: "muu-test@example.test",
   replyTo: null,
   bcc: null,
   textSignature: "",
@@ -352,12 +352,12 @@ describe("plain-text mode", () => {
     await user.click(toggle);
 
     // The choice outlives this composer — the whole point of persisting it.
-    expect(window.localStorage.getItem("moov.composeBodyMode.v1")).toBe("plain");
+    expect(window.localStorage.getItem("muu.composeBodyMode.v1")).toBe("plain");
   });
 
   it("reports the current mode in the menu", async () => {
     const user = userEvent.setup();
-    window.localStorage.setItem("moov.composeBodyMode.v1", "plain");
+    window.localStorage.setItem("muu.composeBodyMode.v1", "plain");
     const { client } = harness([sendResponse(10)]);
     renderComposer(client, { draft: { ...newDraft(true), subject: "Hola" } });
 
@@ -368,7 +368,7 @@ describe("plain-text mode", () => {
   });
 
   it("opens a new message in the remembered plain mode", () => {
-    window.localStorage.setItem("moov.composeBodyMode.v1", "plain");
+    window.localStorage.setItem("muu.composeBodyMode.v1", "plain");
     const { client } = harness([sendResponse(10)]);
     // `newDraft(true)` asks for rich, but with no content yet the remembered
     // preference decides — that is what "remembered" has to mean.
@@ -379,7 +379,7 @@ describe("plain-text mode", () => {
   });
 
   it("never lets a remembered 'plain' flatten a reply's quoted HTML", () => {
-    window.localStorage.setItem("moov.composeBodyMode.v1", "plain");
+    window.localStorage.setItem("muu.composeBodyMode.v1", "plain");
     const { client } = harness([sendResponse(10)]);
     /*
      * A composition that ALREADY carries HTML — a reply, a forward, a resumed

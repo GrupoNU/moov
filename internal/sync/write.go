@@ -7,8 +7,8 @@ import (
 	"log/slog"
 	"sync"
 
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The write executor (W1, L2-jmap-write §4): the ONE path through which a
@@ -17,7 +17,7 @@ import (
 // # The W-A1 ordering, stated once
 //
 // Dovecot first, store second, answer last. Dovecot is the source of truth
-// (ADR-001) and Moov's store is a reconstructible cache; a write reflected
+// (ADR-001) and Muu's store is a reconstructible cache; a write reflected
 // locally before the server accepted it would be the cache inventing state.
 // So every Apply* here (1) applies the change over IMAP, (2) reflects the
 // server's OWN answer into message_state — never the caller's intent — and
@@ -136,7 +136,7 @@ type WriteOptions struct {
 	Logger *slog.Logger
 
 	// Broker, when set, is notified after every write that changed something
-	// (W4a). It is what makes a change made through Moov's own JMAP API reach
+	// (W4a). It is what makes a change made through Muu's own JMAP API reach
 	// the account's OTHER connected clients promptly, instead of waiting for
 	// the watcher's NOTIFY echo to complete a round trip through Dovecot.
 	//

@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib" // database/sql driver "pgx", for migrations
 
-	"github.com/GrupoNU/moov/internal/blob"
+	"github.com/GrupoNU/muu/internal/blob"
 )
 
 // Blob store tests against a real PostgreSQL 17 and a real filesystem.
@@ -26,7 +26,7 @@ import (
 // between a writer and the garbage collector, and they are invisible to
 // sequential tests.
 
-const testDBEnv = "MOOV_TEST_DATABASE_URL"
+const testDBEnv = "MUU_TEST_DATABASE_URL"
 
 func testEnv(t *testing.T) (*blob.Store, *pgxpool.Pool, int64) {
 	t.Helper()

@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/GrupoNU/moov/internal/credcheck"
-	"github.com/GrupoNU/moov/internal/imap"
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/credcheck"
+	"github.com/GrupoNU/muu/internal/imap"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // Connector opens IMAP connections for an account.
@@ -50,7 +50,7 @@ type SupervisionKind string
 
 // The supervision observations. They are deliberately few: this seam reports
 // the account's LIFECYCLE under the supervisor, not its sync progress, which
-// mailboxes.last_synced_at already records and moov_sync_lag_seconds already
+// mailboxes.last_synced_at already records and muu_sync_lag_seconds already
 // reads.
 const (
 	// ObsSupervised is emitted once, when the supervisor takes charge of an
@@ -79,7 +79,7 @@ type SupervisionObservation struct {
 //
 // It is the same seam shape as WatcherOptions.OnEvent, submit.Observer and
 // mail.SubmissionObserver, and it exists for the same reason: internal/sync
-// must not import internal/metrics. The engine declares a callback; cmd/moovd,
+// must not import internal/metrics. The engine declares a callback; cmd/muud,
 // the only place in the daemon that knows an exporter exists, adapts it.
 //
 // Implementations MUST NOT block: they are called from the supervisor's own
@@ -143,7 +143,7 @@ type SupervisorOptions struct {
 // It is NOT shorter because below a few seconds the sweep stops being free
 // relative to its own benefit: Nudge already makes provisioning immediate, so
 // everything the ticker still catches (an account created by another process,
-// by moovctl, or by a caller that died before nudging) is by definition not
+// by muuctl, or by a caller that died before nudging) is by definition not
 // something anyone is watching a spinner for.
 const DefaultDiscoveryInterval = 30 * time.Second
 
@@ -159,7 +159,7 @@ const DefaultRetryDelay = 5 * time.Minute
 // Supervisor drives the initial sync of every enabled account and hands the
 // synced ones to the watcher.
 //
-// It is what moovd starts. Its whole job is deciding WHICH accounts need work
+// It is what muud starts. Its whole job is deciding WHICH accounts need work
 // and keeping the concurrency bounded; the work itself belongs to Syncer.
 type Supervisor struct {
 	store *store.Store
@@ -208,14 +208,14 @@ func NewSupervisor(st *store.Store, blobs BlobPutter, opts SupervisorOptions) (*
 //
 // It blocks rather than returning because it owns the watchers: returning would
 // mean either killing them or orphaning them, and a supervisor that outlives
-// what it supervises is how goroutines leak. moovd cancels ctx to stop it.
+// what it supervises is how goroutines leak. muud cancels ctx to stop it.
 //
 // # Why this is a loop and not a startup snapshot
 //
 // Until 2026-09-17 this method read the eligible accounts ONCE, iterated that
 // slice and blocked. The supervised set was therefore frozen at the instant the
 // process started, and an account created afterwards was invisible to the
-// engine until somebody restarted moovd. That is not a theoretical gap: the
+// engine until somebody restarted muud. That is not a theoretical gap: the
 // accounts API exists precisely so a portal can create mailboxes with nobody
 // watching a terminal, and the first mailbox it created that way
 // (unidos@events.example.test) never synced. Every observable signal said it was
@@ -366,7 +366,7 @@ func (s *Supervisor) Run(ctx context.Context) error {
 // It is deliberately non-blocking: if a nudge is already pending this one is
 // coalesced into it, because two sweeps back to back find the same rows. And it
 // only reaches the process it was called in, so an account created by any other
-// path — moovctl, an operator's SQL, a second daemon, a create whose caller
+// path — muuctl, an operator's SQL, a second daemon, a create whose caller
 // died before nudging — is adopted by the ticker or not at all. The ticker is
 // the contract; this is latency.
 //

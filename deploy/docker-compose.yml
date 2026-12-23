@@ -1,7 +1,7 @@
-# Moov Mail — the deployment stack for a Mailcow host (ADR-001 §4).
+# Muu — the deployment stack for a Mailcow host (ADR-001 §4).
 #
-# Three services: PostgreSQL (the store), moovd (sync engine + JMAP server)
-# and web (the TLS edge that serves the PWA and proxies the API to moovd).
+# Three services: PostgreSQL (the store), muud (sync engine + JMAP server)
+# and web (the TLS edge that serves the PWA and proxies the API to muud).
 # Every unusual thing in this file comes from one of the architecture's hard
 # rules, or from the security audit of 2026-12-15 (INFRA-5/7/19):
 #
@@ -11,9 +11,9 @@
 #   * NO vmail filesystem is mounted. Not here, not anywhere. Dovecot runs with
 #     maildir_very_dirty_syncs, and a second writer on those files is guaranteed
 #     corruption. Every byte of mail arrives over IMAP.
-#   * PostgreSQL sits on an INTERNAL network that only moovd joins: no route to
+#   * PostgreSQL sits on an INTERNAL network that only muud joins: no route to
 #     Mailcow, to the edge, or to the internet.
-#   * Only `web` publishes ports. moovd's API is reached through it, and moovd's
+#   * Only `web` publishes ports. muud's API is reached through it, and muud's
 #     operational listener (/healthz, /metrics) is never published at all.
 #   * No secret travels in an environment variable (INFRA-5). Every secret is a
 #     file under ./secrets/, mounted read-only through compose `secrets:` and
@@ -28,14 +28,14 @@
 #   cp env.example .env && $EDITOR .env      # non-secret settings
 #   # create the three secret files: see secrets/README.md
 #   docker compose up -d
-#   docker compose logs -f moovd
+#   docker compose logs -f muud
 #
 # Optional features stay OFF in this file and are switched on without editing
 # it: the per-domain accounts API with docker-compose.accounts.yml (it needs a
 # Mailcow WRITE key, a credential you hand over deliberately), delegated
-# sign-in with MOOV_DELEGATED_ISSUERS in .env. See env.example.
+# sign-in with MUU_DELEGATED_ISSUERS in .env. See env.example.
 
-name: moov
+name: muu
 
 # One anchor for the log rotation every service shares: without it the
 # json-file driver grows without bound and a chatty failure fills the disk.
@@ -47,7 +47,7 @@ x-logging: &logging
 
 services:
   # ---------------------------------------------------------------------------
-  # PostgreSQL 17 — the Moov store.
+  # PostgreSQL 17 — the Muu store.
   #
   # The version is not a free choice: spike S3 validated the search repertoire
   # at 5M messages on PostgreSQL 17, and two of the server settings below are
@@ -77,15 +77,15 @@ services:
 
     networks:
       - internal
-    # No `ports:` — deliberately. The store is reachable from moovd over the
+    # No `ports:` — deliberately. The store is reachable from muud over the
     # internal network and from nowhere else.
 
     secrets:
       - postgres_password
     environment:
-      POSTGRES_USER: ${MOOV_PG_USER:-moov}
-      POSTGRES_DB: ${MOOV_PG_DATABASE:-moov}
-      # The SAME file moovd reads through MOOV_DATABASE_PASSWORD_FILE: one
+      POSTGRES_USER: ${MUU_PG_USER:-muu}
+      POSTGRES_DB: ${MUU_PG_DATABASE:-muu}
+      # The SAME file muud reads through MUU_DATABASE_PASSWORD_FILE: one
       # secret, two readers, no copy to drift.
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
       # Deterministic collation: index behavior and sort order must not depend
@@ -112,18 +112,18 @@ services:
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
-    mem_limit: ${MOOV_PG_MEM_LIMIT:-2g}
+    mem_limit: ${MUU_PG_MEM_LIMIT:-2g}
     # One process per connection plus the background workers.
-    pids_limit: ${MOOV_PG_PIDS_LIMIT:-512}
+    pids_limit: ${MUU_PG_PIDS_LIMIT:-512}
 
     command:
       - postgres
       # --- Memory. Defaults for a small-to-medium host; raise them with the
       # mem_limit above (shared_buffers ~25% of it, effective_cache_size ~75%).
       - -c
-      - shared_buffers=${MOOV_PG_SHARED_BUFFERS:-512MB}
+      - shared_buffers=${MUU_PG_SHARED_BUFFERS:-512MB}
       - -c
-      - effective_cache_size=${MOOV_PG_EFFECTIVE_CACHE_SIZE:-1536MB}
+      - effective_cache_size=${MUU_PG_EFFECTIVE_CACHE_SIZE:-1536MB}
       - -c
       - work_mem=32MB               # per sort/hash node; FTS ranking wants headroom
       - -c
@@ -162,10 +162,10 @@ services:
     logging: *logging
 
   # ---------------------------------------------------------------------------
-  # moovd — the sync engine and the JMAP server, one daemon.
+  # muud — the sync engine and the JMAP server, one daemon.
   # ---------------------------------------------------------------------------
-  moovd:
-    image: ${MOOV_IMAGE:-ghcr.io/gruponu/moov}:${MOOV_VERSION:?set MOOV_VERSION in .env (e.g. 1.0.0)}
+  muud:
+    image: ${MUU_IMAGE:-ghcr.io/gruponu/muu}:${MUU_VERSION:?set MUU_VERSION in .env (e.g. 1.0.0)}
     restart: unless-stopped
 
     depends_on:
@@ -176,10 +176,10 @@ services:
     #   internal — reaches PostgreSQL, and nothing else reaches PostgreSQL.
     #   mailcow  — reaches Dovecot (IMAP 143, ManageSieve 4190), Postfix
     #              (submission 587) and the Mailcow API, by container name. We
-    #              dial in; nothing in Mailcow dials us. It is also moovd's way
+    #              dial in; nothing in Mailcow dials us. It is also muud's way
     #              out to the internet (remote-image proxy, delegated sign-in
     #              key sets), because `internal` has none.
-    #   front    — the edge dials moovd:8620 here. Inbound only.
+    #   front    — the edge dials muud:8620 here. Inbound only.
     networks:
       - internal
       - mailcow
@@ -191,99 +191,99 @@ services:
       - metrics_token
 
     environment:
-      # --- Store. The DSN (libpq keyword form) carries NO password: moovd inserts the one from the
-      # file (MOOV_DATABASE_PASSWORD_FILE), the same file PostgreSQL reads.
+      # --- Store. The DSN (libpq keyword form) carries NO password: muud inserts the one from the
+      # file (MUU_DATABASE_PASSWORD_FILE), the same file PostgreSQL reads.
       # sslmode=disable is correct HERE and only here: the connection never
       # leaves an internal Docker network that only these two containers join.
-      MOOV_DATABASE_URL: "host=postgres port=5432 user=${MOOV_PG_USER:-moov} dbname=${MOOV_PG_DATABASE:-moov} sslmode=disable"
-      MOOV_DATABASE_PASSWORD_FILE: /run/secrets/postgres_password
+      MUU_DATABASE_URL: "host=postgres port=5432 user=${MUU_PG_USER:-muu} dbname=${MUU_PG_DATABASE:-muu} sslmode=disable"
+      MUU_DATABASE_PASSWORD_FILE: /run/secrets/postgres_password
       # The daemon applies its own embedded migrations before serving. This is
       # a single-writer deployment, which is the precondition that makes it safe.
-      MOOV_MIGRATE_ON_START: "1"
+      MUU_MIGRATE_ON_START: "1"
 
       # --- The master key that seals every stored app password. Without it
       # the daemon refuses to start rather than running blind.
-      MOOV_MASTER_KEY_FILE: /run/secrets/master_key
+      MUU_MASTER_KEY_FILE: /run/secrets/master_key
 
       # --- Mailcow, by container name on Mailcow's network.
       #
       # Dovecot's and Postfix's certificates carry the PUBLIC mail hostname
       # while we dial the container name. Verifying against the name dialed
-      # would fail; MOOV_IMAP_SERVER_NAME names what the certificate actually
+      # would fail; MUU_IMAP_SERVER_NAME names what the certificate actually
       # says, so the connections stay VERIFIED instead of "trust anything".
       # Submission and ManageSieve verify against the same name.
-      MOOV_IMAP_SERVER_NAME: ${MOOV_IMAP_SERVER_NAME:?set MOOV_IMAP_SERVER_NAME in .env (the hostname on Mailcow's certificate)}
-      MOOV_JMAP_IMAP_HOST: ${MOOV_DOVECOT_HOST:-dovecot-mailcow}
-      MOOV_JMAP_IMAP_PORT: "143"
-      MOOV_SMTP_HOST: ${MOOV_POSTFIX_HOST:-postfix-mailcow}
-      MOOV_SMTP_PORT: "587"
-      # moovctl, run inside this container (`docker compose exec moovd moovctl
+      MUU_IMAP_SERVER_NAME: ${MUU_IMAP_SERVER_NAME:?set MUU_IMAP_SERVER_NAME in .env (the hostname on Mailcow's certificate)}
+      MUU_JMAP_IMAP_HOST: ${MUU_DOVECOT_HOST:-dovecot-mailcow}
+      MUU_JMAP_IMAP_PORT: "143"
+      MUU_SMTP_HOST: ${MUU_POSTFIX_HOST:-postfix-mailcow}
+      MUU_SMTP_PORT: "587"
+      # muuctl, run inside this container (`docker compose exec muud muuctl
       # account add …`), records this host on the account it provisions; the
       # sync engine then dials it. Same name as above, or the two diverge.
-      MOOV_IMAP_HOST: ${MOOV_DOVECOT_HOST:-dovecot-mailcow}
+      MUU_IMAP_HOST: ${MUU_DOVECOT_HOST:-dovecot-mailcow}
 
       # --- Sync engine. Push (the watcher) is the product, not an extra.
-      MOOV_SYNC_ENABLED: "1"
-      MOOV_SYNC_WATCHER: "${MOOV_SYNC_WATCHER:-1}"
-      MOOV_BLOB_ROOT: /var/lib/moov/blobs
+      MUU_SYNC_ENABLED: "1"
+      MUU_SYNC_WATCHER: "${MUU_SYNC_WATCHER:-1}"
+      MUU_BLOB_ROOT: /var/lib/muu/blobs
 
       # --- JMAP server.
-      MOOV_JMAP_ENABLED: "1"
-      MOOV_JMAP_ADDR: ":8620"
+      MUU_JMAP_ENABLED: "1"
+      MUU_JMAP_ADDR: ":8620"
       # The absolute URL the session object advertises. It MUST be the address
-      # the BROWSER reaches — the edge — not moovd's own listener.
-      MOOV_JMAP_EXTERNAL_URL: ${MOOV_JMAP_EXTERNAL_URL:?set MOOV_JMAP_EXTERNAL_URL in .env (e.g. https://mail.example.com)}
+      # the BROWSER reaches — the edge — not muud's own listener.
+      MUU_JMAP_EXTERNAL_URL: ${MUU_JMAP_EXTERNAL_URL:?set MUU_JMAP_EXTERNAL_URL in .env (e.g. https://mail.example.com)}
       # Same origin through the edge needs no CORS; set only for a client
       # served from elsewhere.
-      MOOV_JMAP_CORS_ORIGINS: ${MOOV_JMAP_CORS_ORIGINS:-}
+      MUU_JMAP_CORS_ORIGINS: ${MUU_JMAP_CORS_ORIGINS:-}
       # Believe X-Forwarded-For only from the front network, which is pinned
       # below so this value is known without inspecting anything: the per-IP
       # rate limiters then key on the real client instead of the edge (AUTH-2).
-      MOOV_TRUSTED_PROXIES: ${MOOV_FRONT_SUBNET:-172.31.253.0/24}
+      MUU_TRUSTED_PROXIES: ${MUU_FRONT_SUBNET:-172.31.253.0/24}
       # This host's own public addresses, which the remote-image proxy must
       # never fetch from (CONT-8); private ranges are always refused anyway.
-      MOOV_IMGPROXY_DENY: ${MOOV_IMGPROXY_DENY:-}
+      MUU_IMGPROXY_DENY: ${MUU_IMGPROXY_DENY:-}
 
       # --- Branding: per-host brand, PWA manifest and icons. An empty
-      # directory is a complete configuration (every host gets Moov's brand).
-      MOOV_BRANDING_DIR: /etc/moov/branding
+      # directory is a complete configuration (every host gets Muu's brand).
+      MUU_BRANDING_DIR: /etc/muu/branding
 
       # --- Delegated sign-in (portal hand-off). OFF unless set: unset, every
       # /auth/delegated/* route answers the generic 404. A JSON array; a
       # malformed value stops the daemon rather than starting without it. Not
       # a secret (issuers and JWKS URLs are public), so a plain variable.
-      MOOV_DELEGATED_ISSUERS: ${MOOV_DELEGATED_ISSUERS:-}
-      MOOV_DELEGATED_SESSION_MAX: ${MOOV_DELEGATED_SESSION_MAX:-168h}
+      MUU_DELEGATED_ISSUERS: ${MUU_DELEGATED_ISSUERS:-}
+      MUU_DELEGATED_SESSION_MAX: ${MUU_DELEGATED_SESSION_MAX:-168h}
 
       # --- Operational HTTP: /healthz and /metrics, on their own listener.
-      # /metrics demands this bearer token (INFRA-8): moovd also sits on
+      # /metrics demands this bearer token (INFRA-8): muud also sits on
       # Mailcow's network, and every container there could otherwise read
       # account ids and sync state. /healthz stays open for the healthcheck.
-      MOOV_HTTP_ADDR: ":8080"
-      MOOV_METRICS_TOKEN_FILE: /run/secrets/metrics_token
+      MUU_HTTP_ADDR: ":8080"
+      MUU_METRICS_TOKEN_FILE: /run/secrets/metrics_token
 
-      MOOV_LOG_LEVEL: ${MOOV_LOG_LEVEL:-info}
-      MOOV_LOG_FORMAT: json
+      MUU_LOG_LEVEL: ${MUU_LOG_LEVEL:-info}
+      MUU_LOG_FORMAT: json
 
     volumes:
       # Content-addressed message blobs (and the accounts API's export zips).
-      # Moov's own data: Dovecot never sees it.
-      - blobs:/var/lib/moov/blobs
+      # Muu's own data: Dovecot never sees it.
+      - blobs:/var/lib/muu/blobs
       # Per-host branding, written by the Settings -> Brand panel and by
-      # `moovctl branding set`, both as uid 65532. Nothing here is secret:
+      # `muuctl branding set`, both as uid 65532. Nothing here is secret:
       # every byte is served to anonymous callers. A new named volume takes
       # the owner of the image's directory, and the image ships
-      # /etc/moov/branding owned by 65532 — that is what makes the volume
+      # /etc/muu/branding owned by 65532 — that is what makes the volume
       # writable without a chown step (an image without that directory gives
       # a root-owned volume: reads work, every write is "permission denied").
-      - branding:/etc/moov/branding
+      - branding:/etc/muu/branding
 
     # No `ports:` — deliberately. 8620 is reached through `web`; 8080
     # (/healthz, /metrics) is reached by nothing outside these networks.
 
     # --- Hardening (INFRA-7). The image runs as distroless nonroot (65532)
     # and writes only to the two volumes above, so the root filesystem can be
-    # read-only and no capability is needed: moovd binds unprivileged ports.
+    # read-only and no capability is needed: muud binds unprivileged ports.
     user: "65532:65532"
     read_only: true
     tmpfs:
@@ -292,13 +292,13 @@ services:
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
-    mem_limit: ${MOOV_MEM_LIMIT:-1g}
-    pids_limit: ${MOOV_PIDS_LIMIT:-512}
+    mem_limit: ${MUU_MEM_LIMIT:-1g}
+    pids_limit: ${MUU_PIDS_LIMIT:-512}
 
     healthcheck:
       # distroless has no shell and no curl: the binary dials its own /healthz
       # and exits non-zero if the daemon is not serving.
-      test: ["CMD", "/usr/local/bin/moovd", "-health"]
+      test: ["CMD", "/usr/local/bin/muud", "-health"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -307,26 +307,26 @@ services:
       start_period: 120s
 
     # Enough for an in-flight sync pass to finish; the daemon's own
-    # MOOV_SHUTDOWN_TIMEOUT (30 s) fires first.
+    # MUU_SHUTDOWN_TIMEOUT (30 s) fires first.
     stop_grace_period: 45s
     logging: *logging
 
   # ---------------------------------------------------------------------------
-  # web — the TLS edge: certificates, the PWA, and the API routes to moovd.
+  # web — the TLS edge: certificates, the PWA, and the API routes to muud.
   #
   # The image carries the PWA build and a generic Caddyfile; this file only
   # tells it which hostnames to serve.
   # ---------------------------------------------------------------------------
   web:
-    image: ${MOOV_WEB_IMAGE:-ghcr.io/gruponu/moov-web}:${MOOV_VERSION:?set MOOV_VERSION in .env (e.g. 1.0.0)}
+    image: ${MUU_WEB_IMAGE:-ghcr.io/gruponu/muu-web}:${MUU_VERSION:?set MUU_VERSION in .env (e.g. 1.0.0)}
     restart: unless-stopped
 
     depends_on:
-      moovd:
+      muud:
         condition: service_healthy
 
     # ONLY the front network: never `internal`, so PostgreSQL is unreachable
-    # from the process that terminates hostile traffic. moovd's :8080 IS
+    # from the process that terminates hostile traffic. muud's :8080 IS
     # dialable from here; what keeps it off the internet is that the edge's
     # Caddyfile routes only to :8620 — and the metrics token behind it.
     networks:
@@ -336,19 +336,19 @@ services:
       # Space- or comma-separated site addresses, e.g. "mail.example.com".
       # Each gets an automatic Let's Encrypt certificate, so each must already
       # resolve to the address published below.
-      MOOV_DOMAINS: ${MOOV_DOMAINS:?set MOOV_DOMAINS in .env (the hostnames the browser uses)}
-      MOOV_ACME_EMAIL: ${MOOV_ACME_EMAIL:?set MOOV_ACME_EMAIL in .env (the ACME account contact)}
-      MOOV_UPSTREAM: moovd:8620
+      MUU_DOMAINS: ${MUU_DOMAINS:?set MUU_DOMAINS in .env (the hostnames the browser uses)}
+      MUU_ACME_EMAIL: ${MUU_ACME_EMAIL:?set MUU_ACME_EMAIL in .env (the ACME account contact)}
+      MUU_UPSTREAM: muud:8620
 
     ports:
       # On a Mailcow host, :80 and :443 of the main address belong to Mailcow's
-      # nginx. Publish on a SECOND address (MOOV_PUBLISH_ADDRESS) — an explicit
+      # nginx. Publish on a SECOND address (MUU_PUBLISH_ADDRESS) — an explicit
       # address, never "everything", is what makes stealing Mailcow's
       # listeners impossible rather than merely unlikely. :80 carries the ACME
       # HTTP-01 challenge and the redirect to HTTPS; 443/udp is HTTP/3.
-      - "${MOOV_PUBLISH_ADDRESS:-0.0.0.0}:${MOOV_HTTP_PORT:-80}:80/tcp"
-      - "${MOOV_PUBLISH_ADDRESS:-0.0.0.0}:${MOOV_HTTPS_PORT:-443}:443/tcp"
-      - "${MOOV_PUBLISH_ADDRESS:-0.0.0.0}:${MOOV_HTTPS_PORT:-443}:443/udp"
+      - "${MUU_PUBLISH_ADDRESS:-0.0.0.0}:${MUU_HTTP_PORT:-80}:80/tcp"
+      - "${MUU_PUBLISH_ADDRESS:-0.0.0.0}:${MUU_HTTPS_PORT:-443}:443/tcp"
+      - "${MUU_PUBLISH_ADDRESS:-0.0.0.0}:${MUU_HTTPS_PORT:-443}:443/udp"
 
     volumes:
       # Certificates and the ACME account key. Named volumes, so recreating
@@ -372,8 +372,8 @@ services:
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
-    mem_limit: ${MOOV_WEB_MEM_LIMIT:-256m}
-    pids_limit: ${MOOV_WEB_PIDS_LIMIT:-256}
+    mem_limit: ${MUU_WEB_MEM_LIMIT:-256m}
+    pids_limit: ${MUU_WEB_PIDS_LIMIT:-256}
 
     stop_grace_period: 15s
     logging: *logging
@@ -390,27 +390,27 @@ secrets:
     file: ./secrets/metrics_token
 
 networks:
-  # PostgreSQL and moovd, nothing else. `internal: true` removes the route to
+  # PostgreSQL and muud, nothing else. `internal: true` removes the route to
   # the outside world: the store cannot call out even if compromised.
   internal:
     internal: true
 
-  # The edge and moovd. Pinned subnet so MOOV_TRUSTED_PROXIES (above) is a
-  # known value; change MOOV_FRONT_SUBNET if it overlaps a network on the host
+  # The edge and muud. Pinned subnet so MUU_TRUSTED_PROXIES (above) is a
+  # known value; change MUU_FRONT_SUBNET if it overlaps a network on the host
   # (`docker compose up` then fails loudly with "Pool overlaps").
   front:
     ipam:
       config:
-        - subnet: ${MOOV_FRONT_SUBNET:-172.31.253.0/24}
+        - subnet: ${MUU_FRONT_SUBNET:-172.31.253.0/24}
 
   # Mailcow's network, joined as EXTERNAL: this stack never creates, renames or
-  # deletes it. A wrong name fails `up`, which is correct: a moovd that cannot
+  # deletes it. A wrong name fails `up`, which is correct: a muud that cannot
   # reach Dovecot has nothing to sync.
   mailcow:
-    name: ${MOOV_MAILCOW_NETWORK:-mailcowdockerized_mailcow-network}
+    name: ${MUU_MAILCOW_NETWORK:-mailcowdockerized_mailcow-network}
     external: true
 
-# Project-scoped names (moov_pgdata, ...). Back up pgdata and blobs together:
+# Project-scoped names (muu_pgdata, ...). Back up pgdata and blobs together:
 # the database references blobs by hash, and branding holds per-host assets.
 # The master key is NOT in any volume — back up ./secrets/master_key separately,
 # or every stored credential is unrecoverable.

@@ -107,7 +107,7 @@ function renderSection(
 }
 
 describe("the scriptActive banner — the honesty bit made visible", () => {
-  it("shows nothing when Moov's script IS the active one", () => {
+  it("shows nothing when Muu's script IS the active one", () => {
     renderSection({ scriptActive: true });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
@@ -129,7 +129,7 @@ describe("the scriptActive banner — the honesty bit made visible", () => {
   it("offers the activation, and calls it", async () => {
     const user = userEvent.setup();
     const props = renderSection({ scriptActive: false });
-    await user.click(screen.getByRole("button", { name: "Activar las reglas de Moov Mail" }));
+    await user.click(screen.getByRole("button", { name: "Activar las reglas de Muu" }));
     expect(props.onActivate).toHaveBeenCalledTimes(1);
   });
 
@@ -139,7 +139,7 @@ describe("the scriptActive banner — the honesty bit made visible", () => {
     renderSection({ scriptActive: false, onActivate: undefined });
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Activar las reglas de Moov Mail" }),
+      screen.queryByRole("button", { name: "Activar las reglas de Muu" }),
     ).not.toBeInTheDocument();
   });
 });
@@ -432,7 +432,7 @@ describe("importing and exporting (F-42)", () => {
     expect(screen.getByRole("button", { name: /importar filtros/i })).toBeEnabled();
     // Naming it after Gmail's XML would send the user to Gmail with something
     // Gmail cannot read.
-    expect(screen.getByText(/JSON propio de Moov Mail, no el XML de Gmail/i)).toBeInTheDocument();
+    expect(screen.getByText(/JSON propio de Muu, no el XML de Gmail/i)).toBeInTheDocument();
   });
 
   it("cannot export nothing", () => {
@@ -453,7 +453,7 @@ describe("importing and exporting (F-42)", () => {
     const doc = exportFilters([rule({ id: "rX", name: "boletines", from: ["news@x.test"] })]);
     await user.upload(
       screen.getByLabelText(/importar filtros/i),
-      file("moov-filtros.json", JSON.stringify(doc)),
+      file("muu-filtros.json", JSON.stringify(doc)),
     );
 
     await screen.findByText(/se importó 1 filtro/i);

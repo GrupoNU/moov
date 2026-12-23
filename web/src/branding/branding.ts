@@ -4,8 +4,8 @@
  *
  * The flow is deliberately boring and total:
  *
- *   1. The app starts with MOOV_DEFAULT_BRANDING already applied, so the first
- *      paint is a correctly styled Moov screen rather than an unstyled one.
+ *   1. The app starts with MUU_DEFAULT_BRANDING already applied, so the first
+ *      paint is a correctly styled Muu screen rather than an unstyled one.
  *   2. GET /branding resolves the real brand by Host.
  *   3. Whatever comes back — including nothing, including garbage — is merged
  *      onto the defaults and written to CSS custom properties.
@@ -88,12 +88,12 @@ export interface Branding {
   readonly privacyUrl: string;
   /** The operator's terms of service, or "" when they configured none. */
   readonly termsUrl: string;
-  /** True when this is Moov's own brand rather than a configured customer's. */
+  /** True when this is Muu's own brand rather than a configured customer's. */
   readonly isDefault: boolean;
 }
 
 /**
- * Moov's own brand.
+ * Muu's own brand.
  *
  * These values are duplicated from Go's `DefaultBranding()` and from the seed
  * block of tokens.css. The duplication is intentional and pinned by a test:
@@ -102,9 +102,9 @@ export interface Branding {
  * merge falls back to. Three consumers, one palette, one test that fails when
  * they diverge.
  */
-export const MOOV_DEFAULT_BRANDING: Branding = {
-  name: "Moov Mail",
-  shortName: "Moov Mail",
+export const MUU_DEFAULT_BRANDING: Branding = {
+  name: "Muu",
+  shortName: "Muu",
   logoUrl: "",
   logoDarkUrl: "",
   splashUrl: "",
@@ -207,7 +207,7 @@ export function mergeBranding(raw: unknown): Branding {
   // customer has a brand" about a response that is not a document at all. A
   // JSON array is never a branding document, so it is rejected outright.
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
-    return MOOV_DEFAULT_BRANDING;
+    return MUU_DEFAULT_BRANDING;
   }
   const doc = raw as Record<string, unknown>;
   const rawColors =
@@ -215,7 +215,7 @@ export function mergeBranding(raw: unknown): Branding {
       ? (doc.colors as Record<string, unknown>)
       : {};
 
-  const defaults = MOOV_DEFAULT_BRANDING;
+  const defaults = MUU_DEFAULT_BRANDING;
 
   const name = isNonEmptyString(doc.name) ? doc.name.trim() : defaults.name;
 
@@ -260,7 +260,7 @@ export function mergeBranding(raw: unknown): Branding {
     termsUrl: isSafeLinkUrl(doc.termsUrl) ? doc.termsUrl : defaults.termsUrl,
     // The server's `default` flag is authoritative when present; anything else
     // is treated as "a brand was configured", which is the safe reading (it
-    // only affects whether the UI may show Moov's own wordmark).
+    // only affects whether the UI may show Muu's own wordmark).
     isDefault: doc.default === true,
   };
 }
@@ -370,7 +370,7 @@ export interface FetchBrandingOptions {
  * Fetches the brand for the current host.
  *
  * NEVER REJECTS. Every failure — network, timeout, non-2xx, malformed JSON —
- * resolves to the Moov defaults, because the caller's only sensible response to
+ * resolves to the Muu defaults, because the caller's only sensible response to
  * an error would be to use the defaults anyway, and making that explicit here
  * removes an error path from every call site.
  */
@@ -394,12 +394,12 @@ export async function fetchBranding(options: FetchBrandingOptions = {}): Promise
       credentials: "omit",
     });
     if (!response.ok) {
-      return MOOV_DEFAULT_BRANDING;
+      return MUU_DEFAULT_BRANDING;
     }
     return mergeBranding(await response.json());
   } catch {
     // Deliberately swallowed: see the contract above.
-    return MOOV_DEFAULT_BRANDING;
+    return MUU_DEFAULT_BRANDING;
   } finally {
     clearTimeout(timer);
   }

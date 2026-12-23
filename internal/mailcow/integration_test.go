@@ -15,11 +15,11 @@ import (
 // environment — this repository is public and no credential may ever be written
 // into a file here.
 //
-//	MOOV_MAILCOW_TEST_BASE_URL     e.g. https://172.22.1.12  (the nginx container)
-//	MOOV_MAILCOW_TEST_API_KEY      a read-write API key
-//	MOOV_MAILCOW_TEST_MAILBOX      the mailbox to act on
-//	MOOV_MAILCOW_TEST_HOST_HEADER  the Host header nginx routes on
-//	MOOV_MAILCOW_TEST_INSECURE     "1" to skip TLS verification (container IP)
+//	MUU_MAILCOW_TEST_BASE_URL     e.g. https://172.22.1.12  (the nginx container)
+//	MUU_MAILCOW_TEST_API_KEY      a read-write API key
+//	MUU_MAILCOW_TEST_MAILBOX      the mailbox to act on
+//	MUU_MAILCOW_TEST_HOST_HEADER  the Host header nginx routes on
+//	MUU_MAILCOW_TEST_INSECURE     "1" to skip TLS verification (container IP)
 //
 // # Safety
 //
@@ -31,16 +31,16 @@ import (
 //
 // Everything created is deleted again, including on failure.
 const (
-	envTestBaseURL    = "MOOV_MAILCOW_TEST_BASE_URL"
-	envTestAPIKey     = "MOOV_MAILCOW_TEST_API_KEY"
-	envTestMailbox    = "MOOV_MAILCOW_TEST_MAILBOX"
-	envTestHostHeader = "MOOV_MAILCOW_TEST_HOST_HEADER"
-	envTestInsecure   = "MOOV_MAILCOW_TEST_INSECURE"
+	envTestBaseURL    = "MUU_MAILCOW_TEST_BASE_URL"
+	envTestAPIKey     = "MUU_MAILCOW_TEST_API_KEY"
+	envTestMailbox    = "MUU_MAILCOW_TEST_MAILBOX"
+	envTestHostHeader = "MUU_MAILCOW_TEST_HOST_HEADER"
+	envTestInsecure   = "MUU_MAILCOW_TEST_INSECURE"
 )
 
 // testMailboxMarkers are the substrings that mark a mailbox as safe to write
 // to. A mailbox not matching one of these is refused.
-var testMailboxMarkers = []string{"moov-test", "test@", "-test@"}
+var testMailboxMarkers = []string{"muu-test", "test@", "-test@"}
 
 func testClient(t *testing.T) (*Client, string) {
 	t.Helper()
@@ -108,7 +108,7 @@ func TestIntegrationGetMailbox(t *testing.T) {
 	if !mb.IsActive() {
 		t.Error("the test mailbox is not active")
 	}
-	if denied := mb.DeniedProtocols(MoovScopes()); len(denied) != 0 {
+	if denied := mb.DeniedProtocols(MuuScopes()); len(denied) != 0 {
 		t.Errorf("the test mailbox switches off %v", denied)
 	}
 	t.Logf("mailbox %s: domain=%s quota=%d messages=%d imap=%d smtp=%d sieve=%d",
@@ -152,7 +152,7 @@ func TestIntegrationAppPasswordLifecycle(t *testing.T) {
 	created, err := c.CreateAppPassword(ctx, CreateAppPasswordRequest{
 		Mailbox:  mailbox,
 		Password: password,
-		Scopes:   MoovScopes(),
+		Scopes:   MuuScopes(),
 	})
 	if err != nil {
 		t.Fatalf("CreateAppPassword: %v", err)

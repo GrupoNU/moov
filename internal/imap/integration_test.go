@@ -14,7 +14,7 @@ import (
 
 // Integration tests against a real Dovecot.
 //
-// They are skipped unless MOOV_IMAP_TEST_HOST and friends are set, so
+// They are skipped unless MUU_IMAP_TEST_HOST and friends are set, so
 // `go test ./...` stays hermetic. They exist because spike S2's central lesson
 // was that go-imap's own test suite is green against bytes a real server
 // rejects: every bug in patches/ was invisible to unit tests and obvious to
@@ -23,12 +23,12 @@ import (
 //
 // Environment:
 //
-//	MOOV_IMAP_TEST_HOST      required — e.g. "dovecot" inside the Mailcow network
-//	MOOV_IMAP_TEST_PORT      optional, default 143
-//	MOOV_IMAP_TEST_USER      required — a DEDICATED test mailbox, never a real one
-//	MOOV_IMAP_TEST_PASSWORD  required — passed by environment only, never a file
-//	MOOV_IMAP_TEST_SERVERNAME optional — the name the certificate is issued for
-//	MOOV_IMAP_TEST_INSECURE  optional — "1" to skip verification (dev/CI only)
+//	MUU_IMAP_TEST_HOST      required — e.g. "dovecot" inside the Mailcow network
+//	MUU_IMAP_TEST_PORT      optional, default 143
+//	MUU_IMAP_TEST_USER      required — a DEDICATED test mailbox, never a real one
+//	MUU_IMAP_TEST_PASSWORD  required — passed by environment only, never a file
+//	MUU_IMAP_TEST_SERVERNAME optional — the name the certificate is issued for
+//	MUU_IMAP_TEST_INSECURE  optional — "1" to skip verification (dev/CI only)
 //
 // The tests write: they create a scratch folder, append messages, and expunge
 // them. They must never point at a mailbox with real mail.
@@ -36,7 +36,7 @@ import (
 const (
 	// testFolderPrefix namespaces everything these tests create, so a leftover
 	// folder is obviously theirs and safe to delete.
-	testFolderPrefix = "MoovE2Test"
+	testFolderPrefix = "MuuE2Test"
 
 	// eventWait bounds how long a test waits for a push notification. S2
 	// measured ~0.5 s container-to-container; 15 s is generous enough that a
@@ -49,31 +49,31 @@ const (
 func testConfig(t *testing.T) Config {
 	t.Helper()
 
-	host := os.Getenv("MOOV_IMAP_TEST_HOST")
-	user := os.Getenv("MOOV_IMAP_TEST_USER")
-	pass := os.Getenv("MOOV_IMAP_TEST_PASSWORD")
+	host := os.Getenv("MUU_IMAP_TEST_HOST")
+	user := os.Getenv("MUU_IMAP_TEST_USER")
+	pass := os.Getenv("MUU_IMAP_TEST_PASSWORD")
 	if host == "" || user == "" || pass == "" {
-		t.Skip("integration test: set MOOV_IMAP_TEST_HOST, MOOV_IMAP_TEST_USER and " +
-			"MOOV_IMAP_TEST_PASSWORD to run (see internal/imap/integration_test.go)")
+		t.Skip("integration test: set MUU_IMAP_TEST_HOST, MUU_IMAP_TEST_USER and " +
+			"MUU_IMAP_TEST_PASSWORD to run (see internal/imap/integration_test.go)")
 	}
 
 	cfg := Config{
 		Host:          host,
 		Username:      user,
 		Password:      pass,
-		TLSServerName: os.Getenv("MOOV_IMAP_TEST_SERVERNAME"),
+		TLSServerName: os.Getenv("MUU_IMAP_TEST_SERVERNAME"),
 	}
-	if p := os.Getenv("MOOV_IMAP_TEST_PORT"); p != "" {
+	if p := os.Getenv("MUU_IMAP_TEST_PORT"); p != "" {
 		n, err := strconv.Atoi(p)
 		if err != nil {
-			t.Fatalf("MOOV_IMAP_TEST_PORT=%q is not a number: %v", p, err)
+			t.Fatalf("MUU_IMAP_TEST_PORT=%q is not a number: %v", p, err)
 		}
 		cfg.Port = n
 	}
-	if os.Getenv("MOOV_IMAP_TEST_INSECURE") == "1" {
+	if os.Getenv("MUU_IMAP_TEST_INSECURE") == "1" {
 		// The Mailcow-internal certificate is issued for the public hostname,
 		// not for the "dovecot" network alias (S1 H2). The right fix is
-		// MOOV_IMAP_TEST_SERVERNAME; this is the escape hatch for a test rig
+		// MUU_IMAP_TEST_SERVERNAME; this is the escape hatch for a test rig
 		// where even that is not available.
 		cfg.InsecureSkipVerify = true
 	}
@@ -132,15 +132,15 @@ func scratchFolder(t *testing.T, cl *client, suffix string) string {
 func appendTestMessage(t *testing.T, cl *client, mailbox, subject string) UID {
 	t.Helper()
 
-	body := "From: moov-test@example.com\r\n" +
-		"To: moov-test@example.com\r\n" +
+	body := "From: muu-test@example.com\r\n" +
+		"To: muu-test@example.com\r\n" +
 		"Subject: " + subject + "\r\n" +
-		"Message-ID: <" + subject + "." + strconv.FormatInt(time.Now().UnixNano(), 36) + "@moov.test>\r\n" +
+		"Message-ID: <" + subject + "." + strconv.FormatInt(time.Now().UnixNano(), 36) + "@muu.test>\r\n" +
 		"Date: " + time.Now().Format(time.RFC1123Z) + "\r\n" +
 		"MIME-Version: 1.0\r\n" +
 		"Content-Type: text/plain; charset=utf-8\r\n" +
 		"\r\n" +
-		"Cuerpo de prueba de Moov E2.\r\n"
+		"Cuerpo de prueba de Muu E2.\r\n"
 
 	gc, err := cl.conn()
 	if err != nil {
@@ -174,7 +174,7 @@ func TestIntegrationConnectAndCapabilities(t *testing.T) {
 		}
 	}
 
-	// S2 T2a recorded the absence of OBJECTID, which is why Moov derives its
+	// S2 T2a recorded the absence of OBJECTID, which is why Muu derives its
 	// own message identity. If a server bump ever adds it, that design choice
 	// is worth revisiting — so the test says so rather than asserting absence.
 	if caps.Has("objectid") {
@@ -208,7 +208,7 @@ func TestIntegrationListMailboxes(t *testing.T) {
 		t.Error("INBOX has no STATUS data; LIST-STATUS should have filled it in one round trip")
 	}
 	if inbox.UIDValidity == 0 {
-		t.Error("INBOX UIDVALIDITY is 0; it is the anchor of every UID Moov stores")
+		t.Error("INBOX UIDVALIDITY is 0; it is the anchor of every UID Muu stores")
 	}
 
 	roles := map[MailboxRole]int{}
@@ -218,7 +218,7 @@ func TestIntegrationListMailboxes(t *testing.T) {
 	t.Logf("%d mailboxes; roles: %v", len(boxes), roles)
 }
 
-// TestIntegrationQResyncDelta is the S2 T1 scenario end to end, through Moov's
+// TestIntegrationQResyncDelta is the S2 T1 scenario end to end, through Muu's
 // own API: go "offline" at a known modseq, mutate from a second connection,
 // and check the reconnect replays exactly the delta.
 func TestIntegrationQResyncDelta(t *testing.T) {
@@ -335,7 +335,7 @@ func TestIntegrationFetchChangesCondStore(t *testing.T) {
 // most important test in this file.
 //
 // A conditional STORE the server refuses completes with a tagged OK and no
-// error. Stock go-imap reports that as success. If this test ever fails, Moov
+// error. Stock go-imap reports that as success. If this test ever fails, Muu
 // is silently losing flag writes under concurrent modification.
 func TestIntegrationStoreFlagsConflictIsSurfaced(t *testing.T) {
 	ctx := context.Background()
@@ -378,7 +378,7 @@ func TestIntegrationStoreFlagsConflictIsSurfaced(t *testing.T) {
 	if !res.Conflicted() {
 		t.Fatalf("the conditional STORE was refused by the server but reported as success "+
 			"(updated=%v rejected=%v read_back=%v).\n"+
-			"This is the silent-write hazard of S2 H6: Moov's flag state is now diverging "+
+			"This is the silent-write hazard of S2 H6: Muu's flag state is now diverging "+
 			"from Dovecot's. Check that patch 0003 is applied and that the read-back "+
 			"fallback in store.go still runs.",
 			res.Updated, res.Rejected, res.VerifiedByReadBack)
@@ -558,7 +558,7 @@ collect:
 		t.Errorf("no event for %q after a pure flag change.\n"+
 			"This is the S2 T4 hazard: without the STATUS keyword in NOTIFY SET, a flag "+
 			"change in a non-selected folder produces NO notification at all, and another "+
-			"client marking mail read stays invisible to Moov. Check patch 0002.", folderB)
+			"client marking mail read stays invisible to Muu. Check patch 0002.", folderB)
 	}
 	if !modSeqOnly[folderB] {
 		t.Errorf("folder %q never produced a STATUS carrying HIGHESTMODSEQ without "+
@@ -579,7 +579,7 @@ func TestIntegrationMetadataRoundTrip(t *testing.T) {
 
 	ops := cl.Metadata()
 	entry := EntryLabels
-	value := []byte(`{"labels":[{"keyword":"$MoovL1","name":"Facturación","color":"#c62828"}]}`)
+	value := []byte(`{"labels":[{"keyword":"$MuuL1","name":"Facturación","color":"#c62828"}]}`)
 
 	if err := ops.Set(ctx, "INBOX", []Annotation{{Name: entry, Value: value}}); err != nil {
 		t.Fatalf("SETMETADATA: %v", err)
@@ -604,7 +604,7 @@ func TestIntegrationMetadataRoundTrip(t *testing.T) {
 	// An entry that does not exist must come back with a nil Value rather than
 	// being omitted: "absent" and "empty" are different, and a caller that
 	// cannot tell them apart cannot implement "create the label set once".
-	missing, err := ops.Get(ctx, "INBOX", []string{"/private/vendor/moov/does-not-exist"})
+	missing, err := ops.Get(ctx, "INBOX", []string{"/private/vendor/muu/does-not-exist"})
 	if err != nil {
 		t.Fatalf("GETMETADATA for an absent entry: %v", err)
 	}

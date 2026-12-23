@@ -13,7 +13,7 @@ import {
   applyBranding,
   applyBrandingToDocument,
   fetchBranding,
-  MOOV_DEFAULT_BRANDING,
+  MUU_DEFAULT_BRANDING,
   type Branding,
 } from "./branding";
 import { derivePalette } from "./palette";
@@ -23,13 +23,13 @@ import { BrandingRefreshContext, type BrandingRefresh } from "./refreshContext";
 /**
  * Supplies the brand to the tree and writes its seeds into CSS.
  *
- * The provider NEVER blocks rendering. It starts with Moov's defaults — which
+ * The provider NEVER blocks rendering. It starts with Muu's defaults — which
  * tokens.css has already applied to the first paint — and swaps in the real
  * brand when it arrives. The alternative, holding the app behind a spinner
  * until /branding answers, would trade a correct-but-generic first paint for a
  * blank one, on the single screen where perceived speed matters most.
  */
-const BrandingContext = createContext<Branding>(MOOV_DEFAULT_BRANDING);
+const BrandingContext = createContext<Branding>(MUU_DEFAULT_BRANDING);
 
 export interface BrandingProviderProps {
   readonly children: ReactNode;
@@ -43,7 +43,7 @@ export function BrandingProvider({
   branding,
   fetchImpl,
 }: BrandingProviderProps): React.JSX.Element {
-  const [resolved, setResolved] = useState<Branding>(branding ?? MOOV_DEFAULT_BRANDING);
+  const [resolved, setResolved] = useState<Branding>(branding ?? MUU_DEFAULT_BRANDING);
 
   /*
    * Guards a `setState` after unmount for the REFRESH path only. The boot
@@ -110,7 +110,7 @@ export function BrandingProvider({
   // reason, so an operator who wonders why their button is a shade deeper
   // than the hex they typed finds the answer where they will look first.
   //
-  // Moov's own brand is exempt: its dark lift is the product's design, pinned
+  // Muu's own brand is exempt: its dark lift is the product's design, pinned
   // by the tokens.css test, and a warning about a constant is noise on every
   // boot of every unbranded installation.
   useEffect(() => {

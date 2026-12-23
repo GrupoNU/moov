@@ -16,7 +16,7 @@ const bcryptMaxInput = 72
 // verifying it against the hash Mailcow returned with the row.
 //
 // It answers the question the registry cannot answer for a credential a person
-// created: which of the mailbox's app passwords is the one Moov holds. On the
+// created: which of the mailbox's app passwords is the one Muu holds. On the
 // pilot a mailbox had two, and the in-use one was almost deleted as "unused";
 // with this, the one in use is identified, not guessed.
 //

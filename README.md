@@ -1,4 +1,4 @@
-# Moov Mail
+# Muu
 
 > A Gmail-class open source webmail for the Mailcow and Dovecot installed base.
 
@@ -15,7 +15,7 @@ Mailcow/Dovecot stack, and two of its APIs are experimental. See
 
 ## What this is
 
-Moov Mail is the first open source product of
+Muu is the first open source product of
 [NU Desarrollos Conscientes](https://github.com/GrupoNU). It exists to close a gap
 nobody else is filling.
 
@@ -28,7 +28,7 @@ every keystroke cannot deliver instant search across a decade of mail, real
 push, offline use, or undo send. Dovecot has no JMAP server and is not going to
 grow one.
 
-Moov's answer is to put the missing piece in between, without asking anyone to
+Muu's answer is to put the missing piece in between, without asking anyone to
 migrate their mail server. **That piece now exists and runs.**
 
 ## What it does today
@@ -68,17 +68,17 @@ auto-advance, notification mode, inbox type, keyboard on/off, signature, theme,
 language. The settings panel is searchable.
 
 **Server-side filters, vacation and forwarding, over Sieve.** Filters compile to
-Sieve scripts on your own Dovecot through ManageSieve — so they run when Moov is
+Sieve scripts on your own Dovecot through ManageSieve — so they run when Muu is
 not. The vacation responder emits the exact Gmail shape (`vacation :days 4`, no
 replies to lists, spam or auto-submitted mail). Forwarding requires the
 recipient to accept a token mailed to them first. **The guarantee that matters:
-Moov partitions Sieve by origin and never destroys a script it did not write.**
+Muu partitions Sieve by origin and never destroys a script it did not write.**
 Your hand-written or SOGo-managed rules are preserved byte for byte, and every
 write is validated with `CHECKSCRIPT` before `PUTSCRIPT`.
 
 **Labels under an honest ceiling.** Labels are real IMAP keywords, so they are
 visible to every other client you use. Maildir gives 26 durable keywords per
-folder, and the flags other mail apps set share that budget. Moov does not hide
+folder, and the flags other mail apps set share that budget. Muu does not hide
 this: the ceiling is explained in the interface, the colour palette is closed
 (so contrast is guaranteed in both themes), and folders — which have no such
 limit — carry the filing.
@@ -94,7 +94,7 @@ hostname carries its own name, logo (with a dark-theme variant), icon, login
 image, colours and support, privacy and terms links — on the login page, in the
 app, in the installed PWA's name and icons, and in the favicon. The accent
 palette is derived from the brand's primary colour with WCAG AA contrast
-guaranteed by test in both themes. An operator sets it with `moovctl branding`,
+guaranteed by test in both themes. An operator sets it with `muuctl branding`,
 and can grant a domain's own administrator a **brand panel** in Settings to edit
 it themselves, without shell access.
 
@@ -102,7 +102,7 @@ it themselves, without shell access.
 Mailcow write key configured, an external system (a portal, a CRM) can manage
 the mailboxes of one domain — create, suspend, read-only retention, export,
 delete — through service-account keys bound to that domain. With an issuer
-configured, that system can sign its own users into Moov with a short-lived JWT,
+configured, that system can sign its own users into Muu with a short-lived JWT,
 restricted to the domains declared for it. The contract is
 [published](docs/specs/L2-accounts-api-contract.md) with an OpenAPI
 description; it may still change in a minor release.
@@ -110,7 +110,7 @@ description; it may still change in a minor release.
 **Security posture** — the part that is easiest to get wrong quietly:
 
 - **Three independent layers of HTML sanitization**: `bluemonday` server-side
-  (`internal/mailhtml`, applied to every HTML body `moovd` serves over JMAP, so
+  (`internal/mailhtml`, applied to every HTML body `muud` serves over JMAP, so
   third-party clients never receive a script either), `DOMPurify` in the
   client, and rendering inside a sandboxed `<iframe>` with no `allow-scripts`,
   under a `default-src 'none'` CSP. The server and client policies are the
@@ -131,7 +131,7 @@ description; it may still change in a minor release.
   opened the mail. Everyone else gets initials.
 - The user's own password is **never stored by the server**: sign-in is
   validated by a real IMAP login against Dovecot. For its own background work
-  Moov runs each account on a Mailcow **app password it mints itself** — with
+  Muu runs each account on a Mailcow **app password it mints itself** — with
   scopes derived from the account's state (a read-only mailbox gets no SMTP),
   recorded in a registry, retired in two reversible steps, and, when Mailcow
   refuses one, diagnosed rather than silently re-minted. Stored credentials are
@@ -164,7 +164,7 @@ is listed with its size, the reason, and the risk, in
 
 ## Architecture
 
-Moov is **not** another IMAP-direct client. It runs a **sync engine** that
+Muu is **not** another IMAP-direct client. It runs a **sync engine** that
 mirrors your Dovecot mailboxes into its own store — PostgreSQL metadata with a
 full-text index, plus content-addressed blobs for the raw messages — and exposes
 a **standard JMAP API** (RFC 8620 / RFC 8621) that a fast PWA talks to. Your
@@ -178,7 +178,7 @@ Mailcow installation is never modified.
                        │  JMAP (RFC 8620/8621) + SSE push
                        ▼
   ┌─────────────────────────────────────────┐
-  │  Moov backend (Go)                      │
+  │  Muu backend (Go)                       │
   │                                         │
   │   JMAP server   standard, conformance   │
   │                 suite in CI             │
@@ -203,15 +203,15 @@ The full reasoning, including the options rejected and why, is
 [ADR-001](docs/adr/ADR-001-arquitectura.md). Design principles, each of which
 constrains the code:
 
-- **Mailcow is never modified.** Moov runs as a separate Docker stack joined to
+- **Mailcow is never modified.** Muu runs as a separate Docker stack joined to
   the Mailcow network. Everything goes through IMAP, SMTP, Sieve and the Mailcow
   API. The mail store on disk is never touched — not even read-only.
-- **Dovecot is the source of truth.** Moov's store is a cache. Every byte of it
+- **Dovecot is the source of truth.** Muu's store is a cache. Every byte of it
   can be rebuilt from the server, which is what makes it safe to be fast. This
   is why snooze is a real IMAP move and labels are real IMAP keywords: no
   user-visible mail state lives only in PostgreSQL.
 - **Standard JMAP, not a homegrown API.** Third-party JMAP clients work against
-  Moov, and conformance is verified in CI rather than asserted.
+  Muu, and conformance is verified in CI rather than asserted.
 - **Gmail-class is measured, not claimed.** Search pages in 3–27 ms at any
   depth; flag changes 19–44 ms, archive 166 ms, new mail visible over SSE in
   671–942 ms — all measured against a production deployment.
@@ -224,7 +224,7 @@ Verified against the code, not against intent. Vendor extensions are marked as
 such with their URIs, because a client is entitled to know what is standard and
 what is ours.
 
-| Standard | Status in Moov |
+| Standard | Status in Muu |
 |---|---|
 | **RFC 8620** — JMAP core | Session, `Core/echo`, batching with back-references, JSON-Pointer result references ([RFC 6901](https://www.rfc-editor.org/rfc/rfc6901)), upload/download, request-level error types |
 | **RFC 8621** — JMAP Mail | `Mailbox`, `Email`, `Thread`, `Identity`, `EmailSubmission` (`get`/`set`/`query`/`changes`/`queryChanges` as each object defines them), `SearchSnippet/get` (§5), `VacationResponse` (§8) |
@@ -236,9 +236,9 @@ what is ours.
 | **RFC 5228 / RFC 5230** — Sieve and the vacation extension | What filters and the responder compile to |
 | **RFC 5322 / RFC 2045-2047 / RFC 2231** — Internet messages and MIME | The parser cascade, exercised by a 110-case pathological corpus |
 | **RFC 8058** — one-click unsubscribe | **Partial.** The header is parsed and the `mailto:` and link paths work; the server-side one-click POST is not built ([deferred, named](docs/specs/L3-gmail-class-plan.md)) |
-| `https://moov.email/ns/prefs` | **Vendor.** Per-account preferences (`Prefs/get`, `/set`, `/changes`) |
-| `https://moov.email/ns/triage` | **Vendor.** `Snooze/*` and `Mute/*`, which RFC 8621 has no equivalent for |
-| `https://moov.email/ns/filters` | **Vendor.** The rule model above Sieve (`FilterRule/*`, `Forwarding/*`, `ForwardingAddress/*`) |
+| `https://github.com/GrupoNU/muu/ns/prefs` | **Vendor.** Per-account preferences (`Prefs/get`, `/set`, `/changes`) |
+| `https://github.com/GrupoNU/muu/ns/triage` | **Vendor.** `Snooze/*` and `Mute/*`, which RFC 8621 has no equivalent for |
+| `https://github.com/GrupoNU/muu/ns/filters` | **Vendor.** The rule model above Sieve (`FilterRule/*`, `Forwarding/*`, `ForwardingAddress/*`) |
 
 A client that never opts into a vendor capability sees a plain, conformant
 RFC 8620/8621 server.
@@ -251,7 +251,7 @@ RFCs and cited clause by clause, with every skip carrying an explicit reason.
 
 ## Running it
 
-Moov runs as three containers on the same host as an existing Mailcow, joined
+Muu runs as three containers on the same host as an existing Mailcow, joined
 to its Docker network, with its own public address for the web front. The
 **[operator guide](deploy/README.md)** covers requirements, installation,
 optional features, backups, upgrades and troubleshooting; read it completely
@@ -259,26 +259,26 @@ first — this is software touching your mail. In short, as root on the Mailcow
 host:
 
 ```bash
-git clone --depth 1 --branch v1.0.0 https://github.com/GrupoNU/moov.git /srv/moov
-cd /srv/moov/deploy
+git clone --depth 1 --branch v1.0.0 https://github.com/GrupoNU/muu.git /srv/muu
+cd /srv/muu/deploy
 cp env.example .env && chmod 600 .env && $EDITOR .env   # version, hostnames, Mailcow's certificate name
 umask 077                                               # secrets: see deploy/secrets/README.md
 openssl rand -hex 32 > secrets/postgres_password
 openssl rand -hex 32 > secrets/metrics_token
-docker run --rm --entrypoint /usr/local/bin/moovctl ghcr.io/gruponu/moov:1.0.0 key generate 2>/dev/null > secrets/master_key
+docker run --rm --entrypoint /usr/local/bin/muuctl ghcr.io/gruponu/muu:1.0.0 key generate 2>/dev/null > secrets/master_key
 chown root:65532 secrets/postgres_password secrets/metrics_token secrets/master_key
 chmod 0440 secrets/postgres_password secrets/metrics_token secrets/master_key
 docker compose up -d && docker compose ps
 ```
 
-Then back up `secrets/master_key`, add the first account with `moovctl` and sign
+Then back up `secrets/master_key`, add the first account with `muuctl` and sign
 in ([guide, section 3](deploy/README.md#3-installing)). Verify the images'
 signatures first ([guide, section 3.2](deploy/README.md#32-verify-the-images)).
 There is no Helm chart and no one-line installer.
 
 ## Status, honestly
 
-Moov is **1.0: feature-complete against a verified Gmail canon, and released.**
+Muu is **1.0: feature-complete against a verified Gmail canon, and released.**
 
 | | |
 |---|---|
@@ -287,14 +287,14 @@ Moov is **1.0: feature-complete against a verified Gmail canon, and released.**
 | ✅ **JMAP server** | Reads, writes, submission with undo, SSE push, Sieve, vacation, quota. [L2 read](docs/specs/L2-jmap-server.md) · [L2 write](docs/specs/L2-jmap-write.md). |
 | ✅ **The PWA** | Gmail-class layout and keyboard, conversations, search, snooze/mute/schedule, filters, labels, offline. [L2 spec](docs/specs/L2-pwa.md) · [L3 plan](docs/specs/L3-gmail-class-plan.md). |
 | ✅ **Branding** | Per-domain branding end to end, and the brand admin panel. [L2 spec](docs/specs/L2-brand-admin.md). |
-| ✅ **Credential lifecycle** | Moov-minted app passwords, registry, two-step retirement, diagnosis. [L2 spec](docs/specs/L2-credential-lifecycle.md). |
+| ✅ **Credential lifecycle** | Muu-minted app passwords, registry, two-step retirement, diagnosis. [L2 spec](docs/specs/L2-credential-lifecycle.md). |
 | 🧪 **Accounts API, delegated sign-in** | Built and tested, **experimental**, off by default. [Contract](docs/specs/L2-accounts-api-contract.md). |
 | ✅ **Released** | Signed `linux/amd64` + `linux/arm64` images on GHCR, a [CHANGELOG](CHANGELOG.md), a [support policy](SECURITY.md#supported-versions). |
 
 What that means in practice, stated plainly.
 
 **What 1.0 guarantees.** Semantic versioning from here on: within 1.x, a minor
-release does not break the JMAP surface, the configuration, the `moovctl`
+release does not break the JMAP surface, the configuration, the `muuctl`
 commands or the stored data of the previous one, and migrations run forward on
 their own at startup. Security fixes ship as patch releases on the latest minor
 ([SECURITY.md](SECURITY.md)). The experimental accounts API and delegated
@@ -305,12 +305,12 @@ security invariants are not.
 2.3.21.1**, the version the sync engine's IMAP behaviour (QRESYNC, CONDSTORE,
 NOTIFY, METADATA) was verified against. Mailcow **2026-11a and newer** is
 supported for the credential lifecycle; older releases work only for mailboxes
-whose IMAP, SMTP and Sieve switches are all on. Moov has run in production on
+whose IMAP, SMTP and Sieve switches are all on. Muu has run in production on
 real mailboxes — the largest with tens of thousands of messages — but on
 deployments its maintainers control. Other Dovecot builds and configurations
 are untested: if you run one, tell us how it goes.
 
-**What Moov writes to your mail server.** Moov never touches Mailcow's files or
+**What Muu writes to your mail server.** Muu never touches Mailcow's files or
 configuration. Through the protocols, it writes exactly what a mail client
 would, plus its own credentials:
 
@@ -319,8 +319,8 @@ would, plus its own credentials:
   re-appended messages when a snooze wakes.
 - **SMTP**: the mail you send.
 - **ManageSieve**: the filters, vacation responder, blocked senders and
-  forwarding you configure, in scripts of its own. Scripts Moov did not write
-  are preserved byte for byte, and a backup is taken before Moov first takes
+  forwarding you configure, in scripts of its own. Scripts Muu did not write
+  are preserved byte for byte, and a backup is taken before Muu first takes
   over the active script.
 - **IMAP METADATA**: the definitions of your labels.
 - **Mailcow API**: app passwords for the accounts it serves (minted, and
@@ -331,7 +331,7 @@ would, plus its own credentials:
 ### Known limitations
 
 - **Onboarding is per mailbox.** An operator provisions each account with
-  `moovctl account add` (or through the experimental accounts API). There is no
+  `muuctl account add` (or through the experimental accounts API). There is no
   bulk import and no self-service sign-up.
 - **Sign-in is HTTP Basic against Dovecot.** The PWA keeps the credential in
   the tab's `sessionStorage` and sends it on each request. Server-side sessions
@@ -367,13 +367,13 @@ The spikes remain the reason the architecture was more than a hope:
 You need **Go 1.27+**, **Docker**, **Node 20+** and **git**.
 
 ```sh
-git clone https://github.com/GrupoNU/moov.git
-cd moov
+git clone https://github.com/GrupoNU/muu.git
+cd muu
 
 make db-up     # PostgreSQL 17 on 127.0.0.1:5433 (development only)
 make migrate   # apply the migrations
 make ci        # fmt, vendor check, vet, lint, build, corpus check, tests
-make build     # ./bin/moovd
+make build     # ./bin/muud
 
 cd web && npm install && npm run test
 ```
@@ -385,8 +385,8 @@ policy and the commit conventions.
 ## Repository map
 
 ```
-cmd/moovd/          The daemon
-cmd/moovctl/        The operator CLI: keys, accounts, branding
+cmd/muud/          The daemon
+cmd/muuctl/        The operator CLI: keys, accounts, branding
 internal/imap/      The only package that may import go-imap (enforced by lint AND test)
 internal/parser/    MIME parsing cascade
 internal/store/     PostgreSQL: schema, migrations, the whole query repertoire
@@ -429,7 +429,7 @@ why it exists. The short version:
 | [Phase 0 synthesis](docs/research/00-sintesis-fase0.md) | Audited research synthesis and arbitrations |
 | [Spike reports S1–S4](docs/spikes/) | What was tested, and what was found |
 | [CHANGELOG](CHANGELOG.md) | What each release contains |
-| [GOVERNANCE](GOVERNANCE.md) | Who maintains Moov and how decisions are made |
+| [GOVERNANCE](GOVERNANCE.md) | Who maintains Muu and how decisions are made |
 | [Code of Conduct](CODE_OF_CONDUCT.md) | Contributor Covenant 2.1 |
 
 > **A note on language.** The research documents, the ADR and the
@@ -449,13 +449,13 @@ architecture, and a conversation is cheaper than a rejected pull request.
 Security vulnerabilities go through a private advisory, never a public issue:
 see [SECURITY.md](SECURITY.md). Everyone taking part is covered by the
 [Code of Conduct](CODE_OF_CONDUCT.md), and [GOVERNANCE.md](GOVERNANCE.md) says
-who maintains Moov and how decisions are made.
+who maintains Muu and how decisions are made.
 
 ## License
 
 [AGPL-3.0](LICENSE) © NU Desarrollos Conscientes
 
-AGPL is deliberate. Anyone who runs a modified Moov as a network service has to
+AGPL is deliberate. Anyone who runs a modified Muu as a network service has to
 share those modifications. Webmail is exactly the kind of software that gets
 forked into a proprietary hosted product, and this license is how that stays
 impossible.

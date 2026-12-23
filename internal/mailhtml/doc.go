@@ -1,6 +1,6 @@
 // Package mailhtml is layer 1 of the three-layer HTML defense (ADR-001 §5):
 // the server-side sanitizer every text/html body passes through on its way
-// out of moovd.
+// out of muud.
 //
 // # The three layers, and what this one is for
 //
@@ -15,9 +15,9 @@
 // The layers fail independently. This one exists for two reasons the other two
 // cannot cover:
 //
-//   - A JMAP client that is NOT our PWA (Moov speaks standard JMAP; third-party
+//   - A JMAP client that is NOT our PWA (Muu speaks standard JMAP; third-party
 //     clients are a stated goal) receives the body with no guarantee that it
-//     sanitizes at all. With this layer, no client of moovd is ever handed a
+//     sanitizes at all. With this layer, no client of muud is ever handed a
 //     <script>, an on* handler, or a javascript: URL.
 //   - A bypass in DOMPurify or in our hook would otherwise be the whole game.
 //     A payload now has to survive two unrelated parsers (x/net/html's
@@ -50,7 +50,7 @@
 // The parser stores what the sender sent (internal/parser/hook.go explains the
 // invariant: a sanitizer bug found later must be fixable by re-rendering, not
 // by re-fetching every message). So sanitization happens per render, on the
-// way out, in internal/jmap/mail's bodyValuesFor — the one place moovd turns a
+// way out, in internal/jmap/mail's bodyValuesFor — the one place muud turns a
 // stored message into HTML for a client. Sanitize has the parser.SanitizeHook
 // signature and is installed through that seam (mail.Deps.SanitizeHTML).
 //

@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 
-import { MOOV_DEFAULT_BRANDING } from "./branding";
+import { MUU_DEFAULT_BRANDING } from "./branding";
 import { derivePalette, type BrandPalette } from "./palette";
 
 /**
@@ -14,8 +14,8 @@ import { derivePalette, type BrandPalette } from "./palette";
  * hook in a plain .ts file are outside that rule's remit.
  */
 export const DEFAULT_PALETTE: BrandPalette = derivePalette(
-  MOOV_DEFAULT_BRANDING.colors.primary,
-  MOOV_DEFAULT_BRANDING.colors.onPrimary,
+  MUU_DEFAULT_BRANDING.colors.primary,
+  MUU_DEFAULT_BRANDING.colors.onPrimary,
 );
 
 export const PaletteContext = createContext<BrandPalette>(DEFAULT_PALETTE);

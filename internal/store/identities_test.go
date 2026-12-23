@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/GrupoNU/moov/internal/store"
+	"github.com/GrupoNU/muu/internal/store"
 )
 
 // The identities table (migration 0006) against a real PostgreSQL 17.

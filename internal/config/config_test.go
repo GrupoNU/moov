@@ -9,7 +9,7 @@ import (
 )
 
 func TestLoadRequiresDatabaseURL(t *testing.T) {
-	t.Setenv("MOOV_DATABASE_URL", "")
+	t.Setenv("MUU_DATABASE_URL", "")
 
 	if _, err := Load(); !errors.Is(err, ErrMissingRequired) {
 		t.Fatalf("Load() error = %v, want ErrMissingRequired", err)
@@ -17,7 +17,7 @@ func TestLoadRequiresDatabaseURL(t *testing.T) {
 }
 
 func TestLoadDefaults(t *testing.T) {
-	t.Setenv("MOOV_DATABASE_URL", "postgres://moov@localhost/moov")
+	t.Setenv("MUU_DATABASE_URL", "postgres://muu@localhost/muu")
 
 	got, err := Load()
 	if err != nil {
@@ -43,16 +43,16 @@ func TestLoadRejectsBadValues(t *testing.T) {
 		key  string
 		val  string
 	}{
-		{"log level", "MOOV_LOG_LEVEL", "verbose"},
-		{"log format", "MOOV_LOG_FORMAT", "xml"},
-		{"shutdown timeout syntax", "MOOV_SHUTDOWN_TIMEOUT", "soon"},
-		{"shutdown timeout sign", "MOOV_SHUTDOWN_TIMEOUT", "-5s"},
-		{"credential check interval syntax", "MOOV_CREDENTIAL_CHECK_INTERVAL", "often"},
-		{"credential check interval sign", "MOOV_CREDENTIAL_CHECK_INTERVAL", "-1m"},
+		{"log level", "MUU_LOG_LEVEL", "verbose"},
+		{"log format", "MUU_LOG_FORMAT", "xml"},
+		{"shutdown timeout syntax", "MUU_SHUTDOWN_TIMEOUT", "soon"},
+		{"shutdown timeout sign", "MUU_SHUTDOWN_TIMEOUT", "-5s"},
+		{"credential check interval syntax", "MUU_CREDENTIAL_CHECK_INTERVAL", "often"},
+		{"credential check interval sign", "MUU_CREDENTIAL_CHECK_INTERVAL", "-1m"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Setenv("MOOV_DATABASE_URL", "postgres://moov@localhost/moov")
+			t.Setenv("MUU_DATABASE_URL", "postgres://muu@localhost/muu")
 			t.Setenv(tt.key, tt.val)
 
 			if _, err := Load(); err == nil {
@@ -63,11 +63,11 @@ func TestLoadRejectsBadValues(t *testing.T) {
 }
 
 func TestLoadOverrides(t *testing.T) {
-	t.Setenv("MOOV_DATABASE_URL", "postgres://moov@localhost/moov")
-	t.Setenv("MOOV_LOG_LEVEL", "debug")
-	t.Setenv("MOOV_LOG_FORMAT", "text")
-	t.Setenv("MOOV_HTTP_ADDR", "127.0.0.1:9999")
-	t.Setenv("MOOV_SHUTDOWN_TIMEOUT", "5s")
+	t.Setenv("MUU_DATABASE_URL", "postgres://muu@localhost/muu")
+	t.Setenv("MUU_LOG_LEVEL", "debug")
+	t.Setenv("MUU_LOG_FORMAT", "text")
+	t.Setenv("MUU_HTTP_ADDR", "127.0.0.1:9999")
+	t.Setenv("MUU_SHUTDOWN_TIMEOUT", "5s")
 
 	got, err := Load()
 	if err != nil {
@@ -84,7 +84,7 @@ func TestLoadOverrides(t *testing.T) {
 // The credential diagnosis throttle (L2 credential lifecycle §4.3) is
 // configurable; unset means the package default (zero here).
 func TestLoadCredentialCheckInterval(t *testing.T) {
-	t.Setenv("MOOV_DATABASE_URL", "postgres://moov@localhost/moov")
+	t.Setenv("MUU_DATABASE_URL", "postgres://muu@localhost/muu")
 	got, err := Load()
 	if err != nil {
 		t.Fatalf("Load() = %v", err)
@@ -93,7 +93,7 @@ func TestLoadCredentialCheckInterval(t *testing.T) {
 		t.Errorf("unset interval = %v, want 0 (the package default)", got.Accounts.CredentialCheckInterval)
 	}
 
-	t.Setenv("MOOV_CREDENTIAL_CHECK_INTERVAL", "30m")
+	t.Setenv("MUU_CREDENTIAL_CHECK_INTERVAL", "30m")
 	if got, err = Load(); err != nil {
 		t.Fatalf("Load() = %v", err)
 	}
@@ -113,10 +113,10 @@ func TestStringRedactsPassword(t *testing.T) {
 		dsn  string
 		keep string // a substring that must survive redaction, for diagnosability
 	}{
-		{"url form", "postgres://moov:" + secret + "@db:5432/moov?sslmode=disable", "db:5432"},
-		{"keyword form", "host=db user=moov password=" + secret + " dbname=moov", "dbname=moov"},
-		{"url without password", "postgres://moov@db:5432/moov", "moov@db"},
-		{"no credentials", "host=db dbname=moov", "dbname=moov"},
+		{"url form", "postgres://muu:" + secret + "@db:5432/muu?sslmode=disable", "db:5432"},
+		{"keyword form", "host=db user=muu password=" + secret + " dbname=muu", "dbname=muu"},
+		{"url without password", "postgres://muu@db:5432/muu", "muu@db"},
+		{"no credentials", "host=db dbname=muu", "dbname=muu"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -144,17 +144,17 @@ func TestStringHandlesUnsetDSN(t *testing.T) {
 
 // INFRA-8: the /metrics bearer token, in either form, never both, never short.
 func TestLoadMetricsToken(t *testing.T) {
-	t.Setenv("MOOV_DATABASE_URL", "postgres://moov@localhost/moov")
+	t.Setenv("MUU_DATABASE_URL", "postgres://muu@localhost/muu")
 	long := strings.Repeat("t", 40)
 
-	t.Setenv("MOOV_METRICS_TOKEN", "")
-	t.Setenv("MOOV_METRICS_TOKEN_FILE", "")
+	t.Setenv("MUU_METRICS_TOKEN", "")
+	t.Setenv("MUU_METRICS_TOKEN_FILE", "")
 	c, err := Load()
 	if err != nil || c.MetricsToken != "" {
 		t.Fatalf("default = %v / set=%t, want no token", err, c.MetricsToken != "")
 	}
 
-	t.Setenv("MOOV_METRICS_TOKEN", long)
+	t.Setenv("MUU_METRICS_TOKEN", long)
 	c, err = Load()
 	if err != nil || c.MetricsToken != long {
 		t.Fatalf("token from the environment not loaded: %v", err)
@@ -170,18 +170,18 @@ func TestLoadMetricsToken(t *testing.T) {
 	if err := os.WriteFile(path, []byte(long+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("MOOV_METRICS_TOKEN_FILE", path)
+	t.Setenv("MUU_METRICS_TOKEN_FILE", path)
 	if _, err := Load(); err == nil {
-		t.Fatal("both MOOV_METRICS_TOKEN and _FILE were accepted")
+		t.Fatal("both MUU_METRICS_TOKEN and _FILE were accepted")
 	}
-	t.Setenv("MOOV_METRICS_TOKEN", "")
+	t.Setenv("MUU_METRICS_TOKEN", "")
 	c, err = Load()
 	if err != nil || c.MetricsToken != long {
 		t.Fatalf("token from the file not loaded (trimmed): %v", err)
 	}
 
-	t.Setenv("MOOV_METRICS_TOKEN_FILE", "")
-	t.Setenv("MOOV_METRICS_TOKEN", "short")
+	t.Setenv("MUU_METRICS_TOKEN_FILE", "")
+	t.Setenv("MUU_METRICS_TOKEN", "short")
 	if _, err := Load(); err == nil {
 		t.Fatal("a short metrics token was accepted")
 	}

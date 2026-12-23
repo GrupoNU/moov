@@ -48,16 +48,16 @@ import (
 
 // Config configures one submission connection.
 type Config struct {
-	// Host and Port name the submission server — in the Moov deployment the
+	// Host and Port name the submission server — in the Muu deployment the
 	// Mailcow Postfix container, "postfix":587 (ADR §4).
 	Host string
 	Port int
 
-	// HeloName is the EHLO argument. Default "moov".
+	// HeloName is the EHLO argument. Default "muu".
 	HeloName string
 
 	// TLSServerName is the name the server certificate is verified against,
-	// which legitimately differs from Host: Moov dials the container alias
+	// which legitimately differs from Host: Muu dials the container alias
 	// while the certificate carries the public mail hostname (the same S1 H2
 	// split the IMAP side handles).
 	TLSServerName string
@@ -91,7 +91,7 @@ type Config struct {
 
 func (c Config) withDefaults() Config {
 	if c.HeloName == "" {
-		c.HeloName = "moov"
+		c.HeloName = "muu"
 	}
 	if c.Port == 0 {
 		c.Port = 587
