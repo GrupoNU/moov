@@ -68,7 +68,7 @@
 //     MOOV_MASTER_KEY, with the FIRST entry being the primary — the one new
 //     seals use. For example, rotating from key 1 to key 2:
 //
-//     MOOV_MASTER_KEY="2:<new-base64>,1:<old-base64>"
+//     MOOV_MASTER_KEY=<2:new-base64>,<1:old-base64>   (without the angle brackets)
 //
 //     Restart moovd. From this moment new seals carry key id 2 and old
 //     ciphertexts sealed under key id 1 still open, because key 1 is still

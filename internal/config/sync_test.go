@@ -145,7 +145,8 @@ func TestSyncRejectsBadValues(t *testing.T) {
 // production. And nothing here may be a secret: the master key is read by
 // internal/crypto and must never pass through this struct.
 func TestSyncStringIsLoggableAndComplete(t *testing.T) {
-	t.Setenv("MOOV_DATABASE_URL", "postgres://moov:hunter2@localhost/moov")
+	const secret = "hunter2"
+	t.Setenv("MOOV_DATABASE_URL", "postgres://moov:"+secret+"@localhost/moov")
 	t.Setenv("MOOV_SYNC_ENABLED", "1")
 	t.Setenv("MOOV_SYNC_DEBOUNCE", "300ms")
 

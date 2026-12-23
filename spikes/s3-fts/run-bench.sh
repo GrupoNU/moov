@@ -12,8 +12,10 @@ set -euo pipefail
 CONTAINER=${CONTAINER:-moov-s3-pg}
 MODE=${1:?usage: run-bench.sh MODE [extra bench flags...]}
 shift || true
+# The throwaway password the container was started with (README.md).
+S3_PASSWORD=${S3_PASSWORD:?set it to the POSTGRES_PASSWORD of the container}
 
 exec docker run --rm --network "container:$CONTAINER" \
   -v /root/moov-s3:/work -w /work \
-  -e PGDSN='postgres://postgres:s3bench_throwaway@127.0.0.1:5432/moov_s3' \
+  -e PGDSN="postgres://postgres:${S3_PASSWORD}@127.0.0.1:5432/moov_s3" \
   debian:bookworm-slim /work/scripts/bench -mode "$MODE" "$@"

@@ -71,8 +71,9 @@ Prerequisites: Docker, ~30 GB free disk, a box with ≥8 GB RAM to spare.
 
 ```bash
 # 1. Postgres 17 with the spike's tuning
+export S3_PASSWORD=<any-throwaway-value>   # run-bench.sh reads it too
 docker run -d --name moov-s3-pg --cpus=6 --memory=12g --shm-size=2g \
-  -e POSTGRES_PASSWORD=s3bench_throwaway \
+  -e POSTGRES_PASSWORD="$S3_PASSWORD" \
   -v "$PWD/pgdata:/var/lib/postgresql/data" \
   -v "$PWD:/work" \
   -v "$PWD/postgresql.conf:/etc/postgresql/postgresql.conf:ro" \

@@ -8,6 +8,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/base64"
 	"encoding/pem"
 	"fmt"
 	"io"
@@ -30,9 +31,15 @@ type fakeStep struct {
 	respond string
 }
 
-// fakeAuthLine is the AUTHENTICATE line the client must emit for the fixed
-// test credentials: base64("\x00moov-test@example.test\x00app-password").
-const fakeAuthLine = "AUTHENTICATE \"PLAIN\" \"AG1vb3YtdGVzdEBleGFtcGxlLnRlc3QAYXBwLXBhc3N3b3Jk\"\r\n"
+// The fixed test credentials.
+const (
+	fakeUser     = "user@example.test"
+	fakePassword = "example-password"
+)
+
+// fakeAuthLine is the AUTHENTICATE line the client must emit for them.
+var fakeAuthLine = "AUTHENTICATE \"PLAIN\" \"" +
+	base64.StdEncoding.EncodeToString([]byte("\x00"+fakeUser+"\x00"+fakePassword)) + "\"\r\n"
 
 // fakeGreeting is the capability listing our Mailcow Dovecot 2.3.21.1 sends
 // before STARTTLS, captured on the wire (E6 recon): note the EMPTY SASL list.
@@ -239,8 +246,8 @@ func connectFake(t *testing.T, f *fakeServer) Client {
 	cfg := Config{
 		Host:          host,
 		Port:          portN,
-		Username:      "moov-test@example.test",
-		Password:      "app-password",
+		Username:      fakeUser,
+		Password:      fakePassword,
 		TLSRootCAsPEM: f.caPEM,
 	}
 	if err := c.Connect(testCtx(t), cfg); err != nil {

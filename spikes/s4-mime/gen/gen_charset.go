@@ -426,7 +426,7 @@ func genCTE() {
 	// base64 with extremely long lines (no folding at 76 chars) and one with
 	// a single character per line.
 	{
-		payload := strings.Repeat("Moov corpus payload. ", 400)
+		payload := strings.Repeat("MIME corpus payload. ", 400)
 		enc := b64([]byte(payload))
 		emitS(cat, "013-b64-unfolded-long-line.eml",
 			hdr("cte-b64-long", "base64 as one very long line")+

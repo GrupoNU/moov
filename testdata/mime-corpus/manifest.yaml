@@ -2008,7 +2008,7 @@ cases:
     expect_notes: >
       Line length is a wire-format recommendation, not a decoding constraint. A
       correct parser decodes the full stream and recovers the payload
-      ("Moov corpus payload. " repeated 400 times, 8400 bytes) intact. Any
+      ("MIME corpus payload. " repeated 400 times, 8400 bytes) intact. Any
       truncation caused by a scanner line limit is a defect; the reader must be
       buffer-limit-free or chunked.
     subject: "base64 as one very long line"

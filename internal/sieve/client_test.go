@@ -66,13 +66,13 @@ func TestConnectAuthFailure(t *testing.T) {
 	c := New(testLogger(t))
 	err := c.Connect(testCtx(t), Config{
 		Host: host, Port: portN,
-		Username: "moov-test@example.test", Password: "app-password",
+		Username: fakeUser, Password: fakePassword,
 		TLSRootCAsPEM: f.caPEM,
 	})
 	if !errors.Is(err, ErrAuthFailed) {
 		t.Fatalf("Connect error = %v, want ErrAuthFailed", err)
 	}
-	if strings.Contains(err.Error(), "app-password") {
+	if strings.Contains(err.Error(), fakePassword) {
 		t.Fatal("the error leaked the password")
 	}
 	if err := f.wait(); err != nil {
@@ -92,7 +92,7 @@ func connectWithAuthReply(t *testing.T, reply string) error {
 	}
 	err := New(testLogger(t)).Connect(testCtx(t), Config{
 		Host: host, Port: portN,
-		Username: "moov-test@example.test", Password: "app-password", // secret-guard:allow — test fixture against a fake server
+		Username: fakeUser, Password: fakePassword,
 		TLSRootCAsPEM: f.caPEM,
 	})
 	if ferr := f.wait(); ferr != nil {
@@ -131,7 +131,7 @@ func TestConnectAuthRefusalsAreClassified(t *testing.T) {
 			if got := errors.Is(err, ErrAuthUnavailable); got == tc.rejected {
 				t.Fatalf("errors.Is(err, ErrAuthUnavailable) = %v, want %v (err: %v)", got, !tc.rejected, err)
 			}
-			if strings.Contains(err.Error(), "app-password") || strings.Contains(err.Error(), "host:1") {
+			if strings.Contains(err.Error(), fakePassword) || strings.Contains(err.Error(), "host:1") {
 				t.Fatalf("the error carries server or credential text: %v", err)
 			}
 		})
