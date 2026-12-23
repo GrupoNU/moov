@@ -360,7 +360,7 @@ Lo que **no** avisa y conviene decir: un correo que el usuario saca de "no desea
   - Apple trata el push de fondo como de baja prioridad, no garantiza la entrega y pide no mandar más de "dos o tres por hora". Si el usuario cerró la app a la fuerza, se descarta.
   - Por lo tanto, en iOS el descarte y la baja de la insignia son **de mejor esfuerzo**. La insignia se corrige con certeza en el siguiente aviso visible (la extensión fija el número absoluto de `emailCount`) y al abrir la app.
   - El relay limita la clase silenciosa hacia APNs a 3 por hora por dispositivo y responde 429 con `Retry-After`, que por P-20 afecta solo a esa suscripción; como es una foto, `muud` manda la más nueva cuando puede.
-  - Con el teléfono sin conexión, lo documentado históricamente es que APNs conserva un solo aviso por app (no verificado en vivo, §23): `muu:seq` le indica a la app que debe sincronizar.
+  - Con el teléfono sin conexión, **APNs guarda un solo aviso por app** ("APNs stores only one notification per bundle ID … In most cases, the latest notification is stored", y puede guardarlo "30 days or less" según `apns-expiration`). Al volver llega, como mucho, el último; `muu:seq` le indica a la app que debe sincronizar. Apple avisa además que puede reordenar los avisos a un mismo dispositivo: por eso §6.9 pide aceptar desorden.
 
 ## 8. Entrega durable
 
@@ -397,16 +397,18 @@ emisor: por suscripción, arma y cifra → POST → 2xx: borra push_pending, ano
 |---|---|---|
 | 200-299 | — | Entregado al servicio. |
 | 404, 410 | la suscripción | **Destruirla.** RFC 8030 §7.3: 404 es una suscripción vencida; APNs y Apple Web Push usan 410. |
-| 429 | **la suscripción** (P-20) | Esperar `Retry-After` (tope 1 h) en `next_attempt_at` de esa fila. Cumple RFC 8620 §7.2 ("MUST … reduce the frequency of pushes") donde corresponde. |
+| 429 | **la suscripción** (P-20) | Esperar `Retry-After` (tope 1 h), **solo para la clase del envío rechazado** (`next_visible_at` o `next_silent_at` de esa fila): un 429 a un contador silencioso, que en iOS es lo normal a partir del cuarto por hora, **nunca demora un aviso visible**. Cumple RFC 8620 §7.2 ("MUST … reduce the frequency of pushes") donde corresponde. |
 | 429 con `code: relay.rate_limited_key` | el origen | El tope es de la clave de la instalación: se pausa el origen según `Retry-After` y se reduce la concurrencia. |
 | 403 con `code: relay.key_mismatch` | **la suscripción** | Su endpoint se selló con otra clave: es un problema de esa suscripción y de nadie más. Se destruye (si estaba `pending`, como verificación fallida). **No cuenta para el interruptor.** |
 | 401; 403 con `relay.vapid_invalid` o `relay.key_blocked`; 403 sin cuerpo legible | **el origen** | Antes de contarlo, se firma un JWT nuevo y se reintenta **una** vez (cubre el reloj atrasado de §5.4). Si persiste, es un problema de la instalación entera: **no se descarta nada**, falla del origen (interruptor, reintento con espera) y alerta. |
 | Cualquier respuesta a un envío de **verificación** | la suscripción | Nunca cuenta para el interruptor del origen: quien crea suscripciones no puede pausar los avisos de los demás. Un 403 no se reintenta (RFC 9749 §6). |
 | 400, 413 | el envío | Error nuestro en ese pedido: se reintenta hasta 3 veces por si era transitorio y después **ese** aviso se descarta, contado y registrado con el `code`. |
-| 5xx, error de red, tiempo agotado (10 s) | la suscripción y, si se repite, el origen | Reintento con espera creciente. |
+| 503 **con** `Retry-After` | la suscripción, las dos clases | Es la plataforma del teléfono la que no está disponible, no el relay: se espera lo indicado (tope 1 h) y **no cuenta para el interruptor**, para que una caída de Apple no pause a los Android. Hacia APNs son 15 minutos (§10.5). |
+| Otros 5xx, error de red, tiempo agotado (10 s) | la suscripción (las dos clases) y, si se repite, el origen | Reintento con espera creciente. |
 | Redirección | el envío | No se sigue nunca; cuenta como 400. |
 
-- **Espera creciente por suscripción:** 5 s, 15 s, 1 min, 5 min, 15 min, 1 h (tope), con ±20 % de azar.
+- **Las esperas se guardan por clase.** Cada suscripción tiene dos relojes, `next_visible_at` y `next_silent_at`. Un 429 mueve solo el de su clase; una falla de red o un 5xx, los dos. Sigue habiendo un solo envío en curso por suscripción.
+- **Espera creciente:** 5 s, 15 s, 1 min, 5 min, 15 min, 1 h (tope), con ±20 % de azar; un `Retry-After` la reemplaza.
 - **Interruptor por origen:** tras 5 fallos seguidos **de origen** (red, 5xx, o los 401 y 403 de la fila correspondiente; nunca `relay.key_mismatch` ni un envío de verificación) hacia un mismo host, ese host se pausa 30 s (creciente hasta 5 min) y se prueba con un solo pedido; al volver, la concurrencia sube de a poco (máximo 8 pedidos a la vez).
 - **`suspended` tiene salida.** Una suscripción pasa a `suspended` tras 5 avisos descartados seguidos (400 o 413). **Sigue intentando sola**, un aviso por vez, con espera de 1 h que crece hasta 24 h; el primer 2xx la devuelve a `active`. La app lo ve en `muu:state` y puede recrear (§6.9). Lo retenido sale después como resumen (S-10) o como contador (S-11): nada se pierde en silencio.
 - Una suscripción que falla sin pausa durante `MUU_PUSH_DEAD_AFTER` (30 días) se destruye.
@@ -420,7 +422,7 @@ emisor: por suscripción, arma y cifra → POST → 2xx: borra push_pending, ano
 | El relay cae horas | Lo pendiente espera. El interruptor evita miles de tiempos agotados. Al volver, lo atrasado sale como resumen y lo de más de un día solo como contador. |
 | El relay rechaza la clave de la instalación (403) | Nada se descarta; alerta al operador; al resolverse, lo mismo que en la fila anterior. |
 | Un usuario con una lista ruidosa pasa el tope del relay | Solo su suscripción espera; sus avisos se juntan. Los demás usuarios no lo notan. |
-| El teléfono está apagado días | Decide APNs o FCM según el `TTL`. FCM guarda hasta 100 mensajes no colapsables y después avisa a la app que hubo descarte. |
+| El teléfono está apagado días | Decide APNs o FCM según el `TTL`. APNs guarda un solo aviso por app (§7.4). FCM guarda hasta 100 mensajes no colapsables y después avisa a la app que hubo descarte. |
 | El usuario quitó la cuenta sin conexión | El relay rechaza el endpoint revocado con 404 y `muud` destruye la suscripción (§10.4). |
 
 ### 8.5 Presupuesto de latencia
@@ -474,7 +476,7 @@ Los valores de `muud` quedan **por debajo** de los del relay (§10.6), para que 
 | Verificaciones salientes | 30 por minuto por host de destino y por cuenta | — |
 | Verificaciones **fallidas**, toda la instalación | 60 por hora; superado, crear una suscripción da `rateLimit` hasta que baje | 100 respuestas de token inválido por hora por origen (§10.6) |
 | Avisos visibles por suscripción | ráfaga de 10, una ficha cada 90 s (**40 por hora**) | ráfaga de 20, 60 por hora |
-| Avisos silenciosos por suscripción | uno cada 5 min (**12 por hora**) | 12 por hora (3 hacia APNs) |
+| Avisos silenciosos por suscripción | uno cada 5 min (**12 por hora**) | 12 por hora por endpoint; **por dispositivo**, 3 hacia APNs y 12 hacia FCM |
 
 El único desajuste que queda es deliberado: `muud` no sabe si un endpoint es de iOS, así que hacia APNs el relay contesta 429 a partir del cuarto silencioso por hora, y esa suscripción se ajusta sola con `Retry-After`. El relay publica sus límites vigentes en `GET /v1/status`.
 
@@ -490,7 +492,7 @@ https://relay.example.com/p/v1/<kid>.<base64url( nonce(12) ‖ AES-256-GCM(clave
 
 - `datos`: plataforma (`apns`, `apns-sandbox`, `fcm`); **identificador de la app** (el del paquete, tal cual, hasta 100 bytes; el relay solo acepta los de `RELAY_APNS_TOPICS` y `RELAY_FCM_PACKAGES`, y sumar una segunda app es sumar un valor ahí); vencimiento; id de registro (16 bytes aleatorios); clave pública VAPID autorizada (65 bytes); token del dispositivo.
 - `aad`: la versión de la ruta (`v1`) y el `kid`. Una cápsula no se puede presentar bajo otra versión ni otra clave.
-- Entre 250 y 450 caracteres. Vence a los `RELAY_ENDPOINT_LIFETIME` (90 días).
+- Normalmente entre 250 y 450 caracteres. **El relay no entrega un endpoint de más de 2048 bytes** (el máximo que acepta `muud`, §5.2): el registro se rechaza con `400`, en vez de fabricar un endpoint que todo servidor rechazaría después. Vence a los `RELAY_ENDPOINT_LIFETIME` (90 días).
 - Las claves de sellado van en un keyring con `kid`: rotar es agregar una clave y retirar la vieja pasado el plazo de vida.
 
 **Cómo se ata un token a una clave VAPID sin cuentas:** la clave va dentro de la cápsula. Un pedido se acepta solo si trae un JWT VAPID válido firmado por **esa** clave. Es la "suscripción restringida" de RFC 8292 §4, sin tabla.
@@ -530,7 +532,7 @@ Los errores son `application/problem+json` con `code` estable (A-M8). `muud` dec
 | El token de dispositivo no es público, y `muud` nunca lo ve | El atacante tiene que haberlo sacado del propio teléfono. |
 | La plataforma rechaza tokens de otras apps | El relay del publicador solo alcanza instalaciones de la app del publicador. |
 | Registro: 10 por hora por IP, 6 por hora por token | Acota la fabricación de endpoints. |
-| El registro valida la forma del token (APNs: hexadecimal, de 64 a 200 caracteres; FCM: de 32 a 4096 caracteres del alfabeto de sus tokens) | Un token inventado al azar no llega a Apple ni a Google. |
+| El registro valida la forma del token (§10.6) | Un token inventado con otra forma no llega a Apple ni a Google. |
 | Tope de respuestas de token inválido por origen (§10.6) | Protege la conexión del relay con Apple, que se cierra ante muchos `BadDeviceToken`. |
 | Avisos visibles: 60 por hora por endpoint, y **120 por hora por token** sumando todos sus endpoints | Acota la molestia aunque el atacante registre varios. |
 | El atacante no tiene las claves del teléfono | Solo puede mostrar el relleno ("Correo nuevo"), nunca contenido. |
@@ -554,15 +556,18 @@ Residuo declarado: quien tenga el token de otro puede molestarlo con relleno, de
 | Aspecto | Regla |
 |---|---|
 | Autenticación | Por token: clave `.p8`, ES256, `kid` = id de clave, `iss` = id de equipo. El token se renueva cada 50 minutos: Apple rechaza los de más de una hora y penaliza renovar más de una vez cada 20 minutos (`TooManyProviderTokenUpdates`, 429). |
+| Claves y entornos | **Una clave puede servir a un solo entorno.** Apple restringe las claves de equipo nuevas a Sandbox o a Production (las viejas sirven a ambos, y Apple recomienda no depender de eso). El relay no pide declarar a qué entorno sirve cada clave: ante un 403 de credencial (por ejemplo `BadEnvironmentKeyIdInToken`) prueba la siguiente clave configurada y **recuerda, por entorno, cuál funciona**. Si ninguna sirve, pausa ese entorno un minuto, alerta y responde 503. |
 | Clase visible | `apns-push-type: alert`, `apns-priority: 10`; carga `{"aps":{"alert":{"title-loc-key":"…","loc-key":"…"},"mutable-content":1,"sound":"default"},"muu":{"v":1,"m":"<cuerpo en base64url>"}}`. `mutable-content` y una alerta visible son la condición para que corra la extensión. |
 | Clase silenciosa | `apns-push-type: background`, `apns-priority: 5` (con 10 es un error); carga `{"aps":{"content-available":1},"muu":{…}}`. |
 | `TTL` → `apns-expiration` | ahora + TTL; 0 = un solo intento, sin guardar. |
 | `Topic` → `apns-collapse-id` | Como máximo 64 bytes; el `Topic` de Web Push tiene 32 caracteres. |
 | 410 `Unregistered` / `ExpiredToken`; 400 `BadDeviceToken` / `DeviceTokenNotForTopic` | → 410 a `muud`. Apple pide no reintentar ninguno. |
-| 403 `ExpiredProviderToken` / `InvalidProviderToken` | Es un problema **del relay**: renovar el token o pasar a la clave secundaria; alerta; **503** a `muud` (nunca 403, que `muud` leería como propio). |
-| 429 `TooManyRequests`; 500; 503 | → 429 `relay.rate_limited` o 503, con `Retry-After`. |
-| Conexiones | Persistentes y reutilizadas; PING tras una hora sin uso. |
-| Rotación de claves | Apple permite dos claves de equipo por entorno: se agrega la nueva, se conmuta, se revoca la vieja. El relay acepta una principal y una secundaria. |
+| 403 `ExpiredProviderToken` / `InvalidProviderToken` | Es un problema **del relay**: renovar el token o probar la siguiente clave (fila "Claves y entornos"); alerta; **503** a `muud` (nunca 403, que `muud` leería como propio). |
+| 429 `TooManyRequests` | → 429 `relay.rate_limited`, con `Retry-After` (un minuto si Apple no dice otra cosa). |
+| 500, 503 (respuesta HTTP de Apple) | → 503 con **`Retry-After: 900`**. Apple es explícito: "After 15 minutes, you can retry JSON payloads that receive response status codes that begin with 5XX. While retrying, you may employ a back-off technique." No hay en su texto un reintento más corto que sea seguro, ni siquiera para `Shutdown`, así que no se inventa uno. Consecuencia asumida: ese aviso llega 15 minutos tarde y, por S-10, como resumen con el correo más nuevo. Solo afecta al aviso que recibió el 5xx; los demás se siguen intentando. Una métrica cuenta estos casos para revisar la decisión con datos. |
+| Falla sin respuesta HTTP (red, conexión cerrada, tiempo agotado) | → 503 con `Retry-After: 30`. El texto de Apple habla de respuestas 5XX; esto no lo es. |
+| Conexiones | Persistentes y reutilizadas; PING tras una hora sin uso. **Una conexión distinta por clave y por entorno**: Apple ata la conexión a la primera clave que la usa (`UnrelatedKeyIdInToken`: "Open a new connection") y no admite tokens de más de una cuenta de desarrollador por conexión. Al rechazarse una credencial se cierran las conexiones de esa clave. |
+| Rotación de claves | Apple permite **dos claves de equipo por entorno**. Con claves restringidas por entorno, rotar producción sin soltar sandbox pide tres o cuatro a la vez: el relay acepta una **lista** (`RELAY_APNS_KEYS`), no solo principal y secundaria. Se agrega la nueva, el relay empieza a usarla cuando la vieja deja de servir o se quita, y se revoca la vieja. |
 
 **FCM** (`POST https://fcm.googleapis.com/v1/projects/<proyecto>/messages:send`, alcance OAuth `https://www.googleapis.com/auth/firebase.messaging`):
 
@@ -586,14 +591,15 @@ Con una sola instancia, los límites en memoria son exactos.
 |---|---|
 | Avisos visibles por endpoint | ráfaga de 20, 60 por hora |
 | Avisos visibles por token (todos sus endpoints) | 120 por hora |
-| Avisos silenciosos por endpoint | 12 por hora (3 hacia APNs) |
+| Avisos silenciosos **por dispositivo** | 3 por hora hacia APNs (la guía de Apple); 12 por hora hacia FCM (por debajo de su reposición de colapsables, una cada 3 minutos por app y dispositivo). El tope es del dispositivo, no del endpoint: un teléfono con tres cuentas tiene tres endpoints y un solo presupuesto. |
+| Avisos silenciosos por endpoint | 12 por hora |
 | Pedidos por clave VAPID | 5 por segundo sostenidos, ráfaga de 300: con los supuestos de §10.7, unos 8.000 dispositivos activos por servidor. Es el tope de uso de D-P3 y se publica como política; superarlo da `relay.rate_limited_key`. |
 | Registro | 10 por hora por IP, 6 por hora por token |
-| Formato del token al registrar | APNs: hexadecimal, 64 a 200 caracteres; FCM: 32 a 4096 caracteres del alfabeto de sus tokens. Lo demás, `400`. |
+| Formato del token al registrar | APNs: pares hexadecimales, cualquier cantidad. Apple pide "Don't make assumptions about device token size", así que **no hay mínimo ni máximo propios**: el único tope es que el endpoint resultante entre en 2048 bytes (§10.1). FCM: 32 a 4096 caracteres del alfabeto de sus tokens. Lo demás, `400`. |
 | Respuestas de token inválido (`BadDeviceToken`, `INVALID_ARGUMENT` sobre el token) | 100 por hora **por dirección de origen**, en memoria; superado, ese origen recibe `relay.rate_limited_key` durante 10 minutos. No se bloquea la clave (ver abajo). |
 | Global | concurrencia acotada; pasado el tope, 503 |
 
-Una clave abusiva entra en `RELAY_DENY_KEYS_FILE` y recibe `relay.key_blocked`. Para bloquearla alguien tuvo que ver qué clave abusa: el relay cuenta pedidos por huella de clave en memoria y, al superar el tope, registra **la huella** (nunca la IP ni la ruta). La declaración de privacidad lo dice (§10.9).
+Una clave abusiva entra en `RELAY_DENY_KEYS_FILE` y recibe `relay.key_blocked`. El archivo acepta, una por línea, la clave pública completa **o su huella** (los primeros 32 caracteres hexadecimales del SHA-256 de la clave sin comprimir), que es lo único que el relay registra: quien bloquea no necesita haber visto nunca la clave entera. Para bloquearla alguien tuvo que ver qué clave abusa: el relay cuenta pedidos por huella de clave en memoria y, al superar el tope, registra **la huella** (nunca la IP ni la ruta). La declaración de privacidad lo dice (§10.9).
 
 **Por qué no se bloquea sola una clave que acumula tokens inválidos.** Se evaluó y se descartó: una clave de usar y tirar no cuesta nada (el bloqueo no frena al atacante que empuja directo contra el relay), y la clave de un servidor legítimo es de **todos** sus usuarios (unas pocas cuentas creando suscripciones con tokens basura dejarían sin avisos a la instalación entera: la misma denegación cruzada que P-20 cierra). En su lugar: la validación de formato al registrar, el tope por dirección de origen, con pausa corta y sin registro de la dirección, y el tope de verificaciones fallidas de `muud` (§9.3), que mantiene a un servidor legítimo por debajo de ese tope. El bloqueo manual de una clave denunciada sigue existiendo.
 
@@ -676,7 +682,7 @@ Una migración, **`0019_push.sql`** (`0017` y `0018` son de M1: la memoria de in
 | Tabla | Columnas principales |
 |---|---|
 | `push_vapid_keys` | `id`, `public_key`, `private_key_sealed`, `active`, `created_at`. Como máximo una activa (índice único parcial). |
-| `push_subscriptions` | `id`, `session_id` (FK a `sessions.id`, `ON DELETE CASCADE`), `device_client_id`, `service` (nombre de la entrada de la allow-list), `secret_sealed` (url + `p256dh` + `auth` + secreto del `Topic`, sellados con AAD = id), `vapid_key_id`, `state` (`pending`, `active`, `suspended`, `closing`), `closing_at`, `verification_hash`, `verify_attempts`, `expires_at` (el del cliente, o NULL), `email_push` y `email_count` y `notices` (jsonb), `seq`, `last_count` (jsonb), `count_dirty_at`, `last_silent_at`, `rejected_streak`, `failing_since`, `next_attempt_at`, `lease_until`, `last_success_at`, `created_at`. |
+| `push_subscriptions` | `id`, `session_id` (FK a `sessions.id`, `ON DELETE CASCADE`), `device_client_id`, `service` (nombre de la entrada de la allow-list), `secret_sealed` (url + `p256dh` + `auth` + secreto del `Topic`, sellados con AAD = id), `vapid_key_id`, `state` (`pending`, `active`, `suspended`, `closing`), `closing_at`, `verification_hash`, `verify_attempts`, `expires_at` (el del cliente, o NULL), `email_push` y `email_count` y `notices` (jsonb), `seq`, `last_count` (jsonb), `count_dirty_at`, `last_silent_at`, `rejected_streak`, `failing_since`, `next_visible_at`, `next_silent_at`, `lease_until`, `last_success_at`, `created_at`. |
 | `push_subscription_accounts` | `subscription_id`, `account_id` (FK a `accounts`, `ON DELETE CASCADE`). Índice por cuenta. |
 | `push_candidates` | `id`, `account_id`, `kind` (`delivery`, `notice`), `notice_kind`, `notice_data` (jsonb), `message_id`, `mailbox_id`, `batch_size`, `except_session_id`, `state` (`held`, `ready`), `created_at`. **Sin claves foráneas** (P-21). |
 | `push_pending` | `id`, `subscription_id` (FK, cascade), `account_id`, `kind`, `notice_kind`, `notice_data`, `message_id`, `raw_sha256`, `internal_date`, `created_at`. Único por (suscripción, `raw_sha256`) para entregas. |
@@ -717,9 +723,9 @@ Validación al arrancar: push activo con `MUU_SYNC_WATCHER=0` es un aviso en el 
 | `RELAY_MAC_KEY_FILE` | — (obligatoria) | Tokens de revocación. |
 | `RELAY_ENDPOINT_LIFETIME` | `2160h` | Vida de un endpoint. |
 | `RELAY_MAX_BODY` | `2048` | Tope del cuerpo. |
-| `RELAY_APNS_TEAM_ID`, `RELAY_APNS_KEY_ID`, `RELAY_APNS_KEY_FILE`, `RELAY_APNS_TOPICS` | — | Credencial y apps de APNs; `…_SECONDARY_…` para rotar. |
+| `RELAY_APNS_TEAM_ID`, `RELAY_APNS_KEYS`, `RELAY_APNS_TOPICS` | — | Equipo, lista de claves (`id:archivo`, separadas por comas; hasta cuatro) y apps de APNs. El relay descubre a qué entorno sirve cada clave. |
 | `RELAY_FCM_PROJECT_ID`, `RELAY_FCM_CREDENTIALS_FILE`, `RELAY_FCM_PACKAGES` | — | Proyecto, cuenta de servicio y apps; `…_SECONDARY_…` para rotar. |
-| `RELAY_DENY_KEYS_FILE` | vacío | Claves VAPID bloqueadas. |
+| `RELAY_DENY_KEYS_FILE` | vacío | Claves VAPID bloqueadas: clave completa o huella, una por línea. |
 | `RELAY_REVOCATIONS_FILE` | — (obligatoria) | Lista de revocación. |
 | `RELAY_SUNSET` | vacío | Fecha de retiro anunciada. |
 | `RELAY_LIMIT_*` | §10.6 | Límites. |
@@ -858,18 +864,18 @@ Content-Type: application/problem+json
 | # | Slice | Días | Criterios de aceptación | Test de mutación (debe fallar si…) |
 |---|---|---|---|---|
 | **0** | Paso previo compartido con M1: el paquete `session` solo con interfaces | 0,5 | `Info` (con `Accounts()` y `HasScope`), `ActiveDevice`, `RevocationHook`, `DeviceRevoked` y `NoticeSink`, con dobles de test, **antes del slice 4**: las dos épicas avanzan en paralelo contra el mismo contrato. Con el gancho nulo y el sumidero nulo todo compila y nada cambia. | — |
-| **1** | `internal/webpush` y `muuctl push probe` | 3 | Vectores de RFC 8291 §5 y apéndice A, RFC 8188 §3.1 y RFC 8292 §2.4, byte a byte; todo cuerpo mide 2048; un JSON de 1946 bytes es un error, nunca un truncado; fuzz del descifrador de pruebas. `muuctl push probe -endpoint … -p256dh … -auth …` cifra un aviso de prueba y lo manda. | …se reutiliza la sal o la clave efímera; …se omite el delimitador `0x02`; …`exp` supera 24 h. |
-| **2** | Relay: núcleo, registro directo, revocación en archivo | 3,5 | Sellar y abrir con rotación de `kid` y AAD; cada fila de §10.2, incluidos los dos 429; el orden de comprobaciones (un pedido inválido nunca llega a la plataforma); registro y revocación sin estado; el registro rechaza un token con forma inválida; tope por token; tope de respuestas de token inválido por origen; el test de arquitectura de imports. | …`k` no se compara con la clave sellada; …`aud` no se compara con el origen propio; …se acepta `exp` a 48 h; …una cápsula vencida, revocada o presentada bajo otro `kid` pasa. |
-| **3** | Relay: APNs | 3,5 | Cabeceras y carga por clase contra un servidor HTTP/2 falso; renovación del token a los 50 min y nunca antes de 20; cada razón de error con su traducción; una credencial del relay rechazada da 503, nunca 403; conmutación a la clave secundaria. | …`mutable-content` falta en la clase visible; …la clase silenciosa sale con prioridad 10; …`Unregistered` no devuelve 410. |
+| **1** | `internal/webpush` y `muuctl push probe` | 3 | Vectores de RFC 8291 §5 y apéndice A, RFC 8188 §3.1 y RFC 8292 §2.4, byte a byte; todo cuerpo mide 2048; un JSON de 1946 bytes es un error, nunca un truncado; fuzz del descifrador de pruebas. `muuctl push probe -vapid-key-file … -subscription <archivo | ->` cifra un aviso de prueba y lo manda. El endpoint y el secreto `auth` **se leen de un archivo o de la entrada estándar, nunca de banderas**: son la dirección de un dispositivo y quedarían en el historial del shell y en la lista de procesos. | …se reutiliza la sal o la clave efímera; …se omite el delimitador `0x02`; …`exp` supera 24 h. |
+| **2** | Relay: núcleo, registro directo, revocación en archivo | 3,5 | Sellar y abrir con rotación de `kid` y AAD; cada fila de §10.2, incluidos los dos 429; el orden de comprobaciones (un pedido inválido nunca llega a la plataforma); registro y revocación sin estado; el registro rechaza un token con forma inválida y un endpoint que pasaría de 2048 bytes; la lista de bloqueo acepta claves y huellas; el tope de silenciosos es por dispositivo en las dos plataformas; tope por token; tope de respuestas de token inválido por origen; el test de arquitectura de imports. | …`k` no se compara con la clave sellada; …`aud` no se compara con el origen propio; …se acepta `exp` a 48 h; …una cápsula vencida, revocada o presentada bajo otro `kid` pasa. |
+| **3** | Relay: APNs | 3,5 | Cabeceras y carga por clase contra un servidor HTTP/2 falso; renovación del token a los 50 min y nunca antes de 20; cada razón de error con su traducción; una credencial del relay rechazada da 503, nunca 403; con una clave solo de sandbox y otra solo de producción, cada entorno termina usando la suya y lo recuerda; cada clave usa su propia conexión; un 5xx de Apple da `Retry-After: 900` y una falla sin respuesta, 30. | …`mutable-content` falta en la clase visible; …la clase silenciosa sale con prioridad 10; …`Unregistered` no devuelve 410. |
 | **A** | Arnés de app para iOS, con extensión de notificaciones | 2 | App mínima de prueba, nunca publicada: obtiene el token, genera un par de claves, se registra en el relay y muestra el endpoint y las claves para pegarlos en `muuctl push probe`; su extensión descifra y muestra remitente y asunto. Necesita la cuenta de desarrollador y una clave de APNs del publicador. Usa un **identificador de paquete provisorio** (`RELAY_APNS_TOPICS` es configuración): no depende del dominio ni de D-S1. Es código de M11 adelantado; lo hace quien vaya a hacer M11. | — |
-| | **Hito 1 (día ≈ 10 si el arnés se hace en paralelo; ≈ 12 con una sola persona): aviso real en un iPhone real**, empujado con `muuctl push probe` contra un arnés mínimo de app. Permite ya las mediciones 2 y 4 de §19. | | | |
+| | **Hito 1 (día ≈ 10 si el arnés se hace en paralelo; ≈ 12 con una sola persona): aviso real en un iPhone real**, empujado con `muuctl push probe` contra un arnés mínimo de app. **Lo primero que se mide** es la medición 0 de §19 (si la alerta de relleno despierta a la extensión); después, las 2 y 4. | | | |
 | **4** | `netguard`, esquema, `PushSubscription`, VAPID, verificación | 5 | Los tests del proxy de imágenes pasan sin cambios; el push rechaza `http`, puertos fuera de la entrada, redirecciones y cada rango vetado. Cada fila de §17; `url` y `keys` nunca salen en `/get`; `types` distinto de `[]` se rechaza; `expires` nunca lo fija el servidor; ningún pedido a la URL antes de verificar, salvo el de verificación; 5 intentos fallidos destruyen; `pending` se borra a los 15 min; rotar VAPID destruye todo y cambia `sessionState`; `/get` solo devuelve las de la misma sesión; las capabilities no se anuncian sin el alcance. | …se quita el veto de la dirección marcada; …se envía a una suscripción `pending`; …la comparación del código no usa `subtle`; …falta el chequeo del alcance o del tipo de sesión (Basic logra suscribirse). |
 | **5a** | Candidatos: lo mínimo | 2 | Candidato solo con `PhaseIncremental` y primera aparición del `raw_sha256`; S-1 a S-5; sincronización inicial de 10.000 mensajes: **cero** candidatos; mover un correo viejo a Recibidos: cero; `fileinto :copy` con la carpeta ajena sincronizada primero: **exactamente un** aviso; un pospuesto cuya fila de origen ya se borró no sale como entrega; con las tablas de push rotas, el sync sigue y la métrica sube (P-21). | …`PhaseBackfill` genera candidatos; …se quita la condición de primera aparición; …el error del savepoint aborta el lote. |
 | **6a** | Emisor: camino feliz | 2 | Arma, cifra y envía; 2xx borra lo pendiente y anota lo avisado; 404 y 410 destruyen; la URL no aparece en ningún log (test que captura la salida); `ActiveDevice` en cada envío. | …un 410 no destruye; …se envía con la sesión cerrada. |
 | | **Hito 2 (día ≈ 21 con una persona; ≈ 12 con dos, una en el relay y otra en `muud`): un correo real produce un aviso real.** Hasta que M1 esté integrada, con una sesión inyectada por una costura de test que no existe en el binario publicado. | | | |
 | **7** | Relay: FCM, y arnés de Android | 2,5 + 1 | Mensaje solo `data`; prioridad por clase; una sola `collapse_key`; traducción de errores; token de acceso con la biblioteca estándar. El arnés de Android (1 día, identificador provisorio) hace lo mismo que el de iOS con un servicio de FCM. | …aparece un bloque `notification`; …`UNREGISTERED` no devuelve 410. |
 | **5b** | Candidatos: el resto de §7.2 | 3 | Un test por fila S-6 a S-15, con ese nombre; S-7 con sus tres condiciones (un correo ajeno con un Message-ID de la víctima **sí** avisa); dos pasadas simultáneas con el mismo contenido: un solo aviso. | …se evalúa antes del silencio; …se quita la segunda consulta de silencio con el MOVE fallando; …se quita el filtro de rol; …S-7 mira solo el Message-ID. |
-| **6b** | Emisor: fallas | 3,5 | Cada fila de §8.3 con un servicio falso; un 429 de un endpoint **no demora a otra suscripción** del mismo origen, y uno con `relay.rate_limited_key` sí pausa el origen; `relay.key_mismatch` destruye solo esa suscripción y no mueve el interruptor; cinco verificaciones rechazadas seguidas no pausan el origen; los demás 401 y 403 se reintentan una vez con un JWT nuevo, no descartan nada y recién entonces cuentan; un reloj atrasado 2 h sigue entregando; el emisor no tiene ninguna transacción abierta durante el POST (el gancho termina en milisegundos con un envío en vuelo); `suspended` vuelve sola a `active` y se ve en `muu:state`; relay falso caído 2 h: al volver, un resumen por cuenta, cero duplicados, cero pérdidas; reinicio a mitad de envío: a lo sumo un duplicado con el mismo `muu:seq`; la política `none` se aplica a lo ya encolado. | …un 429 común pausa el origen; …un 403 descarta el aviso; …`relay.key_mismatch` o un envío de verificación cuentan para el interruptor; …el emisor mantiene el bloqueo de fila durante el POST; …se sigue una redirección; …`none` deja pasar `subject`. |
+| **6b** | Emisor: fallas | 3,5 | Cada fila de §8.3 con un servicio falso; un 429 de un endpoint **no demora a otra suscripción** del mismo origen, y uno con `relay.rate_limited_key` sí pausa el origen; `relay.key_mismatch` destruye solo esa suscripción y no mueve el interruptor; cinco verificaciones rechazadas seguidas no pausan el origen; los demás 401 y 403 se reintentan una vez con un JWT nuevo, no descartan nada y recién entonces cuentan; un reloj atrasado 2 h sigue entregando; el emisor no tiene ninguna transacción abierta durante el POST (el gancho termina en milisegundos con un envío en vuelo); `suspended` vuelve sola a `active` y se ve en `muu:state`; relay falso caído 2 h: al volver, un resumen por cuenta, cero duplicados, cero pérdidas; reinicio a mitad de envío: a lo sumo un duplicado con el mismo `muu:seq`; la política `none` se aplica a lo ya encolado. | `TestSilentRateLimitDoesNotDelayVisible` (un 429 a un silencioso mueve `next_visible_at`); …un 429 común pausa el origen; …un 503 con `Retry-After` cuenta para el interruptor; …un 403 descarta el aviso; …`relay.key_mismatch` o un envío de verificación cuentan para el interruptor; …el emisor mantiene el bloqueo de fila durante el POST; …se sigue una redirección; …`none` deja pasar `subject`. |
 | **8** | Contador y foto vigente | 2,5 | `EmailCount` solo si cambió; `updated` estrictamente creciente; leer en otro cliente saca el `id` de `muu:live`; tope de 40 con `muu:liveTruncated`; el consumidor interno no altera `Subscribers` (P-17). | …el consumidor del broker cuenta como SSE (con push activo, la cuarta pestaña debe seguir aceptada y la quinta rechazada). |
 | **9** | Avisos `MuuNotice` y cierre de sesión | 2,5 | `mail.returned` una sola vez; `send.failed`; `device.added` llega a las otras sesiones y no a la nueva; C-6 completo: el gancho no envía y tarda milisegundos, el aviso final sale solo en los casos del punto 2, la suscripción muere a los 5 s como máximo; el aviso final sale con la cuenta ya borrada y con el presupuesto agotado, sin `accountId`; `NoticeSink` se llama después del commit y su error no afecta al ingreso. | `TestOnlyRevocationNoticeBypassesLiveSessionCheck`; `TestRevocationHookDestroysSubscriptions`; …`user_signed_out` produce aviso; …el despertado también sale como `EmailPush`. |
 | **10** | Operación de `muud` | 2 | Métricas y auditoría de §15; línea de arranque con los hosts autorizados; `muuctl push status`, `vapid show`, `vapid rotate` (con confirmación) y `test <cuenta>`; `deploy/README.md` y `SECURITY.md`. | …destruir por sesión cerrada no audita. |
@@ -883,6 +889,7 @@ Contra la v1: se fueron unos 6 días de recortes (prueba de posesión, `StateCha
 
 | # | Medición | Por qué no alcanza el simulador |
 |---|---|---|
+| **0** | **Si una alerta que solo trae `title-loc-key` y `loc-key` despierta a la extensión de iOS.** Apple dice que la carga debe incluir "an alert dictionary with title, subtitle, or body information"; no dice si las claves de localización cuentan. Es lo primero que se mide en el Hito 1. **Plan B, ya decidido:** el relay manda `title` y `body` literales (el nombre de la app y un texto neutro, configurables por app en el relay), y la extensión los reemplaza; se pierde solo el idioma del relleno, que es lo que se ve cuando la extensión falla. | Sin esto no hay contenido en ningún aviso de iOS. |
 | 1 | Latencia entrega SMTP → aviso visible, p50 y p95, iOS y Android, Wi-Fi y datos, pantalla apagada. | Es la meta del hito. |
 | 2 | La extensión de iOS descifra 2048 bytes y prueba hasta 16 claves dentro de su tiempo y memoria. | Límites que el plan no pudo verificar. **Se puede medir en el Hito 1.** |
 | 3 | *(solo si algún día se agrega la prueba de posesión, §10.3)* Un push silencioso llega con la app en primer plano, en iOS, de forma fiable. | Apple no garantiza la entrega de pushes de fondo. |
@@ -989,7 +996,7 @@ Vale el código. Ninguna se corrige aquí.
 
 ## 23. No verificado (no funda decisiones)
 
-- Que APNs conserve un solo aviso por app mientras el dispositivo está sin conexión.
+- **Que una alerta con solo `title-loc-key` y `loc-key` haga correr la extensión de iOS** (medición 0 de §19; plan B decidido).
 - Los límites de memoria de la extensión de notificaciones (Apple no los publica).
 - **La especificación de servidor de UnifiedPush**: la página no se pudo abrir; la v1 citaba de ella "no seguir redirecciones" a partir de un extracto de buscador. La regla se funda ahora en RFC 8620 §8.6. La especificación de Android (AND_3.1.0) sí se leyó.
 - El alcance real de la obsolescencia de `token` frente a `fid` y de `android_v2` en FCM.
@@ -1060,3 +1067,19 @@ Vale el código. Ninguna se corrige aquí.
 | Migraciones | Push empieza en `0019` | §12 C-11, §13 |
 | Tokens basura en el registro abierto | Formato validado; tope de respuestas de token inválido por origen; tope de verificaciones fallidas en `muud`. **No** se bloquea sola la clave, con su razón | §9.3, §10.3, §10.6 |
 | Orden de construcción | Paso previo compartido con las interfaces de `session`; arneses de app presupuestados, con identificador provisorio | §18 |
+
+### De la v2.1 a la v2.2 (lo que mostró construir los slices 0 a 3)
+
+| Tema | Cambio | Dónde |
+|---|---|---|
+| Un 429 a un silencioso demoraba los avisos visibles | Las esperas se guardan por clase (`next_visible_at`, `next_silent_at`); `TestSilentRateLimitDoesNotDelayVisible` | §8.3, §13, slice 6b |
+| Claves de APNs restringidas a un entorno | El relay prueba las claves configuradas y recuerda cuál sirve en cada entorno; acepta una lista | §10.5, §14 |
+| Apple ata la conexión a su primera clave | Una conexión por clave y por entorno | §10.5 |
+| 15 minutos antes de reintentar un 5xx | Se respeta el texto de Apple para respuestas 5xx (`Retry-After: 900`); 30 s solo para fallas sin respuesta; un 503 con `Retry-After` no mueve el interruptor de `muud` | §8.3, §10.5 |
+| Lista de bloqueo | Acepta huellas | §10.6, §14 |
+| Tope de silenciosos | Por dispositivo, también hacia FCM | §9.3, §10.6 |
+| Endpoints de más de 2048 bytes | Rechazados en el registro | §10.1 |
+| Un aviso por app con el teléfono sin conexión | Verificado en el texto de Apple; sale de §23 | §7.4, §8.4 |
+| Tamaño del token de APNs | Sin mínimo ni máximo propios | §10.6 |
+| La alerta de relleno y la extensión | Sin verificar: primera medición del Hito 1, con plan B decidido | §18, §19, §23 |
+| `muuctl push probe` | Solo archivo o entrada estándar | §18 |
