@@ -229,8 +229,8 @@ type BrandingColors struct {
 func DefaultBranding() Branding {
 	return Branding{
 		Name: "Muu",
-		// "Muu", not the derived "Muu": the embedded manifest says so,
-		// and a test pins the two together.
+		// The same as the embedded manifest's short_name; a test pins the two
+		// together.
 		ShortName:   "Muu",
 		LogoURL:     "",
 		SplashURL:   "",
@@ -539,8 +539,8 @@ func (b *brandingStore) load(host string) brandingEntry {
 
 	if n := strings.TrimSpace(file.Name); n != "" {
 		doc.Name = truncateRunes(n, 64)
-		// A customer's name gets a customer's short name; Muu's authored
-		// "Muu" only survives when the name is still Muu's.
+		// A customer's name gets a customer's short name; the default "Muu"
+		// only survives when no name is configured.
 		doc.ShortName = deriveShortName(doc.Name)
 	}
 	if s := strings.TrimSpace(file.ShortName); s != "" {

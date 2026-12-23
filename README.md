@@ -2,6 +2,10 @@
 
 > A Gmail-class open source webmail for the Mailcow and Dovecot installed base.
 
+Muu is an independent project. It is not affiliated with, or endorsed by, the
+mailcow project; "mailcow" is a registered trademark of The Infrastructure
+Company GmbH.
+
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 
 **Status: 1.0.** Signed, multi-architecture container images, a supported

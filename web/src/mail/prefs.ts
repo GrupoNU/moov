@@ -33,10 +33,10 @@
  * with `unknownCapability` and painting the failure as an error the user caused.
  */
 
-import { CAP_CORE, type JmapClient, type JmapSession } from "../api/jmap";
+import { CAP_CORE, VENDOR_NS, type JmapClient, type JmapSession } from "../api/jmap";
 
 /** The vendor capability the preference methods live under (jmap.CapPrefs). */
-export const CAP_PREFS = "https://github.com/GrupoNU/muu/ns/prefs";
+export const CAP_PREFS = `${VENDOR_NS}prefs`;
 
 /** The wire id of the singleton (RFC 8621 §8's shape). */
 export const PREFS_ID = "singleton";

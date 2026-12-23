@@ -23,7 +23,7 @@ import styles from "./BrandMark.module.css";
  * the brand instead of being a fixed-colour bitmap that clashes with it.
  *
  * The mark itself: a rounded square with an "M" cut through it as a continuous
- * stroke, suggesting a path/route (the product is "Muu"). It reads at 24px.
+ * stroke. It reads at 24px.
  *
  * # A WIDE logo replaces the name; a SQUARE one cannot
  *

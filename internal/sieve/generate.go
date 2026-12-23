@@ -20,8 +20,8 @@ import (
 //	/* @muu:begin
 //	{metadata JSON}
 //	@muu:end */
-//	# Managed by Muu. Do not edit: edits outside Muu are preserved
-//	# but this file is regenerated. Put your own rules in a separate script.
+//	# Managed by Muu. Edits to this script are preserved as foreign
+//	# content but not merged; keep hand-written rules in a separate script.
 //	require [...];
 //	<blocked rules>          # first: a blocked sender gets no vacation reply
 //	<forward-all recipe>     # spam excluded (canon §2.11)

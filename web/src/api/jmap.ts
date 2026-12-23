@@ -25,6 +25,12 @@ export const CAP_CORE = "urn:ietf:params:jmap:core";
 export const CAP_MAIL = "urn:ietf:params:jmap:mail";
 export const CAP_SUBMISSION = "urn:ietf:params:jmap:submission";
 
+/**
+ * The namespace of Muu's own capabilities (`vendorNS` in
+ * internal/jmap/capabilities.go). An identifier: nothing fetches it.
+ */
+export const VENDOR_NS = "https://github.com/GrupoNU/muu/ns/";
+
 /** Where the Session object lives (never a redirect — see routes.go). */
 export const SESSION_ENDPOINT = "/.well-known/jmap";
 

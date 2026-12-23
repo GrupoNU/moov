@@ -55,6 +55,7 @@
 
 import {
   CAP_CORE,
+  VENDOR_NS,
   type JmapClient,
   type JmapInvocation,
   type JmapSession,
@@ -63,7 +64,7 @@ import { MailApiError, isMethodError } from "./api";
 import { readSetResponse, type SetOutcome } from "./write";
 
 /** The vendor capability the rule surface lives under (jmap.CapFilters). */
-export const CAP_FILTERS = "https://github.com/GrupoNU/muu/ns/filters";
+export const CAP_FILTERS = `${VENDOR_NS}filters`;
 
 /** RFC 8621 §1.3.3 (jmap.CapVacation). */
 export const CAP_VACATION = "urn:ietf:params:jmap:vacationresponse";

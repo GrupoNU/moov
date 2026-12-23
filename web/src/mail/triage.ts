@@ -39,12 +39,18 @@
  * reads it; nothing here hard-codes "Snoozed".
  */
 
-import { CAP_CORE, type JmapClient, type JmapInvocation, type JmapSession } from "../api/jmap";
+import {
+  CAP_CORE,
+  VENDOR_NS,
+  type JmapClient,
+  type JmapInvocation,
+  type JmapSession,
+} from "../api/jmap";
 import { MailApiError, isMethodError } from "./api";
 import { readSetResponse, type SetOutcome } from "./write";
 
 /** The vendor capability the triage methods live under (jmap.CapTriage). */
-export const CAP_TRIAGE = "https://github.com/GrupoNU/muu/ns/triage";
+export const CAP_TRIAGE = `${VENDOR_NS}triage`;
 
 /** The `using` array every triage call sends. */
 const TRIAGE_CAPS = [CAP_CORE, CAP_TRIAGE];

@@ -7,6 +7,13 @@ Muu for users over a network: offer those users the corresponding source.
 The web app's footer links it; a fork sets MUU_SOURCE_URL at build time to
 point that link at its own repository (web/README.md).
 
+Trademarks
+----------
+
+Muu is an independent project. It is not affiliated with, or endorsed by, the
+mailcow project. "mailcow" is a registered trademark of The Infrastructure
+Company GmbH; it is used here only to say which mail server Muu works with.
+
 Third-party software
 --------------------
 

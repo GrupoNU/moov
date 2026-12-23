@@ -843,8 +843,8 @@ func TestBrandingShortNameInDocument(t *testing.T) {
 	if doc := decodeBranding(t, getBranding(t, srv, PathBranding, "toolong.test", nil)); doc.ShortName != "ABCDEFGHIJKL" {
 		t.Errorf("capped shortName = %q, want 12 runes", doc.ShortName)
 	}
-	// A configured host that did not change the name keeps Muu's authored
-	// short name rather than a derivation of "Muu".
+	// A configured host that did not change the name keeps the default
+	// short name.
 	if doc := decodeBranding(t, getBranding(t, srv, PathBranding, "nameless.test", nil)); doc.ShortName != "Muu" {
 		t.Errorf("nameless shortName = %q, want Muu", doc.ShortName)
 	}

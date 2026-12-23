@@ -144,7 +144,7 @@ func TestListScripts(t *testing.T) {
 	f := startFake(t, true, []fakeStep{{
 		expect: "LISTSCRIPTS\r\n",
 		respond: "\"summer\"\r\n" +
-			"{4}\r\nmuu ACTIVE\r\n" +
+			"{3}\r\nmuu ACTIVE\r\n" +
 			"OK \"Listscripts completed.\"\r\n",
 	}})
 	c := connectFake(t, f)

@@ -1,5 +1,10 @@
 package jmap
 
+// vendorNS is the namespace of Muu's own capabilities, under the project's
+// repository. This is its only definition on the server; web/src/api/jmap.ts
+// holds the client's.
+const vendorNS = "https://github.com/GrupoNU/muu/ns/"
+
 // The capability URIs Muu's phase-1 server implements.
 //
 // A capability URI names a specification the client opts into via the "using"
@@ -49,12 +54,12 @@ const (
 	//
 	// # The URI
 	//
-	// An https URI under a domain Muu controls, per §2's "a URI they control"
-	// requirement. It is an identifier, not an endpoint: nothing dereferences
+	// An https URI under the project's own repository (vendorNS), per §2's
+	// "a URI they control" requirement. It is an identifier, not an endpoint: nothing dereferences
 	// it, and it deliberately does not use the urn:ietf:params:jmap: prefix,
 	// which is an IANA registry (RFC 8620 §8.4) reserved for standards-track
 	// specifications and which a vendor extension must not squat.
-	CapPrefs = "https://github.com/GrupoNU/muu/ns/prefs"
+	CapPrefs = vendorNS + "prefs"
 
 	// CapTriage is Muu's VENDOR capability for the triage verbs RFC 8621 has
 	// no vocabulary for: snooze and mute (L3 epic E4, canon §2.2).
@@ -79,7 +84,7 @@ const (
 	// A client that never names this URI never sees Snooze/set or Mute/set
 	// exist, and — the property that matters for the Bulwark oracle — is
 	// completely unaffected by their presence.
-	CapTriage = "https://github.com/GrupoNU/muu/ns/triage"
+	CapTriage = vendorNS + "triage"
 
 	// CapSieve is the JMAP Sieve capability (RFC 9661 §1.2.1): the
 	// SieveScript data type and its /get, /set, /validate and /query methods
@@ -113,5 +118,5 @@ const (
 	// renders "Filtros", "Bloqueados" and "Reenvío" from typed objects. Same
 	// vendor-URI reasoning as CapPrefs; a client that never opts in is
 	// unaffected.
-	CapFilters = "https://github.com/GrupoNU/muu/ns/filters"
+	CapFilters = vendorNS + "filters"
 )
