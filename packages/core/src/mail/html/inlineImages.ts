@@ -29,8 +29,8 @@
  * attachment card below still offers the file.
  */
 
-import type { EmailBodyPart } from "@muu/core/mail/types";
-import { normalizeCid } from "./sanitize";
+import type { EmailBodyPart } from "../types";
+import { normalizeCid } from "./cid";
 
 /** The raster types accepted — the same closed set as the `data:` policy. */
 const INLINE_TYPES: ReadonlySet<string> = new Set([
@@ -104,26 +104,4 @@ export function toDataUrl(mimeType: string, bytes: Uint8Array): string {
     binary += String.fromCharCode(...bytes.subarray(offset, offset + chunk));
   }
   return `data:${mimeType};base64,${btoa(binary)}`;
-}
-
-/**
- * The bytes of a Blob. `Blob.arrayBuffer()` where the platform has it, and
- * `FileReader` where it does not (older webviews; jsdom) — the fallback
- * exists so the test environment exercises the same path as the browser.
- */
-export function readBlobBytes(blob: Blob): Promise<Uint8Array> {
-  const withBuffer = blob as Blob & { arrayBuffer?: () => Promise<ArrayBuffer> };
-  if (typeof withBuffer.arrayBuffer === "function") {
-    return withBuffer.arrayBuffer().then((buffer) => new Uint8Array(buffer));
-  }
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      resolve(new Uint8Array(reader.result as ArrayBuffer));
-    };
-    reader.onerror = () => {
-      reject(reader.error ?? new Error("blob read failed"));
-    };
-    reader.readAsArrayBuffer(blob);
-  });
 }

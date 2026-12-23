@@ -92,8 +92,9 @@ const NOT_APP_CODE = [
   // Ambient `declare module` blocks; there is nothing to import.
   "vite-env.d.ts",
   // The adversarial HTML corpus: a fixture, imported by sanitize.test.ts. It
-  // is data for a test, not a feature that lost its caller.
-  "mail/html/corpus.ts",
+  // is data for a test, not a feature that lost its caller. It lives in
+  // @muu/core because the phone's sanitizer must pass the same cases.
+  "@muu/core/testing/htmlCorpus.ts",
   /*
    * E9b's in-memory IndexedDB. jsdom ships none, and the epic may add no npm
    * dependency, so the offline cache's tests need a shim — which is a test

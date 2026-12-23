@@ -1,37 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { buildSrcDoc, MESSAGE_SANDBOX } from "./srcdoc";
+import { buildSrcDoc } from "./srcdoc";
 
 /*
- * Layer 3's pinned properties. The sandbox grant set and the CSP are the
- * whole security value of this file, so they are pinned by name: a change to
- * either that weakens isolation must fail a test rather than pass review.
+ * Layer 3's pinned properties. The CSP is the whole security value of this
+ * file, so it is pinned by name: a change that weakens isolation must fail a
+ * test rather than pass review. The web's sandbox grant set, the other half, is
+ * pinned the same way in web/src/mail/html/sandbox.test.ts.
  */
-
-describe("the message sandbox", () => {
-  it("grants neither allow-scripts nor allow-same-origin", () => {
-    // The pair together voids the sandbox; each alone is still refused.
-    expect(MESSAGE_SANDBOX).not.toContain("allow-scripts");
-    expect(MESSAGE_SANDBOX).not.toContain("allow-same-origin");
-  });
-
-  it("grants nothing beyond escaping popups", () => {
-    const grants = MESSAGE_SANDBOX.split(/\s+/).filter(Boolean).sort();
-    expect(grants).toEqual([
-      "allow-popups",
-      "allow-popups-to-escape-sandbox",
-    ]);
-    // Explicitly not present: forms, modals, top navigation, downloads,
-    // pointer lock, presentation — each a capability mail content must lack.
-    for (const forbidden of [
-      "allow-forms", "allow-modals", "allow-top-navigation",
-      "allow-top-navigation-by-user-activation", "allow-downloads",
-      "allow-pointer-lock", "allow-presentation", "allow-orientation-lock",
-    ]) {
-      expect(MESSAGE_SANDBOX).not.toContain(forbidden);
-    }
-  });
-});
 
 describe("the CSP", () => {
   const cspOf = (doc: string): string => {

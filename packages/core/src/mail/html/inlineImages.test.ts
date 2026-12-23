@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { EmailBodyPart } from "@muu/core/mail/types";
+import type { EmailBodyPart } from "../types";
 import {
   MAX_INLINE_IMAGE_BYTES,
   MAX_INLINE_TOTAL_BYTES,

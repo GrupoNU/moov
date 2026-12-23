@@ -293,7 +293,7 @@ func TestNewsletterKeepsItsStructure(t *testing.T) {
 // silently degrades rendering (stricter) or stops being a layer (looser). A
 // change to one list must be a change to both, and this test is what says so.
 func TestPolicyMirrorsTheClient(t *testing.T) {
-	src, err := os.ReadFile(filepath.Join("..", "..", "web", "src", "mail", "html", "policy.ts"))
+	src, err := os.ReadFile(filepath.Join("..", "..", "packages", "core", "src", "mail", "html", "policy.ts"))
 	if err != nil {
 		t.Fatalf("reading the client policy: %v", err)
 	}

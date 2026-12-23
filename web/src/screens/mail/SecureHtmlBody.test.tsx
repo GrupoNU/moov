@@ -3,8 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { I18nProvider } from "../../i18n/I18nProvider";
-import { COLLAPSED_MAX_PX, EXPANDED_MAX_PX } from "../../mail/html/frameHeight";
-import { MESSAGE_SANDBOX } from "../../mail/html/srcdoc";
+import { COLLAPSED_MAX_PX, EXPANDED_MAX_PX } from "@muu/core/mail/html/frameHeight";
+import { MESSAGE_SANDBOX } from "../../mail/html/sandbox";
 import type { EmailBodyPart } from "@muu/core/mail/types";
 import { SecureHtmlBody } from "./SecureHtmlBody";
 

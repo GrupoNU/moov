@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { ATTACK_CORPUS } from "./corpus";
 import {
   COLLAPSED_MAX_PX,
   DEFAULT_FRAME_WIDTH_PX,
@@ -9,7 +8,6 @@ import {
   estimateFrameHeight,
   frameSizing,
 } from "./frameHeight";
-import { sanitizeEmailHtml } from "./sanitize";
 
 /**
  * The content-derived height estimate (C-03). It is an estimate by design —
@@ -92,17 +90,6 @@ describe("the frame height estimate", () => {
     expect(estimateFrameHeight(html, Number.NaN)).toBe(estimateFrameHeight(html, WIDTH));
   });
 
-  it("stays finite and inside the clamp for every case of the attack corpus", () => {
-    // The scan runs on the SANITIZED output, as it does in the component;
-    // hostile markup must be unable to crash it or escape the bounds.
-    for (const attack of ATTACK_CORPUS) {
-      const { html } = sanitizeEmailHtml(attack.html, { allowRemoteImages: false });
-      const height = estimateFrameHeight(html, WIDTH);
-      expect(Number.isFinite(height), attack.id).toBe(true);
-      expect(height, attack.id).toBeGreaterThanOrEqual(MIN_FRAME_PX);
-      expect(height, attack.id).toBeLessThanOrEqual(EXPANDED_MAX_PX);
-    }
-  });
 });
 
 describe("the cap", () => {

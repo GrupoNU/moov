@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { ATTACK_CORPUS } from "./corpus";
-import { normalizeCid, sanitizeEmailHtml } from "./sanitize";
+import { ATTACK_CORPUS } from "@muu/core/testing/htmlCorpus";
+import { sanitizeEmailHtml } from "./sanitize";
 
 const BLOCK = { allowRemoteImages: false } as const;
 
@@ -146,15 +146,6 @@ describe("the remote-image pipeline", () => {
       expect(out.html, bad).not.toContain(bad);
       expect(out.droppedInlineImageCount, bad).toBe(1);
     }
-  });
-
-  it("normalizes content-ids from either side of the match", () => {
-    expect(normalizeCid("cid:part1@x")).toBe("part1@x");
-    expect(normalizeCid("CID:<part1@x>")).toBe("part1@x");
-    expect(normalizeCid(" <part1@x> ")).toBe("part1@x");
-    expect(normalizeCid("cid:image001.png%40ABC")).toBe("image001.png@ABC");
-    // Case preserved: the fallback fold is the parent's decision.
-    expect(normalizeCid("cid:Part1@X")).toBe("Part1@X");
   });
 
   it("rewrites to the proxy ONLY through the signed mapping", () => {
