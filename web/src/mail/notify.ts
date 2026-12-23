@@ -30,7 +30,7 @@
  * decisions above are made somewhere they can be tested.
  */
 
-import type { Email } from "./types";
+import type { Email } from "@muu/core/mail/types";
 
 /**
  * What the detector remembers between refreshes.

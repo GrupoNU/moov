@@ -9,7 +9,7 @@ import {
   isBlocked,
 } from "./blockedSenders";
 import { parseFilterRule, type FilterRule } from "./filters";
-import type { Email } from "./types";
+import type { Email } from "@muu/core/mail/types";
 
 /**
  * Blocked senders — the `type: "blocked"` slice (canon §2.2).

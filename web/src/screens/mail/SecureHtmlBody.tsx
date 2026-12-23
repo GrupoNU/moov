@@ -16,7 +16,7 @@ import {
   sanitizeEmailHtml,
   type SanitizedEmailHtml,
 } from "../../mail/html/sanitize";
-import type { EmailBodyPart } from "../../mail/types";
+import type { EmailBodyPart } from "@muu/core/mail/types";
 import { splitQuotedTail } from "../../mail/html/quotedTail";
 import { buildSrcDoc, MESSAGE_SANDBOX } from "../../mail/html/srcdoc";
 import styles from "./SecureHtmlBody.module.css";

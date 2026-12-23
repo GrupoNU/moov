@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 
 import { useTranslation } from "../../i18n/I18nProvider";
 import type { Label } from "../../mail/labelStore";
-import type { Mailbox } from "../../mail/types";
+import type { Mailbox } from "@muu/core/mail/types";
 import { LabelMenu } from "./LabelMenu";
 import { MoveMenu } from "./MoveMenu";
 import { PopupMenu } from "./PopupMenu";

@@ -35,7 +35,7 @@ import {
   type Email,
   type Mailbox,
   type Thread,
-} from "./types";
+} from "@muu/core/mail/types";
 
 /** The server's hard search window (mail.DefaultSearchWindow). */
 export const SEARCH_WINDOW = 200;

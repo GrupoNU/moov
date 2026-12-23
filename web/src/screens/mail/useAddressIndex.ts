@@ -8,7 +8,7 @@ import {
   saveAddressAutocomplete,
 } from "../../mail/addressPrefs";
 import { usePrefs } from "../../mail/PrefsProvider";
-import type { Email, EmailAddress } from "../../mail/types";
+import type { Email, EmailAddress } from "@muu/core/mail/types";
 import { ADDRESS_SCAN_DONE_KEY } from "../../offline/addressStore";
 import { useOffline } from "../../offline/OfflineProvider";
 

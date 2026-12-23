@@ -30,7 +30,7 @@ import {
   type MigrateRound,
 } from "../../mail/migrateKeyword";
 import { firstFailureMessage, setKeywords } from "../../mail/write";
-import type { Email } from "../../mail/types";
+import type { Email } from "@muu/core/mail/types";
 
 /**
  * The label controller (L3 epic E8).

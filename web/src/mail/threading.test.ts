@@ -8,7 +8,7 @@ import {
   recipientRowLabel,
   senderLabel,
 } from "./threading";
-import type { Email } from "./types";
+import type { Email } from "@muu/core/mail/types";
 
 function email(
   id: string,

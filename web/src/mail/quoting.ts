@@ -34,7 +34,7 @@
  */
 
 import { formatAddress, type AddressChip, dedupeAddresses, wireToChips } from "./addresses";
-import type { Email, EmailAddress } from "./types";
+import type { Email, EmailAddress } from "@muu/core/mail/types";
 
 /** What kind of composition the user started. */
 export type ComposeIntent = "new" | "reply" | "replyAll" | "forward" | "draft";

@@ -45,12 +45,16 @@ updates:
         update-types: [minor, patch]
 
   # ---------------------------------------------------------------------------
-  # The PWA. Runtime and toolchain dependencies are grouped apart: a bump to
-  # what ships in the bundle deserves its own review, separate from Vite or
-  # ESLint moving.
+  # The PWA and @muu/core, the package it shares with the mobile app. Runtime
+  # and toolchain dependencies are grouped apart: a bump to what ships in the
+  # bundle deserves its own review, separate from Vite or ESLint moving.
+  # packages/core has a toolchain only (src/purity.test.ts pins that); both
+  # directories take the same TypeScript, ESLint and Vitest bumps together.
   # ---------------------------------------------------------------------------
   - package-ecosystem: npm
-    directory: /web
+    directories:
+      - /web
+      - /packages/core
     schedule:
       interval: weekly
       day: monday

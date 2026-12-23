@@ -43,7 +43,7 @@
  * supported state of the entire app.
  */
 
-import type { Email, Mailbox } from "../mail/types";
+import type { Email, Mailbox } from "@muu/core/mail/types";
 import {
   eachCursor,
   INDEX_BODIES_BY_READ,

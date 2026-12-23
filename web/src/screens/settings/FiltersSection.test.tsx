@@ -14,7 +14,7 @@ import {
   type ForwardingAddress,
 } from "../../mail/filters";
 import type { Label } from "../../mail/labelStore";
-import type { Mailbox } from "../../mail/types";
+import type { Mailbox } from "@muu/core/mail/types";
 import { JmapClient } from "../../api/jmap";
 import { FiltersSection } from "./FiltersSection";
 

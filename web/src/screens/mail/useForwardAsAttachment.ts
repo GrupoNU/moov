@@ -6,7 +6,7 @@ import {
   partitionBySize,
   RFC822_TYPE,
 } from "../../mail/forwardAsAttachment";
-import type { Email } from "../../mail/types";
+import type { Email } from "@muu/core/mail/types";
 import { maxAttachmentsSize, maxUploadSize, uploadBlob, uploadUrlFor } from "../../mail/write";
 import type { ComposerAttachment } from "../compose/AttachmentList";
 

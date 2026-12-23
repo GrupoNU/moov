@@ -12,7 +12,7 @@ import {
   type Email,
   type Mailbox,
   type Thread,
-} from "../../mail/types";
+} from "@muu/core/mail/types";
 import { listIdLabel, unsubscribeInfo, type UnsubscribeInfo } from "../../mail/unsubscribe";
 import { useOffline } from "../../offline/OfflineProvider";
 import { usePrefs } from "../../mail/PrefsProvider";

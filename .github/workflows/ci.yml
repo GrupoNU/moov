@@ -238,6 +238,44 @@ jobs:
           MUU_TEST_DATABASE_URL: postgres://muu:muu@localhost:5432/muu?sslmode=disable
         run: go test -race -count=1 -v -run Conformance ./internal/jmap/...
 
+  core:
+    name: Shared client package (typecheck, lint, test)
+    runs-on: ubuntu-24.04
+    if: github.event_name != 'schedule'
+    permissions:
+      contents: read
+
+    # packages/core on its own, with nothing from web/ installed: it must
+    # compile without the DOM library and pass its tests in plain Node, because
+    # the mobile app runs it without a browser. The `web` job checks the same
+    # sources again as part of the PWA.
+    defaults:
+      run:
+        working-directory: packages/core
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: packages/core/package-lock.json
+
+      - name: Install the toolchain
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm run test
+
   web:
     name: PWA typecheck, lint, test, build
     runs-on: ubuntu-24.04

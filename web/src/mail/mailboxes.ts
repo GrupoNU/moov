@@ -7,7 +7,7 @@
  * make them untestable and re-answer them on every render.
  */
 
-import type { Mailbox, MailboxRole } from "./types";
+import type { Mailbox, MailboxRole } from "@muu/core/mail/types";
 
 /**
  * The order roles appear in the sidebar.

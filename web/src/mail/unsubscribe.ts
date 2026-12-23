@@ -34,7 +34,7 @@
  * fact forward so the later epic has it without re-parsing.
  */
 
-import type { Email, EmailHeader } from "./types";
+import type { Email, EmailHeader } from "@muu/core/mail/types";
 
 /** The schemes a parsed URI may use. Everything else is discarded. */
 const ALLOWED_SCHEMES: ReadonlySet<string> = new Set(["mailto:", "https:", "http:"]);

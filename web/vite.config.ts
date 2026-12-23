@@ -88,6 +88,12 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       strictPort: true,
       proxy,
+      fs: {
+        // @muu/core is linked source outside this directory (package.json:
+        // "file:../packages/core"); the dev server serves nothing it is not
+        // told about.
+        allow: [".", "../packages/core"],
+      },
     },
     preview: {
       port: 4173,

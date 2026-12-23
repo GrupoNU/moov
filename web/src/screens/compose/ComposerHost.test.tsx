@@ -8,7 +8,7 @@ import { I18nProvider } from "../../i18n/I18nProvider";
 import type { Identity } from "../../mail/write";
 import { Composer } from "./Composer";
 import { newDraft, replyDraft, forwardDraft, type ComposerDraft } from "./composerState";
-import type { Email } from "../../mail/types";
+import type { Email } from "@muu/core/mail/types";
 
 /**
  * The composer's TWO HOSTS (canon 07 §7).

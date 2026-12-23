@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 
 import { JmapClient } from "../../api/jmap";
 import { I18nProvider } from "../../i18n/I18nProvider";
-import { KEYWORD_SEEN, type Email, type Thread } from "../../mail/types";
+import { KEYWORD_SEEN, type Email, type Thread } from "@muu/core/mail/types";
 import {
   ConversationView,
   type ConversationControls,

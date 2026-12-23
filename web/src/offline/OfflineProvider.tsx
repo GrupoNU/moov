@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 
-import type { Email, Mailbox } from "../mail/types";
+import type { Email, Mailbox } from "@muu/core/mail/types";
 import { AddressStore } from "./addressStore";
 import { loadCacheDepth, MailCache } from "./cache";
 import { openDatabase } from "./idb";

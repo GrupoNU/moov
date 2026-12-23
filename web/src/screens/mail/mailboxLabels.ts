@@ -12,7 +12,7 @@
  * because translating it would be renaming the user's own folder.
  */
 
-import type { Mailbox, MailboxRole } from "../../mail/types";
+import type { Mailbox, MailboxRole } from "@muu/core/mail/types";
 
 /** The i18n keys for the roled folder names. */
 const ROLE_LABEL_KEYS = {

@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import { JmapClient } from "../api/jmap";
 import { fetchConversationMessages, fetchThreadRows, queryEmails, toJmapFilter } from "./api";
 import { encodeLabelKeyword } from "./labels";
-import { KEYWORD_ANSWERED, KEYWORD_DRAFT, KEYWORD_FLAGGED, KEYWORD_SEEN } from "./types";
+import { KEYWORD_ANSWERED, KEYWORD_DRAFT, KEYWORD_FLAGGED, KEYWORD_SEEN } from "@muu/core/mail/types";
 import { INBOX_TYPES, sortForInboxType } from "./prefs";
-import type { Email, Thread } from "./types";
+import type { Email, Thread } from "@muu/core/mail/types";
 
 /**
  * The list query's WIRE SHAPE (L3 epic E1).

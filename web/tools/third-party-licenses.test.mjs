@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { collectLicenses, isLicenseFile, packageDirsFromNpmLs } from "./third-party-licenses.mjs";
+import { collectLicenses, isLicenseFile, productionPackageDirs } from "./third-party-licenses.mjs";
 
 /** A throwaway package directory with the given files. */
 function pkg(root, name, version, files, license = "MIT") {
@@ -33,11 +33,42 @@ describe("isLicenseFile", () => {
   });
 });
 
-describe("packageDirsFromNpmLs", () => {
-  it("drops the project itself and blank lines, keeps every dependency once", () => {
-    const root = "/src/web";
-    const out = [root, "/src/web/node_modules/react", "", "/src/web/node_modules/react"].join("\n");
-    expect(packageDirsFromNpmLs(out, root)).toEqual(["/src/web/node_modules/react"]);
+describe("productionPackageDirs", () => {
+  const project = join("src", "web");
+  const lock = (packages) => ({ packages: { "": { name: "@muu/web" }, ...packages } });
+
+  it("lists production packages, nested ones included, and nothing else", () => {
+    const dirs = productionPackageDirs(
+      lock({
+        "../packages/core": { name: "@muu/core" },
+        "node_modules/@muu/core": { resolved: "../packages/core", link: true },
+        "node_modules/react": {},
+        "node_modules/react/node_modules/nested": {},
+        "node_modules/@types/trusted-types": { devOptional: true },
+        "node_modules/vite": { dev: true },
+      }),
+      project,
+      () => true,
+    );
+    expect(dirs).toEqual([
+      join(project, "node_modules/react"),
+      join(project, "node_modules/react/node_modules/nested"),
+      join(project, "node_modules/@types/trusted-types"),
+    ]);
+  });
+
+  it("covers what a linked package would bring in", () => {
+    expect(
+      productionPackageDirs(lock({ "../packages/core/node_modules/dep": {} }), project, () => true),
+    ).toEqual([join("src", "packages/core/node_modules/dep")]);
+  });
+
+  it("tolerates an absent optional package and refuses any other absence", () => {
+    const none = () => false;
+    expect(productionPackageDirs(lock({ "node_modules/o": { optional: true } }), project, none)).toEqual([]);
+    expect(() => productionPackageDirs(lock({ "node_modules/react": {} }), project, none)).toThrow(
+      "node_modules/react",
+    );
   });
 });
 

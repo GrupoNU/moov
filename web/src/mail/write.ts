@@ -40,7 +40,7 @@ import {
 } from "../api/jmap";
 import { MailApiError, isMethodError, type MethodError } from "./api";
 import { keywordPatchKey } from "./labels";
-import type { Email, EmailAddress } from "./types";
+import type { Email, EmailAddress } from "@muu/core/mail/types";
 
 /** The three capabilities a write request needs. */
 const WRITE_CAPS = [CAP_CORE, CAP_MAIL, CAP_SUBMISSION];

@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { I18nProvider } from "../../i18n/I18nProvider";
-import type { Email } from "../../mail/types";
+import type { Email } from "@muu/core/mail/types";
 import { RecipientSummary } from "./RecipientSummary";
 
 /**

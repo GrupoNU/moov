@@ -18,7 +18,7 @@ import {
   type LabelNameProblem,
 } from "../../mail/labels";
 import { FOLDER_VISIBILITIES, type FolderVisibility } from "../../mail/prefs";
-import type { Mailbox } from "../../mail/types";
+import type { Mailbox } from "@muu/core/mail/types";
 import type { PlainStringKey } from "./registry";
 import styles from "./LabelsSection.module.css";
 

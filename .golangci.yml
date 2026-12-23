@@ -217,6 +217,7 @@ linters:
       # an npm package that happens to vendor a Go example. Linting someone
       # else's dependency proves nothing and cannot be fixed here.
       - web/node_modules
+      - packages/core/node_modules
     rules:
       # Test files may use a looser standard for a few checks whose value is
       # about production robustness rather than test clarity.
@@ -238,3 +239,4 @@ formatters:
       - spikes
       - vendor
       - web/node_modules
+      - packages/core/node_modules

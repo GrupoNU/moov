@@ -40,7 +40,7 @@
  */
 
 import { EMPTY_RULE, type FilterRule, type FilterRuleDraft } from "./filters";
-import type { Email } from "./types";
+import type { Email } from "@muu/core/mail/types";
 import { unsubscribeInfo } from "./unsubscribe";
 
 /** The blocked senders among a rule list, in the order the script runs them. */

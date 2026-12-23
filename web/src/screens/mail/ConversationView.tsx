@@ -17,7 +17,7 @@ import {
   withMarked,
   type ConversationState,
 } from "../../mail/conversation";
-import { isSuspicious, type Email, type Thread } from "../../mail/types";
+import { isSuspicious, type Email, type Thread } from "@muu/core/mail/types";
 import { ConversationMessage } from "./ConversationMessage";
 import type { SignImageUrls } from "./SecureHtmlBody";
 import styles from "./ConversationView.module.css";

@@ -3,7 +3,7 @@
 # Two languages, one job each through the matrix, so a finding names its
 # language:
 #   go                     muud, muuctl and everything under internal/
-#   javascript-typescript  the PWA under web/
+#   javascript-typescript  the PWA under web/ and packages/core
 #
 # Results land in the repository's Security tab (code scanning alerts), which is
 # why this workflow, unlike ci.yml, needs `security-events: write`. It does not
@@ -81,6 +81,7 @@ jobs:
             paths-ignore:
               - vendor
               - web/node_modules
+              - packages/core/node_modules
               - testdata
               - spikes
 

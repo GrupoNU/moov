@@ -19,7 +19,7 @@ import { buildSuggestions, type Suggestion } from "../../mail/searchSuggestions"
 import type { IndexedAddress } from "../../mail/addressIndex";
 import type { Label } from "../../mail/labelStore";
 import type { FilterDraftFromSearch } from "../../mail/searchToFilter";
-import type { Mailbox } from "../../mail/types";
+import type { Mailbox } from "@muu/core/mail/types";
 import { SearchOptions } from "./SearchOptions";
 import styles from "./SearchBar.module.css";
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { foldText, matchesQuery, queryTerms, searchableText, searchOffline } from "./search";
-import type { Email } from "../mail/types";
+import type { Email } from "@muu/core/mail/types";
 
 /**
  * Offline search.

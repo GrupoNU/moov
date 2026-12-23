@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { JmapClient } from "../../api/jmap";
 import { MAX_MIGRATE_ROUNDS } from "../../mail/migrateKeyword";
-import type { Email } from "../../mail/types";
+import type { Email } from "@muu/core/mail/types";
 import { useLabels } from "./useLabels";
 
 /**

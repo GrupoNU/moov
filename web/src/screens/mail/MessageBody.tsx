@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 
 import { useTranslation } from "../../i18n/I18nProvider";
 import type { JmapClient } from "../../api/jmap";
-import type { Email, EmailBodyPart, EmailBodyValue } from "../../mail/types";
+import type { Email, EmailBodyPart, EmailBodyValue } from "@muu/core/mail/types";
 import { SecureHtmlBody, type SignImageUrls } from "./SecureHtmlBody";
 import styles from "./MessageBody.module.css";
 

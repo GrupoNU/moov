@@ -15,7 +15,7 @@ import {
   withMarked,
   type ConversationState,
 } from "./conversation";
-import { KEYWORD_SEEN, type Email } from "./types";
+import { KEYWORD_SEEN, type Email } from "@muu/core/mail/types";
 
 /**
  * The conversation state machine's rules, enumerated.

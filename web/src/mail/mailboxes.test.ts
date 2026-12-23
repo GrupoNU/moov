@@ -8,7 +8,7 @@ import {
   resolveMailbox,
   showsUnreadBadge,
 } from "./mailboxes";
-import type { Mailbox, MailboxRole } from "./types";
+import type { Mailbox, MailboxRole } from "@muu/core/mail/types";
 
 const RIGHTS = {
   mayReadItems: true,

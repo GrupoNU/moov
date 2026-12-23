@@ -22,7 +22,7 @@ import {
   textToHtml,
   type ComposeIntent,
 } from "../../mail/quoting";
-import type { Email } from "../../mail/types";
+import type { Email } from "@muu/core/mail/types";
 
 /** Everything the composer opens with. */
 export interface ComposerDraft {

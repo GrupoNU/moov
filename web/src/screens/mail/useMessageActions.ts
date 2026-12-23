@@ -39,7 +39,7 @@ import {
   type MessageAction,
   type Overlay,
 } from "../../mail/actions";
-import type { Email } from "../../mail/types";
+import type { Email } from "@muu/core/mail/types";
 import {
   destroyMessages,
   firstFailureMessage,
@@ -47,7 +47,7 @@ import {
   setKeyword,
   type SetOutcome,
 } from "../../mail/write";
-import { KEYWORD_FLAGGED, KEYWORD_SEEN } from "../../mail/types";
+import { KEYWORD_FLAGGED, KEYWORD_SEEN } from "@muu/core/mail/types";
 
 /** What the caller has to tell the hook to make a call. */
 export interface ActionContext {

@@ -1,4 +1,4 @@
-import type { EmailBodyPart } from "./types";
+import type { EmailBodyPart } from "@muu/core/mail/types";
 
 /**
  * The raster types a card shows a THUMBNAIL of (C-10).

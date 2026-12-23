@@ -8,7 +8,7 @@ import {
   resumeDraft,
   type QuotingStrings,
 } from "./composerState";
-import type { Email, EmailBodyPart } from "../../mail/types";
+import type { Email, EmailBodyPart } from "@muu/core/mail/types";
 
 const strings: QuotingStrings = {
   attributionLine: (date, sender) => `On ${date}, ${sender} wrote:`,

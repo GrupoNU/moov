@@ -29,7 +29,7 @@
  * attachment card below still offers the file.
  */
 
-import type { EmailBodyPart } from "../types";
+import type { EmailBodyPart } from "@muu/core/mail/types";
 import { normalizeCid } from "./sanitize";
 
 /** The raster types accepted — the same closed set as the `data:` policy. */

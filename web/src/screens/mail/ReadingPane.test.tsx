@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 
 import { JmapClient } from "../../api/jmap";
 import { I18nProvider } from "../../i18n/I18nProvider";
-import { KEYWORD_FLAGGED, type Email, type Mailbox } from "../../mail/types";
+import { KEYWORD_FLAGGED, type Email, type Mailbox } from "@muu/core/mail/types";
 import { PrefsProvider } from "../../mail/PrefsProvider";
 import { DEFAULT_PREFS, type Prefs } from "../../mail/prefs";
 import { ReadingPane, type ReadingPaneProps } from "./ReadingPane";

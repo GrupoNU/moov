@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { parseSearchQuery } from "./searchQuery";
 import { SCOPE_ANYWHERE, planFilter, resolveScope } from "./searchFilter";
-import { KEYWORD_FLAGGED, KEYWORD_SEEN, type Mailbox } from "./types";
+import { KEYWORD_FLAGGED, KEYWORD_SEEN, type Mailbox } from "@muu/core/mail/types";
 
 /**
  * The WIRE SHAPE of a searched filter (L3 epic E3).

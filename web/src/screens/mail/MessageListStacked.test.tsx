@@ -7,7 +7,7 @@ import type { Label } from "../../mail/labelStore";
 import { DEFAULT_PREFS, STACKED_MAX_WIDTH, stackedRow, type Prefs } from "../../mail/prefs";
 import { PrefsProvider } from "../../mail/PrefsProvider";
 import { groupByThread } from "../../mail/threading";
-import { KEYWORD_SEEN, type Email } from "../../mail/types";
+import { KEYWORD_SEEN, type Email } from "@muu/core/mail/types";
 import { MessageList } from "./MessageList";
 
 /**

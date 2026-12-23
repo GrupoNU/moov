@@ -3,9 +3,13 @@
  *
  * The bundle a browser downloads contains third-party code (React, DOMPurify
  * and their runtime dependencies), and their licenses require the notice to
- * travel with it. "What ships" is `npm ls --omit=dev --all`: the production
- * dependency tree, never the toolchain (Vite, Vitest, ESLint), which does not
- * reach a user.
+ * travel with it. "What ships" is every package of package-lock.json that npm
+ * did not mark as development-only: the production dependency tree, never the
+ * toolchain (Vite, Vitest, ESLint), which does not reach a user.
+ *
+ * The lockfile rather than `npm ls`: @muu/core is linked from packages/core,
+ * and `npm ls` exits with an error when a linked package's own toolchain is not
+ * installed, which in the image it never is.
  *
  * Every package must carry a license file: a package without one stops the
  * build, because a notice set that looks complete is never re-checked.
@@ -15,8 +19,7 @@
  * No dependencies beyond Node itself.
  */
 
-import { execSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { argv, cwd, exit } from "node:process";
 import { fileURLToPath } from "node:url";
@@ -28,15 +31,24 @@ export function isLicenseFile(name) {
   return LICENSE_NAME.test(name) && !/\.(c|m)?[jt]s$/i.test(name);
 }
 
-/** The dependency directories of `npm ls --parseable` output, minus the project. */
-export function packageDirsFromNpmLs(output, projectDir) {
-  const dirs = new Set();
-  for (const raw of output.split(/\r?\n/)) {
-    const line = raw.trim();
-    if (line === "" || resolve(line) === resolve(projectDir)) continue;
-    dirs.add(line);
+/**
+ * The installed directories of a lockfile's production packages.
+ *
+ * Skipped: the project itself, Muu's own linked packages (first-party, under
+ * LICENSE) and anything development-only. An optional package may be absent on
+ * this platform; any other absence is an incomplete install, and an error.
+ */
+export function productionPackageDirs(lock, projectDir, exists = existsSync) {
+  const dirs = [];
+  const absent = [];
+  for (const [path, entry] of Object.entries(lock.packages)) {
+    if (!path.includes("node_modules/") || entry.link === true || entry.dev === true) continue;
+    const dir = join(projectDir, path);
+    if (exists(dir)) dirs.push(dir);
+    else if (entry.optional !== true && entry.devOptional !== true) absent.push(path);
   }
-  return [...dirs];
+  if (absent.length > 0) throw new Error(`not installed: ${absent.join(", ")}`);
+  return dirs;
 }
 
 /** Copies each package's license files into outDir and writes PACKAGES.txt. */
@@ -82,10 +94,8 @@ function main() {
     exit(2);
   }
   const project = cwd();
-  // A fixed command line with no interpolated input, run through the shell so
-  // that npm's Windows shim (npm.cmd) resolves too.
-  const output = execSync("npm ls --omit=dev --all --parseable", { encoding: "utf8" });
-  const count = collectLicenses({ packageDirs: packageDirsFromNpmLs(output, project), outDir });
+  const lock = JSON.parse(readFileSync(join(project, "package-lock.json"), "utf8"));
+  const count = collectLicenses({ packageDirs: productionPackageDirs(lock, project), outDir });
   console.log(`third-party-licenses: ${count} packages -> ${outDir}`);
 }
 

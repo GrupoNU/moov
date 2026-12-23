@@ -14,7 +14,7 @@ import {
   searchToFilterDraft,
   type FilterDraftFromSearch,
 } from "../../mail/searchToFilter";
-import type { Mailbox } from "../../mail/types";
+import type { Mailbox } from "@muu/core/mail/types";
 import styles from "./SearchOptions.module.css";
 
 /**

@@ -4,7 +4,7 @@ import { useTranslation } from "../../i18n/I18nProvider";
 import { formatFullDate } from "../../mail/format";
 import { formatAddress, recipientSummary } from "../../mail/recipientSummary";
 import { displaySubject } from "../../mail/threading";
-import type { Email, EmailAddress } from "../../mail/types";
+import type { Email, EmailAddress } from "@muu/core/mail/types";
 import styles from "./RecipientSummary.module.css";
 
 /**

@@ -1,0 +1,38 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+
+    /* The browser-free gate.
+     *
+     * No "DOM" in `lib` and no ambient `types`: `document`, `localStorage`,
+     * `DOMParser` or `process` do not compile here. The few host globals the
+     * package does use (URL, fetch, timers…) are declared one by one in
+     * env/host.d.ts, which is therefore the complete list of what a consumer's
+     * runtime must provide. */
+    "lib": ["ES2022"],
+    "types": [],
+
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+
+    /* The same strictness as web/tsconfig.app.json. It has to be: the web app
+     * type-checks these sources again under its own options. */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
+    "verbatimModuleSyntax": true
+  },
+  "include": ["src", "env"],
+  "exclude": ["src/**/*.test.ts"]
+}

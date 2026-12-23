@@ -27,7 +27,7 @@
 import { rankAddresses, suggestAddresses, type IndexedAddress } from "./addressIndex";
 import type { Label } from "./labelStore";
 import { mailboxSegment } from "./mailboxes";
-import type { Mailbox } from "./types";
+import type { Mailbox } from "@muu/core/mail/types";
 
 /** Where a suggestion came from — the UI groups by this. */
 export type SuggestionKind = "recent" | "label" | "operator" | "value";

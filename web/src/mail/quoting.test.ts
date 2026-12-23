@@ -14,7 +14,7 @@ import {
   replySubject,
   textToHtml,
 } from "./quoting";
-import type { Email } from "./types";
+import type { Email } from "@muu/core/mail/types";
 
 function email(overrides: Partial<Email> = {}): Email {
   return {

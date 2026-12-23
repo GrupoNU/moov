@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Email, EmailHeader } from "./types";
+import type { Email, EmailHeader } from "@muu/core/mail/types";
 import {
   headerValue,
   listIdLabel,

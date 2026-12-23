@@ -4,7 +4,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { JmapClient } from "../../api/jmap";
 import { I18nProvider } from "../../i18n/I18nProvider";
 import { isThumbnailable } from "../../mail/attachmentThumbnail";
-import type { EmailBodyPart } from "../../mail/types";
+import type { EmailBodyPart } from "@muu/core/mail/types";
 import { AttachmentList } from "./MessageAttachments";
 
 /**

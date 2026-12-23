@@ -30,6 +30,9 @@ import { describe, expect, it } from "vitest";
 // Vitest runs with cwd = web/ (the package root); jsdom rewrites
 // import.meta.url to a non-file scheme, so the path is anchored on cwd.
 const SRC_ROOT = join(process.cwd(), "src") + sep;
+// The client source is two trees: what builds the outgoing message lives in
+// @muu/core, and the invariants hold there too.
+const CORE_ROOT = join(process.cwd(), "..", "packages", "core", "src") + sep;
 
 function walkSource(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -43,8 +46,17 @@ function walkSource(dir: string, out: string[] = []): string[] {
   return out;
 }
 
+const walkClient = (): string[] => {
+  const core = walkSource(CORE_ROOT);
+  if (core.length === 0) throw new Error("packages/core/src holds no source: wrong path?");
+  return [...walkSource(SRC_ROOT), ...core];
+};
+
 const rel = (path: string): string =>
-  path.slice(SRC_ROOT.length).replaceAll("\\", "/");
+  (path.startsWith(CORE_ROOT)
+    ? "@muu/core/" + path.slice(CORE_ROOT.length)
+    : path.slice(SRC_ROOT.length)
+  ).replaceAll("\\", "/");
 
 describe("GC-6: no MDN machinery in the client source", () => {
   const markers = [
@@ -59,7 +71,7 @@ describe("GC-6: no MDN machinery in the client source", () => {
 
   it("no file names a read-receipt request header", () => {
     const violations: string[] = [];
-    for (const file of walkSource(SRC_ROOT)) {
+    for (const file of walkClient()) {
       if (allowed.has(rel(file))) continue;
       const lower = readFileSync(file, "utf8").toLowerCase();
       for (const marker of markers) {
@@ -105,7 +117,7 @@ describe("D-4: the sanitize chokepoint is the ONLY raw-HTML sink", () => {
 
   it("the srcDoc SINK exists only in the chokepoint", () => {
     const violations: string[] = [];
-    for (const file of walkSource(SRC_ROOT)) {
+    for (const file of walkClient()) {
       if (rel(file) === "mail/trustInvariants.test.ts") continue;
       const text = readFileSync(file, "utf8");
       if (srcDocSink.test(text) && !srcDocAllowed.has(rel(file))) {
@@ -123,7 +135,7 @@ describe("D-4: the sanitize chokepoint is the ONLY raw-HTML sink", () => {
 
   it("dangerouslySetInnerHTML appears only in the composer's own editor", () => {
     const violations: string[] = [];
-    for (const file of walkSource(SRC_ROOT)) {
+    for (const file of walkClient()) {
       const text = readFileSync(file, "utf8");
       if (!text.includes("dangerouslySetInnerHTML")) continue;
       if (innerHtmlAllowed.has(rel(file))) continue;

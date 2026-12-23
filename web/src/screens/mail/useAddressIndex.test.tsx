@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Email } from "../../mail/types";
+import type { Email } from "@muu/core/mail/types";
 import { OfflineProvider, useOffline } from "../../offline/OfflineProvider";
 import { FakeIndexedDB, installKeyRange } from "../../test/fakeIndexedDB";
 import { useAddressIndex, SCAN_CAP, SCAN_PAGE } from "./useAddressIndex";
