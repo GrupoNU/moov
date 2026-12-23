@@ -33,6 +33,8 @@
 - **A-M5.** Notificaciones: Todas / Ninguna por cuenta, y por carpeta. Por defecto, solo Recibidos. "Solo alta prioridad" queda para la fase de IA.
 - **A-M6.** Los ajustes administrativos (filtros, reenvío, enviar como) pueden quedarse en la web en la primera versión, como hace Gmail.
 
+- **A-M11. Diseño aprobado por los mantenedores (2026-12-23).** La carpeta principal se llama **"Recibidos"** en la app y en la web, como en Gmail. El logo de la empresa ocupa el lugar de la foto personal, arriba a la derecha: identifica la cuenta activa. La cara con los ojos cerrados aparece solo en la bandeja vacía. Con el teléfono bloqueado, el aviso muestra remitente y asunto, nunca el texto del correo.
+
 ### Decisiones de base que no pueden esperar (2026-12-23)
 
 Una app instalada no se corrige desde el servidor, así que esto queda fijado antes de la primera línea de código. Obliga a M1, M2, M5, M6 y M11.

@@ -66,7 +66,8 @@ the ink in the light theme and near-white in the dark one.
 
 ## Please do not
 
-- add eyes, horns, a smile or an ear tag;
+- add eyes, horns, a smile or an ear tag (one exception: inside the app, the
+  empty inbox shows the face with its eyes closed, content; nowhere else);
 - outline it, tilt it, stretch it, or recolour the patches;
 - show the muzzle without the rest of the face: alone, it is a pig's;
 - put it in a ring, or put an envelope in its mouth;
