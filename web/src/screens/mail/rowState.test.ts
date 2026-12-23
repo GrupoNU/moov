@@ -70,11 +70,30 @@ describe("the message row's state layer", () => {
     expect(row).toContain("background var(--duration-fast)");
   });
 
-  it("hides the date under hover instead of masking it (B-04)", () => {
-    expect(rule(".row:hover .date")).toMatch(/visibility:\s*hidden/);
-    // `display: none` would collapse the meta column and reflow the row under
-    // the pointer, and would take the timestamp out of the accessibility tree.
-    expect(rule(".row:hover .date")).not.toMatch(/display:\s*none/);
+  it("never shows the strip and the date in the same place (B-04)", () => {
+    /*
+     * The strip used to appear on `:focus-within` too while the date only gave
+     * way on hover, so a row just clicked — focused, pointer gone — drew the
+     * icons on top of the time. The two rules must name the same states.
+     */
+    const states = (target: string): readonly string[] =>
+      [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .filter(([, , body]) => (body ?? "").includes("opacity:"))
+        .flatMap(([, selectors]) => (selectors ?? "").replace(/\/\*[\s\S]*?\*\//g, "").split(","))
+        .map((selector) => selector.trim())
+        .filter((selector) => selector.startsWith(".row:") && selector.endsWith(` ${target}`))
+        .map((selector) => selector.slice(0, -target.length - 1))
+        .sort();
+    const strip = states(".hoverActions");
+    expect(strip).toEqual([".row:focus-visible", ".row:has(:focus-visible)", ".row:hover"]);
+    for (const hidden of [".date", ".attachIcon", ".mutedIcon"]) {
+      expect(states(hidden), hidden).toEqual(strip);
+    }
+    // Focus left behind by a click is not a reason to reveal anything.
+    expect(css).not.toContain(".row:focus-within .hoverActions");
+    // Transparent, not removed: a screen reader on that row still has the date,
+    // and the column keeps its width under the pointer.
+    expect(css).not.toMatch(/\.date \{[^{}]*(visibility:\s*hidden|display:\s*none)/);
   });
 
   it("leaves no gradient mask behind the hover strip (B-04)", () => {

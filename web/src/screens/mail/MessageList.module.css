@@ -575,7 +575,7 @@
    * from under it — which is why the reviewed screenshot shows a stray "t"
    * beside the icons: a mask that is 1.5rem wide cannot cover a date that is
    * wider, and the fix is not a wider mask. Gmail does not mask the date, it
-   * REMOVES it (see `.row:hover .date`), and once the date is gone the strip
+   * REMOVES it (see `.row:hover .date` below), and once the date is gone the strip
    * needs no background at all and can sit on whatever the row is tinted with.
    */
 
@@ -590,9 +590,14 @@
   transition: opacity var(--duration-fast) var(--ease-out);
 }
 
+/*
+ * Hover, or KEYBOARD focus on the row or anything inside it. Not `:focus-within`:
+ * a click leaves focus on the row, and the strip then stayed on after the
+ * pointer had gone, drawn over the time.
+ */
 .row:hover .hoverActions,
-.row:focus-within .hoverActions,
-.row:focus-visible .hoverActions {
+.row:focus-visible .hoverActions,
+.row:has(:focus-visible) .hoverActions {
   opacity: 1;
   visibility: visible;
 }
@@ -633,21 +638,23 @@
 }
 
 /*
- * B-04: the date GETS OUT OF THE WAY — the strip replaces it, as in Gmail.
+ * B-04: what the strip covers GETS OUT OF THE WAY — the strip replaces it, as in
+ * Gmail — in exactly the states that reveal the strip, listed in the same order.
  *
- * `visibility`, not `display: none`: the `<time>` keeps its box, so the meta
- * column keeps its width and the row does not reflow under the pointer (the
- * `min-width: 4.5rem` on `.date` exists for exactly that reason). It also stays
- * in the accessibility tree, which matters because the date is the row's only
- * timestamp and a screen-reader user is not hovering anything.
- *
- * Only on POINTER hover, deliberately not on `:focus-within`. A keyboard user
- * tabbing into the strip still sees the buttons (they are revealed by the focus
- * rules above) AND keeps the date, because nothing is covering it: the strip is
- * transparent now.
+ * `opacity`, not `display` or `visibility`: the column keeps its width, so the
+ * row does not reflow under the pointer, and the date stays in the accessibility
+ * tree for the keyboard user whose focus is what revealed the strip.
  */
-.row:hover .date {
-  visibility: hidden;
+.row:hover .date,
+.row:focus-visible .date,
+.row:has(:focus-visible) .date,
+.row:hover .attachIcon,
+.row:focus-visible .attachIcon,
+.row:has(:focus-visible) .attachIcon,
+.row:hover .mutedIcon,
+.row:focus-visible .mutedIcon,
+.row:has(:focus-visible) .mutedIcon {
+  opacity: 0;
 }
 
 /*
