@@ -31,7 +31,7 @@
 
 ### 0.3 Evidence files
 
-`docs/research/evidence/bulwark/` — `00-login.jpeg` (Bulwark login, showing the version/advisory banner and the PWA install prompt), `10-moov-login-for-contrast.jpeg` (Moov login, same viewport). Kept small (JPEG, ~50 KB each) as reference material.
+`docs/research/evidence/bulwark/` — `00-login.jpeg` (Bulwark login, showing the version/advisory banner and the PWA install prompt). Kept small (JPEG, ~50 KB) as reference material.
 
 ---
 
