@@ -120,7 +120,7 @@ describe("unblocking asks first", () => {
       rules: [rule({ id: "r2", type: "blocked", from: ["spam@bad.example"] })],
     });
     await user.click(screen.getByRole("button", { name: "Desbloquear" }));
-    expect(screen.getByText(/vuelve a tu bandeja de entrada/i)).toBeInTheDocument();
+    expect(screen.getByText(/vuelve a recibidos/i)).toBeInTheDocument();
     expect(props.onUnblock).not.toHaveBeenCalled();
   });
 

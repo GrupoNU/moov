@@ -7,7 +7,7 @@
  * kind of inconsistency that reads as a different product in each column.
  *
  * The rule it encodes: a ROLED folder is shown under its localised name —
- * "Bandeja de entrada" rather than Dovecot's "INBOX" — because the role is a
+ * "Recibidos" rather than Dovecot's "INBOX" — because the role is a
  * stable, server-independent identity. A custom folder renders verbatim,
  * because translating it would be renaming the user's own folder.
  */

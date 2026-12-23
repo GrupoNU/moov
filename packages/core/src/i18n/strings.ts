@@ -2192,7 +2192,7 @@ export const es: Strings = {
   "blocked.addPlaceholder": "remitente@ejemplo.com",
   "blocked.remove": "Desbloquear",
   "blocked.removeConfirm": (address: string): string =>
-    `¿Desbloquear a ${address}? Su correo vuelve a tu bandeja de entrada.`,
+    `¿Desbloquear a ${address}? Su correo vuelve a Recibidos.`,
   "blocked.invalid": "Escribí una dirección de correo completa.",
   "blocked.duplicate": "Esa dirección ya está bloqueada.",
   "blocked.action": "Bloquear al remitente",
@@ -2445,7 +2445,7 @@ export const es: Strings = {
   "theme.dark": "Oscuro",
   "theme.system": "Sistema",
 
-  "mailbox.inbox": "Bandeja de entrada",
+  "mailbox.inbox": "Recibidos",
   "mailbox.drafts": "Borradores",
   "mailbox.sent": "Enviados",
   "mailbox.archive": "Archivo",
@@ -2592,7 +2592,7 @@ export const es: Strings = {
   "shortcuts.send": "Enviar el mensaje",
   "shortcuts.focusCc": "Agregar o enfocar Cc",
   "shortcuts.focusBcc": "Agregar o enfocar Cco",
-  "shortcuts.goInbox": "Ir a la Bandeja de entrada",
+  "shortcuts.goInbox": "Ir a Recibidos",
   "shortcuts.goSent": "Ir a Enviados",
   "shortcuts.goDrafts": "Ir a Borradores",
   "shortcuts.goArchive": "Ir a Archivo",
@@ -2669,7 +2669,7 @@ export const es: Strings = {
   "action.doneSpam": (count: number): string =>
     count === 1 ? "Marcado como spam" : `${count} marcados como spam`,
   "action.doneNotSpam": (count: number): string =>
-    count === 1 ? "Devuelto a la bandeja de entrada" : `${count} devueltos a la bandeja de entrada`,
+    count === 1 ? "Devuelto a Recibidos" : `${count} devueltos a Recibidos`,
   "action.undoDone": "Se deshizo la acción",
   "action.undoFailed": "No se pudo deshacer",
   "action.undoExpired": "No hay nada para deshacer",
@@ -3060,7 +3060,7 @@ export const es: Strings = {
   "schedule.viewName": "Programados",
   "schedule.empty": "No hay nada programado para enviarse.",
   "starred.viewName": "Destacados",
-  "starred.empty": "No hay mensajes destacados en tu bandeja de entrada.",
+  "starred.empty": "No hay mensajes destacados en Recibidos.",
   "schedule.explain":
     "Estos mensajes siguen siendo borradores. Salen a la hora que elegiste, y si cancelás uno el borrador se queda donde está.",
   "schedule.cancel": "Cancelar envío",

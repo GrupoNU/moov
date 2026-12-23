@@ -202,9 +202,8 @@ describe("the always-visible virtual entries", () => {
     renderSidebar({ starred: { isSelected: false, onSelect: vi.fn() } });
 
     const names = screen.getAllByRole("treeitem").map((item) => item.textContent ?? "");
-    // Muu's own name for the inbox is "Bandeja de entrada"; Gmail says
-    // "Recibidos". That difference is not this test's subject — the ORDER is.
-    const inbox = names.findIndex((name) => /bandeja de entrada/i.test(name));
+    // The ORDER is this test's subject.
+    const inbox = names.findIndex((name) => /recibidos/i.test(name));
     const starred = names.findIndex((name) => /destacados/i.test(name));
     expect(inbox).toBeGreaterThanOrEqual(0);
     expect(starred).toBeGreaterThanOrEqual(0);
@@ -307,7 +306,7 @@ describe("P0-5: the curated rail", () => {
 
   it("shows the canonical rows and hides the rest behind Más", () => {
     renderCurated();
-    expect(screen.getByRole("link", { name: /bandeja de entrada/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /recibidos/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^enviados/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^borradores/i })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^archivo/i })).not.toBeInTheDocument();
