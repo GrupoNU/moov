@@ -69,7 +69,7 @@ async function clientWithSession(
 
 /** A fetch spy that records the URLs it is called with. */
 function recordingFetch(calls: string[]): typeof fetch {
-  return vi.fn((input: RequestInfo | URL) => {
+  return vi.fn((input: string | URL | Request) => {
     calls.push(input instanceof Request ? input.url : String(input));
     return Promise.resolve(
       new Response(JSON.stringify({ methodResponses: [], sessionState: "x" }), {

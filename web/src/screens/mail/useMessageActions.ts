@@ -29,7 +29,7 @@
 
 import { useCallback, useRef, useState } from "react";
 
-import type { JmapClient } from "../../api/jmap";
+import type { JmapClient } from "@muu/core/api/jmap";
 import {
   applyOverlay,
   planAction,

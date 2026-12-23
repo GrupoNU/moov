@@ -58,7 +58,7 @@
  * it in the same storage.
  */
 
-import type { BasicCredentials } from "../api/jmap";
+import type { BasicCredentials } from "@muu/core/api/jmap";
 
 /** The key the credential is stored under. */
 const STORAGE_KEY = "muu.session.v1";

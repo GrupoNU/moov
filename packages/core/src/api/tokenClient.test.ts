@@ -34,7 +34,7 @@ function clientWith(
   responseBody: unknown,
   calls: RecordedCall[],
 ): JmapClient {
-  const fetchImpl: typeof fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+  const fetchImpl: typeof fetch = vi.fn((input: string | URL | Request, init?: RequestInit) => {
     calls.push({
       url: input instanceof Request ? input.url : String(input),
       body: typeof init?.body === "string" ? JSON.parse(init.body) : undefined,

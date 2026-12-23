@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import type { JmapClient, JmapSession } from "../../api/jmap";
+import type { JmapClient, JmapSession } from "@muu/core/api/jmap";
 import {
   activateManagedScript,
   createFilterRule,

@@ -17,7 +17,8 @@ import { describe, expect, it } from "vitest";
  *   - a global reached through a cast or an ambient `declare`, or added to
  *     env/host.d.ts without a decision.
  *
- * Tests are exempt: they run in Node and may use it.
+ * Tests, and the fixtures under testing/, are exempt: they run in Node and may
+ * use it.
  */
 
 const srcRoot = dirname(fileURLToPath(import.meta.url));
@@ -26,7 +27,7 @@ const packageRoot = dirname(srcRoot);
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = join(dir, entry.name);
-    if (entry.isDirectory()) return sourceFiles(full);
+    if (entry.isDirectory()) return full === join(srcRoot, "testing") ? [] : sourceFiles(full);
     return entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts") ? [full] : [];
   });
 }
@@ -177,10 +178,23 @@ describe("@muu/core stays browser-free", () => {
         if (ts.isVariableStatement(statement)) {
           return statement.declarationList.declarations.map((d) => d.name.getText(host));
         }
-        return ts.isFunctionDeclaration(statement) ? [statement.name?.text ?? ""] : [];
+        return ts.isFunctionDeclaration(statement) || ts.isInterfaceDeclaration(statement)
+          ? [statement.name?.text ?? ""]
+          : [];
       })
       .sort();
-    expect([...new Set(declared)]).toEqual([]);
+    expect([...new Set(declared)]).toEqual([
+      "AbortSignal",
+      "Blob",
+      "RequestInit",
+      "Response",
+      "TextEncoder",
+      "URL",
+      "btoa",
+      "clearTimeout",
+      "fetch",
+      "setTimeout",
+    ]);
   });
 
   it("detects a violation when one is introduced", () => {

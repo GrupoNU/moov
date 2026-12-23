@@ -37,7 +37,7 @@ import {
   CAP_SUBMISSION,
   type JmapClient,
   type JmapInvocation,
-} from "../api/jmap";
+} from "@muu/core/api/jmap";
 import { MailApiError, isMethodError, type MethodError } from "./api";
 import { keywordPatchKey } from "./labels";
 import type { Email, EmailAddress } from "@muu/core/mail/types";

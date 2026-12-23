@@ -12,7 +12,7 @@ import {
   jsonResponse,
   recordingFetch,
   type RecordedRequest,
-} from "../test/delegatedFetch";
+} from "../testing/delegatedFetch";
 
 /**
  * The client under a delegated session (epic M2, contract §3.4).

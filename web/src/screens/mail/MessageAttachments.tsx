@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { useTranslation } from "../../i18n/I18nProvider";
-import { withAccessToken, type JmapClient } from "../../api/jmap";
+import { withAccessToken, type JmapClient } from "@muu/core/api/jmap";
 import { isThumbnailable } from "../../mail/attachmentThumbnail";
 import { formatBytes } from "../../mail/format";
 import { displaySubject } from "../../mail/threading";

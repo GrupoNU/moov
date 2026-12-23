@@ -8,7 +8,7 @@ import {
   parseRetryAfter,
   readProblemDetail,
   type ApiErrorKind,
-} from "./errors";
+} from "@muu/core/api/errors";
 import { messageForError } from "./errorMessages";
 import { brandName, en, es, type Strings } from "../i18n/strings";
 import { MUU_DEFAULT_BRANDING } from "../branding/branding";
@@ -139,6 +139,13 @@ describe("apiErrorFromThrown", () => {
   it("classifies an abort as its own kind, not as a failure", () => {
     const error = apiErrorFromThrown(new DOMException("Aborted", "AbortError"));
     expect(error.kind).toBe("aborted");
+  });
+
+  it("recognises an abort without the DOMException class", () => {
+    // What React Native's fetch throws: an ordinary Error with the name.
+    const thrown = new Error("Aborted");
+    thrown.name = "AbortError";
+    expect(apiErrorFromThrown(thrown).kind).toBe("aborted");
   });
 
   it("passes an ApiError through unchanged", () => {

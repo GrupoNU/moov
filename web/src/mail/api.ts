@@ -26,8 +26,8 @@ import {
   CAP_MAIL,
   type JmapClient,
   type JmapInvocation,
-} from "../api/jmap";
-import { ApiError } from "../api/errors";
+} from "@muu/core/api/jmap";
+import { ApiError } from "@muu/core/api/errors";
 import {
   DETAIL_PROPERTIES,
   KEYWORD_FLAGGED,

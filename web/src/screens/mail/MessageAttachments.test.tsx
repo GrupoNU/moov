@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 
-import { JmapClient } from "../../api/jmap";
+import { JmapClient } from "@muu/core/api/jmap";
 import { I18nProvider } from "../../i18n/I18nProvider";
 import { isThumbnailable } from "../../mail/attachmentThumbnail";
 import type { EmailBodyPart } from "@muu/core/mail/types";

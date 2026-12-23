@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { CAP_CORE, CAP_MAIL, JmapClient, type JmapResponse } from "../api/jmap";
+import { CAP_CORE, CAP_MAIL, JmapClient, type JmapResponse } from "@muu/core/api/jmap";
 import {
   destroyMessages,
   draftObject,

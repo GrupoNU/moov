@@ -10,3 +10,55 @@
  * consumer type-checks the same sources against its real globals: `lib.dom` in
  * web/, React Native's types in the mobile app.
  */
+
+declare function setTimeout(callback: () => void, ms?: number): number;
+declare function clearTimeout(id: number | undefined): void;
+
+/** Base64 of a binary string (one byte per character). */
+declare function btoa(binary: string): string;
+
+declare const TextEncoder: new () => {
+  /** UTF-8. */
+  encode(text: string): Uint8Array;
+};
+
+interface URL {
+  readonly href: string;
+  readonly origin: string;
+  readonly protocol: string;
+  readonly username: string;
+  readonly password: string;
+  readonly hostname: string;
+  readonly pathname: string;
+  readonly search: string;
+}
+declare const URL: new (url: string, base?: string) => URL;
+
+/** Opaque: the package passes signals along and never reads one. */
+interface AbortSignal {
+  readonly aborted: boolean;
+}
+
+/** Opaque: the package hands a downloaded blob to its caller untouched. */
+interface Blob {
+  readonly size: number;
+  readonly type: string;
+}
+
+interface RequestInit {
+  readonly method?: string;
+  readonly headers?: Readonly<Record<string, string>>;
+  readonly body?: string;
+  readonly signal?: AbortSignal | null;
+  readonly credentials?: "omit";
+}
+
+interface Response {
+  readonly ok: boolean;
+  readonly status: number;
+  readonly headers: { get(name: string): string | null };
+  json(): Promise<unknown>;
+  blob(): Promise<Blob>;
+}
+
+declare function fetch(url: string, init?: RequestInit): Promise<Response>;

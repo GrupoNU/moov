@@ -108,7 +108,7 @@ const NOT_APP_CODE = [
    * A per-file copy would be three chances for one of them to stringify a
    * Request as "[object Object]" and pass for the wrong reason.
    */
-  "test/delegatedFetch.ts",
+  "@muu/core/testing/delegatedFetch.ts",
 ];
 
 /** Extensions a bare specifier may resolve to, in the order Vite tries them. */

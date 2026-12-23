@@ -59,7 +59,7 @@ import {
   type JmapClient,
   type JmapInvocation,
   type JmapSession,
-} from "../api/jmap";
+} from "@muu/core/api/jmap";
 import { MailApiError, isMethodError } from "./api";
 import { readSetResponse, type SetOutcome } from "./write";
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import type { JmapClient } from "../../api/jmap";
+import type { JmapClient } from "@muu/core/api/jmap";
 import { useTranslation } from "../../i18n/I18nProvider";
 import { chipsToWire, hasValidRecipients, type AddressChip } from "../../mail/addresses";
 import { createAutosaveScheduler, secondsUntil, parseSendAt } from "../../mail/drafts";

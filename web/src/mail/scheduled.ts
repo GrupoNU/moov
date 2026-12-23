@@ -38,7 +38,7 @@
  * a parameter here rather than a constant.
  */
 
-import { CAP_CORE, CAP_MAIL, CAP_SUBMISSION, backRef, type JmapClient, type JmapInvocation } from "../api/jmap";
+import { CAP_CORE, CAP_MAIL, CAP_SUBMISSION, backRef, type JmapClient, type JmapInvocation } from "@muu/core/api/jmap";
 import { MailApiError, isMethodError } from "./api";
 import type { EmailAddress } from "@muu/core/mail/types";
 

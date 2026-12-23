@@ -1,4 +1,4 @@
-import type { ApiError, ApiErrorKind } from "./errors";
+import type { ApiError, ApiErrorKind } from "@muu/core/api/errors";
 import type { Translation } from "../i18n/I18nProvider";
 
 /**

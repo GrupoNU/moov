@@ -39,8 +39,8 @@
  * as HTML.
  */
 
-import type { JmapClient } from "../api/jmap";
-import { CAP_CORE, CAP_MAIL } from "../api/jmap";
+import type { JmapClient } from "@muu/core/api/jmap";
+import { CAP_CORE, CAP_MAIL } from "@muu/core/api/jmap";
 
 /** One run of snippet text, and whether the server marked it as a match. */
 export interface SnippetSegment {

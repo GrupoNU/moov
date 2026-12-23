@@ -228,6 +228,21 @@ export async function apiErrorFromResponse(response: Response): Promise<ApiError
 }
 
 /**
+ * Whether a thrown value is an aborted request.
+ *
+ * By name, never `instanceof DOMException`: a phone's runtime may lack that
+ * class, and then the check itself throws instead of classifying. The name is
+ * what the Fetch and DOM standards fix.
+ */
+function isAbort(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { readonly name?: unknown }).name === "AbortError"
+  );
+}
+
+/**
  * Classifies a thrown value from `fetch`.
  *
  * `fetch` rejects with a TypeError for every transport failure — offline, DNS,
@@ -237,7 +252,7 @@ export async function apiErrorFromResponse(response: Response): Promise<ApiError
  */
 export function apiErrorFromThrown(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
-  if (error instanceof DOMException && error.name === "AbortError") {
+  if (isAbort(error)) {
     return new ApiError("aborted", "The request was cancelled.", { cause: error });
   }
   if (error instanceof TypeError) {

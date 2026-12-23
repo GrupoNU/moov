@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import type { JmapClient } from "../../api/jmap";
+import type { JmapClient } from "@muu/core/api/jmap";
 import { queryEmails } from "../../mail/api";
 import {
   encodeLabelKeyword,

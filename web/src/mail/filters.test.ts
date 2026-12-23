@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { CAP_CORE, JmapClient, type JmapSession } from "../api/jmap";
+import { CAP_CORE, JmapClient, type JmapSession } from "@muu/core/api/jmap";
 import {
   activateManagedScript,
   CAP_FILTERS,

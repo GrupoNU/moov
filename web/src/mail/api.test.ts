@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { JmapClient } from "../api/jmap";
+import { JmapClient } from "@muu/core/api/jmap";
 import { fetchConversationMessages, fetchThreadRows, queryEmails, toJmapFilter } from "./api";
 import { encodeLabelKeyword } from "./labels";
 import { KEYWORD_ANSWERED, KEYWORD_DRAFT, KEYWORD_FLAGGED, KEYWORD_SEEN } from "@muu/core/mail/types";

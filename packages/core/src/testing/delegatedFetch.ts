@@ -1,7 +1,10 @@
-import { vi } from "vitest";
-
 /**
- * Fetch stubs shared by the delegated sign-in tests.
+ * Fetch stubs shared by the delegated sign-in tests, here and in web/.
+ *
+ * Test support, not part of the package: everything under `testing/` is
+ * type-checked with the tests and exempt from the browser-free rules. It must
+ * not import Vitest, because web/ resolves this file without this package's
+ * own node_modules.
  *
  * They live here rather than being re-spelled in each test file for one
  * reason that matters to the tests themselves: the interesting assertion in
@@ -19,7 +22,7 @@ export interface RecordedRequest {
 }
 
 /** The URL of a fetch argument, in every form it can take. */
-export function urlOf(input: RequestInfo | URL): string {
+export function urlOf(input: string | URL | Request): string {
   if (input instanceof Request) return input.url;
   if (input instanceof URL) return input.toString();
   return input;
@@ -59,14 +62,14 @@ export function recordingFetch(
   response: () => Response,
 ): { fetchImpl: typeof fetch; seen: RecordedRequest[] } {
   const seen: RecordedRequest[] = [];
-  const fetchImpl: typeof fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+  const fetchImpl: typeof fetch = (input: string | URL | Request, init?: RequestInit) => {
     seen.push({ url: urlOf(input), init });
     return Promise.resolve(response());
-  });
+  };
   return { fetchImpl, seen };
 }
 
 /** A fetch stub that fails at the transport layer. */
 export function failingFetch(message = "Failed to fetch"): typeof fetch {
-  return vi.fn(() => Promise.reject(new TypeError(message)));
+  return () => Promise.reject(new TypeError(message));
 }

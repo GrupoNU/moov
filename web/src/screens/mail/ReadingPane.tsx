@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "../../i18n/I18nProvider";
-import type { JmapClient } from "../../api/jmap";
+import type { JmapClient } from "@muu/core/api/jmap";
 import { signImageProxyUrls } from "../../mail/api";
 import { formatFullDate, initialsFor, machineDate } from "../../mail/format";
 import { headerSection, unfoldHeaders } from "../../mail/rawMessage";

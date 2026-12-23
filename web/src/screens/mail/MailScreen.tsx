@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { JmapClient, withAccessToken } from "../../api/jmap";
-import { TokenManager } from "../../api/tokens";
+import { JmapClient, withAccessToken } from "@muu/core/api/jmap";
+import { TokenManager } from "@muu/core/api/tokens";
 import { connectPush } from "../../mail/push";
 import { useAuth } from "../../auth/AuthProvider";
 import { useBranding } from "../../branding/BrandingProvider";
@@ -124,7 +124,7 @@ import { makeChip } from "../../mail/addresses";
 import { groupByThread, type ThreadGroup } from "../../mail/threading";
 import { KEYWORD_FLAGGED, KEYWORD_SEEN, type Email, type Mailbox, type Thread } from "@muu/core/mail/types";
 import { fetchIdentities, normalizeIdentityName, type Identity } from "../../mail/write";
-import { authorizationHeader } from "../../api/jmap";
+import { authorizationHeader } from "@muu/core/api/jmap";
 import { useRouter } from "../../router/RouterProvider";
 import {
   DEFAULT_ROUTE,

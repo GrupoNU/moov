@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useTranslation } from "../../i18n/I18nProvider";
-import type { JmapClient } from "../../api/jmap";
+import type { JmapClient } from "@muu/core/api/jmap";
 import { fetchConversationMessages, fetchThreadRows } from "../../mail/api";
 import {
   adjacentMessage,

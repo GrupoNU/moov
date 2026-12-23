@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { JmapClient } from "../api/jmap";
+import { JmapClient } from "@muu/core/api/jmap";
 import {
   fetchSnippets,
   hasHighlight,

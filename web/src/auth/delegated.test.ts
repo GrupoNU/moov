@@ -13,7 +13,7 @@ import {
   failingFetch,
   jsonResponse,
   recordingFetch,
-} from "../test/delegatedFetch";
+} from "@muu/core/testing/delegatedFetch";
 
 /**
  * The delegated sign-in client (epic M2; contract §3, M2 acceptance (i)).

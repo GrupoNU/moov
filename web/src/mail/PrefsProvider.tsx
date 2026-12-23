@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 
-import type { JmapClient, JmapSession } from "../api/jmap";
+import type { JmapClient, JmapSession } from "@muu/core/api/jmap";
 import {
   DEFAULT_PREFS,
   fetchPrefs,
