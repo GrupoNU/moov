@@ -52,9 +52,6 @@ export function LegalFooter({ placement }: LegalFooterProps): React.JSX.Element 
       <a className={styles.link} href={MUU_REPO_URL} rel="noopener noreferrer" target="_blank">
         {t("legal.poweredBy")}
       </a>
-      <span className={styles.separator} aria-hidden="true">
-        ·
-      </span>
       <a
         className={styles.link}
         href={sourceUrlForCommit(commit)}
@@ -70,43 +67,30 @@ export function LegalFooter({ placement }: LegalFooterProps): React.JSX.Element 
       >
         {t("legal.sourceCode")}
       </a>
-      <span className={styles.separator} aria-hidden="true">
-        ·
-      </span>
       <a className={styles.link} href={MUU_LICENSE_URL} rel="noopener noreferrer" target="_blank">
         {t("legal.license")}
       </a>
 
       {branding.privacyUrl !== "" && (
-        <>
-          <span className={styles.separator} aria-hidden="true">
-            ·
-          </span>
-          <a
-            className={styles.link}
-            href={branding.privacyUrl}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            {t("legal.privacy")}
-          </a>
-        </>
+        <a
+          className={styles.link}
+          href={branding.privacyUrl}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          {t("legal.privacy")}
+        </a>
       )}
 
       {branding.termsUrl !== "" && (
-        <>
-          <span className={styles.separator} aria-hidden="true">
-            ·
-          </span>
-          <a
-            className={styles.link}
-            href={branding.termsUrl}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            {t("legal.terms")}
-          </a>
-        </>
+        <a
+          className={styles.link}
+          href={branding.termsUrl}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          {t("legal.terms")}
+        </a>
       )}
 
       {/*
@@ -117,12 +101,7 @@ export function LegalFooter({ placement }: LegalFooterProps): React.JSX.Element 
         and cost a message row.
       */}
       {placement === "login" && wearsMuuMark(branding) && (
-        <>
-          <span className={styles.separator} aria-hidden="true">
-            ·
-          </span>
-          <span>{t("legal.madeIn")}</span>
-        </>
+        <span>{t("legal.madeIn")}</span>
       )}
     </footer>
   );

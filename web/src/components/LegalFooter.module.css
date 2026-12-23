@@ -10,7 +10,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  /* Space, not dots: a dot between two items dangles at the end of the line
+   * whenever the line breaks there. */
+  gap: var(--space-1) var(--space-4);
   font-size: var(--text-xs);
   color: var(--text-muted);
   /* A footer is never a focus stop and never a flex-grow candidate: it takes
@@ -51,13 +53,6 @@
 
 .link:hover {
   text-decoration: underline;
-}
-
-.separator {
-  /* Purely visual: the links are already separate elements to a screen
-   * reader, and a middot read aloud between them is noise. */
-  color: var(--text-muted);
-  opacity: 0.7;
 }
 
 @media (forced-colors: active) {

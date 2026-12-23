@@ -195,6 +195,17 @@ describe("the height it costs the list", () => {
    * layout, so the only honest place to assert "this line never grows into a
    * message row" is the stylesheet that promises it.
    */
+  it("separates the links with space, so a wrapped line has nothing to dangle", () => {
+    // A dot between two items ends up at the end of a line, or at the start of
+    // the next, whenever the line breaks there — which depends on the language,
+    // the column and the operator's own links, so no breakpoint can avoid it.
+    const { container } = renderFooter();
+    for (const child of container.querySelector("footer")?.children ?? []) {
+      expect(child.textContent).not.toMatch(/^\s*·?\s*$/);
+      expect(child).not.toHaveAttribute("aria-hidden");
+    }
+  });
+
   it("caps the list placement at one row and never lets it flex", () => {
     const sheet = css();
     const listBlock = sheet.slice(sheet.indexOf(".list {"), sheet.indexOf("}", sheet.indexOf(".list {")));
