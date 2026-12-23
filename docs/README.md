@@ -122,6 +122,13 @@ them.
   the role sources (an operator-granted list today; Mailcow domain admins
   designed, not built), the authenticated `/branding/admin` API, and its
   no-oracle and audit rules.
+- **[L2 — Push and the notification relay](specs/L2-push.md)** *(Spanish)* — Epics
+  M2 and M3 of the mobile plan: JMAP `PushSubscription` with VAPID and
+  end-to-end encrypted payloads, what triggers a notification and what must
+  not, the durable delivery queue, and `muu-relay`, the stateless binary that
+  forwards the ciphertext to APNs and FCM. Carries the threat model, the
+  contract it needs from device sessions, and the decisions awaiting the
+  maintainers. For audit; not built.
 - **[L3 — The Gmail-class plan](specs/L3-gmail-class-plan.md)** *(Spanish)* —
   The eleven-epic program (E0–E11) that took Muu from "a working webmail" to
   "measured against Gmail". It carries the ten technical arbitrations
