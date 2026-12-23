@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { JmapClient, withAccessToken } from "@muu/core/api/jmap";
 import { TokenManager } from "@muu/core/api/tokens";
-import { connectPush } from "../../mail/push";
+import { connectPush } from "@muu/core/mail/push";
 import { useAuth } from "../../auth/AuthProvider";
 import { useBranding } from "../../branding/BrandingProvider";
 import { BrandMark } from "../../components/BrandMark";
@@ -772,6 +772,7 @@ export function MailScreen(): React.JSX.Element {
     let debounce: ReturnType<typeof setTimeout> | undefined;
     const handle = connectPush({
       url: withAccessToken(client.eventSourceUrlFor(), pushToken),
+      eventSourceImpl: (url) => new EventSource(url),
       onStateChange: () => {
         /*
          * E9: a state event is the only proof the stream is alive. It clears

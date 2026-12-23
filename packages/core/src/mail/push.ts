@@ -34,9 +34,12 @@ export interface StateChange {
   readonly changed: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
-/** The subset of EventSource this module uses; tests substitute a fake. */
+/**
+ * The subset of EventSource this module uses. The web passes the browser's; a
+ * phone, which has none, passes a client of its own; tests, a fake.
+ */
 export interface EventSourceLike {
-  addEventListener(type: string, listener: (event: MessageEvent) => void): void;
+  addEventListener(type: string, listener: (event: { readonly data?: unknown }) => void): void;
   close(): void;
   readonly readyState: number;
 }
@@ -54,8 +57,8 @@ export interface PushOptions {
    * The wiring uses this to force a token refresh, which reconnects.
    */
   readonly onDead?: () => void;
-  /** Injectable constructor, for tests and for environments without SSE. */
-  readonly eventSourceImpl?: (url: string) => EventSourceLike;
+  /** Opens the stream: `(url) => new EventSource(url)` in a browser. */
+  readonly eventSourceImpl: (url: string) => EventSourceLike;
 }
 
 export interface PushHandle {
@@ -77,9 +80,7 @@ function isStateChange(value: unknown): value is StateChange {
  * refresh (then reconnect with the new token) and on unmount.
  */
 export function connectPush(options: PushOptions): PushHandle {
-  const makeSource =
-    options.eventSourceImpl ?? ((url: string) => new EventSource(url));
-  const source = makeSource(options.url);
+  const source = options.eventSourceImpl(options.url);
   let closed = false;
 
   source.addEventListener("state", (event) => {
