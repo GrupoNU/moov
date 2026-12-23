@@ -9,7 +9,7 @@ import { I18nProvider } from "../../i18n/I18nProvider";
 import { en } from "@muu/core/i18n/strings";
 import { PAGE_SIZE } from "../../mail/paging";
 import { PrefsProvider } from "../../mail/PrefsProvider";
-import { DEFAULT_PREFS } from "../../mail/prefs";
+import { DEFAULT_PREFS } from "@muu/core/mail/prefs";
 import { OfflineProvider } from "../../offline/OfflineProvider";
 import { RouterProvider } from "../../router/RouterProvider";
 import { MailScreen } from "./MailScreen";

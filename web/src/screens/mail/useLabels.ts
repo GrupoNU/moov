@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { JmapClient } from "@muu/core/api/jmap";
-import { queryEmails } from "../../mail/api";
+import { queryEmails } from "@muu/core/mail/api";
 import {
   encodeLabelKeyword,
   labelBudget,
   type LabelBudget,
-} from "../../mail/labels";
+} from "@muu/core/mail/labels";
 import {
   deriveLabels,
   effectiveMetadata,

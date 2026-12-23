@@ -51,7 +51,7 @@
  */
 
 import { isValidEmail } from "./addresses";
-import type { EmailAddress } from "@muu/core/mail/types";
+import type { EmailAddress } from "./types";
 
 /**
  * Where an address was first seen. Kept for honesty in the settings UI ("these

@@ -26,8 +26,8 @@ import {
   CAP_MAIL,
   type JmapClient,
   type JmapInvocation,
-} from "@muu/core/api/jmap";
-import { ApiError } from "@muu/core/api/errors";
+} from "../api/jmap";
+import { ApiError } from "../api/errors";
 import {
   DETAIL_PROPERTIES,
   KEYWORD_FLAGGED,
@@ -35,7 +35,7 @@ import {
   type Email,
   type Mailbox,
   type Thread,
-} from "@muu/core/mail/types";
+} from "./types";
 
 /** The server's hard search window (mail.DefaultSearchWindow). */
 export const SEARCH_WINDOW = 200;
@@ -589,31 +589,6 @@ export async function signImageProxyUrls(
     }
   }
   return map;
-}
-
-/**
- * Downloads a blob as an object URL.
- *
- * A plain `<a download href=...>` CANNOT work against this server: the
- * download route requires HTTP Basic and a browser navigation sends no
- * Authorization header — verified against the live pilot, which answers 401
- * with `WWW-Authenticate: Basic`, popping a native credential dialog. So the
- * bytes are fetched with the header attached and handed to the anchor as a
- * blob: URL.
- *
- * The caller MUST revoke the returned URL (`URL.revokeObjectURL`) once the
- * download has started, or the whole message stays in memory for the life of
- * the document.
- */
-export async function downloadBlobUrl(
-  client: JmapClient,
-  accountId: string,
-  blobId: string,
-  name: string,
-  type: string,
-): Promise<string> {
-  const blob = await client.downloadBlob(accountId, blobId, name, type);
-  return URL.createObjectURL(blob);
 }
 
 export { ApiError };

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useTranslation } from "../../i18n/I18nProvider";
 import type { JmapClient } from "@muu/core/api/jmap";
-import { fetchConversationMessages, fetchThreadRows } from "../../mail/api";
+import { fetchConversationMessages, fetchThreadRows } from "@muu/core/mail/api";
 import {
   adjacentMessage,
   bodiesToFetch,
@@ -16,7 +16,7 @@ import {
   toggleExpanded,
   withMarked,
   type ConversationState,
-} from "../../mail/conversation";
+} from "@muu/core/mail/conversation";
 import { isSuspicious, type Email, type Thread } from "@muu/core/mail/types";
 import { ConversationMessage } from "./ConversationMessage";
 import type { SignImageUrls } from "./SecureHtmlBody";

@@ -56,7 +56,7 @@ import {
   saveLabelState,
 } from "./labelStore";
 import { saveCacheDepth } from "../offline/cache";
-import type { Prefs } from "./prefs";
+import type { Prefs } from "@muu/core/mail/prefs";
 
 /**
  * Writes every mirror from a loaded preference object.

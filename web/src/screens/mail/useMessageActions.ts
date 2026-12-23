@@ -38,7 +38,7 @@ import {
   EMPTY_OVERLAY,
   type MessageAction,
   type Overlay,
-} from "../../mail/actions";
+} from "@muu/core/mail/actions";
 import type { Email } from "@muu/core/mail/types";
 import {
   destroyMessages,

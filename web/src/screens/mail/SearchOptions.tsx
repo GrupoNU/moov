@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from "react";
 
 import { useTranslation } from "../../i18n/I18nProvider";
-import { mailboxSegment } from "../../mail/mailboxes";
+import { mailboxSegment } from "@muu/core/mail/mailboxes";
 import { SCOPE_ANYWHERE } from "../../mail/searchFilter";
 import {
   formatQuery,

@@ -33,7 +33,7 @@
  *    {@link messagesToMarkRead} is that rule, and nothing else may mark.
  */
 
-import { isSeen, type Email } from "@muu/core/mail/types";
+import { isSeen, type Email } from "./types";
 
 /** Which messages of the open conversation are expanded. */
 export interface ConversationState {

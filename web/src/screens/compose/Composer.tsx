@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { JmapClient } from "@muu/core/api/jmap";
 import { useTranslation } from "../../i18n/I18nProvider";
-import { chipsToWire, hasValidRecipients, type AddressChip } from "../../mail/addresses";
+import { chipsToWire, hasValidRecipients, type AddressChip } from "@muu/core/mail/addresses";
 import { createAutosaveScheduler, secondsUntil, parseSendAt } from "../../mail/drafts";
 import { formatBytes, formatFullDate } from "@muu/core/mail/format";
 import {
@@ -22,9 +22,9 @@ import {
 } from "../../mail/write";
 import { htmlToText, textToHtml, type ComposeIntent } from "../../mail/quoting";
 import { usePrefs } from "../../mail/PrefsProvider";
-import { resolveSignature } from "../../mail/prefs";
-import type { IndexedAddress } from "../../mail/addressIndex";
-import { isBlockedAttachment } from "../../mail/blockedExtensions";
+import { resolveSignature } from "@muu/core/mail/prefs";
+import type { IndexedAddress } from "@muu/core/mail/addressIndex";
+import { isBlockedAttachment } from "@muu/core/mail/blockedExtensions";
 import { loadBodyMode, saveBodyMode } from "../../mail/composePrefs";
 import { loadComposeFormatBar, saveComposeFormatBar } from "../../mail/viewChrome";
 import { useConfirm } from "../../components/useConfirm";

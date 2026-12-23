@@ -16,8 +16,8 @@ import {
   validateLabelName,
   type LabelBudget,
   type LabelNameProblem,
-} from "../../mail/labels";
-import { FOLDER_VISIBILITIES, type FolderVisibility } from "../../mail/prefs";
+} from "@muu/core/mail/labels";
+import { FOLDER_VISIBILITIES, type FolderVisibility } from "@muu/core/mail/prefs";
 import type { Mailbox } from "@muu/core/mail/types";
 import type { PlainStringKey } from "./registry";
 import styles from "./LabelsSection.module.css";

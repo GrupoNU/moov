@@ -55,8 +55,8 @@
  */
 
 import { DEFAULT_LABEL_COLOR_ID, isLabelColorId } from "@muu/core/mail/labelPalette";
-import { decodeLabelName, isLabelKeyword } from "./labels";
-import { MAX_LABEL_PREFS, type LabelPrefs, type Prefs } from "./prefs";
+import { decodeLabelName, isLabelKeyword } from "@muu/core/mail/labels";
+import { MAX_LABEL_PREFS, type LabelPrefs, type Prefs } from "@muu/core/mail/prefs";
 
 /**
  * Gmail's `labelListVisibility`, adopted verbatim (canon §2.6, API-confirmed

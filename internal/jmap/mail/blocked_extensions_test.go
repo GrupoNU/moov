@@ -55,7 +55,7 @@ func TestFinalAttachmentExtensionEdgeCases(t *testing.T) {
 // to the advertised capability value — so neither list can drift silently.
 func TestBlockedExtensionsMatchTheClientList(t *testing.T) {
 	root := moduleRoot(t)
-	path := filepath.Join(root, "web", "src", "mail", "blockedExtensions.ts")
+	path := filepath.Join(root, "packages", "core", "src", "mail", "blockedExtensions.ts")
 	content, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("the client list must exist for the parity pin: %v", err)

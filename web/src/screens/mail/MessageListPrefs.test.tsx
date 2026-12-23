@@ -3,8 +3,8 @@ import { render, screen } from "@testing-library/react";
 
 import { I18nProvider } from "../../i18n/I18nProvider";
 import { PrefsProvider } from "../../mail/PrefsProvider";
-import { DEFAULT_PREFS, densityMetrics, type Density, type Prefs } from "../../mail/prefs";
-import { groupByThread } from "../../mail/threading";
+import { DEFAULT_PREFS, densityMetrics, type Density, type Prefs } from "@muu/core/mail/prefs";
+import { groupByThread } from "@muu/core/mail/threading";
 import { KEYWORD_SEEN, type Email } from "@muu/core/mail/types";
 import { MessageList } from "./MessageList";
 

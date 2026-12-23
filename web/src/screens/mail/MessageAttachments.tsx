@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useTranslation } from "../../i18n/I18nProvider";
 import { withAccessToken, type JmapClient } from "@muu/core/api/jmap";
-import { isThumbnailable } from "../../mail/attachmentThumbnail";
+import { isThumbnailable } from "@muu/core/mail/attachmentThumbnail";
 import { formatBytes } from "@muu/core/mail/format";
-import { displaySubject } from "../../mail/threading";
+import { displaySubject } from "@muu/core/mail/threading";
 import type { Email, EmailBodyPart } from "@muu/core/mail/types";
 import { useOffline } from "../../offline/OfflineProvider";
 import styles from "./MessageAttachments.module.css";

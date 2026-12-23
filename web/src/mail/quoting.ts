@@ -33,7 +33,7 @@
  *    capped so a 200-message thread does not grow an unbounded header.
  */
 
-import { formatAddress, type AddressChip, dedupeAddresses, wireToChips } from "./addresses";
+import { formatAddress, type AddressChip, dedupeAddresses, wireToChips } from "@muu/core/mail/addresses";
 import type { Email, EmailAddress } from "@muu/core/mail/types";
 
 /** What kind of composition the user started. */

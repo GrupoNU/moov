@@ -17,7 +17,7 @@ import {
   sessionHasPrefs,
   type PrefKey,
   type Prefs,
-} from "./prefs";
+} from "@muu/core/mail/prefs";
 
 /**
  * The preference provider (L3 E5).

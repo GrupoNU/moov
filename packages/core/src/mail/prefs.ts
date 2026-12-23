@@ -33,7 +33,7 @@
  * with `unknownCapability` and painting the failure as an error the user caused.
  */
 
-import { CAP_CORE, VENDOR_NS, type JmapClient, type JmapSession } from "@muu/core/api/jmap";
+import { CAP_CORE, VENDOR_NS, type JmapClient, type JmapSession } from "../api/jmap";
 
 /** The vendor capability the preference methods live under (jmap.CapPrefs). */
 export const CAP_PREFS = `${VENDOR_NS}prefs`;

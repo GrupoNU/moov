@@ -12,7 +12,7 @@ import {
   PRIMARY_ROLES,
 } from "./railCuration";
 import type { FolderVisibility } from "./prefs";
-import type { Mailbox, MailboxRole } from "@muu/core/mail/types";
+import type { Mailbox, MailboxRole } from "./types";
 
 /**
  * The rail's curation policy (P0-5).

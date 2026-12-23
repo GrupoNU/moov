@@ -1,5 +1,5 @@
 import { useTranslation } from "../../i18n/I18nProvider";
-import { buildMailboxTree } from "../../mail/mailboxes";
+import { buildMailboxTree } from "@muu/core/mail/mailboxes";
 import type { Mailbox } from "@muu/core/mail/types";
 import { mailboxLabelKey } from "@muu/core/mail/mailboxLabels";
 import { PopupMenu } from "./PopupMenu";

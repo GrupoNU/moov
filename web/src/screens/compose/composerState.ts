@@ -6,8 +6,8 @@
  * component that can only be verified by opening a browser and squinting.
  */
 
-import type { AddressChip } from "../../mail/addresses";
-import { makeChip, wireToChips } from "../../mail/addresses";
+import type { AddressChip } from "@muu/core/mail/addresses";
+import { makeChip, wireToChips } from "@muu/core/mail/addresses";
 import {
   attributionFor,
   bodyAsHtml,

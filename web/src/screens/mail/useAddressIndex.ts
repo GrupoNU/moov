@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { addressesFromMessage, type IndexedAddress } from "../../mail/addressIndex";
+import { addressesFromMessage, type IndexedAddress } from "@muu/core/mail/addressIndex";
 import {
   addressAutocompleteEnabled,
   addressAutocompleteMode,

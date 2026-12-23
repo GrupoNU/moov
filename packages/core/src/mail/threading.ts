@@ -28,8 +28,8 @@
  * different depending on which path served it.
  */
 
-import type { Email, Thread } from "@muu/core/mail/types";
-import { isFlagged, isSeen } from "@muu/core/mail/types";
+import type { Email, Thread } from "./types";
+import { isFlagged, isSeen } from "./types";
 
 /** One row in the list: a single message, or a collapsed conversation. */
 export interface ThreadGroup {

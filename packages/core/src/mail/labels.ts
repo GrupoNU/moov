@@ -48,7 +48,7 @@
  * on decode. {@link decodePointerToken} reverses it in the mirror order.
  */
 
-import { KEYWORD_ANSWERED, KEYWORD_DRAFT, KEYWORD_FLAGGED, KEYWORD_SEEN } from "@muu/core/mail/types";
+import { KEYWORD_ANSWERED, KEYWORD_DRAFT, KEYWORD_FLAGGED, KEYWORD_SEEN } from "./types";
 
 // ---------------------------------------------------------------------------
 // the ceiling

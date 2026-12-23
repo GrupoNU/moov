@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "../../i18n/I18nProvider";
 import type { JmapClient } from "@muu/core/api/jmap";
-import { signImageProxyUrls } from "../../mail/api";
+import { signImageProxyUrls } from "@muu/core/mail/api";
 import { formatFullDate, initialsFor, machineDate } from "@muu/core/mail/format";
 import { headerSection, unfoldHeaders } from "../../mail/rawMessage";
-import { displaySubject, senderLabel } from "../../mail/threading";
+import { displaySubject, senderLabel } from "@muu/core/mail/threading";
 import {
   isFlagged,
   isSuspicious,
@@ -13,7 +13,7 @@ import {
   type Mailbox,
   type Thread,
 } from "@muu/core/mail/types";
-import { listIdLabel, unsubscribeInfo, type UnsubscribeInfo } from "../../mail/unsubscribe";
+import { listIdLabel, unsubscribeInfo, type UnsubscribeInfo } from "@muu/core/mail/unsubscribe";
 import { useOffline } from "../../offline/OfflineProvider";
 import { usePrefs } from "../../mail/PrefsProvider";
 import {

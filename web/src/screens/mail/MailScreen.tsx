@@ -23,7 +23,7 @@ import {
   paneLayout,
   sessionIsReadOnly,
   sortForInboxType,
-} from "../../mail/prefs";
+} from "@muu/core/mail/prefs";
 import {
   clampPane,
   loadPaneSize,
@@ -42,7 +42,7 @@ import {
   previousPosition,
   type PageState,
 } from "../../mail/paging";
-import { connectionState, shouldRecycleStream } from "../../mail/connection";
+import { connectionState, shouldRecycleStream } from "@muu/core/mail/connection";
 import {
   EMPTY_ARRIVAL_STATE,
   mailboxNotifiable,
@@ -70,13 +70,13 @@ import {
   queryEmails,
   MailApiError,
   type MailFilter,
-} from "../../mail/api";
-import { deleteIsPermanent, resolveToggle, type MessageAction } from "../../mail/actions";
-import { encodeLabelKeyword } from "../../mail/labels";
+} from "@muu/core/mail/api";
+import { deleteIsPermanent, resolveToggle, type MessageAction } from "@muu/core/mail/actions";
+import { encodeLabelKeyword } from "@muu/core/mail/labels";
 import type { Label } from "../../mail/labelStore";
 import { visibleLabels } from "../../mail/labelStore";
-import { mailboxSegment, resolveMailbox } from "../../mail/mailboxes";
-import { effectiveVisibility } from "../../mail/railCuration";
+import { mailboxSegment, resolveMailbox } from "@muu/core/mail/mailboxes";
+import { effectiveVisibility } from "@muu/core/mail/railCuration";
 import { isSearchable, normalizeQuery, refusalFor } from "../../mail/search";
 import { parseSearchQuery, type UnsupportedTerm } from "../../mail/searchQuery";
 import { planFilter, type FilterPlan, type FilterProblem } from "../../mail/searchFilter";
@@ -101,14 +101,14 @@ import {
   selectionAfterClick,
   selectionByScope,
   type SelectionState,
-} from "../../mail/selection";
+} from "@muu/core/mail/selection";
 import {
   isUndoable,
   makeUndoEntry,
   UNDO_WINDOW_MS,
   type UndoEntry,
-} from "../../mail/undo";
-import { MAX_EMPTY_ROUNDS, shouldContinue, summarize, type EmptyRound } from "../../mail/emptyTrash";
+} from "@muu/core/mail/undo";
+import { MAX_EMPTY_ROUNDS, shouldContinue, summarize, type EmptyRound } from "@muu/core/mail/emptyTrash";
 import {
   cancelSubmission,
   destroyMessages,
@@ -120,8 +120,8 @@ import {
   setIdentitySignature,
   type DraftSpec,
 } from "../../mail/write";
-import { makeChip } from "../../mail/addresses";
-import { groupByThread, type ThreadGroup } from "../../mail/threading";
+import { makeChip } from "@muu/core/mail/addresses";
+import { groupByThread, type ThreadGroup } from "@muu/core/mail/threading";
 import { KEYWORD_FLAGGED, KEYWORD_SEEN, type Email, type Mailbox, type Thread } from "@muu/core/mail/types";
 import { fetchIdentities, normalizeIdentityName, type Identity } from "../../mail/write";
 import { authorizationHeader } from "@muu/core/api/jmap";

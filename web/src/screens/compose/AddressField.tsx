@@ -1,8 +1,8 @@
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 
 import { useTranslation } from "../../i18n/I18nProvider";
-import { isCommitKey, makeChip, parseAddressList, type AddressChip } from "../../mail/addresses";
-import { suggestAddresses, type IndexedAddress } from "../../mail/addressIndex";
+import { isCommitKey, makeChip, parseAddressList, type AddressChip } from "@muu/core/mail/addresses";
+import { suggestAddresses, type IndexedAddress } from "@muu/core/mail/addressIndex";
 import styles from "./AddressField.module.css";
 
 /**

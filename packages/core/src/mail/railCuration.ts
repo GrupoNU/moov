@@ -41,7 +41,7 @@
  * user's client may have written it either way.
  */
 
-import type { Mailbox, MailboxRole } from "@muu/core/mail/types";
+import type { Mailbox, MailboxRole } from "./types";
 import type { FolderVisibility } from "./prefs";
 
 // ---------------------------------------------------------------------------

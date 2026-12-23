@@ -38,8 +38,8 @@ import {
   type JmapClient,
   type JmapInvocation,
 } from "@muu/core/api/jmap";
-import { MailApiError, isMethodError, type MethodError } from "./api";
-import { keywordPatchKey } from "./labels";
+import { MailApiError, isMethodError, type MethodError } from "@muu/core/mail/api";
+import { keywordPatchKey } from "@muu/core/mail/labels";
 import type { Email, EmailAddress } from "@muu/core/mail/types";
 
 /** The three capabilities a write request needs. */

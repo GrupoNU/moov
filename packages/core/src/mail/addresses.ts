@@ -33,7 +33,7 @@
  * would refuse too; the difference is that we say so before the send.
  */
 
-import type { EmailAddress } from "@muu/core/mail/types";
+import type { EmailAddress } from "./types";
 
 /** One address as the composer holds it, valid or not. */
 export interface AddressChip {

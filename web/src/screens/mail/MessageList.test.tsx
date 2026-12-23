@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { I18nProvider } from "../../i18n/I18nProvider";
-import { groupByThread } from "../../mail/threading";
+import { groupByThread } from "@muu/core/mail/threading";
 import { KEYWORD_SEEN, type Email } from "@muu/core/mail/types";
 import { MessageList } from "./MessageList";
 

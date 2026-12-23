@@ -16,7 +16,7 @@ import {
   SEARCH_DEBOUNCE_MS,
 } from "../../mail/search";
 import { buildSuggestions, type Suggestion } from "../../mail/searchSuggestions";
-import type { IndexedAddress } from "../../mail/addressIndex";
+import type { IndexedAddress } from "@muu/core/mail/addressIndex";
 import type { Label } from "../../mail/labelStore";
 import type { FilterDraftFromSearch } from "../../mail/searchToFilter";
 import type { Mailbox } from "@muu/core/mail/types";

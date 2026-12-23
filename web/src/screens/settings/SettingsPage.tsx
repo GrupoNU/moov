@@ -16,7 +16,7 @@ import {
   UNDO_SEND_SECONDS,
   type Prefs,
   type SignatureItem,
-} from "../../mail/prefs";
+} from "@muu/core/mail/prefs";
 import { searchSettings, type SearchableRow } from "../../mail/settingsSearch";
 import {
   MAX_IDENTITY_NAME_LENGTH,

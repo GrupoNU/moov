@@ -36,7 +36,7 @@
  * setting, and it survives.
  */
 
-import type { AddressAutocompleteMode } from "./prefs";
+import type { AddressAutocompleteMode } from "@muu/core/mail/prefs";
 
 const STORAGE_KEY = "muu.addressAutocomplete.v1";
 

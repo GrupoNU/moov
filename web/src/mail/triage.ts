@@ -46,7 +46,7 @@ import {
   type JmapInvocation,
   type JmapSession,
 } from "@muu/core/api/jmap";
-import { MailApiError, isMethodError } from "./api";
+import { MailApiError, isMethodError } from "@muu/core/mail/api";
 import { readSetResponse, type SetOutcome } from "./write";
 
 /** The vendor capability the triage methods live under (jmap.CapTriage). */

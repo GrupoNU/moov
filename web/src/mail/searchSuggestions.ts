@@ -24,9 +24,9 @@
  * lands it becomes a fourth {@link SuggestionKind} and this comment is deleted.
  */
 
-import { rankAddresses, suggestAddresses, type IndexedAddress } from "./addressIndex";
+import { rankAddresses, suggestAddresses, type IndexedAddress } from "@muu/core/mail/addressIndex";
 import type { Label } from "./labelStore";
-import { mailboxSegment } from "./mailboxes";
+import { mailboxSegment } from "@muu/core/mail/mailboxes";
 import type { Mailbox } from "@muu/core/mail/types";
 
 /** Where a suggestion came from — the UI groups by this. */

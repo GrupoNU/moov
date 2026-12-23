@@ -39,7 +39,7 @@
  */
 
 import { CAP_CORE, CAP_MAIL, CAP_SUBMISSION, backRef, type JmapClient, type JmapInvocation } from "@muu/core/api/jmap";
-import { MailApiError, isMethodError } from "./api";
+import { MailApiError, isMethodError } from "@muu/core/mail/api";
 import type { EmailAddress } from "@muu/core/mail/types";
 
 /** The `using` array the submission calls send. */

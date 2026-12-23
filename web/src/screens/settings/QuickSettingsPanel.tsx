@@ -11,7 +11,7 @@ import {
   type InboxType,
   type ReadingPane,
   type Theme,
-} from "../../mail/prefs";
+} from "@muu/core/mail/prefs";
 import { applyTheme, saveThemePreference } from "../../theme/theme";
 import {
   DensityThumb,

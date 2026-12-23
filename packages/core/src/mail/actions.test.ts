@@ -14,7 +14,7 @@ import {
   withoutIds,
   type MessageAction,
 } from "./actions";
-import { KEYWORD_FLAGGED, KEYWORD_SEEN, type Email } from "@muu/core/mail/types";
+import { KEYWORD_FLAGGED, KEYWORD_SEEN, type Email } from "./types";
 
 function email(id: string, overrides: Partial<Email> = {}): Email {
   return {

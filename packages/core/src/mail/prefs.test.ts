@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { JmapClient, JmapResponse, JmapSession } from "@muu/core/api/jmap";
+import type { JmapClient, JmapResponse, JmapSession } from "../api/jmap";
 import {
   CAP_PREFS,
   DEFAULT_PREFS,

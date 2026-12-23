@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { loadAddressAutocomplete, saveAddressAutocomplete } from "./addressPrefs";
 import { loadLabelState, saveLabelState } from "./labelStore";
-import { DEFAULT_PREFS, type Prefs } from "./prefs";
+import { DEFAULT_PREFS, type Prefs } from "@muu/core/mail/prefs";
 import { prefsMigrationPatch, writePrefsMirrors } from "./prefsMirrors";
 import { loadCacheDepth } from "../offline/cache";
 

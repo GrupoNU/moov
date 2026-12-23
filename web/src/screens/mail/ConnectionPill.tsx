@@ -1,5 +1,5 @@
 import { useTranslation } from "../../i18n/I18nProvider";
-import { showsConnectionPill, type ConnectionState } from "../../mail/connection";
+import { showsConnectionPill, type ConnectionState } from "@muu/core/mail/connection";
 import styles from "./ConnectionPill.module.css";
 
 /**

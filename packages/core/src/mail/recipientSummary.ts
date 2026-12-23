@@ -1,4 +1,4 @@
-import type { Email, EmailAddress } from "@muu/core/mail/types";
+import type { Email, EmailAddress } from "./types";
 
 /**
  * The "para mí" line (C-14, Gmail's shape).

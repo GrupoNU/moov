@@ -36,7 +36,7 @@ import {
   KEYWORD_FLAGGED,
   KEYWORD_SEEN,
   type Email,
-} from "@muu/core/mail/types";
+} from "./types";
 
 /** What a user can ask of one or more messages. */
 export type MessageActionKind =
