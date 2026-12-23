@@ -28,8 +28,13 @@
  *     The customer's `onPrimary` is a hint: it is used when it clears the
  *     constraint against the final accent, and replaced (and declared) when
  *     it does not.
- *   - A primary that already passes is returned EXACTLY, so Muu's own
- *     `#5b5bd6` never shifts.
+ *   - A primary that already passes is returned EXACTLY, so Muu's own ink
+ *     (`#111418`, in light) never shifts.
+ *   - A NEAR-NEUTRAL primary (a black, a white, a grey: chroma below
+ *     {@link NEUTRAL_CHROMA_MAX}) has no hue to tell states apart with, so it
+ *     gets lightness instead: its own tone targets, a compose button in solid
+ *     ink, and an accent that INVERTS on the theme it vanishes into rather than
+ *     stopping at the first grey that reads. See {@link NEUTRAL_TONES}.
  *   - The TONAL family — `accentContainer` / `onAccentContainer` /
  *     `selectedRow` / `activePill`, Gmail's three related tones of one accent
  *     — is derived from the ORIGINAL primary's hue and chroma at fixed
@@ -154,6 +159,53 @@ export interface ThemeSurfaces {
   /** Which way lightness moves when the primary needs adjusting. */
   readonly direction: -1 | 1;
 }
+
+/** Below this OKLCH chroma a primary is a neutral, not a colour. */
+export const NEUTRAL_CHROMA_MAX = 0.02;
+
+/** What a near-neutral primary uses instead of the theme's tone targets. */
+export interface NeutralTones {
+  /**
+   * The accent when the primary itself sits at the wrong end of the scale for
+   * this theme (ink on a dark page, white on a light one).
+   */
+  readonly accent: number;
+  /** The primary counts as "at the wrong end" past this lightness. */
+  readonly invertsPast: number;
+  readonly selectedRow: number;
+  readonly activePill: number;
+}
+
+/**
+ * The tones of a neutral brand.
+ *
+ * The coloured targets separate compose, active folder and selected row by
+ * about 0.04 of lightness each and let HUE do the rest. Take the hue away and
+ * three things go wrong, all seen on screen with `#111418`: the selected row
+ * (0.97) is LIGHTER than the read rows around it (`--surface-sunken`, 0.955)
+ * and disappears between them; the compose button is a flat mid grey that looks
+ * disabled; and in dark the accent stops at a 4.5:1 grey, so links, toggles and
+ * buttons are grey on grey.
+ *
+ * So the row and the pill step clear of every surface of the theme, and the
+ * compose container IS the accent, with the accent's own label colour: ink on
+ * light, near-white on dark, exactly like every other primary button. Chroma still comes from the primary, capped as usual, so a cool black
+ * gives cool greys.
+ */
+export const NEUTRAL_TONES: Readonly<Record<ThemeName, NeutralTones>> = {
+  light: {
+    accent: 0.25,
+    invertsPast: 0.8,
+    selectedRow: 0.92,
+    activePill: 0.88,
+  },
+  dark: {
+    accent: 0.93,
+    invertsPast: 0.4,
+    selectedRow: 0.29,
+    activePill: 0.335,
+  },
+};
 
 export const THEME_SURFACES: Readonly<Record<ThemeName, ThemeSurfaces>> = {
   light: {
@@ -459,7 +511,17 @@ function deriveTheme(
   primary: string,
   onPrimary: string | undefined,
 ): ThemeResult {
-  const surfaces = THEME_SURFACES[theme];
+  const themed = THEME_SURFACES[theme];
+  const neutral =
+    hexToOklch(primary).c < NEUTRAL_CHROMA_MAX ? NEUTRAL_TONES[theme] : undefined;
+  const surfaces: ThemeSurfaces =
+    neutral === undefined
+      ? themed
+      : {
+          ...themed,
+          selectedRow: { ...themed.selectedRow, l: neutral.selectedRow },
+          activePill: { ...themed.activePill, l: neutral.activePill },
+        };
   const reasons: string[] = [];
 
   // 1. The accent: the primary itself when it reads, else the nearest
@@ -467,9 +529,12 @@ function deriveTheme(
   let accent = primary;
   if (!readsOn(surfaces, primary)) {
     const base = hexToOklch(primary);
-    accent = fitLightness(base, surfaces.direction === -1 ? 0 : 1, (hex) =>
-      readsOn(surfaces, hex),
-    );
+    const inverts =
+      neutral !== undefined &&
+      (surfaces.direction === -1 ? base.l > neutral.invertsPast : base.l < neutral.invertsPast);
+    accent = inverts
+      ? oklchToHex({ ...base, l: neutral.accent })
+      : fitLightness(base, surfaces.direction === -1 ? 0 : 1, (hex) => readsOn(surfaces, hex));
     const worst = Math.min(
       contrastRatio(primary, surfaces.surfaceDefault),
       contrastRatio(primary, surfaces.surfaceCanvas),
@@ -574,10 +639,17 @@ function deriveTheme(
     surfaces.onContainer,
     (hex) => contrastRatio(hex, accentContainer) >= AA_NORMAL_TEXT,
   );
-  const onAccentContainer =
+  let onAccentContainer =
     contrastRatio(tintedInk, accentContainer) >= AA_NORMAL_TEXT
       ? tintedInk
       : surfaces.textStrong;
+
+  // A neutral has no tonal container worth the name: a pale grey button reads
+  // as a disabled one. It wears the accent pair, whose contrast step 3 settled.
+  if (neutral !== undefined) {
+    accentContainer = accent;
+    onAccentContainer = onAccent;
+  }
 
   return {
     palette: {

@@ -758,7 +758,7 @@ own mark:
 | `icon-192`, `icon-512` | 192, 512 | 10% | transparent |
 | `icon-maskable-192`, `icon-maskable-512` | 192, 512 | 20% | opaque, chosen from the mark |
 | `apple-touch-icon` | 180 | 10% | opaque, chosen from the mark |
-| `favicon-32` | 32 | none | transparent |
+| `favicon-32`, `favicon-16` | 32, 16 | none | transparent |
 
 The favicon and the "any" icons are the mark exactly as uploaded. Where there
 **is** a plate (Android adaptive icons keep only the inner 80% circle; iOS

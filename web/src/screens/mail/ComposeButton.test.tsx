@@ -146,24 +146,18 @@ describe("A-10: the pill is at Gmail's scale", () => {
     expect(compose).not.toMatch(/var\(--color-accent-tint/);
   });
 
-  it("deepens on hover in light and BRIGHTENS in dark, in both dark blocks", () => {
+  it("moves toward its OWN INK on hover, whichever way that is", () => {
     /*
-     * A single "mix 8% toward black" hover would be right in the light theme
-     * and wrong in the dark one, where the container is already a deep tone
-     * and black moves it toward the surface it must stand out from — the
-     * hover would read as the button switching OFF.
-     *
-     * And the dark rule has to appear TWICE: `prefers-color-scheme` covers the
-     * system default, `[data-theme="dark"]` covers the explicit choice, and a
-     * rule written only inside the media query makes a theme toggle work in
-     * one direction and not the other (tokens.css documents the same trap).
+     * "8% toward black in light, toward white in dark" was two rules, and still
+     * wrong for a brand with no hue, whose container is solid ink on a LIGHT
+     * page: black on ink is a hover nobody can see. The button's own ink is by
+     * construction the opposite end of the scale from its container.
      */
-    expect(css).toMatch(/\.compose:hover \{[^}]*color-mix\(in srgb,\s*#000 8%,\s*var\(--color-accent-container\)\)/);
-    const darkHover =
-      css.match(/color-mix\(in srgb,\s*#fff 8%,\s*var\(--color-accent-container\)\)/g) ?? [];
-    expect(darkHover).toHaveLength(2);
-    expect(css).toMatch(/@media \(prefers-color-scheme: dark\)/);
-    expect(css).toMatch(/:root\[data-theme="dark"\] \.compose:hover/);
+    expect(css).toMatch(
+      /\.compose:hover \{[^}]*color-mix\(\s*in srgb,\s*var\(--color-on-accent-container\) 8%,\s*var\(--color-accent-container\)\s*\)/,
+    );
+    // One rule for both themes, so there is no per-theme copy to forget.
+    expect(css.match(/\.compose:hover/g)).toHaveLength(1);
   });
 
   it("releases the min-width when collapsed, or the FAB blows the rail open", () => {

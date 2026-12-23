@@ -9,9 +9,10 @@
       (applyBrandingToDocument). These are the pre-brand values: Muu's own,
       which is also the correct final value for every unbranded installation.
     -->
+    <link rel="icon" type="image/png" sizes="16x16" href="/branding/icons/favicon-16.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/branding/icons/favicon-32.png" />
     <title>Muu</title>
-    <meta name="theme-color" content="#5b5bd6" />
+    <meta name="theme-color" content="#111418" />
     <meta name="description" content="Muu webmail" />
 
     <!--
@@ -40,11 +41,15 @@
       PNG with opaque corners on purpose — iOS discards alpha and would
       otherwise composite the rounded plate onto black.
 
-      The favicon is a PNG rather than the `public/favicon.svg` that used to be
+      The favicons are PNGs rather than the `public/favicon.svg` that used to be
       linked here for the same reason: there is no per-host SVG to serve, and a
       tab showing Muu's mark next to a customer's branded login screen is the
       one place the seam is visible on every single page load. The SVG stays on
-      disk as the asset the server's own favicon is rendered from.
+      disk for tools that ask for /favicon.svg by name.
+
+      There are two sizes because the 16 px one is DRAWN for 16 px: a browser
+      shrinking the 32 px file on an ordinary display blurs the white blaze of
+      the cow to grey.
     -->
     <link rel="manifest" href="/branding/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/branding/icons/apple-touch-icon.png" />

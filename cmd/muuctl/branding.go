@@ -101,7 +101,7 @@ func brandingSet(e *env, args []string) error {
 	splash := fs.String("splash", "", "path to the login panel image (png, jpg, webp or gif)")
 	splashText := fs.Bool("splash-text", true, "draw the name, tagline and logo OVER the "+
 		"splash image; pass -splash-text=false when the artwork already carries them")
-	colorPrimary := fs.String("color-primary", "", "accent color as CSS hex, e.g. #5b5bd6")
+	colorPrimary := fs.String("color-primary", "", "accent color as CSS hex, e.g. #0f766e")
 	colorOnPrimary := fs.String("color-on-primary", "", "text color drawn on the accent, e.g. #ffffff")
 	colorSplashFrom := fs.String("color-splash-from", "", "first stop of the login panel gradient")
 	colorSplashTo := fs.String("color-splash-to", "", "second stop of the login panel gradient")

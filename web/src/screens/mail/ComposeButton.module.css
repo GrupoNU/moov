@@ -78,26 +78,21 @@
     box-shadow var(--duration-fast) var(--ease-out);
 }
 
-/* Hover deepens the container and raises the shadow one step — the same pair
- * Gmail animates, and the reason the transition above lists both.
+/* Hover moves the container 8% toward its OWN INK and raises the shadow one
+ * step — the same pair Gmail animates, and the reason the transition above
+ * lists both.
  *
- * 8% toward BLACK, which is "deeper" in the light theme where the container is
- * a pale tone. The dark theme's container is already a deep tone and black
- * would move it toward invisible, so the dark blocks below flip the mix toward
- * white. Both stay well inside the AA margin the token is derived with. */
+ * Its own ink, rather than black in light and white in dark: a pale container
+ * carries dark ink and a deep one carries light ink, so this is the right
+ * direction in both themes with one rule — and it is the only one that is also
+ * right for a neutral brand, whose container is solid ink on a LIGHT page. */
 .compose:hover {
-  background: color-mix(in srgb, #000 8%, var(--color-accent-container));
+  background: color-mix(
+    in srgb,
+    var(--color-on-accent-container) 8%,
+    var(--color-accent-container)
+  );
   box-shadow: var(--shadow-md, var(--shadow-sm));
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .compose:hover {
-    background: color-mix(in srgb, #fff 8%, var(--color-accent-container));
-  }
-}
-
-:root[data-theme="dark"] .compose:hover {
-  background: color-mix(in srgb, #fff 8%, var(--color-accent-container));
 }
 
 /*

@@ -18,7 +18,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Sin conexión · Muu</title>
-    <meta name="theme-color" content="#5b5bd6" />
+    <meta name="theme-color" content="#111418" />
     <meta name="robots" content="noindex, nofollow" />
     <style>
       :root {
@@ -27,7 +27,8 @@
         --text-strong: #12141f;
         --text-muted: #5a6072;
         --border: #dfe3ec;
-        --brand: #5b5bd6;
+        --brand: #111418;
+        --on-brand: #ffffff;
       }
 
       @media (prefers-color-scheme: dark) {
@@ -37,6 +38,8 @@
           --text-strong: #f2f4fa;
           --text-muted: #a3abbf;
           --border: #2a3044;
+          --brand: #e7e8ea;
+          --on-brand: #0d0f17;
         }
       }
 
@@ -46,6 +49,8 @@
         --text-strong: #f2f4fa;
         --text-muted: #a3abbf;
         --border: #2a3044;
+        --brand: #e7e8ea;
+        --on-brand: #0d0f17;
       }
 
       * {
@@ -80,8 +85,12 @@
       }
 
       svg {
-        width: 56px;
-        height: 56px;
+        width: 96px;
+        height: auto;
+      }
+
+      .ink {
+        fill: var(--text-strong);
       }
 
       h1 {
@@ -102,7 +111,7 @@
         padding: 0.6rem 1.4rem;
         font: inherit;
         font-weight: 600;
-        color: #ffffff;
+        color: var(--on-brand);
         background: var(--brand);
         border: 0;
         border-radius: 8px;
@@ -126,16 +135,11 @@
   </head>
   <body>
     <main>
-      <svg viewBox="0 0 32 32" role="img" aria-label="Muu">
-        <rect width="32" height="32" rx="8.5" fill="#5b5bd6" />
-        <path
-          d="M9 22V11.4c0-.5.6-.7.9-.3l5.4 6.6c.35.43 1 .43 1.35 0l5.4-6.6c.32-.4.95-.17.95.33V22"
-          fill="none"
-          stroke="#ffffff"
-          stroke-width="2.6"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
+      <svg viewBox="0 0 240 294" role="img" aria-label="Muu">
+        <path class="ink" d="M110 0L110 80A40 40 0 0 1 70 120L70 80A64 64 0 0 1 0 50A64 64 0 0 1 70 20L70 0ZM130 0L130 80A40 40 0 0 0 170 120L170 80A64 64 0 0 0 240 50A64 64 0 0 0 170 20L170 0Z" />
+        <path fill="#ec6a88" d="M90 130L150 130A30 30 0 0 1 180 160L180 160A30 30 0 0 1 150 190L90 190A30 30 0 0 1 60 160L60 160A30 30 0 0 1 90 130Z" />
+        <path fill="#111418" d="M86 160A9 9 0 1 0 104 160A9 9 0 1 0 86 160ZM136 160A9 9 0 1 0 154 160A9 9 0 1 0 136 160Z" />
+        <path class="ink" d="M0 293.9L0 224L74.56 224A23.3 23.3 0 0 1 97.86 247.3L97.86 293.9L76.89 293.9L76.89 253.71A8.74 8.74 0 0 0 59.42 253.71L59.42 293.9L38.45 293.9L38.45 253.71A8.74 8.74 0 0 0 20.97 253.71L20.97 293.9ZM109.51 224L130.49 224L130.49 264.19A8.74 8.74 0 0 0 147.96 264.19L147.96 224L168.93 224L168.93 293.9L132.82 293.9A23.3 23.3 0 0 1 109.51 270.6ZM180.58 224L201.55 224L201.55 264.19A8.74 8.74 0 0 0 219.03 264.19L219.03 224L240 224L240 293.9L203.88 293.9A23.3 23.3 0 0 1 180.58 270.6Z" />
       </svg>
 
       <!--

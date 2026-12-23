@@ -147,9 +147,6 @@ func TestEmbeddedBrandAssetsMatchWebPublic(t *testing.T) {
 		"brandassets/manifest.webmanifest": filepath.Join(webPublic, "manifest.webmanifest"),
 	}
 	for _, spec := range brandingIconSpecs {
-		if spec.name == "favicon-32" {
-			continue // derived, not embedded: web/public ships the favicon as SVG
-		}
 		pairs["brandassets/icons/"+spec.name+".png"] = filepath.Join(webPublic, "icons", spec.name+".png")
 	}
 	for embedded, source := range pairs {
@@ -744,29 +741,70 @@ func TestBrandingIconCacheFollowsLogoAndColour(t *testing.T) {
 	}
 }
 
-// TestDefaultFaviconIsDerivedAndStable: the one default that is rendered
-// rather than embedded has the right size and the same bytes every time.
-func TestDefaultFaviconIsDerivedAndStable(t *testing.T) {
-	spec, _ := iconSpecByName("favicon-32")
-	body, etag := defaultIcon(spec)
-	img := decodePNG(t, body)
-	if b := img.Bounds(); b.Dx() != 32 || b.Dy() != 32 {
-		t.Errorf("default favicon = %dx%d, want 32x32", b.Dx(), b.Dy())
-	}
-	if again, etag2 := defaultIcon(spec); !bytes.Equal(again, body) || etag2 != etag {
-		t.Error("default favicon is not stable across calls")
-	}
-	// Not blank: the 192 px mark survives the downscale.
-	opaque := 0
-	for y := 0; y < 32; y++ {
-		for x := 0; x < 32; x++ {
-			if nrgbaAt(img, x, y).A > 0 {
-				opaque++
+// TestDefaultFaviconsAreTheHandFittedFiles: both tab sizes are embedded files
+// of exactly their size, served as they are. A default derived from a larger
+// icon would be the right size and lose the white blaze between the patches,
+// so the check is on the blaze: at 16 px it must still be WHITE, not grey.
+func TestDefaultFaviconsAreTheHandFittedFiles(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		size int
+	}{{"favicon-32", 32}, {"favicon-16", 16}} {
+		t.Run(tc.name, func(t *testing.T) {
+			spec, ok := iconSpecByName(tc.name)
+			if !ok || spec.size != tc.size {
+				t.Fatalf("spec = %+v, want %d px", spec, tc.size)
 			}
-		}
+			body, _ := defaultIcon(spec)
+			embedded, err := brandAssets.ReadFile("brandassets/icons/" + tc.name + ".png")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(body, embedded) {
+				t.Error("the served default is not the embedded file")
+			}
+			img := decodePNG(t, body)
+			if b := img.Bounds(); b.Dx() != tc.size || b.Dy() != tc.size {
+				t.Errorf("favicon = %dx%d, want %d px square", b.Dx(), b.Dy(), tc.size)
+			}
+			mid, y := tc.size/2, tc.size/4
+			blaze := nrgbaAt(img, mid, y)
+			if blaze != (color.NRGBA{R: 255, G: 255, B: 255, A: 255}) {
+				t.Errorf("blaze at (%d,%d) = %v, want white", mid, y, blaze)
+			}
+			patch := nrgbaAt(img, mid-tc.size/8, y)
+			if patch.R > 40 || patch.A != 255 {
+				t.Errorf("patch beside the blaze = %v, want ink", patch)
+			}
+		})
 	}
-	if opaque == 0 {
-		t.Error("default favicon is fully transparent")
+}
+
+// TestCustomerFaviconWinsAtBothSizes: a branded host answers its own mark at
+// 16 px as it does at 32; Muu's must not come back through the new size.
+func TestCustomerFaviconWinsAtBothSizes(t *testing.T) {
+	root := t.TempDir()
+	writeBrand(t, root, "red.test", map[string]any{"name": "Red", "logo": "logo.png"},
+		map[string][]byte{"logo.png": redLogoPNG(t)})
+	srv := brandingServer(t, root)
+
+	for _, name := range []string{"favicon-32", "favicon-16"} {
+		spec, _ := iconSpecByName(name)
+		def, _ := defaultIcon(spec)
+		body := getIcon(t, srv, "red.test", name)
+		if bytes.Equal(body, def) {
+			t.Fatalf("%s on a branded host is Muu's own", name)
+		}
+		img := decodePNG(t, body)
+		if b := img.Bounds(); b.Dx() != spec.size || b.Dy() != spec.size {
+			t.Errorf("%s = %dx%d, want %d", name, b.Dx(), b.Dy(), spec.size)
+		}
+		if c := nrgbaAt(img, spec.size/2, spec.size/2); c.R < 150 || c.G > 100 {
+			t.Errorf("%s center = %v, want the customer's red", name, c)
+		}
+		if got := getIcon(t, srv, "plain.test", name); !bytes.Equal(got, def) {
+			t.Errorf("%s on an unbranded host is not Muu's own", name)
+		}
 	}
 }
 

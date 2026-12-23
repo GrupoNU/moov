@@ -752,7 +752,7 @@ export const en = {
   "brand.splashFrom.label": "Sign-in gradient, from",
   "brand.splashTo.label": "Sign-in gradient, to",
   "brand.color.hexLabel": (field: string): string => `${field}, as a hex value`,
-  "brand.color.invalid": "Enter a colour like #5b5bd6.",
+  "brand.color.invalid": "Enter a colour like #0f766e.",
   "brand.splash.automatic":
     "Left empty, it follows your primary colour. Type a colour to choose it yourself.",
   /*
@@ -1685,6 +1685,7 @@ export const en = {
   "legal.license": "AGPL-3.0 license",
   "legal.privacy": "Privacy",
   "legal.terms": "Terms",
+  "legal.madeIn": "Made in Argentina",
   "legal.label": "Legal and license",
 } as const;
 
@@ -2337,7 +2338,7 @@ export const es: Strings = {
   "brand.splashFrom.label": "Degradado del inicio de sesión, desde",
   "brand.splashTo.label": "Degradado del inicio de sesión, hasta",
   "brand.color.hexLabel": (field: string): string => `${field}, en hexadecimal`,
-  "brand.color.invalid": "Ingresá un color como #5b5bd6.",
+  "brand.color.invalid": "Ingresá un color como #0f766e.",
   "brand.splash.automatic":
     "Si lo dejás vacío, sigue a tu color principal. Escribí un color para elegirlo vos.",
   "brand.color.effective.heading": "Lo que van a usar los botones y los enlaces",
@@ -3081,6 +3082,7 @@ export const es: Strings = {
   "legal.license": "Licencia AGPL-3.0",
   "legal.privacy": "Privacidad",
   "legal.terms": "Términos",
+  "legal.madeIn": "Hecho en Argentina",
   "legal.label": "Legal y licencia",
 };
 

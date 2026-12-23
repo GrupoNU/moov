@@ -32,7 +32,7 @@ describe("the web app manifest", () => {
     expect(manifest.short_name).toBe("Muu");
     expect(manifest.start_url).toBe("/");
     expect(manifest.display).toBe("standalone");
-    expect(manifest.background_color).toBe("#f6f7fb");
+    expect(manifest.background_color).toBe("#ffffff");
   });
 
   it("uses the app's own theme colour", () => {
@@ -43,8 +43,8 @@ describe("the web app manifest", () => {
      * would think to look for.
      */
     const indexHtml = readFileSync(resolve(here, "../../index.html"), "utf8");
-    expect(manifest.theme_color).toBe("#5b5bd6");
-    expect(indexHtml).toContain('content="#5b5bd6"');
+    expect(manifest.theme_color).toBe("#111418");
+    expect(indexHtml).toContain('content="#111418"');
   });
 
   it("offers both an any-purpose and a maskable icon at 192 and 512", () => {
@@ -109,6 +109,26 @@ describe("the web app manifest", () => {
   });
 });
 
+describe("the offline page", () => {
+  const offline = readPublic("offline.html");
+
+  it("wears the default brand: its theme colour, its mark, and not the old violet", () => {
+    expect(offline).toContain('content="#111418"');
+    expect(offline).toContain("--brand: #111418;");
+    expect(offline.toLowerCase()).not.toContain("#5b5bd6");
+    // The mark is inline because the page must render with no other request.
+    const file = readFileSync(
+      resolve(here, "../../../docs/assets/brand/lockup-stacked.svg"),
+      "utf8",
+    );
+    for (const [, d] of file.matchAll(/\sd="([^"]+)"/g)) expect(offline).toContain(`d="${d}"`);
+  });
+
+  it("inverts its button in both dark blocks, where ink would vanish", () => {
+    expect(offline.match(/--on-brand: #0d0f17;/g)).toHaveLength(2);
+  });
+});
+
 describe("the app shell's brand-resolved links", () => {
   const indexHtml = readFileSync(resolve(here, "../../index.html"), "utf8");
 
@@ -124,7 +144,8 @@ describe("the app shell's brand-resolved links", () => {
      * an app with somebody else's icon.
      */
     expect(indexHtml).toContain('href="/branding/manifest.webmanifest"');
-    expect(indexHtml).toContain('href="/branding/icons/favicon-32.png"');
+    expect(indexHtml).toContain('sizes="16x16" href="/branding/icons/favicon-16.png"');
+    expect(indexHtml).toContain('sizes="32x32" href="/branding/icons/favicon-32.png"');
     expect(indexHtml).toContain('href="/branding/icons/apple-touch-icon.png"');
   });
 

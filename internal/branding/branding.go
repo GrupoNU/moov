@@ -470,7 +470,7 @@ func RuneLen(s string) int { return len([]rune(s)) }
 // it, so both stops have to be dark enough for white text and far enough apart
 // to read as a gradient rather than as a flat field. 70% and 35% give a deep
 // stop and a mid stop that are recognizably the customer's hue — which is the
-// whole point of deriving them instead of falling back to Muu's violet.
+// whole point of deriving them instead of falling back to Muu's own.
 const (
 	SplashFromMixToward = 0.70
 	SplashToMixToward   = 0.35

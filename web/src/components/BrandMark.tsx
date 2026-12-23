@@ -1,29 +1,23 @@
 import { useCallback, useState } from "react";
 
-import type { Branding } from "../branding/branding";
+import { wearsMuuMark, type Branding } from "../branding/branding";
 import {
   SIZE_HEIGHTS,
   logoShapeOf,
   type BrandMarkSize,
   type LogoShape,
 } from "./brandMarkShape";
+import { MuuLockup, MuuSymbol } from "./MuuLogo";
 import styles from "./BrandMark.module.css";
 
 /**
- * The brand's visual mark: a customer's logo when they have one, Muu's own
- * wordmark when they do not.
+ * The brand's visual mark. Three cases, in order:
  *
- * # Why the fallback is drawn rather than shipped as an image
- *
- * Most installations never configure a brand (L2-pwa §2, P3), so this fallback
- * is what MOST people see — it has to be good, not a placeholder. Drawing it as
- * inline SVG rather than shipping a PNG means it is crisp at every density,
- * costs no extra request on the critical path of the login screen, and — the
- * part that matters for W-A2 — it inherits `currentColor`, so it recolours with
- * the brand instead of being a fixed-colour bitmap that clashes with it.
- *
- * The mark itself: a rounded square with an "M" cut through it as a continuous
- * stroke. It reads at 24px.
+ *   1. a customer's logo, when they uploaded one;
+ *   2. Muu's own lockup, when the product is called Muu (see ./MuuLogo) — what
+ *      MOST people see, because most installations never configure a brand;
+ *   3. a monogram, for a customer who configured a name and no logo. Muu's cow
+ *      beside somebody else's name would be our brand on their product.
  *
  * # A WIDE logo replaces the name; a SQUARE one cannot
  *
@@ -78,8 +72,8 @@ export interface BrandMarkProps {
   readonly size?: BrandMarkSize;
   /**
    * Renders the mark alone, without the product name beside it. Only affects
-   * the FALLBACK glyph and a SQUARE logo — a wordmark is always alone, because
-   * the wordmark already is the name.
+   * a mark that stands beside its name (Muu's lockup, the monogram, a SQUARE
+   * logo) — a wordmark is always alone, because it already is the name.
    */
   readonly iconOnly?: boolean;
   /**
@@ -156,8 +150,10 @@ export function BrandMark({
    */
   const needsPlate = plated && hasLogo && branding.logoDarkUrl === "";
 
+  const ownMark = !hasLogo && wearsMuuMark(branding);
+
   /*
-   * The name accompanies a SQUARE logo and the drawn glyph, and never a
+   * The name accompanies a SQUARE logo and the monogram, and never a
    * wordmark. `iconOnly` suppresses it everywhere it could appear.
    */
   const showName = !iconOnly && (!hasLogo || effectiveShape === "square");
@@ -168,6 +164,7 @@ export function BrandMark({
     styles[effectiveShape],
     onDark ? styles.onDark : "",
     needsPlate ? styles.plated : "",
+    !hasLogo && !ownMark ? styles.monogram : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -186,9 +183,15 @@ export function BrandMark({
           />
           {showName && <span className={styles.name}>{branding.name}</span>}
         </>
+      ) : ownMark ? (
+        iconOnly ? (
+          <MuuSymbol className={styles.symbol} />
+        ) : (
+          <MuuLockup className={styles.lockup} />
+        )
       ) : (
         <>
-          <MuuGlyph />
+          <Monogram name={branding.name} />
           {showName && <span className={styles.name}>{branding.name}</span>}
         </>
       )}
@@ -300,26 +303,26 @@ function LogoImages({
   );
 }
 
-/** Muu's own mark, inheriting currentColor. */
-function MuuGlyph(): React.JSX.Element {
+/**
+ * The first letter of a customer's name on a rounded plate, in their accent.
+ * Neutral on purpose: it claims nothing about a brand we know only by name.
+ */
+function Monogram({ name }: { readonly name: string }): React.JSX.Element {
+  // Code points, not UTF-16 units: a name may start with an emoji.
+  const initial = (Array.from(name.trim())[0] ?? "").toLocaleUpperCase();
   return (
     <svg
       className={styles.glyph}
       viewBox="0 0 32 32"
-      /* Decorative: the product name is rendered as text beside it, and when
-       * it is not, the caller passes it as this element's accessible name. */
+      /* Decorative: the name is rendered as text beside it. */
       aria-hidden="true"
       focusable="false"
+      data-monogram=""
     >
       <rect x="1" y="1" width="30" height="30" rx="8.5" className={styles.glyphPlate} />
-      <path
-        d="M9 22V11.4c0-.5.6-.7.9-.3l5.4 6.6c.35.43 1 .43 1.35 0l5.4-6.6c.32-.4.95-.17.95.33V22"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <text x="16" y="16" dy="0.36em" textAnchor="middle" className={styles.glyphLetter}>
+        {initial}
+      </text>
     </svg>
   );
 }

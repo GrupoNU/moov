@@ -1,7 +1,8 @@
 import { useCallback, useState } from "react";
 
-import type { Branding } from "../../branding/branding";
+import { usesDefaultSplash, wearsMuuMark, type Branding } from "../../branding/branding";
 import { BrandMark } from "../../components/BrandMark";
+import { MuuLockup, MuuStackedLockup } from "../../components/MuuLogo";
 import {
   inkForLuminance,
   sampleContentLuminance,
@@ -15,10 +16,12 @@ import styles from "./BrandPanel.module.css";
  * # What it shows, in order of preference
  *
  *   1. The customer's splash image, over their gradient.
- *   2. Just the gradient, when no image is configured — which is the default
- *      case and must look deliberate rather than empty. The gradient is
- *      overlaid with a soft radial "aurora" and a fine grid, so an
- *      unconfigured install still gets a panel that looks designed.
+ *   2. Just their gradient, when they chose a colour and no image: overlaid
+ *      with a soft radial "aurora" and a fine grid so it looks designed.
+ *   3. Muu's own panel, when nothing was chosen, which is the default case: a
+ *      LIGHT ground (dark in the dark theme) with the cow and nothing else.
+ *      It follows the theme, so it takes ordinary text colours rather than the
+ *      inverted ones the other two need.
  *
  * # The mobile collapse (P2 requires it; the choice is justified in web/README)
  *
@@ -59,6 +62,12 @@ export function BrandPanel({
    */
   const showText = !hasImage || branding.splashText;
 
+  /* Muu's own backdrop, and whether Muu's own mark stands on it. A customer
+     who configured a name or a logo but no colour gets the ground without the
+     cow. */
+  const plain = usesDefaultSplash(branding);
+  const ownPanel = plain && branding.logoUrl === "" && wearsMuuMark(branding);
+
   /*
    * The ink is MEASURED from the photograph, because there is no longer an
    * overlay to guarantee contrast — see splashInk.ts. It starts as "light",
@@ -97,6 +106,7 @@ export function BrandPanel({
        * generated texture are hidden individually below.
        */
       data-has-image={hasImage ? "true" : "false"}
+      data-splash={ownPanel ? "own" : plain ? "plain" : "brand"}
       /*
        * The ink is an ATTRIBUTE rather than a class so the stylesheet owns both
        * treatments and the component owns only the measurement. It is written
@@ -133,7 +143,7 @@ export function BrandPanel({
       )}
 
       {/* Texture, only when there is no photograph to sit on top of. */}
-      {!hasImage && (
+      {!hasImage && !plain && (
         <>
           <div className={styles.aurora} aria-hidden="true" />
           <div className={styles.grid} aria-hidden="true" />
@@ -151,7 +161,11 @@ export function BrandPanel({
         brand's own colours, and the scrim is what keeps the mark legible
         against a light gradient.
       */}
-      {!hasImage && <div className={styles.scrim} aria-hidden="true" />}
+      {!hasImage && !plain && <div className={styles.scrim} aria-hidden="true" />}
+
+      {/* Two patches of hide running off opposite corners, barely darker than
+          the ground, so it is not an empty rectangle. */}
+      {ownPanel && <div className={styles.hide} aria-hidden="true" />}
 
       {/*
         The whole content block goes when the artwork already carries the brand
@@ -159,7 +173,17 @@ export function BrandPanel({
         still be a second logo on top of the one in the picture, which is the
         complaint.
       */}
-      {showText && (
+      {ownPanel && (
+        <div className={styles.own}>
+          {/* One of the two is displayed: stacked beside the form, on one line
+              where the panel is a band above it. */}
+          <MuuStackedLockup className={styles.ownStacked} />
+          <MuuLockup className={styles.ownWide} />
+          {branding.tagline !== "" && <p className={styles.tagline}>{branding.tagline}</p>}
+        </div>
+      )}
+
+      {showText && !ownPanel && (
         <div className={styles.content}>
           {/*
             `plated` is suppressed over a photograph. The plate is a light
@@ -169,7 +193,7 @@ export function BrandPanel({
             whether the pair works, and a plate they did not ask for is chrome on
             top of their composition.
           */}
-          <BrandMark branding={branding} size="lg" onDark plated={!hasImage} />
+          <BrandMark branding={branding} size="lg" onDark={!plain} plated={!hasImage} />
           {branding.tagline !== "" && <p className={styles.tagline}>{branding.tagline}</p>}
         </div>
       )}

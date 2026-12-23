@@ -1,3 +1,4 @@
+import { wearsMuuMark } from "../branding/branding";
 import { useBranding } from "../branding/BrandingProvider";
 import { useTranslation } from "../i18n/I18nProvider";
 import { MUU_LICENSE_URL, MUU_REPO_URL, sourceUrlForCommit } from "./legalLinks";
@@ -105,6 +106,22 @@ export function LegalFooter({ placement }: LegalFooterProps): React.JSX.Element 
           >
             {t("legal.terms")}
           </a>
+        </>
+      )}
+
+      {/*
+        Muu describing itself, so only where the product IS Muu. On a
+        customer's host the attribution above is the whole of our claim: where
+        their mail is "made" is not ours to say on their login page. And only
+        under the sign-in form: at the foot of the list it would wrap the line
+        and cost a message row.
+      */}
+      {placement === "login" && wearsMuuMark(branding) && (
+        <>
+          <span className={styles.separator} aria-hidden="true">
+            ·
+          </span>
+          <span>{t("legal.madeIn")}</span>
         </>
       )}
     </footer>

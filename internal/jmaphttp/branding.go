@@ -221,11 +221,10 @@ type BrandingColors struct {
 // no configuration, which per L2-pwa §2 (P3) is what MOST installations will
 // ever show. It is a real brand, not a placeholder.
 //
-// The palette: a deep indigo-violet accent (#5B5BD6) that reads as software
-// rather than as a corporate template, on a splash gradient running from
-// midnight indigo to a warmer violet. #5B5BD6 against white is 5.4:1 and
-// white on #5B5BD6 is 5.4:1 — both clear AA for body text, and the PWA pins
-// those numbers in a test rather than trusting this comment.
+// The palette: near-black ink (#111418) and nothing else, on a light, neutral
+// login panel. The only other color Muu owns, the pink of the cow's muzzle,
+// belongs to the mark and is deliberately not a token here: an interface that
+// used it would dilute it. The PWA pins the contrast of what it derives.
 func DefaultBranding() Branding {
 	return Branding{
 		Name: "Muu",
@@ -239,10 +238,10 @@ func DefaultBranding() Branding {
 		// The panel draws its text unless an operator says otherwise.
 		SplashText: true,
 		Colors: BrandingColors{
-			Primary:    "#5b5bd6",
+			Primary:    "#111418",
 			OnPrimary:  "#ffffff",
-			SplashFrom: "#1e1b4b",
-			SplashTo:   "#4c1d95",
+			SplashFrom: "#ffffff",
+			SplashTo:   "#e6e9ee",
 		},
 		Tagline: "",
 		Default: true,
@@ -570,16 +569,21 @@ func (b *brandingStore) load(host string) brandingEntry {
 	}
 	// The gradient stops follow the primary when the brand did not choose them.
 	//
-	// Falling back to MUU's violet here was the bug an operator found on the first
+	// Falling back to MUU's own stops here was the bug an operator found on the first
 	// real use of the brand panel: they set a pale cyan primary, left the two
 	// splash fields alone because they had no opinion about them, and got a
-	// violet login panel that belonged to a different product. A brand that
+	// login panel that belonged to a different product. A brand that
 	// configures a primary and nothing else has said everything it needs to say
 	// about its gradient, so it is DERIVED from that primary (branding.
 	// DeriveSplashColors) rather than inherited from ours. Each stop is still
 	// overridable on its own: the derivation only fills the ones left empty.
+	//
+	// One chosen stop counts as an opinion too: Muu's own stops are LIGHT, and
+	// a customer's dark one running into a pale one would be neither panel.
 	derivedFrom, derivedTo := "", ""
-	if normalizeHexColor(file.Colors.Primary) != "" {
+	if normalizeHexColor(file.Colors.Primary) != "" ||
+		normalizeHexColor(file.Colors.SplashFrom) != "" ||
+		normalizeHexColor(file.Colors.SplashTo) != "" {
 		derivedFrom, derivedTo = branding.DeriveSplashColors(doc.Colors.Primary)
 	}
 	switch c := normalizeHexColor(file.Colors.SplashFrom); {

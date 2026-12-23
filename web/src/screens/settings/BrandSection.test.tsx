@@ -323,7 +323,7 @@ describe("the colour picker, and the preview that must not escape its box", () =
     const hex = screen.getByLabelText("Color principal, en hexadecimal");
     await user.clear(hex);
     await user.type(hex, "#5b5bd6");
-    // Muu's own primary passes in light and is lifted in dark; the light
+    // This primary passes in light and is lifted in dark; the light
     // notice must not appear, or the notice means nothing.
     expect(screen.queryByText(/se oscureció a/)).not.toBeInTheDocument();
   });
@@ -336,7 +336,7 @@ describe("the colour picker, and the preview that must not escape its box", () =
     await user.type(hex, "rebeccapurple");
     await user.tab();
     expect(onSave).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent("#5b5bd6");
+    expect(screen.getByRole("alert")).toHaveTextContent("#0f766e");
   });
 
   it("saves a good colour as a nested one-key patch", async () => {
@@ -463,9 +463,9 @@ describe("the gradient follows the primary until somebody chooses otherwise", ()
     await user.tab();
 
     // An empty primary is a half-typed hex, not an instruction — clearing it
-    // would silently hand the whole brand back to Muu's indigo.
+    // would silently hand the whole brand back to Muu's ink.
     expect(onSave).not.toHaveBeenCalled();
-    expect(screen.getByText("Ingresá un color como #5b5bd6.")).toBeInTheDocument();
+    expect(screen.getByText("Ingresá un color como #0f766e.")).toBeInTheDocument();
   });
 
   it("does not commit the automatic colour just because the well was touched", async () => {
@@ -561,7 +561,7 @@ describe("the effective accents, beside the colour that was chosen", () => {
      * never render: the two themes pull in opposite directions — the accent
      * must clear 4.5:1 against white AND against #151824 — and an exhaustive
      * sweep of the sRGB cube at 17-step resolution found ZERO colours that
-     * satisfy both untouched. Muu's own #5b5bd6 reads at 3.29:1 on the dark
+     * satisfy both untouched. #5b5bd6, for one, reads at 3.29:1 on the dark
      * surfaces and is raised to #6f73f0.
      *
      * So EVERY brand sees at least one adjustment sentence, which is why the
@@ -569,7 +569,7 @@ describe("the effective accents, beside the colour that was chosen", () => {
      * changed. The sweep is not repeated here (it is minutes of work); a
      * corner and the default stand in for it.
      */
-    for (const primary of ["#5b5bd6", "#ffffff", "#000000", "#b8faff", "#0f766e"]) {
+    for (const primary of ["#111418", "#5b5bd6", "#ffffff", "#000000", "#b8faff", "#0f766e"]) {
       const palette = derivePalette(primary);
       const untouched =
         palette.adjusted.light === undefined && palette.adjusted.dark === undefined;

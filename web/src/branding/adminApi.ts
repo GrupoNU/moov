@@ -15,7 +15,7 @@
  * The difference from `mergeBranding` is what a bad field falls back TO. The
  * public document merges onto Muu's defaults, because the login screen must
  * render something. This one is an EDITOR: it falls back to the empty value,
- * because showing the administrator Muu's `#5b5bd6` in a field their server
+ * because showing the administrator Muu's `#111418` in a field their server
  * did not send would invite them to "keep" a colour that is not theirs.
  *
  * # Errors are a closed set, not strings

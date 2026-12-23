@@ -52,6 +52,15 @@ describe("the source offer (AGPL-3.0 §13)", () => {
     );
   });
 
+  it("says where Muu is made under the sign-in form, and only where the product is Muu", () => {
+    const { unmount } = renderFooter();
+    expect(screen.getByText(en["legal.madeIn"])).toBeInTheDocument();
+    unmount();
+    // A customer who configured a name has a login page of their own.
+    renderFooter(brand({ name: "ACME Mail" }));
+    expect(screen.queryByText(en["legal.madeIn"])).not.toBeInTheDocument();
+  });
+
   it("shows the same three on a fully custom brand", () => {
     // The case the clause is FOR: an operator who rebranded the product still
     // owes their users the source. Nothing in the branding document can

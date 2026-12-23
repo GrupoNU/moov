@@ -263,14 +263,14 @@ func TestDefaultPaletteMeetsContrastAA(t *testing.T) {
 	if ratio := contrastRatio(t, def.Colors.Primary, "#ffffff"); ratio < 4.5 {
 		t.Errorf("primary as text on white = %.2f:1, want >= 4.5:1 (WCAG AA)", ratio)
 	}
-	// The splash gradient carries white overlay text at large sizes; 3:1 is the
-	// AA threshold for large text, and both stops must clear it.
+	// Muu's own panel is LIGHT and carries the mark and the tagline in ink, so
+	// ink is what must read on both stops.
 	for name, stop := range map[string]string{
 		"splashFrom": def.Colors.SplashFrom,
 		"splashTo":   def.Colors.SplashTo,
 	} {
-		if ratio := contrastRatio(t, "#ffffff", stop); ratio < 3.0 {
-			t.Errorf("white on %s = %.2f:1, want >= 3:1 (AA large text)", name, ratio)
+		if ratio := contrastRatio(t, def.Colors.Primary, stop); ratio < 4.5 {
+			t.Errorf("ink on %s = %.2f:1, want >= 4.5:1 (WCAG AA)", name, ratio)
 		}
 	}
 }
@@ -1005,12 +1005,11 @@ func TestBrandingLegalURLsAbsentByDefault(t *testing.T) {
 
 // TestBrandingSplashFollowsPrimaryWhenUnset: a brand that configures a primary
 // and leaves the gradient alone gets a gradient DERIVED from that primary, not
-// Muu's violet.
+// Muu's own.
 //
 // This is the bug an operator found on the first real use of the brand panel:
 // they set a pale cyan primary, had no opinion about the two splash stops, and
-// their login screen came out violet — a color belonging to a different
-// product entirely.
+// their login screen came out in Muu's colors instead of theirs.
 func TestBrandingSplashFollowsPrimaryWhenUnset(t *testing.T) {
 	root := t.TempDir()
 	writeBrand(t, root, "cyan.test", map[string]any{
@@ -1030,7 +1029,31 @@ func TestBrandingSplashFollowsPrimaryWhenUnset(t *testing.T) {
 	}
 	def := DefaultBranding()
 	if doc.Colors.SplashFrom == def.Colors.SplashFrom || doc.Colors.SplashTo == def.Colors.SplashTo {
-		t.Error("the gradient is still Muu's violet; the derivation did not run")
+		t.Error("the gradient is still Muu's own; the derivation did not run")
+	}
+}
+
+// TestBrandingOneChosenStopNeverMeetsMuusLightOne: a brand that picked one dark
+// stop and no primary gets the other derived dark, because Muu's own stops are
+// light and the panel would fade from its color into white.
+func TestBrandingOneChosenStopNeverMeetsMuusLightOne(t *testing.T) {
+	root := t.TempDir()
+	writeBrand(t, root, "onestop.test", map[string]any{
+		"name":   "One Stop",
+		"colors": map[string]string{"splashFrom": "#052320"},
+	}, nil)
+	// And a brand with no color at all keeps Muu's panel, both stops of it.
+	writeBrand(t, root, "nameonly.test", map[string]any{"name": "Name Only"}, nil)
+	srv := brandingServer(t, root)
+	def := DefaultBranding().Colors
+
+	doc := decodeBranding(t, getBranding(t, srv, PathBranding, "onestop.test", nil))
+	if doc.Colors.SplashFrom != "#052320" || doc.Colors.SplashTo == def.SplashTo {
+		t.Errorf("one chosen stop: %+v, want the other derived, not %q", doc.Colors, def.SplashTo)
+	}
+	plain := decodeBranding(t, getBranding(t, srv, PathBranding, "nameonly.test", nil))
+	if plain.Colors != def {
+		t.Errorf("no chosen color: %+v, want Muu's %+v", plain.Colors, def)
 	}
 }
 

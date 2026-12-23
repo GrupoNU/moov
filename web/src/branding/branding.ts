@@ -110,10 +110,10 @@ export const MUU_DEFAULT_BRANDING: Branding = {
   splashUrl: "",
   splashText: true,
   colors: {
-    primary: "#5b5bd6",
+    primary: "#111418",
     onPrimary: "#ffffff",
-    splashFrom: "#1e1b4b",
-    splashTo: "#4c1d95",
+    splashFrom: "#ffffff",
+    splashTo: "#e6e9ee",
   },
   tagline: "",
   supportUrl: "",
@@ -121,6 +121,34 @@ export const MUU_DEFAULT_BRANDING: Branding = {
   termsUrl: "",
   isDefault: true,
 };
+
+/**
+ * Whether the product introduces itself as Muu, and so wears Muu's own mark.
+ *
+ * By NAME and not by `isDefault`: an operator who only changed the colours
+ * still runs Muu, while one who configured a name and no logo does not — and
+ * the cow must never stand beside a customer's name.
+ */
+export function wearsMuuMark(brand: Pick<Branding, "name">): boolean {
+  return brand.name === MUU_DEFAULT_BRANDING.name;
+}
+
+/**
+ * Whether the login panel is painted with Muu's own LIGHT backdrop: the brand
+ * chose neither a splash image nor a colour, so it inherited the default stops.
+ *
+ * The panel needs to know because every backdrop a customer gets — their own
+ * stops, or the ones derived from their primary — is treated as a dark ground
+ * with inverted text, and Muu's is not one.
+ */
+export function usesDefaultSplash(brand: Pick<Branding, "splashUrl" | "colors">): boolean {
+  const { splashFrom, splashTo } = MUU_DEFAULT_BRANDING.colors;
+  return (
+    brand.splashUrl === "" &&
+    brand.colors.splashFrom === splashFrom &&
+    brand.colors.splashTo === splashTo
+  );
+}
 
 /** The endpoint, same-origin by construction (W-A1). */
 export const BRANDING_ENDPOINT = "/branding";

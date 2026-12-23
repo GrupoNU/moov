@@ -5,15 +5,15 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { BrandPanel } from "./BrandPanel";
-import type { Branding } from "../../branding/branding";
+import { MUU_DEFAULT_BRANDING, type Branding } from "../../branding/branding";
 
 /**
  * The login brand panel, tested for the rule the first real splash
  * image broke: A CUSTOMER'S PHOTOGRAPH IS SHOWN AS THEY UPLOADED IT.
  *
  * The panel used to blend the image into the brand gradient — `mix-blend-mode:
- * overlay` at 85% opacity — which came out as a violet wash over their picture,
- * violet because the gradient stops still defaulted to Muu's. Two separate
+ * overlay` at 85% opacity — which came out as a wash of our colour over their
+ * picture, because the gradient stops still defaulted to Muu's. Two separate
  * faults, and this file pins the half that lives here: no tint, ever.
  *
  * Most of it is asserted against the STYLESHEET rather than against rendered
@@ -479,6 +479,62 @@ describe("splashText: artwork that already carries the brand", () => {
     const { container } = render(<BrandPanel branding={branding({ splashText: false })} />);
     expect(container.querySelector('[class*="content"]')).not.toBeNull();
     expect(screen.getByText("Correo de Acme")).toBeInTheDocument();
+  });
+});
+
+describe("the panel of a brand that chose no colour", () => {
+  const colors = MUU_DEFAULT_BRANDING.colors;
+  const splashOf = (container: HTMLElement): string | null =>
+    container.querySelector("[data-brand-panel]")?.getAttribute("data-splash") ?? null;
+
+  it("is Muu's own: the cow on a light ground, with no scrim over it", () => {
+    const { container } = render(<BrandPanel branding={MUU_DEFAULT_BRANDING} />);
+    expect(splashOf(container)).toBe("own");
+    expect(container.querySelector('[data-muu-mark="stacked"]')).not.toBeNull();
+    // The one-line version for the collapsed band; CSS shows one of the two.
+    expect(container.querySelector('[data-muu-mark="lockup"]')).not.toBeNull();
+    for (const layer of ["scrim", "aurora", "grid"]) {
+      expect(container.querySelector(`[class*="${layer}"]`), layer).toBeNull();
+    }
+  });
+
+  it("shows exactly one lockup at a time", () => {
+    const sheet = css();
+    expect(ruleBody(sheet, ".ownWide")).toContain("display: none");
+    for (const query of ["@media (max-width: 900px)", "@media (max-height: 560px)"]) {
+      const block = sheet.slice(sheet.indexOf(query));
+      expect(block).toMatch(/\.ownStacked \{\s*display: none;/);
+      expect(block).toMatch(/\.ownWide \{\s*display: block;/);
+    }
+  });
+
+  it("lends the ground, not the cow, to a customer with a name or a logo", () => {
+    for (const customer of [
+      { name: "Acme Mail" },
+      { name: "Acme Mail", logoUrl: LOGO },
+      { name: "Muu", logoUrl: LOGO },
+    ]) {
+      const { container, unmount } = render(
+        <BrandPanel branding={branding({ colors, ...customer })} />,
+      );
+      expect(splashOf(container)).toBe("plain");
+      expect(container.querySelector("[data-muu-mark]")).toBeNull();
+      // Light ground: the mark must not wear its dark-panel colours.
+      expect(container.querySelector('[class*="onDark"]')).toBeNull();
+      unmount();
+    }
+  });
+
+  it("does not touch the panel of a brand that chose its own stops or image", () => {
+    const own = render(<BrandPanel branding={branding()} />);
+    expect(splashOf(own.container)).toBe("brand");
+    own.unmount();
+    const image = render(<BrandPanel branding={branding({ colors, splashUrl: SPLASH })} />);
+    expect(splashOf(image.container)).toBe("brand");
+  });
+
+  it("follows the theme, in both dark blocks", () => {
+    expect(css().match(/--panel-from: var\(--surface-raised\);/g)).toHaveLength(2);
   });
 });
 

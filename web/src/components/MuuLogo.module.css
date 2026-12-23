@@ -1,0 +1,29 @@
+/*
+ * Muu's mark. The ink is the theme's strong text, so the patches are near-black
+ * on a light page and near-white on a dark one; the pink never changes and is
+ * used nowhere else in the interface.
+ */
+
+.logo {
+  flex: none;
+  color: var(--text-strong);
+}
+
+.ink {
+  fill: currentColor;
+}
+
+.muzzle {
+  fill: var(--muu-muzzle);
+}
+
+/* Dark in BOTH themes: they are holes in a pink muzzle, not ink on the page. */
+.nostrils {
+  fill: var(--muu-nostrils);
+}
+
+@media (forced-colors: active) {
+  .logo {
+    color: CanvasText;
+  }
+}

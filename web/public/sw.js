@@ -61,7 +61,9 @@
 // v3 (CONT-6, audit 2026-12-15): a v2 worker could have stored a non-shell
 // response (a mailbox export ZIP) under the shell's key. Bumping retires every
 // v2 cache, and with it anything stored that way.
-const CACHE_VERSION = "v3";
+// v4: offline.html is precached at install, so a worker that never changes keeps
+// serving the previous mark on it. Bumping refetches the page.
+const CACHE_VERSION = "v4";
 const CACHE_PREFIX = "muu-";
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;
 

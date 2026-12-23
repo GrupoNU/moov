@@ -44,9 +44,9 @@ import (
 //
 // Muu's own manifest and icons are copied verbatim from web/public into
 // brandassets/ and embedded. A test pins the two copies byte for byte, so the
-// PWA's static files and the server's defaults cannot drift apart. The only
-// generated default is favicon-32, which web/public does not have as a PNG;
-// it is rendered once from the embedded 192 px icon.
+// PWA's static files and the server's defaults cannot drift apart. That
+// includes the two favicons: Muu's are drawn by hand for 16 and 32 pixels, and
+// a downscaled launcher icon loses exactly the detail they were redrawn to keep.
 //
 // # Icons are rendered, cached, and fall back loudly
 //
@@ -139,8 +139,9 @@ type iconSpec struct {
 //     would be masked onto whatever the launcher chooses, usually white.
 //   - apple-touch-icon: iOS discards alpha and composites onto BLACK, so it
 //     is opaque on the accent color, at the 180 px iOS asks for.
-//   - favicon-32: the tab icon, transparent, no padding — at 32 px every
-//     pixel counts.
+//   - favicon-32, favicon-16: the tab icon, transparent, no padding — at
+//     these sizes every pixel counts. Both exist because a browser on an
+//     ordinary display paints 16 px, and one shrinking the 32 px file blurs it.
 var brandingIconSpecs = []iconSpec{
 	{name: "icon-192", size: 192, pad: 0.10},
 	{name: "icon-512", size: 512, pad: 0.10},
@@ -148,6 +149,7 @@ var brandingIconSpecs = []iconSpec{
 	{name: "icon-maskable-512", size: 512, pad: 0.20, opaque: true},
 	{name: "apple-touch-icon", size: 180, pad: 0.10, opaque: true},
 	{name: "favicon-32", size: 32, pad: 0},
+	{name: "favicon-16", size: 16, pad: 0},
 }
 
 // iconSpecByName looks an icon up by its file stem.
@@ -374,11 +376,8 @@ var (
 	defaultIcons     map[string]iconEntry
 )
 
-// defaultIcon returns Muu's own icon for a spec. Five come straight from the
-// embedded files; favicon-32 is rendered once from the embedded 192 px icon
-// because web/public ships the favicon as SVG, which the server cannot
-// rasterize. Both paths are deterministic, so the ETag is stable across
-// processes.
+// defaultIcon returns Muu's own icon for a spec, straight from the embedded
+// files, so the ETag is stable across processes.
 func defaultIcon(spec iconSpec) ([]byte, string) {
 	defaultIconsOnce.Do(loadDefaultIcons)
 	e, ok := defaultIcons[spec.name]
@@ -394,23 +393,8 @@ func loadDefaultIcons() {
 	defaultIcons = make(map[string]iconEntry, len(brandingIconSpecs))
 	for _, spec := range brandingIconSpecs {
 		body, err := brandAssets.ReadFile("brandassets/icons/" + spec.name + ".png")
-		if err == nil {
-			defaultIcons[spec.name] = iconEntry{body: body, etag: bytesETag(body)}
-			continue
-		}
-		// Not embedded: derive it from the embedded 192 px icon.
-		src, err := brandAssets.ReadFile("brandassets/icons/icon-192.png")
 		if err != nil {
-			panic("jmaphttp: embedded icon-192.png is missing: " + err.Error())
-		}
-		img, err := decodeBrandingLogo(src)
-		if err != nil {
-			panic("jmaphttp: embedded icon-192.png does not decode: " + err.Error())
-		}
-		derived := iconSpec{name: spec.name, size: spec.size, pad: 0, opaque: false}
-		body, err = renderBrandingIcon(img, derived, DefaultBranding().Colors.Primary)
-		if err != nil {
-			panic("jmaphttp: rendering the default " + spec.name + " failed: " + err.Error())
+			panic("jmaphttp: embedded " + spec.name + ".png is missing: " + err.Error())
 		}
 		defaultIcons[spec.name] = iconEntry{body: body, etag: bytesETag(body)}
 	}

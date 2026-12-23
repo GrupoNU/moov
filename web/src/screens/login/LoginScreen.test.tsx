@@ -410,7 +410,17 @@ describe("branding", () => {
 
   it("shows Muu's own brand when nothing is configured", () => {
     renderLogin({ branding: MUU_DEFAULT_BRANDING });
-    expect(screen.getAllByText("Muu").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("img", { name: "Muu" }).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Hecho en Argentina|Made in Argentina/)).toBeInTheDocument();
+  });
+
+  it("shows nothing of Muu's on a customer's login but the licence attribution", () => {
+    const { container } = renderLogin({ branding: acme });
+    expect(container.querySelector("[data-muu-mark]")).toBeNull();
+    expect(screen.queryByText(/Argentina/)).not.toBeInTheDocument();
+    const panel = container.querySelector("[data-brand-panel]");
+    expect(panel).toHaveAttribute("data-splash", "brand");
+    expect(panel?.textContent).not.toContain("Muu");
   });
 
   it("offers the support link only when the brand configured one", async () => {

@@ -5,7 +5,7 @@
  * a colour, a logo or a product name. Everything reads a token. That is cheap
  * today and, as the arbitration says, impossible to retrofit later — a
  * hardcoded hex in a component is invisible until a customer's brand is
- * applied and one button stays indigo.
+ * applied and one button stays ours.
  *
  * # The three layers
  *
@@ -64,41 +64,48 @@
    * before /branding resolves is already correct rather than unstyled; a test
    * pins the two copies together.
    * ------------------------------------------------------------------- */
-  --brand-primary: #5b5bd6;
+  --brand-primary: #111418;
   --brand-on-primary: #ffffff;
-  --brand-splash-from: #1e1b4b;
-  --brand-splash-to: #4c1d95;
+  --brand-splash-from: #ffffff;
+  --brand-splash-to: #e6e9ee;
 
-  /* The accent family, per theme — derivePalette("#5b5bd6", "#ffffff").
+  /* The two fixed colours of Muu's own mark (components/MuuLogo.tsx). Not
+   * seeds: a customer's brand replaces the mark, it does not recolour it, and
+   * nothing else in the interface may use the pink. */
+  --muu-muzzle: #ec6a88;
+  --muu-nostrils: #111418;
+
+  /* The accent family, per theme — derivePalette("#111418", "#ffffff").
    * Do not hand-edit: change the primary above and let the test tell you
-   * the new values. The dark accent is the primary LIFTED toward white:
-   * #5b5bd6 reads at 3.3:1 on #151824, below AA for text.
+   * the new values. Ink vanishes on a dark page, so the dark accent INVERTS to
+   * near-white (palette.ts, NEUTRAL_TONES), and for a brand with no hue the
+   * compose container is the accent itself.
    *
    * The container / selected-row / active-pill trio is Gmail's tonal family:
    * three related tones of the brand hue, OPAQUE, derived from the ORIGINAL
    * primary rather than from the AA-adjusted accent — which is what keeps a
    * pastel brand's own hue in the chrome instead of replacing it with the deep
    * tone its links had to become. */
-  --brand-accent-light: #5b5bd6;
-  --brand-accent-hover-light: #4945be;
-  --brand-accent-active-light: #392ea7;
+  --brand-accent-light: #111418;
+  --brand-accent-hover-light: #303338;
+  --brand-accent-active-light: #42454a;
   --brand-on-accent-light: #ffffff;
-  --brand-accent-tint-light: rgba(91, 91, 214, 0.1);
-  --brand-accent-tint-strong-light: rgba(91, 91, 214, 0.18);
-  --brand-accent-container-light: #c6cdff;
-  --brand-on-accent-container-light: #1b1c42;
-  --brand-selected-row-light: #f3f4ff;
-  --brand-active-pill-light: #e2e6ff;
-  --brand-accent-dark: #6f73f0;
-  --brand-accent-hover-dark: #848cff;
-  --brand-accent-active-dark: #9da7ff;
+  --brand-accent-tint-light: rgba(17, 20, 24, 0.1);
+  --brand-accent-tint-strong-light: rgba(17, 20, 24, 0.18);
+  --brand-accent-container-light: #111418;
+  --brand-on-accent-container-light: #ffffff;
+  --brand-selected-row-light: #e0e5eb;
+  --brand-active-pill-light: #d3d8de;
+  --brand-accent-dark: #e4e8ee;
+  --brand-accent-hover-dark: #cdd1d7;
+  --brand-accent-active-dark: #b7bbc0;
   --brand-on-accent-dark: #0d0f17;
-  --brand-accent-tint-dark: rgba(111, 115, 240, 0.22);
-  --brand-accent-tint-strong-dark: rgba(111, 115, 240, 0.32);
-  --brand-accent-container-dark: #2f3260;
-  --brand-on-accent-container-dark: #dee3ff;
-  --brand-selected-row-dark: #151726;
-  --brand-active-pill-dark: #21243e;
+  --brand-accent-tint-dark: rgba(228, 232, 238, 0.22);
+  --brand-accent-tint-strong-dark: rgba(228, 232, 238, 0.32);
+  --brand-accent-container-dark: #e4e8ee;
+  --brand-on-accent-container-dark: #0d0f17;
+  --brand-selected-row-dark: #282c30;
+  --brand-active-pill-dark: #33373c;
 
   /* ---------------------------------------------------------------------
    * Layer 3 — the product's scales. Not brandable.
@@ -257,9 +264,9 @@
  * whole point: a customer's accent is their accent in both themes.
  *
  * The accent is LIFTED toward white in dark mode rather than used raw. A mid
- * indigo that reads well on white drops to about 3:1 on a near-black surface,
- * below AA for text. The lift is computed by derivePalette() — lightness up in
- * OKLCH until AA holds, hue kept — and arrives here as the `-dark` seeds.
+ * colour that reads well on white drops below AA on a near-black surface, and
+ * Muu's own ink disappears on one. The lift is computed by derivePalette() —
+ * lightness up in OKLCH, hue kept — and arrives here as the `-dark` seeds.
  */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {

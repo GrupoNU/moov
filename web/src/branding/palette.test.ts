@@ -13,6 +13,8 @@ import {
   hexToOklch,
   MIN_DELTA_CONTAINER_PILL,
   MIN_DELTA_PILL_ROW,
+  NEUTRAL_CHROMA_MAX,
+  NEUTRAL_TONES,
   normalizeHex,
   oklchToHex,
   ON_ACCENT_DARK,
@@ -48,6 +50,9 @@ function sweep(): readonly string[] {
     "#ff00ff",
     "#808080",
     "#5b5bd6",
+    // Muu's own ink, and the other neutrals a brand guide is likely to name.
+    "#111418",
+    "#222222",
     "#c0ffee",
     // The pastel that motivated the tonal family: adjusted to a deep teal for
     // TEXT, it made every derived tint teal too and the brand's light cyan
@@ -73,6 +78,8 @@ function sweep(): readonly string[] {
 }
 
 const INPUTS = sweep();
+
+const isNeutral = (hex: string): boolean => hexToOklch(hex).c < NEUTRAL_CHROMA_MAX;
 
 /** The three grounds `onAccent` must read on. */
 function grounds(palette: BrandPalette, theme: ThemeName): readonly string[] {
@@ -286,8 +293,9 @@ describe("derivePalette — the tonal containers", () => {
         const near = (hex: string, target: number, name: string): void => {
           expect(hexToOklch(hex).l, `${input} ${theme} ${name} L`).toBeCloseTo(target, 1);
         };
-        near(t.selectedRow, surfaces.selectedRow.l, "selectedRow");
-        near(t.activePill, surfaces.activePill.l, "activePill");
+        const neutral = isNeutral(input) ? NEUTRAL_TONES[theme] : undefined;
+        near(t.selectedRow, neutral?.selectedRow ?? surfaces.selectedRow.l, "selectedRow");
+        near(t.activePill, neutral?.activePill ?? surfaces.activePill.l, "activePill");
         /*
          * The container is the one tone allowed to LEAVE its target: when the
          * separation floor is not met it is pushed away in 0.01 steps. So it
@@ -390,6 +398,8 @@ describe("derivePalette — the tonal containers", () => {
      * as a failing test rather than as a quietly odd-looking brand.
      */
     for (const input of INPUTS) {
+      // A neutral's container is its accent and has no target to drift from.
+      if (isNeutral(input)) continue;
       const palette = derivePalette(input);
       for (const theme of THEMES) {
         const surfaces = THEME_SURFACES[theme];
@@ -444,8 +454,8 @@ describe("derivePalette — the tonal containers", () => {
     }
   });
 
-  it("documents the trio for the Muu default", () => {
-    // The values tokens.css carries by hand; branding.test.ts pins that copy.
+  it("documents the trio for a saturated brand", () => {
+    // Pinned so that work on neutral primaries cannot move a coloured one.
     const p = derivePalette("#5b5bd6", "#ffffff");
     expect(p.light.accentContainer).toBe("#c6cdff");
     expect(p.light.onAccentContainer).toBe("#1b1c42");
@@ -488,6 +498,85 @@ describe("derivePalette — the tonal containers", () => {
         ).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
       }
     }
+  });
+});
+
+/**
+ * A brand with no hue: black, white, grey, or Muu's own ink.
+ *
+ * Every failure below was seen in a browser with `#111418` before the neutral
+ * tones existed: a selected row lost among the read rows, a compose button that
+ * looked disabled, and a dark theme whose every accent was the same mid grey.
+ */
+describe("derivePalette — a near-neutral primary", () => {
+  const NEUTRALS = ["#111418", "#000000", "#222222", "#ffffff", "#808080"];
+  /** What a selected row sits among: read rows, unread rows, the page. */
+  const AROUND: Readonly<Record<ThemeName, readonly string[]>> = {
+    light: ["#eef0f6", "#ffffff", "#f6f7fb"],
+    dark: ["#0a0c12", "#151824", "#0d0f17", "#1c2030"],
+  };
+
+  it("knows a neutral from a dark colour", () => {
+    for (const input of NEUTRALS) expect(isNeutral(input), input).toBe(true);
+    for (const input of ["#1e1b4b", "#0f766e", "#1f2937", "#b8faff"]) {
+      expect(isNeutral(input), input).toBe(false);
+    }
+  });
+
+  it("separates the selected row and the active pill from every surface around them", () => {
+    for (const input of NEUTRALS) {
+      const palette = derivePalette(input);
+      for (const theme of THEMES) {
+        for (const ground of AROUND[theme]) {
+          for (const tone of [palette[theme].selectedRow, palette[theme].activePill]) {
+            expect(deltaE(tone, ground), `${input} ${theme} ${tone} on ${ground}`).toBeGreaterThanOrEqual(
+              0.03,
+            );
+          }
+        }
+      }
+    }
+  });
+
+  it("paints the compose button as a primary button, not as a grey one", () => {
+    for (const input of NEUTRALS) {
+      const palette = derivePalette(input);
+      for (const theme of THEMES) {
+        const t = palette[theme];
+        expect(t.accentContainer).toBe(t.accent);
+        expect(t.onAccentContainer).toBe(t.onAccent);
+      }
+    }
+  });
+
+  it("inverts at the wrong end of the scale instead of stopping at a grey", () => {
+    for (const ink of ["#111418", "#000000", "#222222"]) {
+      const { accent } = derivePalette(ink).dark;
+      expect(contrastRatio(accent, THEME_SURFACES.dark.surfaceDefault), ink).toBeGreaterThan(12);
+    }
+    expect(
+      contrastRatio(derivePalette("#ffffff").light.accent, THEME_SURFACES.light.surfaceDefault),
+    ).toBeGreaterThan(12);
+    // A mid grey is a choice, not an accident of the theme: it is nudged only.
+    expect(derivePalette("#808080").dark.accent).toBe("#818181");
+  });
+
+  it("documents Muu's own palette, which tokens.css carries by hand", () => {
+    const p = derivePalette("#111418", "#ffffff");
+    expect(p.light).toMatchObject({
+      accent: "#111418",
+      onAccent: "#ffffff",
+      accentContainer: "#111418",
+      selectedRow: "#e0e5eb",
+      activePill: "#d3d8de",
+    });
+    expect(p.dark).toMatchObject({
+      accent: "#e4e8ee",
+      onAccent: "#0d0f17",
+      accentContainer: "#e4e8ee",
+      selectedRow: "#282c30",
+      activePill: "#33373c",
+    });
   });
 });
 
@@ -540,14 +629,14 @@ describe("derivePalette — adjusting, and saying so", () => {
     expect(derivePalette("#fff")).toEqual(derivePalette("#ffffff"));
   });
 
-  it("does not shift the Muu brand: #5b5bd6 stays #5b5bd6 with white on it, in light", () => {
+  it("does not shift the Muu brand: ink stays ink with white on it, in light", () => {
     const { primary, onPrimary } = MUU_DEFAULT_BRANDING.colors;
     const palette = derivePalette(primary, onPrimary);
-    expect(palette.light.accent).toBe("#5b5bd6");
+    expect(palette.light.accent).toBe("#111418");
     expect(palette.light.onAccent).toBe("#ffffff");
     expect(palette.adjusted.light).toBeUndefined();
-    // The dark theme lifts it, as tokens.css always did, and says so.
-    expect(palette.dark.accent).not.toBe("#5b5bd6");
+    // Ink on a dark page is invisible: the dark theme inverts it, and says so.
+    expect(hexToOklch(palette.dark.accent).l).toBeGreaterThan(0.9);
     expect(palette.adjusted.dark).toContain("raised");
   });
 
@@ -559,7 +648,7 @@ describe("derivePalette — adjusting, and saying so", () => {
     // ...and on a dark page it is fine as it is.
     expect(white.dark.accent).toBe("#ffffff");
 
-    // Pure black is fine on white and is lifted to a grey on dark.
+    // Pure black is fine on white and is inverted on dark.
     const black = derivePalette("#000000", "#ffffff");
     expect(black.light.accent).toBe("#000000");
     expect(black.light.onAccent).toBe("#ffffff");
@@ -671,7 +760,7 @@ describe("the login gradient derived from the primary", () => {
     // The pastel cyan that found the bug. 0xb8=184, 0xfa=250, 0xff=255.
     // 30% -> 55.2/75/76.5 -> #374b4d; 65% -> 119.6/162.5/165.75 -> #78a3a6.
     ["#b8faff", "#374b4d", "#78a3a6"],
-    // Muu's own indigo: 0x5b=91, 0xd6=214.
+    // An indigo: 0x5b=91, 0xd6=214.
     ["#5b5bd6", "#1b1b40", "#3b3b8b"],
     ["#000000", "#000000", "#000000"],
     ["#ffffff", "#4d4d4d", "#a6a6a6"],

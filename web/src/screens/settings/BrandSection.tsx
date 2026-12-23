@@ -399,7 +399,20 @@ function ColorGroup({
    * the placeholder in an unset field and what the preview paints, so what an
    * administrator is promised and what they are shown cannot disagree.
    */
-  const derivedSplash = useMemo(() => deriveSplashColors(effectivePrimary), [effectivePrimary]);
+  const splashFollowsPrimary =
+    doc.colorsConfigured.has("primary") || effectivePrimary !== doc.colors.primary;
+  const derivedSplash = useMemo(
+    () =>
+      // A brand that chose no primary gets Muu's own light panel, not a
+      // gradient mixed from Muu's ink.
+      splashFollowsPrimary
+        ? deriveSplashColors(effectivePrimary)
+        : {
+            from: MUU_DEFAULT_BRANDING.colors.splashFrom,
+            to: MUU_DEFAULT_BRANDING.colors.splashTo,
+          },
+    [effectivePrimary, splashFollowsPrimary],
+  );
 
   const effectiveSplashFrom = HEX_PATTERN.test(splashFrom) ? splashFrom : derivedSplash.from;
   const effectiveSplashTo = HEX_PATTERN.test(splashTo) ? splashTo : derivedSplash.to;
@@ -581,7 +594,7 @@ function ColorGroup({
           The two themes pull in opposite directions — the accent must clear
           4.5:1 against white AND against #151824 — and an exhaustive sweep of
           the sRGB cube found ZERO colours that satisfy both untouched (Muu's
-          own #5b5bd6 reads at 3.29:1 on the dark surfaces and is raised). A
+          own ink reads at 1.04:1 on the dark surfaces and is inverted). A
           branch that can never render is a claim nobody can check, so what an
           administrator gets is the two swatches plus the sentence below, which
           always has something to say.
@@ -1280,7 +1293,7 @@ function ColorRow({
  *
  * `<input type="color">` alone would be unusable for this job. A brand colour
  * arrives as a hex string in a brand guideline, and there is no way to TYPE one
- * into a native colour well — the administrator would have to find `#5b5bd6`
+ * into a native colour well — the administrator would have to find `#0f766e`
  * by eye in a gradient. It is also the control screen readers and keyboard
  * users handle worst. So the text field is the primary control, the well is the
  * convenience beside it, and both write the same value.
@@ -1390,7 +1403,7 @@ function ColorField({
         inputMode="text"
         spellCheck={false}
         value={value}
-        placeholder={placeholder ?? "#5b5bd6"}
+        placeholder={placeholder ?? MUU_DEFAULT_BRANDING.colors.primary}
         aria-label={format("brand.color.hexLabel", label)}
         aria-invalid={invalid === true || problem !== undefined}
         {...(problem !== undefined ? { "aria-describedby": errorId } : {})}

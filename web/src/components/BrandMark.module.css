@@ -4,9 +4,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
-  /* The glyph inherits currentColor, so setting the colour here recolours the
-   * mark with the brand — the single line that makes the default logo
-   * brandable without shipping a second asset. */
+  /* The monogram inherits currentColor, so setting the colour here gives a
+   * customer without a logo a mark in their own accent. */
   color: var(--color-accent);
   min-width: 0;
   /* A near-white that does NOT follow the theme — see the plate block below for
@@ -65,6 +64,51 @@
 .onDark .glyphPlate {
   fill: color-mix(in srgb, currentColor 20%, transparent);
   stroke: color-mix(in srgb, currentColor 42%, transparent);
+}
+
+.glyphLetter {
+  fill: currentColor;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: var(--weight-semibold);
+}
+
+/*
+ * Muu's own marks (MuuLogo.tsx), sized by height like every other logo here.
+ * The lockup is 3.6:1, so 32px tall is 116px wide: inside the top bar's track,
+ * and above the 70px below which the word closes up.
+ */
+.lockup {
+  width: auto;
+  height: 32px;
+}
+
+.lg .lockup {
+  height: 56px;
+}
+
+.symbol {
+  width: auto;
+  height: 32px;
+}
+
+/* On a phone the word would take the room the search box needs. 41px is the
+ * face at this height; the SVG's `slice` cuts the rest. */
+@media (max-width: 480px) {
+  .sm .lockup {
+    width: 41px;
+  }
+}
+
+/* An empty folder: the one place the face appears large and alone. */
+.lg .symbol {
+  height: 64px;
+}
+
+/* On a customer's dark gradient the ink inverts with the rest of the panel. */
+.onDark .lockup,
+.onDark .symbol {
+  color: var(--brand-on-primary);
 }
 
 /*
@@ -216,10 +260,8 @@
  * The heights are mirrored in BrandMark.tsx as SIZE_HEIGHTS, for the `height`
  * attribute that reserves the box pre-load. A test pins the two together.
  *
- * The GLYPH is deliberately not shape-driven: Muu's own mark is square by
- * construction and is drawn beside its name already, so it keeps the sizes it
- * has always had. Changing them would restyle the default brand — what MOST
- * installations see — to fix a problem the default does not have.
+ * The monogram is not shape-driven: it is square by construction and always
+ * has its name beside it. Muu's own lockup has its sizes further up.
  */
 
 .sm.wide {
@@ -288,6 +330,12 @@
 .lg .glyph {
   width: 44px;
   height: 44px;
+}
+
+/* A customer with a name and no logo: the name is then the panel's heading. */
+.lg.monogram .name {
+  align-self: center;
+  font-size: var(--text-2xl);
 }
 
 /*

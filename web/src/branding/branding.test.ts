@@ -234,7 +234,7 @@ describe("applyBranding", () => {
   it("derives the palette itself when the caller does not pass one", () => {
     const root = document.createElement("div");
     applyBranding(MUU_DEFAULT_BRANDING, root);
-    expect(root.style.getPropertyValue("--brand-accent-light")).toBe("#5b5bd6");
+    expect(root.style.getPropertyValue("--brand-accent-light")).toBe("#111418");
     expect(root.style.getPropertyValue("--brand-on-accent-light")).toBe("#ffffff");
     expect(root.style.length).toBe(24);
   });
@@ -472,11 +472,11 @@ describe("the default brand", () => {
 
     // The submit button: its label on its background.
     expect(contrast(onPrimary, primary)).toBeGreaterThanOrEqual(4.5);
+    // The mark and the tagline on both ends of the light login panel.
+    expect(contrast(primary, splashFrom)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(primary, splashTo)).toBeGreaterThanOrEqual(4.5);
     // The accent used as text/links on the light surface.
     expect(contrast(primary, "#ffffff")).toBeGreaterThanOrEqual(4.5);
-    // White overlay text on the brand panel, at large sizes (AA is 3:1).
-    expect(contrast("#ffffff", splashFrom)).toBeGreaterThanOrEqual(3);
-    expect(contrast("#ffffff", splashTo)).toBeGreaterThanOrEqual(3);
   });
 });
 

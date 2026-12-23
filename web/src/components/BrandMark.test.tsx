@@ -5,6 +5,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { BrandMark } from "./BrandMark";
+import { MuuLockup, MuuStackedLockup, MuuSymbol } from "./MuuLogo";
 import { ASPECT_WIDE_MIN, SIZE_HEIGHTS, logoShapeOf } from "./brandMarkShape";
 import type { Branding } from "../branding/branding";
 
@@ -260,21 +261,64 @@ describe("a customer logo", () => {
 
 });
 
-describe("the fallback glyph keeps the text name", () => {
-  it("draws Muu's own glyph beside the name, and no broken image", () => {
-    // The default case: most installations never configure a brand. An <img>
-    // with an empty src would be a broken-image icon on every one of those
-    // screens, and the glyph names nothing on its own — so here the text IS
-    // the brand and must stay.
+describe("Muu's own mark, and who may wear it", () => {
+  const mark = (container: HTMLElement): string | null =>
+    container.querySelector("[data-muu-mark]")?.getAttribute("data-muu-mark") ?? null;
+
+  it("draws the lockup, named, with no broken image and no second name", () => {
+    // The default case: most installations never configure a brand. The word is
+    // part of the drawing, so the accessible name is the only text there is.
     const { container } = render(<BrandMark branding={branding({ name: "Muu" })} />);
     expect(container.querySelector("img")).toBeNull();
-    expect(container.querySelector("svg")).not.toBeNull();
-    expect(screen.getByText("Muu")).toBeInTheDocument();
+    expect(mark(container)).toBe("lockup");
+    expect(screen.getByRole("img", { name: "Muu" })).toBeInTheDocument();
+    expect(screen.queryByText("Muu")).not.toBeInTheDocument();
   });
 
-  it("drops the text name when asked for the icon alone", () => {
-    render(<BrandMark branding={branding({ name: "Muu" })} iconOnly />);
-    expect(screen.queryByText("Muu")).not.toBeInTheDocument();
+  it("draws the face alone, decoratively, when asked for the icon", () => {
+    const { container } = render(<BrandMark branding={branding({ name: "Muu" })} iconOnly />);
+    expect(mark(container)).toBe("symbol");
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("never puts the cow beside a customer's name: no logo means a monogram", () => {
+    for (const iconOnly of [false, true]) {
+      const { container, unmount } = render(
+        <BrandMark branding={branding({ name: "acme mail" })} iconOnly={iconOnly} />,
+      );
+      expect(mark(container)).toBeNull();
+      expect(container.querySelector("[data-monogram]")).toHaveTextContent("A");
+      unmount();
+    }
+    render(<BrandMark branding={branding({ name: "acme mail" })} />);
+    expect(screen.getByText("acme mail")).toBeInTheDocument();
+  });
+
+  it("gives way to an uploaded logo, even on a host still called Muu", () => {
+    const { container } = render(
+      <BrandMark branding={branding({ name: "Muu", logoUrl: LOGO })} />,
+    );
+    expect(mark(container)).toBeNull();
+    expect(container.querySelector("img")).toHaveAttribute("src", LOGO);
+  });
+
+  it("is the approved drawing, path for path", () => {
+    // The mark is inline in the bundle and a file in docs/assets/brand; this is
+    // what keeps somebody from adjusting one of them.
+    const brandDir = resolve(here, "../../../docs/assets/brand");
+    const paths = (svg: string): readonly string[] =>
+      [...svg.matchAll(/\sd="([^"]+)"/g)].map((m) => m[1] ?? "");
+    for (const [file, element] of [
+      ["symbol.svg", <MuuSymbol key="s" />],
+      ["lockup.svg", <MuuLockup key="l" />],
+      ["lockup-stacked.svg", <MuuStackedLockup key="t" />],
+    ] as const) {
+      const { container, unmount } = render(element);
+      const approved = paths(readFileSync(resolve(brandDir, file), "utf8"));
+      expect(approved.length, file).toBeGreaterThanOrEqual(3);
+      expect(paths(container.innerHTML), file).toEqual(approved);
+      unmount();
+    }
   });
 });
 
@@ -367,8 +411,8 @@ describe("the plate: a dark wordmark with no dark variant", () => {
     expect(container.firstElementChild?.className).not.toContain("plated");
   });
 
-  it("does NOT plate the drawn fallback", () => {
-    // The glyph inherits currentColor, so it is legible in every context by
+  it("does NOT plate a drawn mark", () => {
+    // It inherits currentColor, so it is legible in every context by
     // construction and a plate would just be a stray box.
     const { container } = render(<BrandMark branding={branding()} onDark />);
     expect(container.firstElementChild?.className).not.toContain("plated");

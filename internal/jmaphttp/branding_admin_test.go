@@ -377,7 +377,7 @@ func TestBrandAdminPutPartialSemantics(t *testing.T) {
 	if doc.Name != "Acme Mail" || doc.ShortName != "Acme" || doc.SupportURL != "mailto:help@acme.example" {
 		t.Fatalf("absent fields changed: %+v", doc)
 	}
-	if doc.Tagline != "" || doc.Colors.Primary != "#5b5bd6" || doc.Colors.SplashTo != "#115e59" {
+	if doc.Tagline != "" || doc.Colors.Primary != "#111418" || doc.Colors.SplashTo != "#115e59" {
 		t.Fatalf("cleared fields: %+v", doc)
 	}
 	// An empty patch is a no-op 200.
@@ -386,7 +386,7 @@ func TestBrandAdminPutPartialSemantics(t *testing.T) {
 		t.Fatalf("empty patch changed the brand: %+v", doc)
 	}
 	// The public document agrees, right now.
-	if pub := publicBrand(t, s); pub.Name != "Acme Mail" || pub.Tagline != "" || pub.Colors.Primary != "#5b5bd6" {
+	if pub := publicBrand(t, s); pub.Name != "Acme Mail" || pub.Tagline != "" || pub.Colors.Primary != "#111418" {
 		t.Fatalf("public document lags the write: %+v", pub)
 	}
 }

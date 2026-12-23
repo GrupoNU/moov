@@ -263,6 +263,111 @@
 }
 
 /*
+ * --- MUU'S OWN GROUND ---
+ *
+ * What a brand that chose no colour and no image gets, which is most
+ * installations. Light, neutral and quiet: the cow is the only thing on it, and
+ * its muzzle the only colour. Unlike every other panel it FOLLOWS THE THEME —
+ * half a screen of white beside a dark form is a lamp in the face — so the
+ * stops are taken from the seeds in light and from the theme's surfaces in
+ * dark, and the text is the theme's own.
+ */
+.panel[data-splash="own"],
+.panel[data-splash="plain"] {
+  --panel-from: var(--brand-splash-from);
+  --panel-to: var(--brand-splash-to);
+  color: var(--text-strong);
+  background: var(--panel-from);
+}
+
+.panel[data-splash="own"] .gradient,
+.panel[data-splash="plain"] .gradient {
+  background: linear-gradient(160deg, var(--panel-from) 0%, var(--panel-to) 100%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .panel[data-splash="own"],
+  :root:not([data-theme="light"]) .panel[data-splash="plain"] {
+    --panel-from: var(--surface-raised);
+    --panel-to: var(--surface-default);
+  }
+}
+
+:root[data-theme="dark"] .panel[data-splash="own"],
+:root[data-theme="dark"] .panel[data-splash="plain"] {
+  --panel-from: var(--surface-raised);
+  --panel-to: var(--surface-default);
+}
+
+.panel[data-splash="own"] .tagline,
+.panel[data-splash="plain"] .tagline {
+  color: var(--text-muted);
+}
+
+.panel[data-splash="own"] {
+  align-items: center;
+  justify-content: center;
+}
+
+.own {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  /* The mark's clear space is a twelfth of its width; the panel gives it far
+   * more, and this holds the minimum where the panel is a band. */
+  padding: var(--space-5);
+  max-width: 34rem;
+  text-align: center;
+}
+
+.ownStacked {
+  width: clamp(150px, 15vw, 210px);
+  height: auto;
+}
+
+.ownWide {
+  display: none;
+  width: auto;
+  height: 56px;
+}
+
+/*
+ * The gesture of the mark — a block with ONE round corner — enlarged and cut by
+ * the panel's edge. Kept to the corners so nothing ever passes behind the cow.
+ */
+.hide {
+  position: absolute;
+  inset: 0;
+}
+
+.hide::before,
+.hide::after {
+  content: "";
+  position: absolute;
+  background: var(--text-strong);
+  opacity: 0.04;
+}
+
+.hide::before {
+  top: 0;
+  left: 0;
+  width: 26%;
+  height: 34%;
+  border-bottom-right-radius: 100% 60%;
+}
+
+.hide::after {
+  right: 0;
+  bottom: 0;
+  width: 34%;
+  height: 24%;
+  border-top-left-radius: 60% 100%;
+}
+
+/*
  * THE MOBILE COLLAPSE.
  *
  * Below the breakpoint the panel stops being a half and becomes a short band
@@ -293,6 +398,14 @@
   .grid {
     background-size: 32px 32px;
   }
+
+  .ownStacked {
+    display: none;
+  }
+
+  .ownWide {
+    display: block;
+  }
 }
 
 /*
@@ -318,5 +431,18 @@
 
   .tagline {
     display: none;
+  }
+
+  .own {
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .ownStacked {
+    display: none;
+  }
+
+  .ownWide {
+    display: block;
+    height: 40px;
   }
 }
