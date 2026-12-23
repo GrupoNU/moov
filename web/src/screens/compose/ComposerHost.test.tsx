@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JmapClient } from "@muu/core/api/jmap";
 import { BrandingProvider } from "../../branding/BrandingProvider";
 import { I18nProvider } from "../../i18n/I18nProvider";
+import { COMPOSER_FILLS_MEDIA } from "../../layout/useMediaQuery";
 import type { Identity } from "@muu/core/mail/write";
 import { Composer } from "./Composer";
 import { parseHtmlBody } from "../../mail/html/parseHtmlBody";
@@ -335,5 +336,63 @@ describe("the focus handle the host uses for a second reply intent", () => {
     // a stale function would silently focus nothing, which is the hardest kind
     // of defect to report.
     expect(onFocusHandle).toHaveBeenLastCalledWith(undefined);
+  });
+});
+
+/**
+ * Where the caret starts.
+ *
+ * The browser's `show()` focuses the card's first control. The stub above does
+ * not, and that is how "Para" looked focused in every test and never was on a
+ * screen — so here it behaves like the browser's.
+ */
+describe("the caret when the composer opens", () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLDialogElement.prototype, "show").mockImplementation(function show(
+      this: HTMLDialogElement,
+    ) {
+      this.open = true;
+      this.querySelector<HTMLElement>("button, input")?.focus();
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("is in To for a new message", () => {
+    renderComposer({ draft: newDraft(true) });
+    expect(screen.getByLabelText("To")).toHaveFocus();
+  });
+
+  it("is in the body, before the quote, for a reply in the card", () => {
+    renderComposer({ draft: replyDraft(original(), "me@muu.test", false, QUOTING, parseHtmlBody) });
+    expect(document.activeElement).toHaveAttribute("aria-multiline", "true");
+  });
+
+  it("is in the body for an inline reply", () => {
+    renderComposer({
+      host: "inline",
+      draft: replyDraft(original(), "me@muu.test", false, QUOTING, parseHtmlBody),
+    });
+    expect(document.activeElement).toHaveAttribute("aria-multiline", "true");
+  });
+});
+
+describe("the card when it fills the screen", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("offers a way out and no other size", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === COMPOSER_FILLS_MEDIA,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    renderComposer();
+    expect(screen.queryByRole("button", { name: /Minimi[sz]e|Maximi[sz]e/ })).toBeNull();
+    expect(screen.getByRole("heading", { name: "New message" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Close/ })).toBeInTheDocument();
   });
 });

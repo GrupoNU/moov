@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import { useTranslation } from "../../i18n/I18nProvider";
+import { COMPOSER_FILLS_MEDIA, useMediaQuery } from "../../layout/useMediaQuery";
 import type { AddressChip } from "@muu/core/mail/addresses";
 import styles from "./Composer.module.css";
 
@@ -115,6 +116,7 @@ export function ComposerShell({
 }: ComposerShellProps): React.JSX.Element {
   const { t, format } = useTranslation();
   const boundaryRef = useRef<HTMLElement | null>(null);
+  const fillsScreen = useMediaQuery(COMPOSER_FILLS_MEDIA);
 
   /*
    * `show()`, not `showModal()` — floating host only (canon 07 §7).
@@ -125,8 +127,8 @@ export function ComposerShell({
    * which is the one property of the pair worth keeping — a hand-rolled
    * overlay eventually loses a `z-index` argument with a menu.
    *
-   * `show()` focuses nothing by itself, so the composer's own autofocus on the
-   * first empty field is what puts the caret where the user expects it.
+   * `show()` moves focus to the card's first control, the title bar. The
+   * composer puts the caret where it belongs right after (see its own effect).
    */
   useEffect(() => {
     if (host !== "floating") return undefined;
@@ -184,6 +186,7 @@ export function ComposerShell({
           title={title}
           cardSize={cardSize}
           onCardSize={onCardSize}
+          fillsScreen={fillsScreen}
           onClose={onClose}
         />
       ) : (
@@ -251,8 +254,8 @@ export function ComposerShell({
       ref={boundaryRef as React.RefObject<HTMLDialogElement>}
       className={[
         styles.dialog,
-        cardSize === "minimized" ? styles.minimized : "",
-        cardSize === "maximized" ? styles.maximized : "",
+        cardSize === "minimized" && !fillsScreen ? styles.minimized : "",
+        cardSize === "maximized" && !fillsScreen ? styles.maximized : "",
       ]
         .filter(Boolean)
         .join(" ")}
@@ -283,9 +286,12 @@ function FloatingHeader({
   title,
   cardSize,
   onCardSize,
+  fillsScreen,
   onClose,
 }: {
   readonly title: string;
+  /** There is no other size to offer: the bar is a title and a way out. */
+  readonly fillsScreen: boolean;
   readonly cardSize: "normal" | "minimized" | "maximized";
   readonly onCardSize: (next: "normal" | "minimized" | "maximized") => void;
   readonly onClose: () => void;
@@ -298,52 +304,60 @@ function FloatingHeader({
 
   return (
     <header className={styles.header}>
-      <button
-        type="button"
-        className={styles.titleBar}
-        onClick={toggleMinimize}
-        /* The heading's text is the accessible name; what the press DOES is
-           the label, so the two together read as "Mensaje nuevo, minimise". */
-        aria-label={`${title} — ${minimizeLabel}`}
-        aria-expanded={cardSize !== "minimized"}
-      >
-        <span className={styles.title}>{title}</span>
-      </button>
+      {fillsScreen ? (
+        <h2 className={`${styles.titleBar} ${styles.title}`}>{title}</h2>
+      ) : (
+        <button
+          type="button"
+          className={styles.titleBar}
+          onClick={toggleMinimize}
+          /* The heading's text is the accessible name; what the press DOES is
+             the label, so the two together read as "Mensaje nuevo, minimise". */
+          aria-label={`${title} — ${minimizeLabel}`}
+          aria-expanded={cardSize !== "minimized"}
+        >
+          <span className={styles.title}>{title}</span>
+        </button>
+      )}
 
       <div className={styles.headerActions}>
-        <button
-          type="button"
-          className={styles.iconButton}
-          onClick={toggleMinimize}
-          aria-label={minimizeLabel}
-          title={minimizeLabel}
-        >
-          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
-            <path d="M5 14h10" />
-          </svg>
-        </button>
-        <button
-          type="button"
-          className={styles.iconButton}
-          onClick={() => {
-            onCardSize(cardSize === "maximized" ? "normal" : "maximized");
-          }}
-          aria-label={cardSize === "maximized" ? t("compose.restore") : t("compose.maximize")}
-          title={cardSize === "maximized" ? t("compose.restore") : t("compose.maximize")}
-          aria-pressed={cardSize === "maximized"}
-        >
-          {cardSize === "maximized" ? (
-            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-              {/* Arrows pointing IN: this collapses back to the card. */}
-              <path d="M9 4v5H4M11 16v-5h5" />
-            </svg>
-          ) : (
-            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-              {/* Arrows pointing OUT: this grows to the full panel. */}
-              <path d="M12 4h4v4M8 16H4v-4" />
-            </svg>
-          )}
-        </button>
+        {!fillsScreen && (
+          <>
+            <button
+              type="button"
+              className={styles.iconButton}
+              onClick={toggleMinimize}
+              aria-label={minimizeLabel}
+              title={minimizeLabel}
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+                <path d="M5 14h10" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className={styles.iconButton}
+              onClick={() => {
+                onCardSize(cardSize === "maximized" ? "normal" : "maximized");
+              }}
+              aria-label={cardSize === "maximized" ? t("compose.restore") : t("compose.maximize")}
+              title={cardSize === "maximized" ? t("compose.restore") : t("compose.maximize")}
+              aria-pressed={cardSize === "maximized"}
+            >
+              {cardSize === "maximized" ? (
+                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  {/* Arrows pointing IN: this collapses back to the card. */}
+                  <path d="M9 4v5H4M11 16v-5h5" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  {/* Arrows pointing OUT: this grows to the full panel. */}
+                  <path d="M12 4h4v4M8 16H4v-4" />
+                </svg>
+              )}
+            </button>
+          </>
+        )}
         <button
           type="button"
           className={styles.iconButton}

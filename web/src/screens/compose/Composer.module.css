@@ -623,7 +623,7 @@
   /* More buttons than a phone is wide: they wrap, and Discard stays put. */
   .actionRow {
     gap: var(--space-1);
-    padding-inline: var(--space-3);
+    padding: var(--space-1) var(--space-2);
   }
 
   .footerLeft {
@@ -631,6 +631,55 @@
     flex-wrap: wrap;
     gap: var(--space-1) 0;
     min-width: 0;
+  }
+
+  .iconButton,
+  .discard {
+    width: 44px;
+    height: 44px;
+  }
+
+  .send,
+  .sendAndArchive {
+    min-height: 44px;
+  }
+
+  /*
+   * The two a phone can spare: its keyboard has emoji, and the link is also in
+   * the formatting row. With them the row would not fit at a finger's size.
+   */
+  .iconButton.spare {
+    display: none;
+  }
+
+  .linkButton {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .ccToggles {
+    gap: 0;
+  }
+
+  .sendCaret {
+    width: 44px;
+  }
+
+  .sendSplit {
+    padding-inline: var(--space-4) var(--space-3);
+  }
+
+  .undoButton {
+    min-height: 44px;
+  }
+
+  /* The title is not a button here, and has no other size to go to. */
+  .titleBar {
+    cursor: default;
+  }
+
+  .titleBar:hover {
+    background: transparent;
   }
 }
 

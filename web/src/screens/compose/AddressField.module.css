@@ -226,3 +226,15 @@
     outline: 2px solid Highlight;
   }
 }
+
+@media (max-width: 640px) {
+  .chipRemove {
+    position: relative;
+  }
+
+  .chipRemove::before {
+    content: "";
+    position: absolute;
+    inset: -13px;
+  }
+}
