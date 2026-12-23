@@ -11,7 +11,7 @@ import {
   LABEL_VISIBILITIES,
   type Label,
   type LabelVisibility,
-} from "../../mail/labelStore";
+} from "@muu/core/mail/labelStore";
 import {
   validateLabelName,
   type LabelBudget,

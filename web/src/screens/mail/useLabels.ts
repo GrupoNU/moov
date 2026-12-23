@@ -20,7 +20,8 @@ import {
   type LabelMetadata,
   type LabelState,
   type LabelVisibility,
-} from "../../mail/labelStore";
+} from "@muu/core/mail/labelStore";
+import { browserStorage } from "../../storage/browserStorage";
 import { usePrefs } from "../../mail/PrefsProvider";
 import {
   MIGRATE_BATCH_SIZE,
@@ -83,7 +84,7 @@ export function useLabels({
   emails,
   onChanged,
 }: UseLabelsOptions): LabelsApi {
-  const [state, setState] = useState<LabelState>(() => loadLabelState());
+  const [state, setState] = useState<LabelState>(() => loadLabelState(browserStorage()));
   const [isMigrating, setMigrating] = useState(false);
   const [migratedCount, setMigratedCount] = useState(0);
   const abortRef = useRef(false);
@@ -92,7 +93,7 @@ export function useLabels({
   // Every state change is persisted immediately: the alternative is a save on
   // unmount, and a tab closed with the X never unmounts cleanly.
   useEffect(() => {
-    saveLabelState(state);
+    saveLabelState(state, browserStorage());
   }, [state]);
 
   /*

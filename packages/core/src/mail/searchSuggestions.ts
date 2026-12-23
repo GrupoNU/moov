@@ -3,7 +3,7 @@
  * (L3 epic E3; canon §2.5 "Suggestions from contacts/labels/messages/past
  * searches").
  *
- * Pure functions plus a localStorage-backed history, deliberately separated
+ * Pure functions plus a history kept in the caller's store, deliberately separated
  * from the combobox that renders them — a suggestion list is ranking logic,
  * and ranking logic tested through a dropdown is ranking logic that is not
  * really tested.
@@ -24,10 +24,11 @@
  * lands it becomes a fourth {@link SuggestionKind} and this comment is deleted.
  */
 
-import { rankAddresses, suggestAddresses, type IndexedAddress } from "@muu/core/mail/addressIndex";
+import { rankAddresses, suggestAddresses, type IndexedAddress } from "./addressIndex";
 import type { Label } from "./labelStore";
-import { mailboxSegment } from "@muu/core/mail/mailboxes";
-import type { Mailbox } from "@muu/core/mail/types";
+import type { KeyValueStore } from "../storage";
+import { mailboxSegment } from "./mailboxes";
+import type { Mailbox } from "./types";
 
 /** Where a suggestion came from — the UI groups by this. */
 export type SuggestionKind = "recent" | "label" | "operator" | "value";
@@ -58,10 +59,9 @@ export const MAX_RECENT_SEARCHES = 10;
 const STORAGE_KEY = "muu.search.recent";
 
 /** Reads the recent-search list, tolerating anything in storage. */
-export function loadRecentSearches(storage?: Storage): readonly string[] {
+export function loadRecentSearches(storage: KeyValueStore | undefined): readonly string[] {
   try {
-    const store = storage ?? globalThis.localStorage;
-    const raw = store?.getItem(STORAGE_KEY);
+    const raw = storage?.getItem(STORAGE_KEY);
     if (raw === null || raw === undefined) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -76,10 +76,9 @@ export function loadRecentSearches(storage?: Storage): readonly string[] {
 }
 
 /** Writes the recent-search list. A blocked storage costs the history only. */
-export function saveRecentSearches(queries: readonly string[], storage?: Storage): void {
+export function saveRecentSearches(queries: readonly string[], storage: KeyValueStore | undefined): void {
   try {
-    const store = storage ?? globalThis.localStorage;
-    store?.setItem(STORAGE_KEY, JSON.stringify(queries.slice(0, MAX_RECENT_SEARCHES)));
+    storage?.setItem(STORAGE_KEY, JSON.stringify(queries.slice(0, MAX_RECENT_SEARCHES)));
   } catch {
     // Deliberately silent: search works without a history.
   }

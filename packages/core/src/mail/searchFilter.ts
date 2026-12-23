@@ -58,8 +58,8 @@ import {
   type QueryGroup,
   type UnsupportedTerm,
 } from "./searchQuery";
-import { SYSTEM_FLAG_KEYWORDS, encodeLabelKeyword } from "@muu/core/mail/labels";
-import { KEYWORD_FLAGGED, KEYWORD_SEEN, type Mailbox } from "@muu/core/mail/types";
+import { SYSTEM_FLAG_KEYWORDS, encodeLabelKeyword } from "./labels";
+import { KEYWORD_FLAGGED, KEYWORD_SEEN, type Mailbox } from "./types";
 
 /**
  * The scope keyword that means "including Spam and Trash".

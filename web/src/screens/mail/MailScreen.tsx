@@ -17,6 +17,7 @@ import {
   type SelectionScope,
   type ShortcutAction,
 } from "../../keyboard/shortcuts";
+import { browserStorage } from "../../storage/browserStorage";
 import { usePrefs } from "../../mail/PrefsProvider";
 import {
   densityVariables,
@@ -73,13 +74,13 @@ import {
 } from "@muu/core/mail/api";
 import { deleteIsPermanent, resolveToggle, type MessageAction } from "@muu/core/mail/actions";
 import { encodeLabelKeyword } from "@muu/core/mail/labels";
-import type { Label } from "../../mail/labelStore";
-import { visibleLabels } from "../../mail/labelStore";
+import type { Label } from "@muu/core/mail/labelStore";
+import { visibleLabels } from "@muu/core/mail/labelStore";
 import { mailboxSegment, resolveMailbox } from "@muu/core/mail/mailboxes";
 import { effectiveVisibility } from "@muu/core/mail/railCuration";
-import { isSearchable, normalizeQuery, refusalFor } from "../../mail/search";
-import { parseSearchQuery, type UnsupportedTerm } from "../../mail/searchQuery";
-import { planFilter, type FilterPlan, type FilterProblem } from "../../mail/searchFilter";
+import { isSearchable, normalizeQuery, refusalFor } from "@muu/core/mail/search";
+import { parseSearchQuery, type UnsupportedTerm } from "@muu/core/mail/searchQuery";
+import { planFilter, type FilterPlan, type FilterProblem } from "@muu/core/mail/searchFilter";
 import {
   DROPPED_CRITERION_LABELS,
   type FilterDraftFromSearch,
@@ -89,8 +90,8 @@ import {
   loadRecentSearches,
   saveRecentSearches,
   withRecentSearch,
-} from "../../mail/searchSuggestions";
-import { fetchSnippets, snippetIndex, type SearchSnippet } from "../../mail/snippet";
+} from "@muu/core/mail/searchSuggestions";
+import { fetchSnippets, snippetIndex, type SearchSnippet } from "@muu/core/mail/snippet";
 import { SearchChips } from "./SearchChips";
 import {
   actionTargets,
@@ -524,7 +525,7 @@ export function MailScreen(): React.JSX.Element {
    * history" to someone who has one.
    */
   const [recentSearches, setRecentSearches] = useState<readonly string[]>(() =>
-    loadRecentSearches(),
+    loadRecentSearches(browserStorage()),
   );
   const [snippets, setSnippets] = useState<readonly SearchSnippet[]>([]);
 
@@ -3031,7 +3032,7 @@ export function MailScreen(): React.JSX.Element {
       if (query !== "" && isSearchable(query)) {
         setRecentSearches((current) => {
           const updated = withRecentSearch(current, query);
-          saveRecentSearches(updated);
+          saveRecentSearches(updated, browserStorage());
           return updated;
         });
       }
@@ -3106,7 +3107,7 @@ export function MailScreen(): React.JSX.Element {
   /** E3: forgets the stored searches, from the dropdown's own affordance. */
   const clearRecentSearches = useCallback((): void => {
     setRecentSearches([]);
-    saveRecentSearches([]);
+    saveRecentSearches([], browserStorage());
   }, []);
 
   // --- E9: the Outbox -------------------------------------------------------

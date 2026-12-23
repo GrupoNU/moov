@@ -26,7 +26,7 @@ import { AttachmentList, DownloadOriginalButton } from "./MessageAttachments";
 import { MessageBody } from "./MessageBody";
 import { LabelChips } from "./LabelChips";
 import { LabelMenu } from "./LabelMenu";
-import { labelsFor, type Label } from "../../mail/labelStore";
+import { labelsFor, type Label } from "@muu/core/mail/labelStore";
 import { mailboxLabel } from "@muu/core/mail/mailboxLabels";
 import { MoveMenu } from "./MoveMenu";
 import { PopupMenu } from "./PopupMenu";

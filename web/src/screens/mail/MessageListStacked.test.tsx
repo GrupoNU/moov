@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "../../i18n/I18nProvider";
-import type { Label } from "../../mail/labelStore";
+import type { Label } from "@muu/core/mail/labelStore";
 import { DEFAULT_PREFS, STACKED_MAX_WIDTH, stackedRow, type Prefs } from "@muu/core/mail/prefs";
 import { PrefsProvider } from "../../mail/PrefsProvider";
 import { groupByThread } from "@muu/core/mail/threading";

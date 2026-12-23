@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { DEFAULT_LABEL_COLOR_ID } from "@muu/core/mail/labelPalette";
+import { DEFAULT_LABEL_COLOR_ID } from "./labelPalette";
 import {
   DEFAULT_LABEL_METADATA,
   DEFAULT_LABEL_VISIBILITY,
@@ -16,29 +16,20 @@ import {
   type Label,
   type LabelState,
 } from "./labelStore";
+import type { KeyValueStore } from "../storage";
 
-/** A minimal in-memory Storage, so the tests never touch a real localStorage. */
-function memoryStorage(): Storage {
+/** An in-memory store: all that the module asks of its host. */
+function memoryStorage(): KeyValueStore {
   const map = new Map<string, string>();
   return {
-    get length() {
-      return map.size;
-    },
-    clear: () => {
-      map.clear();
-    },
     getItem: (key: string) => map.get(key) ?? null,
-    key: (index: number) => [...map.keys()][index] ?? null,
-    removeItem: (key: string) => {
-      map.delete(key);
-    },
     setItem: (key: string, value: string) => {
       map.set(key, value);
     },
   };
 }
 
-let storage: Storage;
+let storage: KeyValueStore;
 
 beforeEach(() => {
   storage = memoryStorage();
@@ -71,7 +62,7 @@ describe("persistence", () => {
       setItem: () => {
         throw new Error("denied");
       },
-    } as unknown as Storage;
+    } as unknown as KeyValueStore;
     expect(loadLabelState(hostile)).toEqual(EMPTY_LABEL_STATE);
     // A blocked write costs the colour and nothing else: it must not throw.
     expect(() => {

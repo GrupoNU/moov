@@ -54,9 +54,10 @@
  * from a message's flags simply gets the defaults.
  */
 
-import { DEFAULT_LABEL_COLOR_ID, isLabelColorId } from "@muu/core/mail/labelPalette";
-import { decodeLabelName, isLabelKeyword } from "@muu/core/mail/labels";
-import { MAX_LABEL_PREFS, type LabelPrefs, type Prefs } from "@muu/core/mail/prefs";
+import type { KeyValueStore } from "../storage";
+import { DEFAULT_LABEL_COLOR_ID, isLabelColorId } from "./labelPalette";
+import { decodeLabelName, isLabelKeyword } from "./labels";
+import { MAX_LABEL_PREFS, type LabelPrefs, type Prefs } from "./prefs";
 
 /**
  * Gmail's `labelListVisibility`, adopted verbatim (canon §2.6, API-confirmed
@@ -159,10 +160,9 @@ export function parseLabelState(raw: unknown): LabelState {
 }
 
 /** Reads the local label state. Never throws — a blocked storage is empty. */
-export function loadLabelState(storage?: Storage): LabelState {
+export function loadLabelState(storage: KeyValueStore | undefined): LabelState {
   try {
-    const store = storage ?? globalThis.localStorage;
-    const raw = store?.getItem(STORAGE_KEY);
+    const raw = storage?.getItem(STORAGE_KEY);
     if (raw === null || raw === undefined) return EMPTY_LABEL_STATE;
     return parseLabelState(JSON.parse(raw));
   } catch {
@@ -171,10 +171,9 @@ export function loadLabelState(storage?: Storage): LabelState {
 }
 
 /** Writes the local label state. A blocked storage costs presentation only. */
-export function saveLabelState(state: LabelState, storage?: Storage): void {
+export function saveLabelState(state: LabelState, storage: KeyValueStore | undefined): void {
   try {
-    const store = storage ?? globalThis.localStorage;
-    store?.setItem(STORAGE_KEY, JSON.stringify(state));
+    storage?.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
     // Private mode, a full quota, a locked-down browser: the labels still work,
     // they are just grey and always visible. Never a thrown error on a colour.

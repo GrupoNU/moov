@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useTranslation } from "../../i18n/I18nProvider";
 import { formatListDate, initialsFor, machineDate } from "@muu/core/mail/format";
 import { usePrefs } from "../../mail/PrefsProvider";
-import { labelsFor, type Label } from "../../mail/labelStore";
+import { labelsFor, type Label } from "@muu/core/mail/labelStore";
 import { previewText } from "@muu/core/mail/previewText";
 import { rowHeightFor, STACKED_MAX_WIDTH, stackedRow } from "@muu/core/mail/prefs";
 import {
@@ -15,7 +15,7 @@ import {
   type ThreadGroup,
 } from "@muu/core/mail/threading";
 import { computeWindow, scrollOffsetToReveal, totalHeight } from "../../mail/windowing";
-import type { SearchSnippet } from "../../mail/snippet";
+import type { SearchSnippet } from "@muu/core/mail/snippet";
 import { LabelChips } from "./LabelChips";
 import { SnippetText } from "./SnippetText";
 import styles from "./MessageList.module.css";

@@ -1,6 +1,6 @@
 import { useTranslation } from "../../i18n/I18nProvider";
 import { labelColorVariables } from "@muu/core/mail/labelPalette";
-import type { Label } from "../../mail/labelStore";
+import type { Label } from "@muu/core/mail/labelStore";
 import { labelStateFor, toggleTargetFor, type LabelSelectionState } from "@muu/core/mail/labels";
 import { PopupMenu } from "./PopupMenu";
 import menuStyles from "./MoveMenu.module.css";

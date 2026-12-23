@@ -21,7 +21,7 @@ import {
   type ForwardingAddress,
   type ImportProblem,
 } from "@muu/core/mail/filters";
-import type { Label } from "../../mail/labelStore";
+import type { Label } from "@muu/core/mail/labelStore";
 import type { Mailbox } from "@muu/core/mail/types";
 import type { PlainStringKey } from "./registry";
 import styles from "./FiltersSection.module.css";

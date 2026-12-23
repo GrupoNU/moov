@@ -14,10 +14,10 @@ import {
   isSearchable,
   normalizeQuery,
   SEARCH_DEBOUNCE_MS,
-} from "../../mail/search";
-import { buildSuggestions, type Suggestion } from "../../mail/searchSuggestions";
+} from "@muu/core/mail/search";
+import { buildSuggestions, type Suggestion } from "@muu/core/mail/searchSuggestions";
 import type { IndexedAddress } from "@muu/core/mail/addressIndex";
-import type { Label } from "../../mail/labelStore";
+import type { Label } from "@muu/core/mail/labelStore";
 import type { FilterDraftFromSearch } from "../../mail/searchToFilter";
 import type { Mailbox } from "@muu/core/mail/types";
 import { SearchOptions } from "./SearchOptions";

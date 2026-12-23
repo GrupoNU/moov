@@ -12,22 +12,13 @@ import {
   saveRecentSearches,
   withRecentSearch,
 } from "./searchSuggestions";
+import type { KeyValueStore } from "../storage";
 
-/** A Storage double, so the history's rules are tested without a browser. */
-function fakeStorage(initial: Record<string, string> = {}): Storage {
+/** A store double, so the history's rules are tested without a browser. */
+function fakeStorage(initial: Record<string, string> = {}): KeyValueStore {
   const data = new Map(Object.entries(initial));
   return {
-    get length() {
-      return data.size;
-    },
-    clear: () => {
-      data.clear();
-    },
     getItem: (key: string) => data.get(key) ?? null,
-    key: (index: number) => Array.from(data.keys())[index] ?? null,
-    removeItem: (key: string) => {
-      data.delete(key);
-    },
     setItem: (key: string, value: string) => {
       data.set(key, value);
     },
@@ -80,24 +71,10 @@ describe("the recent-search history", () => {
   });
 
   it("survives a storage that throws — private mode", () => {
-    /*
-     * Built from scratch rather than spread over `fakeStorage()`: spreading an
-     * object with a getter (`length`) evaluates it once and freezes the value,
-     * and spreading a real class instance would drop its prototype. Neither
-     * matters for these two methods, but the honest construction costs nothing
-     * and does not teach the pattern.
-     */
     const deny = (): never => {
       throw new Error("denied");
     };
-    const hostile: Storage = {
-      length: 0,
-      clear: deny,
-      getItem: deny,
-      key: deny,
-      removeItem: deny,
-      setItem: deny,
-    };
+    const hostile: KeyValueStore = { getItem: deny, setItem: deny };
     expect(loadRecentSearches(hostile)).toEqual([]);
     expect(() => {
       saveRecentSearches(["x"], hostile);

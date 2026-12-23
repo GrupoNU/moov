@@ -2,13 +2,13 @@ import { useId, useMemo, useState } from "react";
 
 import { useTranslation } from "../../i18n/I18nProvider";
 import { mailboxSegment } from "@muu/core/mail/mailboxes";
-import { SCOPE_ANYWHERE } from "../../mail/searchFilter";
+import { SCOPE_ANYWHERE } from "@muu/core/mail/searchFilter";
 import {
   formatQuery,
   parseSearchQuery,
   windowAround,
   type QueryGroup,
-} from "../../mail/searchQuery";
+} from "@muu/core/mail/searchQuery";
 import {
   DROPPED_CRITERION_LABELS,
   searchToFilterDraft,
