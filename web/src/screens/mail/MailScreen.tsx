@@ -228,7 +228,7 @@ export function MailScreen(): React.JSX.Element {
   const { state, signOut, credential, onUnauthorized, onWrongHost } = useAuth();
   const branding = useBranding();
   const { t, format, locale } = useTranslation();
-  const { route, navigate, replace } = useRouter();
+  const { route, navigate, replace, closeMessage } = useRouter();
   const { prefs, servesV3, setPref } = usePrefs();
 
   /*
@@ -2074,7 +2074,7 @@ export function MailScreen(): React.JSX.Element {
             ? undefined
             : advanceTargetRef.current(prefs.autoAdvance === "newer" ? "previous" : "next");
         if (next === undefined) {
-          navigate(withMessage(route, undefined));
+          closeMessage();
         } else {
           setSelectedId(next.id);
           openFromRow(next.latest.id);
@@ -2083,7 +2083,7 @@ export function MailScreen(): React.JSX.Element {
 
       refresh();
     },
-    [actions, projected, refresh, t, format, openMessageId, navigate, route, openFromRow, prefs.autoAdvance],
+    [actions, projected, refresh, t, format, openMessageId, closeMessage, openFromRow, prefs.autoAdvance],
   );
 
   const runArchive = useCallback((): void => {
@@ -2959,10 +2959,6 @@ export function MailScreen(): React.JSX.Element {
     },
     [openFromRow],
   );
-
-  const closeMessage = useCallback((): void => {
-    navigate(withMessage(route, undefined));
-  }, [navigate, route]);
 
   /*
    * An inline compose does not outlive the conversation it was written in.
@@ -4028,7 +4024,7 @@ export function MailScreen(): React.JSX.Element {
    */
   const closeReadingPane = useRef<() => void>(() => undefined);
   closeReadingPane.current = () => {
-    navigate(withMessage(route, undefined));
+    closeMessage();
   };
 
   useEffect(() => {
