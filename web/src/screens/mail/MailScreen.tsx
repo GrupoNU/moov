@@ -614,6 +614,14 @@ export function MailScreen(): React.JSX.Element {
    */
   const [undoEntry, setUndoEntry] = useState<UndoEntry | undefined>(undefined);
   const undoCounter = useRef(0);
+  /**
+   * The messages the current offer would bring back, as they were.
+   *
+   * Kept because by the time Undo is pressed they are gone from the list: the
+   * action took them out of it. Looking them up there found nothing, sent
+   * nothing, and answered "that could not be undone" every time.
+   */
+  const undoEmailsRef = useRef<readonly Email[]>([]);
 
   /**
    * E4: the muted conversations, cached as the server's own header says to.
@@ -2023,6 +2031,8 @@ export function MailScreen(): React.JSX.Element {
        */
       if (options.undoOrigin !== undefined) {
         undoCounter.current += 1;
+        const done = new Set(result.succeeded);
+        undoEmailsRef.current = projected.filter((email) => done.has(email.id));
         setUndoEntry(
           makeUndoEntry({
             id: undoCounter.current,
@@ -2834,7 +2844,7 @@ export function MailScreen(): React.JSX.Element {
     setUndoEntry(undefined);
     const inverse = entry.inverseAction;
     void (async () => {
-      const result = await actions.run(inverse, projected);
+      const result = await actions.run(inverse, undoEmailsRef.current);
       if (result.failed.length > 0 || result.succeeded.length === 0) {
         setToast(`${t("action.undoFailed")}: ${result.failureMessage ?? ""}`.trim());
       } else {
@@ -2842,7 +2852,7 @@ export function MailScreen(): React.JSX.Element {
       }
       refresh();
     })();
-  }, [undoEntry, actions, projected, refresh, t]);
+  }, [undoEntry, actions, refresh, t]);
 
   // The offer expires on its own, so a toast that has scrolled out of the
   // user's attention cannot be triggered by a stray `z` minutes later.

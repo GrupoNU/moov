@@ -74,6 +74,11 @@ describe("the phone shell", () => {
     expect(rules(phone, ".toastOverCompose")).toMatch(/bottom:/);
   });
 
+  it("lets the Undo button be pressed, though the bar around it lets presses through", () => {
+    expect(rules(shell, ".toast")).toContain("pointer-events: none");
+    expect(rules(shell, ".toastUndo")).toContain("pointer-events: auto");
+  });
+
   it("gives folders and labels finger-sized rows on a phone only", () => {
     for (const file of ["mail/MailboxList.module.css", "mail/LabelList.module.css"]) {
       expect(rules(media(read(file), PHONE_MEDIA), ".row")).toContain("min-height: 48px");

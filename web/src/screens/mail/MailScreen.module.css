@@ -698,6 +698,9 @@
   text-decoration: underline;
   text-underline-offset: 0.15em;
   cursor: pointer;
+  /* The region lets presses through, and this inherits it: without the reset a
+   * press on Undo opened whatever message was underneath. */
+  pointer-events: auto;
 }
 
 .toastUndo:hover,

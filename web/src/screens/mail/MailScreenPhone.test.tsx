@@ -238,6 +238,19 @@ describe("the shell on a phone", () => {
     expect(compose()).toBeNull();
   });
 
+  it("undoes an archive from the bar, although the message has left the list", async () => {
+    const user = await renderShell(true);
+    await user.click(screen.getAllByRole("checkbox").at(-1)!);
+    await user.click(screen.getAllByRole("button", { name: "Archive" })[0]!);
+    const undo = await screen.findByRole("button", { name: /Undo/ });
+    await waitFor(() => { expect(screen.queryByText("The first message")).toBeNull(); });
+    expect(emailMailbox).toBe("mb-archive");
+
+    await user.click(undo);
+    await screen.findByText("The first message");
+    expect(emailMailbox).toBe("mb-inbox");
+  });
+
   it("leaves the desktop alone: the button collapses the rail and nothing floats", async () => {
     const user = await renderShell(false);
     expect(drawer()).toBeNull();
