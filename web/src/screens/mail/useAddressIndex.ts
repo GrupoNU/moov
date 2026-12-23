@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { addressesFromMessage, type IndexedAddress } from "../../mail/addressIndex";
+import { addressesFromMessage, type IndexedAddress } from "@muu/core/mail/addressIndex";
 import {
   addressAutocompleteEnabled,
   addressAutocompleteMode,
@@ -8,7 +8,7 @@ import {
   saveAddressAutocomplete,
 } from "../../mail/addressPrefs";
 import { usePrefs } from "../../mail/PrefsProvider";
-import type { Email, EmailAddress } from "../../mail/types";
+import type { Email, EmailAddress } from "@muu/core/mail/types";
 import { ADDRESS_SCAN_DONE_KEY } from "../../offline/addressStore";
 import { useOffline } from "../../offline/OfflineProvider";
 

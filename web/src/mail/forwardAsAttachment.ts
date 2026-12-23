@@ -34,7 +34,7 @@
  * fourth message was large.
  */
 
-import { displaySubject } from "./threading";
+import { displaySubject } from "@muu/core/mail/threading";
 
 /**
  * Builds the `.eml` filename for a message.

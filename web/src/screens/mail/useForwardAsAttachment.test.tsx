@@ -3,8 +3,8 @@ import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
-import { JmapClient } from "../../api/jmap";
-import type { Email } from "../../mail/types";
+import { JmapClient } from "@muu/core/api/jmap";
+import type { Email } from "@muu/core/mail/types";
 import type { ComposerAttachment } from "../compose/AttachmentList";
 import { useForwardAsAttachment } from "./useForwardAsAttachment";
 

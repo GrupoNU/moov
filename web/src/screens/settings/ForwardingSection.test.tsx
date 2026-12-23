@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "../../i18n/I18nProvider";
-import type { ForwardAll, ForwardingAddress } from "../../mail/filters";
+import type { ForwardAll, ForwardingAddress } from "@muu/core/mail/filters";
 import { ForwardingSection } from "./ForwardingSection";
 
 /**

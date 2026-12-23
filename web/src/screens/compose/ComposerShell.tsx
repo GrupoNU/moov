@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import { useTranslation } from "../../i18n/I18nProvider";
-import type { AddressChip } from "../../mail/addresses";
+import type { AddressChip } from "@muu/core/mail/addresses";
 import styles from "./Composer.module.css";
 
 /**

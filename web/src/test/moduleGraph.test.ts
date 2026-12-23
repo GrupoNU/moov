@@ -29,6 +29,14 @@ import { fileURLToPath } from "node:url";
  * That distinction is the whole point: a component with tests and no callers
  * is precisely what slipped through.
  *
+ * # The shared package
+ *
+ * The same rule covers `packages/core`, whose modules appear in the graph as
+ * `@muu/core/<path>`: a module there that the web app does not reach is dead
+ * until the mobile app exists, and moving code out of `src/` must not be a way
+ * out of this guard. When `mobile/` arrives, its entry point joins the list
+ * below.
+ *
  * # Why a text scan rather than a bundler
  *
  * Reading `import`/`export ... from` specifiers with a regex is crude, but it
@@ -47,6 +55,12 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const srcRoot = resolve(here, "..");
+const coreRoot = resolve(here, "../../../packages/core/src");
+const CORE = "@muu/core/";
+
+/** The file behind a module id. */
+const fileOf = (id: string): string =>
+  id.startsWith(CORE) ? join(coreRoot, id.slice(CORE.length)) : join(srcRoot, id);
 
 /**
  * Entry points: the module the browser actually loads, plus config-referenced
@@ -78,8 +92,9 @@ const NOT_APP_CODE = [
   // Ambient `declare module` blocks; there is nothing to import.
   "vite-env.d.ts",
   // The adversarial HTML corpus: a fixture, imported by sanitize.test.ts. It
-  // is data for a test, not a feature that lost its caller.
-  "mail/html/corpus.ts",
+  // is data for a test, not a feature that lost its caller. It lives in
+  // @muu/core because the phone's sanitizer must pass the same cases.
+  "@muu/core/testing/htmlCorpus.ts",
   /*
    * E9b's in-memory IndexedDB. jsdom ships none, and the epic may add no npm
    * dependency, so the offline cache's tests need a shim — which is a test
@@ -94,19 +109,19 @@ const NOT_APP_CODE = [
    * A per-file copy would be three chances for one of them to stringify a
    * Request as "[object Object]" and pass for the wrong reason.
    */
-  "test/delegatedFetch.ts",
+  "@muu/core/testing/delegatedFetch.ts",
 ];
 
 /** Extensions a bare specifier may resolve to, in the order Vite tries them. */
 const EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".css"];
 
-function listModules(dir: string, acc: string[] = []): string[] {
+function listModules(root: string, prefix = "", dir = root, acc: string[] = []): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
     if (entry.isDirectory()) {
-      listModules(full, acc);
+      listModules(root, prefix, full, acc);
     } else if (/\.(ts|tsx|css)$/.test(entry.name)) {
-      acc.push(relative(srcRoot, full).split(sep).join("/"));
+      acc.push(prefix + relative(root, full).split(sep).join("/"));
     }
   }
   return acc;
@@ -114,11 +129,11 @@ function listModules(dir: string, acc: string[] = []): string[] {
 
 const isTestFile = (id: string): boolean => /\.test\.(ts|tsx)$/.test(id);
 
-/** Every relative specifier in a module's source text. */
+/** Every specifier in a module's source text that names one of our modules. */
 function specifiersOf(id: string): string[] {
   let text: string;
   try {
-    text = readFileSync(join(srcRoot, id), "utf8");
+    text = readFileSync(fileOf(id), "utf8");
   } catch {
     return [];
   }
@@ -128,15 +143,19 @@ function specifiersOf(id: string): string[] {
   const found: string[] = [];
   for (const match of text.matchAll(pattern)) {
     const specifier = match[1] ?? match[2];
-    // Bare specifiers are dependencies, not our modules.
-    if (specifier?.startsWith(".") === true) found.push(specifier);
+    // Any other bare specifier is a dependency, not one of our modules.
+    if (specifier?.startsWith(".") === true || specifier?.startsWith(CORE) === true) {
+      found.push(specifier);
+    }
   }
   return found;
 }
 
-/** Resolves a relative specifier, as seen from `fromId`, to a module id. */
+/** Resolves a specifier, as seen from `fromId`, to a module id. */
 function resolveSpecifier(fromId: string, specifier: string, all: Set<string>): string | undefined {
-  const base = join(dirname(fromId), specifier).split(sep).join("/");
+  const base = specifier.startsWith(CORE)
+    ? specifier
+    : join(dirname(fromId), specifier).split(sep).join("/");
   if (all.has(base)) return base;
   for (const extension of EXTENSIONS) {
     if (all.has(base + extension)) return base + extension;
@@ -165,7 +184,7 @@ function reachableFrom(roots: readonly string[], all: Set<string>): Set<string> 
 }
 
 describe("the module graph", () => {
-  const modules = listModules(srcRoot);
+  const modules = [...listModules(srcRoot), ...listModules(coreRoot, CORE)];
   const all = new Set(modules);
 
   it("has the entry points it claims to have", () => {
@@ -218,8 +237,12 @@ describe("the module graph", () => {
     const reachable = reachableFrom(ENTRY_POINTS, withOrphan);
     expect(reachable.has("components/Orphan.tsx")).toBe(false);
 
+    const withCoreOrphan = new Set([...all, "@muu/core/mail/orphan.ts"]);
+    expect(reachableFrom(ENTRY_POINTS, withCoreOrphan).has("@muu/core/mail/orphan.ts")).toBe(false);
+
     // ...and that it does NOT cry wolf about a module that IS imported.
     expect(reachable.has("theme/theme.ts")).toBe(true);
     expect(reachable.has("screens/settings/SettingsPage.tsx")).toBe(true);
+    expect(reachable.has("@muu/core/mail/types.ts")).toBe(true);
   });
 });

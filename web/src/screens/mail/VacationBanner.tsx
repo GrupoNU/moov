@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 import { useTranslation } from "../../i18n/I18nProvider";
-import type { VacationResponse } from "../../mail/filters";
-import { formatFullDate } from "../../mail/format";
+import type { VacationResponse } from "@muu/core/mail/filters";
+import { formatFullDate } from "@muu/core/mail/format";
 import { isVacationActive } from "../../mail/vacationWindow";
 import styles from "./VacationBanner.module.css";
 

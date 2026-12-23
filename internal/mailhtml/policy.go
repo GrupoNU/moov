@@ -31,7 +31,7 @@ func Sanitize(html string) string {
 	return filterStyles(emailPolicy.Sanitize(html))
 }
 
-// AllowedTags is EMAIL_ALLOWED_TAGS from web/src/mail/html/policy.ts —
+// AllowedTags is EMAIL_ALLOWED_TAGS from packages/core/src/mail/html/policy.ts —
 // text structure, emphasis, links, images, lists and tables. Every refusal is
 // argued there, tag by tag; the short version: no script, no style/link/meta/
 // base, no forms, no nested browsing contexts, no media elements, and no

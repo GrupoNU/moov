@@ -2,15 +2,15 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { JmapClient } from "../../api/jmap";
+import { JmapClient } from "@muu/core/api/jmap";
 import { BrandingProvider } from "../../branding/BrandingProvider";
 import { I18nProvider } from "../../i18n/I18nProvider";
-import { makeChip } from "../../mail/addresses";
+import { makeChip } from "@muu/core/mail/addresses";
 import { PrefsProvider } from "../../mail/PrefsProvider";
-import { DEFAULT_PREFS, type Prefs } from "../../mail/prefs";
-import type { Identity } from "../../mail/write";
+import { DEFAULT_PREFS, type Prefs } from "@muu/core/mail/prefs";
+import type { Identity } from "@muu/core/mail/write";
 import { Composer } from "./Composer";
-import { newDraft } from "./composerState";
+import { newDraft } from "@muu/core/mail/composerState";
 
 /**
  * The composer's signature precedence (prefs v2 `signatures`, E7).

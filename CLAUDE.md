@@ -14,7 +14,9 @@ installation; never commit one, and never copy its contents into the repository.
 A Gmail-class webmail for Mailcow/Dovecot. A Go daemon (`muud`) syncs mailboxes
 over IMAP (CONDSTORE/QRESYNC/NOTIFY) into PostgreSQL plus a content-addressed
 blob store, and serves standard JMAP (RFC 8620/8621) and SSE to a React +
-TypeScript PWA (`web/`). `muuctl` is the operator CLI. License: AGPL-3.0.
+TypeScript PWA (`web/`). Client logic that needs no browser is in
+`packages/core` (`@muu/core`), shared with the mobile app. `muuctl` is the
+operator CLI. License: AGPL-3.0.
 
 ## Rules that are not negotiable
 
@@ -28,7 +30,7 @@ TypeScript PWA (`web/`). `muuctl` is the operator CLI. License: AGPL-3.0.
 - **No new dependencies without a reason in the pull request.** The vendor tree
   is checked for reproducibility in CI.
 - **Mail HTML has three layers**: server-side sanitizing (`internal/mailhtml`,
-  mirrored by `web/src/mail/html/policy.ts` and pinned by test), DOMPurify, and
+  mirrored by `packages/core/src/mail/html/policy.ts` and pinned by test), DOMPurify, and
   a sandboxed iframe without `allow-scripts` under a strict CSP. Do not weaken
   any of them; the edge Caddyfile's CSP is pinned by `web/src/security/*.test.ts`.
 - **Never commit secrets, real hostnames, IP addresses or mailbox addresses.**
@@ -57,6 +59,11 @@ npm ci
 npm run typecheck   # tsc -b — the real type gate
 npm run lint
 npx vitest run
+
+# The shared client package (same three checks; run web/'s too after a change)
+cd packages/core
+npm ci
+npm run typecheck && npm run lint && npm run test
 ```
 
 Deployment is described in [deploy/README.md](deploy/README.md); release images

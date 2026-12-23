@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { saveAddressAutocomplete } from "../mail/addressPrefs";
-import { saveLabelState } from "../mail/labelStore";
-import { saveRecentSearches } from "../mail/searchSuggestions";
+import { saveLabelState } from "@muu/core/mail/labelStore";
+import { saveRecentSearches } from "@muu/core/mail/searchSuggestions";
 import { saveThemePreference } from "../theme/theme";
 import { FakeIndexedDB, installKeyRange } from "../test/fakeIndexedDB";
 import { ADDRESS_SCAN_DONE_KEY } from "./addressStore";

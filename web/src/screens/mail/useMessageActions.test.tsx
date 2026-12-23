@@ -1,8 +1,8 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { JmapClient } from "../../api/jmap";
-import { KEYWORD_SEEN, type Email } from "../../mail/types";
+import { JmapClient } from "@muu/core/api/jmap";
+import { KEYWORD_SEEN, type Email } from "@muu/core/mail/types";
 import { useMessageActions } from "./useMessageActions";
 
 /**

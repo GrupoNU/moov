@@ -16,13 +16,13 @@ import {
   UNDO_SEND_SECONDS,
   type Prefs,
   type SignatureItem,
-} from "../../mail/prefs";
+} from "@muu/core/mail/prefs";
 import { searchSettings, type SearchableRow } from "../../mail/settingsSearch";
 import {
   MAX_IDENTITY_NAME_LENGTH,
   normalizeIdentityName,
   type Identity,
-} from "../../mail/write";
+} from "@muu/core/mail/write";
 import { BlockedSection, type BlockedSectionProps } from "./BlockedSection";
 import { BrandSection, type BrandSectionProps } from "./BrandSection";
 import { FiltersSection, type FiltersSectionProps } from "./FiltersSection";

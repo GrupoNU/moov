@@ -6,7 +6,7 @@ import type {
   ReadingPane,
   ReplyBehavior,
   Theme,
-} from "../../mail/prefs";
+} from "@muu/core/mail/prefs";
 import type { PlainStringKey } from "./registry";
 
 /**

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BODY_CAP, HEADER_CAP, loadCacheDepth, MailCache, saveCacheDepth } from "./cache";
 import { openDatabase, SCHEMA_VERSION } from "./idb";
 import { FakeIndexedDB, installKeyRange } from "../test/fakeIndexedDB";
-import type { Email, Mailbox } from "../mail/types";
+import type { Email, Mailbox } from "@muu/core/mail/types";
 
 /**
  * The offline cache.

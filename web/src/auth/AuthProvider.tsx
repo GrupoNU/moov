@@ -9,13 +9,13 @@ import {
   type ReactNode,
 } from "react";
 
-import { ApiError, apiErrorFromThrown } from "../api/errors";
+import { ApiError, apiErrorFromThrown } from "@muu/core/api/errors";
 import {
   authenticate,
   type AuthCredential,
   type BasicCredentials,
   type JmapSession,
-} from "../api/jmap";
+} from "@muu/core/api/jmap";
 import { wipeAccountData } from "../offline/wipe";
 import {
   DELEGATED_ROUTE,

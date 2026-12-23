@@ -1,0 +1,11 @@
+{
+  /* Tests run in Node (vitest, `environment: "node"`), so they see Node's own
+   * types instead of env/host.d.ts. The sources they import are held to the
+   * narrower list by tsconfig.src.json. */
+  "extends": "./tsconfig.src.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src/**/*.test.ts", "src/testing", "vitest.config.ts", "eslint.config.js"],
+  "exclude": []
+}

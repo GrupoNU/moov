@@ -6,19 +6,19 @@ import {
   labelColorVariables,
   LABEL_COLORS,
   type LabelColorStep,
-} from "../../mail/labelPalette";
+} from "@muu/core/mail/labelPalette";
 import {
   LABEL_VISIBILITIES,
   type Label,
   type LabelVisibility,
-} from "../../mail/labelStore";
+} from "@muu/core/mail/labelStore";
 import {
   validateLabelName,
   type LabelBudget,
   type LabelNameProblem,
-} from "../../mail/labels";
-import { FOLDER_VISIBILITIES, type FolderVisibility } from "../../mail/prefs";
-import type { Mailbox } from "../../mail/types";
+} from "@muu/core/mail/labels";
+import { FOLDER_VISIBILITIES, type FolderVisibility } from "@muu/core/mail/prefs";
+import type { Mailbox } from "@muu/core/mail/types";
 import type { PlainStringKey } from "./registry";
 import styles from "./LabelsSection.module.css";
 

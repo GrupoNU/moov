@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { densityMetrics, DENSITIES, STACKED_LINE_HEIGHT, stackedRow } from "./prefs";
+import { densityMetrics, DENSITIES, STACKED_LINE_HEIGHT, stackedRow } from "@muu/core/mail/prefs";
 import { ROW_HEIGHT } from "./windowing";
 
 /**

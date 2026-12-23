@@ -9,14 +9,9 @@ import {
   type ReactNode,
 } from "react";
 
-import {
-  applyBranding,
-  applyBrandingToDocument,
-  fetchBranding,
-  MUU_DEFAULT_BRANDING,
-  type Branding,
-} from "./branding";
-import { derivePalette } from "./palette";
+import { applyBranding, applyBrandingToDocument } from "./applyBranding";
+import { fetchBranding, MUU_DEFAULT_BRANDING, type Branding } from "@muu/core/branding/branding";
+import { derivePalette } from "@muu/core/branding/palette";
 import { PaletteContext } from "./paletteContext";
 import { BrandingRefreshContext, type BrandingRefresh } from "./refreshContext";
 

@@ -4,12 +4,12 @@ import { useTranslation } from "../../i18n/I18nProvider";
 import {
   schedulePresets,
   withinDelayHorizon,
-} from "../../mail/scheduled";
+} from "@muu/core/mail/scheduled";
 import {
   datetimeLocalValue,
   parseDatetimeLocal,
   toUntilString,
-} from "../../mail/snoozePresets";
+} from "@muu/core/mail/snoozePresets";
 import { PopupMenu } from "../mail/PopupMenu";
 import menuStyles from "../mail/MoveMenu.module.css";
 import styles from "../mail/SnoozeMenu.module.css";

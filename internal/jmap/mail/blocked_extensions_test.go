@@ -49,13 +49,13 @@ func TestFinalAttachmentExtensionEdgeCases(t *testing.T) {
 }
 
 // Declared == enforced, across the language boundary: the Go list must be
-// EXACTLY the client's (web/src/mail/blockedExtensions.ts), which is itself
+// EXACTLY the client's (packages/core/src/mail/blockedExtensions.ts), which is itself
 // Gmail's published list transcribed verbatim. The test reads the TypeScript
 // source out of the repo — the same discipline that pins maxAttachmentsBytes
 // to the advertised capability value — so neither list can drift silently.
 func TestBlockedExtensionsMatchTheClientList(t *testing.T) {
 	root := moduleRoot(t)
-	path := filepath.Join(root, "web", "src", "mail", "blockedExtensions.ts")
+	path := filepath.Join(root, "packages", "core", "src", "mail", "blockedExtensions.ts")
 	content, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("the client list must exist for the parity pin: %v", err)

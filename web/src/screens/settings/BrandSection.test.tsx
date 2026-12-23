@@ -4,8 +4,8 @@ import userEvent from "@testing-library/user-event";
 
 import { BrandingProvider } from "../../branding/BrandingProvider";
 import { I18nProvider } from "../../i18n/I18nProvider";
-import { MUU_DEFAULT_BRANDING } from "../../branding/branding";
-import { derivePalette, deriveSplashColors, hexToOklch } from "../../branding/palette";
+import { MUU_DEFAULT_BRANDING } from "@muu/core/branding/branding";
+import { derivePalette, deriveSplashColors, hexToOklch } from "@muu/core/branding/palette";
 import type { BrandAdminDoc, BrandColorField } from "../../branding/adminApi";
 import { BrandSection, type BrandSectionProps } from "./BrandSection";
 

@@ -6,7 +6,7 @@ import {
   parseDatetimeLocal,
   snoozePresets,
   toUntilString,
-} from "../../mail/snoozePresets";
+} from "@muu/core/mail/snoozePresets";
 import { PopupMenu } from "./PopupMenu";
 import menuStyles from "./MoveMenu.module.css";
 import styles from "./SnoozeMenu.module.css";

@@ -33,7 +33,7 @@
  * shipping the whole RFC with two parsers that disagree.
  */
 
-import { parseMailtoUri, type UnsubscribeMailto } from "../mail/unsubscribe";
+import { parseMailtoUri, type UnsubscribeMailto } from "@muu/core/mail/unsubscribe";
 
 /** The query parameter the manifest's `protocol_handlers` template writes. */
 export const COMPOSE_PARAM = "compose";

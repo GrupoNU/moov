@@ -2,14 +2,14 @@ import { useState } from "react";
 
 import { useConfirm } from "../../components/useConfirm";
 import { useTranslation } from "../../i18n/I18nProvider";
-import { isBlockableAddress } from "../../mail/blockedSenders";
+import { isBlockableAddress } from "@muu/core/mail/blockedSenders";
 import {
   FORWARD_DISPOSITIONS,
   type ForwardAll,
   type ForwardDisposition,
   type ForwardingAddress,
-} from "../../mail/filters";
-import { formatFullDate } from "../../mail/format";
+} from "@muu/core/mail/filters";
+import { formatFullDate } from "@muu/core/mail/format";
 import styles from "./FiltersSection.module.css";
 
 /**

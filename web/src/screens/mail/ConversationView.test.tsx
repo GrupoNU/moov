@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import { JmapClient } from "../../api/jmap";
+import { JmapClient } from "@muu/core/api/jmap";
 import { I18nProvider } from "../../i18n/I18nProvider";
-import { KEYWORD_SEEN, type Email, type Thread } from "../../mail/types";
+import { KEYWORD_SEEN, type Email, type Thread } from "@muu/core/mail/types";
 import {
   ConversationView,
   type ConversationControls,

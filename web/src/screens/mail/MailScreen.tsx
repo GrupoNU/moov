@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { JmapClient, withAccessToken } from "../../api/jmap";
-import { TokenManager } from "../../api/tokens";
-import { connectPush } from "../../mail/push";
+import { JmapClient, withAccessToken } from "@muu/core/api/jmap";
+import { TokenManager } from "@muu/core/api/tokens";
+import { connectPush } from "@muu/core/mail/push";
 import { useAuth } from "../../auth/AuthProvider";
 import { useBranding } from "../../branding/BrandingProvider";
 import { BrandMark } from "../../components/BrandMark";
@@ -16,14 +16,16 @@ import {
   type KeyboardState,
   type SelectionScope,
   type ShortcutAction,
-} from "../../keyboard/shortcuts";
+} from "@muu/core/keyboard/shortcuts";
+import { parseHtmlBody } from "../../mail/html/parseHtmlBody";
+import { browserStorage } from "../../storage/browserStorage";
 import { usePrefs } from "../../mail/PrefsProvider";
 import {
   densityVariables,
   paneLayout,
   sessionIsReadOnly,
   sortForInboxType,
-} from "../../mail/prefs";
+} from "@muu/core/mail/prefs";
 import {
   clampPane,
   loadPaneSize,
@@ -42,7 +44,7 @@ import {
   previousPosition,
   type PageState,
 } from "../../mail/paging";
-import { connectionState, shouldRecycleStream } from "../../mail/connection";
+import { connectionState, shouldRecycleStream } from "@muu/core/mail/connection";
 import {
   EMPTY_ARRIVAL_STATE,
   mailboxNotifiable,
@@ -63,34 +65,34 @@ import {
   showsOutbox,
   type OutboxItem,
   type SendAttempt,
-} from "../../offline/outbox";
+} from "@muu/core/mail/outbox";
 import {
   fetchMailboxes,
   fetchMessageDetail,
   queryEmails,
   MailApiError,
   type MailFilter,
-} from "../../mail/api";
-import { deleteIsPermanent, resolveToggle, type MessageAction } from "../../mail/actions";
-import { encodeLabelKeyword } from "../../mail/labels";
-import type { Label } from "../../mail/labelStore";
-import { visibleLabels } from "../../mail/labelStore";
-import { mailboxSegment, resolveMailbox } from "../../mail/mailboxes";
-import { effectiveVisibility } from "../../mail/railCuration";
-import { isSearchable, normalizeQuery, refusalFor } from "../../mail/search";
-import { parseSearchQuery, type UnsupportedTerm } from "../../mail/searchQuery";
-import { planFilter, type FilterPlan, type FilterProblem } from "../../mail/searchFilter";
+} from "@muu/core/mail/api";
+import { deleteIsPermanent, resolveToggle, type MessageAction } from "@muu/core/mail/actions";
+import { encodeLabelKeyword } from "@muu/core/mail/labels";
+import type { Label } from "@muu/core/mail/labelStore";
+import { visibleLabels } from "@muu/core/mail/labelStore";
+import { mailboxSegment, resolveMailbox } from "@muu/core/mail/mailboxes";
+import { effectiveVisibility } from "@muu/core/mail/railCuration";
+import { isSearchable, normalizeQuery, refusalFor } from "@muu/core/mail/search";
+import { parseSearchQuery, type UnsupportedTerm } from "@muu/core/mail/searchQuery";
+import { planFilter, type FilterPlan, type FilterProblem } from "@muu/core/mail/searchFilter";
 import {
   DROPPED_CRITERION_LABELS,
   type FilterDraftFromSearch,
 } from "../../mail/searchToFilter";
-import type { FilterRuleDraft } from "../../mail/filters";
+import type { FilterRuleDraft } from "@muu/core/mail/filters";
 import {
   loadRecentSearches,
   saveRecentSearches,
   withRecentSearch,
-} from "../../mail/searchSuggestions";
-import { fetchSnippets, snippetIndex, type SearchSnippet } from "../../mail/snippet";
+} from "@muu/core/mail/searchSuggestions";
+import { fetchSnippets, snippetIndex, type SearchSnippet } from "@muu/core/mail/snippet";
 import { SearchChips } from "./SearchChips";
 import {
   actionTargets,
@@ -101,14 +103,14 @@ import {
   selectionAfterClick,
   selectionByScope,
   type SelectionState,
-} from "../../mail/selection";
+} from "@muu/core/mail/selection";
 import {
   isUndoable,
   makeUndoEntry,
   UNDO_WINDOW_MS,
   type UndoEntry,
-} from "../../mail/undo";
-import { MAX_EMPTY_ROUNDS, shouldContinue, summarize, type EmptyRound } from "../../mail/emptyTrash";
+} from "@muu/core/mail/undo";
+import { MAX_EMPTY_ROUNDS, shouldContinue, summarize, type EmptyRound } from "@muu/core/mail/emptyTrash";
 import {
   cancelSubmission,
   destroyMessages,
@@ -119,12 +121,12 @@ import {
   setIdentityName,
   setIdentitySignature,
   type DraftSpec,
-} from "../../mail/write";
-import { makeChip } from "../../mail/addresses";
-import { groupByThread, type ThreadGroup } from "../../mail/threading";
-import { KEYWORD_FLAGGED, KEYWORD_SEEN, type Email, type Mailbox, type Thread } from "../../mail/types";
-import { fetchIdentities, normalizeIdentityName, type Identity } from "../../mail/write";
-import { authorizationHeader } from "../../api/jmap";
+} from "@muu/core/mail/write";
+import { makeChip } from "@muu/core/mail/addresses";
+import { groupByThread, type ThreadGroup } from "@muu/core/mail/threading";
+import { KEYWORD_FLAGGED, KEYWORD_SEEN, type Email, type Mailbox, type Thread } from "@muu/core/mail/types";
+import { fetchIdentities, normalizeIdentityName, type Identity } from "@muu/core/mail/write";
+import { authorizationHeader } from "@muu/core/api/jmap";
 import { useRouter } from "../../router/RouterProvider";
 import {
   DEFAULT_ROUTE,
@@ -150,7 +152,7 @@ import {
   resumeDraft,
   type ComposerDraft,
   type QuotingStrings,
-} from "../compose/composerState";
+} from "@muu/core/mail/composerState";
 import {
   fetchMutedThreadIds,
   fetchSnoozes,
@@ -160,8 +162,8 @@ import {
   snoozeMailboxName,
   snoozeMessages,
   unsnoozeMessages,
-} from "../../mail/triage";
-import { fetchScheduled, type ScheduledSend } from "../../mail/scheduled";
+} from "@muu/core/mail/triage";
+import { fetchScheduled, type ScheduledSend } from "@muu/core/mail/scheduled";
 import { ActionBar } from "./ActionBar";
 import { ComposeButton } from "./ComposeButton";
 import { ConnectionPill } from "./ConnectionPill";
@@ -174,9 +176,9 @@ import { LabelList } from "./LabelList";
 import { useLabels } from "./useLabels";
 import { useFilters } from "./useFilters";
 import { VacationBanner } from "./VacationBanner";
-import { blockAdvice, blockDraft } from "../../mail/blockedSenders";
+import { blockAdvice, blockDraft } from "@muu/core/mail/blockedSenders";
 import { MailboxList } from "./MailboxList";
-import { mailboxLabel } from "./mailboxLabels";
+import { mailboxLabel } from "@muu/core/mail/mailboxLabels";
 import { ListToolbar } from "./ListToolbar";
 import { MessageList } from "./MessageList";
 import { PaneDivider } from "./PaneDivider";
@@ -197,7 +199,7 @@ import type { QuotaRowProps } from "../settings/QuotaRow";
 import type { MigrateResult } from "../../mail/migrateKeyword";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { useMessageActions } from "./useMessageActions";
-import { formatFullDate, formatListDate } from "../../mail/format";
+import { formatFullDate, formatListDate } from "@muu/core/mail/format";
 import styles from "./MailScreen.module.css";
 
 /**
@@ -524,7 +526,7 @@ export function MailScreen(): React.JSX.Element {
    * history" to someone who has one.
    */
   const [recentSearches, setRecentSearches] = useState<readonly string[]>(() =>
-    loadRecentSearches(),
+    loadRecentSearches(browserStorage()),
   );
   const [snippets, setSnippets] = useState<readonly SearchSnippet[]>([]);
 
@@ -771,6 +773,7 @@ export function MailScreen(): React.JSX.Element {
     let debounce: ReturnType<typeof setTimeout> | undefined;
     const handle = connectPush({
       url: withAccessToken(client.eventSourceUrlFor(), pushToken),
+      eventSourceImpl: (url) => new EventSource(url),
       onStateChange: () => {
         /*
          * E9: a state event is the only proof the stream is alive. It clears
@@ -3031,7 +3034,7 @@ export function MailScreen(): React.JSX.Element {
       if (query !== "" && isSearchable(query)) {
         setRecentSearches((current) => {
           const updated = withRecentSearch(current, query);
-          saveRecentSearches(updated);
+          saveRecentSearches(updated, browserStorage());
           return updated;
         });
       }
@@ -3106,7 +3109,7 @@ export function MailScreen(): React.JSX.Element {
   /** E3: forgets the stored searches, from the dropdown's own affordance. */
   const clearRecentSearches = useCallback((): void => {
     setRecentSearches([]);
-    saveRecentSearches([]);
+    saveRecentSearches([], browserStorage());
   }, []);
 
   // --- E9: the Outbox -------------------------------------------------------
@@ -3890,7 +3893,7 @@ export function MailScreen(): React.JSX.Element {
         return;
       }
       openInlineIfPossible(original, () =>
-        replyDraft(original, username, all, quotingStrings),
+        replyDraft(original, username, all, quotingStrings, parseHtmlBody),
       );
     },
     [composeSubject, username, quotingStrings, navigate, route, openInlineIfPossible],
@@ -3915,7 +3918,7 @@ export function MailScreen(): React.JSX.Element {
     (original: Email, all: boolean): void => {
       if (original.bodyValues === undefined) return;
       openInlineIfPossible(original, () =>
-        replyDraft(original, username, all, quotingStrings),
+        replyDraft(original, username, all, quotingStrings, parseHtmlBody),
       );
     },
     [username, quotingStrings, openInlineIfPossible],
@@ -3924,7 +3927,7 @@ export function MailScreen(): React.JSX.Element {
   const forwardMessage = useCallback(
     (original: Email): void => {
       if (original.bodyValues === undefined) return;
-      openInlineIfPossible(original, () => forwardDraft(original, quotingStrings));
+      openInlineIfPossible(original, () => forwardDraft(original, quotingStrings, parseHtmlBody));
     },
     [quotingStrings, openInlineIfPossible],
   );
@@ -3979,7 +3982,7 @@ export function MailScreen(): React.JSX.Element {
       navigate(withMessage(route, original.id));
       return;
     }
-    openInlineIfPossible(original, () => forwardDraft(original, quotingStrings));
+    openInlineIfPossible(original, () => forwardDraft(original, quotingStrings, parseHtmlBody));
   }, [composeSubject, quotingStrings, navigate, route, openInlineIfPossible]);
 
   /**
@@ -4013,7 +4016,7 @@ export function MailScreen(): React.JSX.Element {
        put a box at even if it were. */
     setComposerHost("floating");
     setInlineReplyTo(undefined);
-    setComposerDraft(resumeDraft(open));
+    setComposerDraft(resumeDraft(open, parseHtmlBody));
     // The reading pane must not stay open behind the composer.
     closeReadingPane.current();
   }, [activeMailbox?.role, detail.email, composerDraft]);

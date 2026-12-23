@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 
-import { JmapClient } from "./api/jmap";
+import { JmapClient } from "@muu/core/api/jmap";
 import { AuthProvider, useAuth } from "./auth/AuthProvider";
 import { BrandingProvider } from "./branding/BrandingProvider";
 import { I18nProvider, useTranslation } from "./i18n/I18nProvider";

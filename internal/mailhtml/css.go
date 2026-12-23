@@ -23,7 +23,7 @@ import (
 //     100 ms bar. This stage is a split-and-check
 //     plus one extra pass of x/net/html's tokenizer over output that is
 //     already clean.
-//  2. Grammar. The client's sanitizeStyleValue (web/src/mail/html/policy.ts)
+//  2. Grammar. The client's sanitizeStyleValue (packages/core/src/mail/html/policy.ts)
 //     is a deliberately primitive grammar whose safety argument is stated in
 //     full there: with quotes, backslashes and comments refused, splitting on
 //     ";" and cutting at ":" agrees with a real CSS tokenizer on every value it

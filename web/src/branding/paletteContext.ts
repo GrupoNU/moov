@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 
-import { MUU_DEFAULT_BRANDING } from "./branding";
-import { derivePalette, type BrandPalette } from "./palette";
+import { MUU_DEFAULT_BRANDING } from "@muu/core/branding/branding";
+import { derivePalette, type BrandPalette } from "@muu/core/branding/palette";
 
 /**
  * The derived palette of the current brand, for the rare component that needs

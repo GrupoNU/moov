@@ -5,9 +5,9 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { BrandingProvider } from "../branding/BrandingProvider";
-import { MUU_DEFAULT_BRANDING, mergeBranding, type Branding } from "../branding/branding";
+import { MUU_DEFAULT_BRANDING, mergeBranding, type Branding } from "@muu/core/branding/branding";
 import { I18nProvider } from "../i18n/I18nProvider";
-import { en } from "../i18n/strings";
+import { en } from "@muu/core/i18n/strings";
 import { LegalFooter } from "./LegalFooter";
 import { MUU_LICENSE_URL, MUU_REPO_URL, MUU_SOURCE_URL, sourceUrlForCommit } from "./legalLinks";
 

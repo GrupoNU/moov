@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import type { JmapClient } from "../../api/jmap";
-import { queryEmails } from "../../mail/api";
+import type { JmapClient } from "@muu/core/api/jmap";
+import { queryEmails } from "@muu/core/mail/api";
 import {
   encodeLabelKeyword,
   labelBudget,
   type LabelBudget,
-} from "../../mail/labels";
+} from "@muu/core/mail/labels";
 import {
   deriveLabels,
   effectiveMetadata,
@@ -20,7 +20,8 @@ import {
   type LabelMetadata,
   type LabelState,
   type LabelVisibility,
-} from "../../mail/labelStore";
+} from "@muu/core/mail/labelStore";
+import { browserStorage } from "../../storage/browserStorage";
 import { usePrefs } from "../../mail/PrefsProvider";
 import {
   MIGRATE_BATCH_SIZE,
@@ -29,8 +30,8 @@ import {
   type MigrateResult,
   type MigrateRound,
 } from "../../mail/migrateKeyword";
-import { firstFailureMessage, setKeywords } from "../../mail/write";
-import type { Email } from "../../mail/types";
+import { firstFailureMessage, setKeywords } from "@muu/core/mail/write";
+import type { Email } from "@muu/core/mail/types";
 
 /**
  * The label controller (L3 epic E8).
@@ -83,7 +84,7 @@ export function useLabels({
   emails,
   onChanged,
 }: UseLabelsOptions): LabelsApi {
-  const [state, setState] = useState<LabelState>(() => loadLabelState());
+  const [state, setState] = useState<LabelState>(() => loadLabelState(browserStorage()));
   const [isMigrating, setMigrating] = useState(false);
   const [migratedCount, setMigratedCount] = useState(0);
   const abortRef = useRef(false);
@@ -92,7 +93,7 @@ export function useLabels({
   // Every state change is persisted immediately: the alternative is a save on
   // unmount, and a tab closed with the X never unmounts cleanly.
   useEffect(() => {
-    saveLabelState(state);
+    saveLabelState(state, browserStorage());
   }, [state]);
 
   /*

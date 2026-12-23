@@ -25,7 +25,7 @@
  * `unaccent` does on the other side (E3).
  */
 
-import type { Email } from "../mail/types";
+import type { Email } from "@muu/core/mail/types";
 
 /** The Unicode combining diacritical marks block, U+0300–U+036F. */
 const COMBINING_MARKS = /[̀-ͯ]/g;

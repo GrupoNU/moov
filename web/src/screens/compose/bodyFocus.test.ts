@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { contrastRatio } from "../../mail/labelPalette";
+import { contrastRatio } from "@muu/core/mail/labelPalette";
 
 /**
  * The composer's body fills the card, so the product's 2px accent ring drew a

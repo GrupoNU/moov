@@ -1,4 +1,4 @@
-import { wearsMuuMark } from "../branding/branding";
+import { wearsMuuMark } from "@muu/core/branding/branding";
 import { useBranding } from "../branding/BrandingProvider";
 import { useTranslation } from "../i18n/I18nProvider";
 import { MUU_LICENSE_URL, MUU_REPO_URL, sourceUrlForCommit } from "./legalLinks";

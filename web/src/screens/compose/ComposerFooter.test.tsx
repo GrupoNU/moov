@@ -2,12 +2,12 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { JmapClient } from "../../api/jmap";
+import { JmapClient } from "@muu/core/api/jmap";
 import { BrandingProvider } from "../../branding/BrandingProvider";
 import { I18nProvider } from "../../i18n/I18nProvider";
-import type { Identity } from "../../mail/write";
+import type { Identity } from "@muu/core/mail/write";
 import { Composer } from "./Composer";
-import { newDraft } from "./composerState";
+import { newDraft } from "@muu/core/mail/composerState";
 
 /**
  * T4 — the composer's FOOTER, which is where Gmail keeps everything that acts

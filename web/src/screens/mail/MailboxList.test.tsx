@@ -6,7 +6,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { I18nProvider } from "../../i18n/I18nProvider";
-import type { Mailbox } from "../../mail/types";
+import type { Mailbox } from "@muu/core/mail/types";
 import { MailboxList } from "./MailboxList";
 
 /** The sidebar's E2 "Empty trash now" affordance (item 7). */

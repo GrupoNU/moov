@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "../../i18n/I18nProvider";
 import { SearchOptions } from "./SearchOptions";
-import type { Mailbox } from "../../mail/types";
+import type { Mailbox } from "@muu/core/mail/types";
 
 /**
  * The search options panel (L3 epic E3).

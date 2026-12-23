@@ -5,8 +5,13 @@ JMAP to Muu's server. Epics **P1** (foundations, branding, login), **P2**
 (reading), **P2b** (the secure HTML renderer) and **P3** (writing and sending)
 of [`docs/specs/L2-pwa.md`][spec] have landed.
 
+The logic that needs no browser — the JMAP client, the search grammar, the mail
+model, the string tables, the HTML policy — lives in
+[`packages/core`](../packages/core/README.md), shared with the mobile app and
+imported as `@muu/core/...`. This directory holds what does need one.
+
 The reading pane renders HTML through the three-layer pipeline in
-`src/mail/html/`. P3 adds optimistic actions with rollback, multi-select, the
+`src/mail/html/` and `packages/core/src/mail/html/`. P3 adds optimistic actions with rollback, multi-select, the
 composer, drafts, attachments, send-with-undo and the identity signature.
 
 > **This file documents P1–P3 only.** The Gmail-class program
@@ -29,6 +34,10 @@ npm run lint       # eslint, --max-warnings 0 (jsx-a11y at error level)
 npm run test       # vitest
 npm run build      # tsc -b && vite build
 ```
+
+`@muu/core` is linked source: `npm install` here is all it needs, and an edit to
+it reloads like any other file. Its own tests, lint and type-check run from
+`packages/core`.
 
 `npm run dev` proxies `/.well-known/jmap`, `/jmap*` and `/branding` to
 `MUU_DEV_API` (default `http://localhost:8620`, a local muud) so the app is developed
@@ -55,10 +64,10 @@ The "Powered by Muu" attribution always points at upstream Muu.
 | Area | Where |
 |---|---|
 | Design tokens (W-A2) | `src/styles/tokens.css` |
-| Branding client (W-A1) | `src/branding/` |
-| Typed JMAP client (W-A3) | `src/api/jmap.ts` |
-| Error taxonomy | `src/api/errors.ts`, `src/api/errorMessages.ts` |
-| String table (i18n) | `src/i18n/strings.ts` |
+| Branding client (W-A1) | `packages/core/src/branding/` (the document and the palette), `src/branding/` (applying them) |
+| Typed JMAP client (W-A3) | `packages/core/src/api/jmap.ts` |
+| Error taxonomy | `packages/core/src/api/errors.ts`, `packages/core/src/api/errorMessages.ts` |
+| String table (i18n) | `packages/core/src/i18n/strings.ts` |
 | Session persistence | `src/auth/session.ts` |
 | Login screen | `src/screens/login/` |
 | Authenticated shell | `src/screens/shell/` |
@@ -312,14 +321,14 @@ test are the strings the server sends.
 | Area | Where |
 |---|---|
 | URL router (routes, parsing, history) | `src/router/` |
-| JMAP Mail types (verified against the live server) | `src/mail/types.ts` |
-| Mail API calls, batched with back-references | `src/mail/api.ts` |
-| Mailbox ordering, nesting, badges | `src/mail/mailboxes.ts` |
-| Thread grouping | `src/mail/threading.ts` |
+| JMAP Mail types (verified against the live server) | `packages/core/src/mail/types.ts` |
+| Mail API calls, batched with back-references | `packages/core/src/mail/api.ts` |
+| Mailbox ordering, nesting, badges | `packages/core/src/mail/mailboxes.ts` |
+| Thread grouping | `packages/core/src/mail/threading.ts` |
 | Virtual-list windowing maths | `src/mail/windowing.ts` |
-| Search normalisation, debounce, refusals | `src/mail/search.ts` |
-| Date/size/initials formatting | `src/mail/format.ts` |
-| Keyboard map (Gmail vocabulary) | `src/keyboard/shortcuts.ts` |
+| Search normalisation, debounce, refusals | `packages/core/src/mail/search.ts` |
+| Date/size/initials formatting | `packages/core/src/mail/format.ts` |
+| Keyboard map (Gmail vocabulary) | `packages/core/src/keyboard/shortcuts.ts` |
 | The screens | `src/screens/mail/` |
 
 `src/screens/shell/AppShell.tsx` (P1's placeholder landing) is no longer routed
@@ -387,7 +396,7 @@ Requirements, none of them optional (ADR §5's three layers):
    the sender).
 5. `target="_blank"` links also carry `rel="noopener noreferrer"`.
 
-**Where to turn it on:** `fetchMessageDetail` in `src/mail/api.ts`. Adding
+**Where to turn it on:** `fetchMessageDetail` in `packages/core/src/mail/api.ts`. Adding
 `fetchHTMLBodyValues: true` is the deliberate switch that starts delivering HTML
 to the client; flip it in the same change that lands the renderer, never before.
 
@@ -400,7 +409,7 @@ Two facts the renderer will need:
   every leaf part advertises a derived id (`<messageBlob>-<partIndex>`) the
   download route serves, so `cid:` inline images can be fetched individually —
   with a `blob`-scoped token in the query string, since an `<img>` carries no
-  header (`src/api/tokens.ts` holds the token, `withAccessToken` attaches it).
+  header (`packages/core/src/api/tokens.ts` holds the token, `withAccessToken` attaches it).
 
 ---
 
@@ -583,8 +592,8 @@ server-side with a test, never worked around with a client hack.
    `POST /jmap/token/revoke`, refused everywhere but their own route — a push
    token at `/jmap/api` is a 401, pinned by test). `EventSource` connects with
    `?access_token=` (scope `push`); `<a download>` uses the same form with
-   scope `blob`. Client side: `src/api/tokens.ts` (mint/refresh/revoke
-   lifecycle), `src/mail/push.ts` (the stream), wired in `MailScreen`. The
+   scope `blob`. Client side: `packages/core/src/api/tokens.ts` (mint/refresh/revoke
+   lifecycle), `packages/core/src/mail/push.ts` (the stream), wired in `MailScreen`. The
    full threat model is in `internal/jmaphttp/token.go`.
 
 5. **CLOSED (2026-08-26): per-part `blobId` is served.** Every leaf part now
@@ -621,7 +630,7 @@ else. It presented as a *half*-working app: the message list loaded (its request
 went out before the Session resolved) and opening a message did not. The client
 now honours the server's **path** and always uses **our** origin, which also
 means a response can never redirect Basic credentials to another host. Pinned by
-`src/api/sameOrigin.test.ts`.
+`packages/core/src/api/sameOrigin.test.ts`.
 
 **`new URL().pathname` percent-encodes URI-Template braces.** `{accountId}`
 comes back as `%7BaccountId%7D`, so the later `.replace("{accountId}", ...)`
@@ -651,7 +660,7 @@ and the two browser-caught bugs above.
 - The seam is `src/screens/mail/MessageBody.tsx`; the contract is above and in
   the file's header comment. `HtmlBodyPlaceholder` is the only symbol to delete.
 - Turn HTML on in **one** place: `fetchHTMLBodyValues` in `fetchMessageDetail`
-  (`src/mail/api.ts`). Nothing else needs to change to start receiving it.
+  (`packages/core/src/mail/api.ts`). Nothing else needs to change to start receiving it.
 - `bodyValues` keys are decimal part indices as strings; `valueFor` in
   `MessageBody.tsx` already resolves them.
 - Body-part `blobId` is always `null` (gap 5), so inline `cid:` images have no
@@ -670,18 +679,18 @@ and the two browser-caught bugs above.
 
 | Area | Where |
 |---|---|
-| Optimistic patches + rollback (pure) | `src/mail/actions.ts` |
+| Optimistic patches + rollback (pure) | `packages/core/src/mail/actions.ts` |
 | The optimistic controller (effects) | `src/screens/mail/useMessageActions.ts` |
-| Multi-select with shift/ctrl ranges | `src/mail/selection.ts` |
-| Address parsing, validation, chips | `src/mail/addresses.ts` |
-| Reply/reply-all/forward + quoting | `src/mail/quoting.ts` |
-| Composer initial state per intent | `src/screens/compose/composerState.ts` |
-| The write API (`/set`, upload, submission, identity) | `src/mail/write.ts` |
+| Multi-select with shift/ctrl ranges | `packages/core/src/mail/selection.ts` |
+| Address parsing, validation, chips | `packages/core/src/mail/addresses.ts` |
+| Reply/reply-all/forward + quoting | `packages/core/src/mail/quoting.ts` |
+| Composer initial state per intent | `packages/core/src/mail/composerState.ts` |
+| The write API (`/set`, upload, submission, identity) | `packages/core/src/mail/write.ts` |
 | Rich-text commands | `src/mail/richtext.ts` |
-| Autosave debounce + undo countdown | `src/mail/drafts.ts` |
+| Autosave debounce + undo countdown | `packages/core/src/mail/drafts.ts` |
 | The composer UI | `src/screens/compose/` |
 | The bulk action bar and move menu | `src/screens/mail/ActionBar.tsx` |
-| Shared folder labels | `src/screens/mail/mailboxLabels.ts` |
+| Shared folder labels | `packages/core/src/mail/mailboxLabels.ts` |
 
 ## Design rationale (P3)
 

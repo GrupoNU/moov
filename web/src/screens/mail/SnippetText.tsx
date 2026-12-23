@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 
-import { parseSnippet, type SnippetSegment } from "../../mail/snippet";
+import { parseSnippet, type SnippetSegment } from "@muu/core/mail/snippet";
 import styles from "./SnippetText.module.css";
 
 /**

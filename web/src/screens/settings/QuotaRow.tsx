@@ -1,6 +1,6 @@
 import { useTranslation } from "../../i18n/I18nProvider";
 import { formatBytes } from "../../mail/filterSummary";
-import { storageQuota, type Quota } from "../../mail/filters";
+import { storageQuota, type Quota } from "@muu/core/mail/filters";
 import styles from "./FiltersSection.module.css";
 
 /**

@@ -14,6 +14,8 @@
 /go.sum             @GrupoNU
 /web/package.json       @GrupoNU
 /web/package-lock.json  @GrupoNU
+/packages/core/package.json       @GrupoNU
+/packages/core/package-lock.json  @GrupoNU
 
 # CI, release, signing and dependency automation.
 /.github/           @GrupoNU

@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { en, es } from "../../i18n/strings";
+import { en, es } from "@muu/core/i18n/strings";
 
 /**
  * The settings surfaces' GEOMETRY, pinned in CSS (review F-06, F-19/20/47/48).

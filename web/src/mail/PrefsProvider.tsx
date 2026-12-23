@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 
-import type { JmapClient, JmapSession } from "../api/jmap";
+import type { JmapClient, JmapSession } from "@muu/core/api/jmap";
 import {
   DEFAULT_PREFS,
   fetchPrefs,
@@ -17,7 +17,7 @@ import {
   sessionHasPrefs,
   type PrefKey,
   type Prefs,
-} from "./prefs";
+} from "@muu/core/mail/prefs";
 
 /**
  * The preference provider (L3 E5).

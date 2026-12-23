@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { brandName, en, es, type BrandName } from "../../i18n/strings";
+import { brandName, en, es, type BrandName } from "@muu/core/i18n/strings";
 import { SETTINGS_TABS } from "../../router/routes";
-import { DEFAULT_PREFS, type PrefKey } from "../../mail/prefs";
+import { DEFAULT_PREFS, type PrefKey } from "@muu/core/mail/prefs";
 import { foldForSearch } from "../../mail/settingsSearch";
 import {
   PREF_ROWS_BY_OTHER_MEANS,

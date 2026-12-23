@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { OutboxItem } from "./outbox";
+import type { OutboxItem } from "@muu/core/mail/outbox";
 import { confirmSignOutWithOutbox } from "./signOutGuard";
 
 /**

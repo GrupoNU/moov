@@ -2,13 +2,14 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { JmapClient } from "../../api/jmap";
+import { JmapClient } from "@muu/core/api/jmap";
 import { BrandingProvider } from "../../branding/BrandingProvider";
 import { I18nProvider } from "../../i18n/I18nProvider";
-import type { Identity } from "../../mail/write";
+import type { Identity } from "@muu/core/mail/write";
 import { Composer } from "./Composer";
-import { newDraft, replyDraft, forwardDraft, type ComposerDraft } from "./composerState";
-import type { Email } from "../../mail/types";
+import { parseHtmlBody } from "../../mail/html/parseHtmlBody";
+import { newDraft, replyDraft, forwardDraft, type ComposerDraft } from "@muu/core/mail/composerState";
+import type { Email } from "@muu/core/mail/types";
 
 /**
  * The composer's TWO HOSTS (canon 07 §7).
@@ -169,7 +170,7 @@ describe("the inline host — a reply at the foot of the conversation", () => {
   function replyProps(): Partial<React.ComponentProps<typeof Composer>> {
     return {
       host: "inline",
-      draft: replyDraft(original(), "muu-test@example.test", false, QUOTING),
+      draft: replyDraft(original(), "muu-test@example.test", false, QUOTING, parseHtmlBody),
     };
   }
 
@@ -210,7 +211,7 @@ describe("the inline host — a reply at the foot of the conversation", () => {
   });
 
   it("opens a FORWARD expanded — it has no recipient yet", () => {
-    renderComposer({ host: "inline", draft: forwardDraft(original(), QUOTING) });
+    renderComposer({ host: "inline", draft: forwardDraft(original(), QUOTING, parseHtmlBody) });
     // Collapsing the one field that must be filled would hide the whole job.
     expect(screen.getByLabelText("To")).not.toBeNull();
   });
@@ -232,7 +233,7 @@ describe("the pop-out — the same draft, moved to the card", () => {
   it("is offered only on the inline host, and only with a handler", () => {
     renderComposer({
       host: "inline",
-      draft: replyDraft(original(), "muu-test@example.test", false, QUOTING),
+      draft: replyDraft(original(), "muu-test@example.test", false, QUOTING, parseHtmlBody),
       onPopOut: vi.fn(),
     });
     expect(screen.getByRole("button", { name: /separate window/i })).not.toBeNull();
@@ -241,7 +242,7 @@ describe("the pop-out — the same draft, moved to the card", () => {
   it("hands back the recipients and the body, not the draft it opened with", async () => {
     const user = userEvent.setup();
     const onPopOut = vi.fn();
-    const draft = replyDraft(original(), "muu-test@example.test", false, QUOTING);
+    const draft = replyDraft(original(), "muu-test@example.test", false, QUOTING, parseHtmlBody);
     renderComposer({ host: "inline", draft, onPopOut });
 
     // Type into the body, then pop out. What the host receives must contain
@@ -266,7 +267,7 @@ describe("the pop-out — the same draft, moved to the card", () => {
   it("carries the seedKey UNCHANGED, so the body is not re-seeded on the way", async () => {
     const user = userEvent.setup();
     const onPopOut = vi.fn();
-    const draft = replyDraft(original(), "muu-test@example.test", false, QUOTING);
+    const draft = replyDraft(original(), "muu-test@example.test", false, QUOTING, parseHtmlBody);
     renderComposer({ host: "inline", draft, onPopOut });
 
     await user.click(screen.getByRole("button", { name: /separate window/i }));
@@ -279,7 +280,7 @@ describe("the pop-out — the same draft, moved to the card", () => {
     const user = userEvent.setup();
     const onPopOut = vi.fn();
     const draft: ComposerDraft = {
-      ...replyDraft(original(), "muu-test@example.test", false, QUOTING),
+      ...replyDraft(original(), "muu-test@example.test", false, QUOTING, parseHtmlBody),
       existingDraftId: "draft-77",
     };
     renderComposer({ host: "inline", draft, onPopOut });
@@ -308,7 +309,7 @@ describe("Escape, which the two hosts answer differently", () => {
     const onClose = vi.fn();
     renderComposer({
       host: "inline",
-      draft: replyDraft(original(), "muu-test@example.test", false, QUOTING),
+      draft: replyDraft(original(), "muu-test@example.test", false, QUOTING, parseHtmlBody),
       onClose,
     });
     await user.keyboard("{Escape}");
@@ -323,7 +324,7 @@ describe("the focus handle the host uses for a second reply intent", () => {
     const onFocusHandle = vi.fn();
     renderComposer({
       host: "inline",
-      draft: replyDraft(original(), "muu-test@example.test", false, QUOTING),
+      draft: replyDraft(original(), "muu-test@example.test", false, QUOTING, parseHtmlBody),
       onFocusHandle,
     });
     expect(onFocusHandle).toHaveBeenCalledTimes(1);

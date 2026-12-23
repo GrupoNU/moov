@@ -15,7 +15,7 @@ import "strings"
 //
 // # Declared == enforced, pinned
 //
-// The list is TRANSCRIBED from web/src/mail/blockedExtensions.ts — Gmail's
+// The list is TRANSCRIBED from packages/core/src/mail/blockedExtensions.ts — Gmail's
 // published list, verbatim and in the source's order — and the two cannot
 // drift silently: TestBlockedExtensionsMatchTheClientList reads the
 // TypeScript file out of the repo and fails if the sets differ, the same

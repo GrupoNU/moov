@@ -54,9 +54,10 @@ import {
   loadLabelState,
   metadataFromPrefs,
   saveLabelState,
-} from "./labelStore";
+} from "@muu/core/mail/labelStore";
 import { saveCacheDepth } from "../offline/cache";
-import type { Prefs } from "./prefs";
+import { browserStorage } from "../storage/browserStorage";
+import type { Prefs } from "@muu/core/mail/prefs";
 
 /**
  * Writes every mirror from a loaded preference object.
@@ -66,7 +67,7 @@ import type { Prefs } from "./prefs";
  * which is the same gate `App.tsx` puts on the theme reconciliation and for the
  * same reason.
  */
-export function writePrefsMirrors(prefs: Prefs, storage?: Storage): void {
+export function writePrefsMirrors(prefs: Prefs, storage: Storage | undefined = browserStorage()): void {
   saveCacheDepth(prefs.offlineDepth, storage);
   saveAddressAutocomplete(addressAutocompleteEnabled(prefs.addressAutocomplete), storage);
   /*
@@ -90,7 +91,7 @@ export function writePrefsMirrors(prefs: Prefs, storage?: Storage): void {
  */
 export function prefsMigrationPatch(
   prefs: Prefs,
-  storage?: Storage,
+  storage: Storage | undefined = browserStorage(),
 ): Partial<Prefs> | undefined {
   const patch: { -readonly [K in keyof Prefs]?: Prefs[K] } = {};
   let any = false;

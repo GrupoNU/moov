@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 
-import { usesDefaultSplash, wearsMuuMark, type Branding } from "../../branding/branding";
+import { usesDefaultSplash, wearsMuuMark, type Branding } from "@muu/core/branding/branding";
 import { BrandMark } from "../../components/BrandMark";
 import { MuuLockup, MuuStackedLockup } from "../../components/MuuLogo";
 import {

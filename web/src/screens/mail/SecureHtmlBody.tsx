@@ -5,20 +5,21 @@ import {
   DEFAULT_FRAME_WIDTH_PX,
   estimateFrameHeight,
   frameSizing,
-} from "../../mail/html/frameHeight";
+} from "@muu/core/mail/html/frameHeight";
+import { readBlobBytes } from "../../mail/html/blobBytes";
 import {
   inlineMimeType,
   partsToInline,
-  readBlobBytes,
   toDataUrl,
-} from "../../mail/html/inlineImages";
+} from "@muu/core/mail/html/inlineImages";
 import {
   sanitizeEmailHtml,
   type SanitizedEmailHtml,
 } from "../../mail/html/sanitize";
-import type { EmailBodyPart } from "../../mail/types";
-import { splitQuotedTail } from "../../mail/html/quotedTail";
-import { buildSrcDoc, MESSAGE_SANDBOX } from "../../mail/html/srcdoc";
+import type { EmailBodyPart } from "@muu/core/mail/types";
+import { splitQuotedTail } from "@muu/core/mail/html/quotedTail";
+import { MESSAGE_SANDBOX } from "../../mail/html/sandbox";
+import { buildSrcDoc } from "@muu/core/mail/html/srcdoc";
 import styles from "./SecureHtmlBody.module.css";
 
 /**

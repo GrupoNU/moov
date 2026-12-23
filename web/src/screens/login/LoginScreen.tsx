@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import { useAuth } from "../../auth/AuthProvider";
 import { useBranding } from "../../branding/BrandingProvider";
-import { messageForError } from "../../api/errorMessages";
+import { messageForError } from "@muu/core/api/errorMessages";
 import { useTranslation } from "../../i18n/I18nProvider";
 import { BrandPanel } from "./BrandPanel";
 import { PasswordField } from "./PasswordField";

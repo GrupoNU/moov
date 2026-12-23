@@ -29,7 +29,7 @@
 
 import { useCallback, useRef, useState } from "react";
 
-import type { JmapClient } from "../../api/jmap";
+import type { JmapClient } from "@muu/core/api/jmap";
 import {
   applyOverlay,
   planAction,
@@ -38,16 +38,16 @@ import {
   EMPTY_OVERLAY,
   type MessageAction,
   type Overlay,
-} from "../../mail/actions";
-import type { Email } from "../../mail/types";
+} from "@muu/core/mail/actions";
+import type { Email } from "@muu/core/mail/types";
 import {
   destroyMessages,
   firstFailureMessage,
   moveMessages,
   setKeyword,
   type SetOutcome,
-} from "../../mail/write";
-import { KEYWORD_FLAGGED, KEYWORD_SEEN } from "../../mail/types";
+} from "@muu/core/mail/write";
+import { KEYWORD_FLAGGED, KEYWORD_SEEN } from "@muu/core/mail/types";
 
 /** What the caller has to tell the hook to make a call. */
 export interface ActionContext {

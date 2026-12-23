@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { loadAddressAutocomplete, saveAddressAutocomplete } from "./addressPrefs";
-import { loadLabelState, saveLabelState } from "./labelStore";
-import { DEFAULT_PREFS, type Prefs } from "./prefs";
+import { loadLabelState, saveLabelState } from "@muu/core/mail/labelStore";
+import { DEFAULT_PREFS, type Prefs } from "@muu/core/mail/prefs";
 import { prefsMigrationPatch, writePrefsMirrors } from "./prefsMirrors";
 import { loadCacheDepth } from "../offline/cache";
 
@@ -36,7 +36,7 @@ describe("writePrefsMirrors", () => {
 
     expect(loadCacheDepth()).toEqual({ headersPerMailbox: 500, bodies: 250 });
     expect(loadAddressAutocomplete()).toBe(false);
-    expect(loadLabelState().metadata).toEqual({
+    expect(loadLabelState(localStorage).metadata).toEqual({
       "$label:work": { colorId: "teal", visibility: "hide" },
     });
   });
@@ -48,9 +48,9 @@ describe("writePrefsMirrors", () => {
      * the account. Overwriting it from prefs would make a just-created label
      * vanish from the sidebar on the first prefs load.
      */
-    saveLabelState({ known: ["$label:fresh"], metadata: {} });
+    saveLabelState({ known: ["$label:fresh"], metadata: {} }, localStorage);
     writePrefsMirrors(withPrefs({ labels: {} }));
-    expect(loadLabelState().known).toEqual(["$label:fresh"]);
+    expect(loadLabelState(localStorage).known).toEqual(["$label:fresh"]);
   });
 
   it("drops mirrored metadata for a label deleted on another device", () => {
@@ -59,9 +59,9 @@ describe("writePrefsMirrors", () => {
     saveLabelState({
       known: [],
       metadata: { "$label:gone": { colorId: "red", visibility: "show" } },
-    });
+    }, localStorage);
     writePrefsMirrors(withPrefs({ labels: {} }));
-    expect(loadLabelState().metadata).toEqual({});
+    expect(loadLabelState(localStorage).metadata).toEqual({});
   });
 });
 
@@ -74,7 +74,7 @@ describe("prefsMigrationPatch", () => {
     saveLabelState({
       known: [],
       metadata: { "$label:work": { colorId: "blue", visibility: "hide" } },
-    });
+    }, localStorage);
 
     expect(prefsMigrationPatch(DEFAULT_PREFS)).toEqual({
       labels: { "$label:work": { color: "blue", visibility: "hide" } },
@@ -92,7 +92,7 @@ describe("prefsMigrationPatch", () => {
         "$label:work": { colorId: "blue", visibility: "hide" },
         "$label:new": { colorId: "lime", visibility: "show" },
       },
-    });
+    }, localStorage);
 
     const patch = prefsMigrationPatch(
       withPrefs({ labels: { "$label:work": { color: "red", visibility: "show" } } }),
@@ -115,7 +115,7 @@ describe("prefsMigrationPatch", () => {
     saveLabelState({
       known: [],
       metadata: { "$label:work": { colorId: "blue", visibility: "hide" } },
-    });
+    }, localStorage);
     saveAddressAutocomplete(false);
 
     const first = prefsMigrationPatch(DEFAULT_PREFS);
@@ -156,7 +156,7 @@ describe("prefsMigrationPatch", () => {
     saveLabelState({
       known: [],
       metadata: { "$label:work": { colorId: "blue", visibility: "hide" } },
-    });
+    }, localStorage);
     saveAddressAutocomplete(false);
 
     const patch = prefsMigrationPatch(DEFAULT_PREFS);
@@ -174,7 +174,7 @@ describe("prefsMigrationPatch", () => {
     for (let index = 0; index < 40; index += 1) {
       metadata[`$label:l${String(index)}`] = { colorId: "teal", visibility: "show" };
     }
-    saveLabelState({ known: [], metadata });
+    saveLabelState({ known: [], metadata }, localStorage);
 
     const patch = prefsMigrationPatch(DEFAULT_PREFS);
     expect(Object.keys(patch?.labels ?? {}).length).toBe(26);

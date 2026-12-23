@@ -6,7 +6,7 @@ import {
   withGroupPatch,
   type GroupPatch,
   type QueryGroup,
-} from "../../mail/searchQuery";
+} from "@muu/core/mail/searchQuery";
 import { PopupMenu } from "./PopupMenu";
 import menuStyles from "./MoveMenu.module.css";
 import styles from "./SearchChips.module.css";

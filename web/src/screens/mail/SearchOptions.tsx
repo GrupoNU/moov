@@ -1,20 +1,20 @@
 import { useId, useMemo, useState } from "react";
 
 import { useTranslation } from "../../i18n/I18nProvider";
-import { mailboxSegment } from "../../mail/mailboxes";
-import { SCOPE_ANYWHERE } from "../../mail/searchFilter";
+import { mailboxSegment } from "@muu/core/mail/mailboxes";
+import { SCOPE_ANYWHERE } from "@muu/core/mail/searchFilter";
 import {
   formatQuery,
   parseSearchQuery,
   windowAround,
   type QueryGroup,
-} from "../../mail/searchQuery";
+} from "@muu/core/mail/searchQuery";
 import {
   DROPPED_CRITERION_LABELS,
   searchToFilterDraft,
   type FilterDraftFromSearch,
 } from "../../mail/searchToFilter";
-import type { Mailbox } from "../../mail/types";
+import type { Mailbox } from "@muu/core/mail/types";
 import styles from "./SearchOptions.module.css";
 
 /**

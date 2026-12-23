@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { ATTACK_CORPUS } from "./corpus";
+import { ATTACK_CORPUS } from "@muu/core/testing/htmlCorpus";
 import { sanitizeEmailHtml } from "./sanitize";
-import { buildSrcDoc } from "./srcdoc";
+import { buildSrcDoc } from "@muu/core/mail/html/srcdoc";
 
 /**
  * D-4, audited end to end (L3 E10; canon §4.1.1): with `imagesPolicy:

@@ -67,9 +67,14 @@ ENV NODE_OPTIONS=--max-old-space-size=4096 \
 # --ignore-scripts: no dependency gets to run code at install time. Nothing in
 # the tree needs an install script to build (esbuild resolves its platform
 # binary from optionalDependencies).
+# @muu/core is linked source, not a published package: web/package.json names it
+# as "file:../packages/core", so it keeps its place next to web/. It has no
+# runtime dependencies, so nothing is installed for it.
+COPY packages/core/package.json /src/packages/core/package.json
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --ignore-scripts
 
+COPY packages/core/ /src/packages/core/
 COPY web/ ./
 
 ARG VERSION=dev

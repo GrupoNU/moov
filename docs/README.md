@@ -2,7 +2,9 @@
 
 This directory holds the project's reasoning, not its reference manual. If you
 want to *run* Muu, go to [`deploy/README.md`](../deploy/README.md); if you want
-to work on the PWA, [`web/README.md`](../web/README.md); if you want to
+to work on the PWA, [`web/README.md`](../web/README.md), and on the logic it
+shares with the mobile app,
+[`packages/core/README.md`](../packages/core/README.md); if you want to
 contribute, [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
 The project documents at the root of the repository:

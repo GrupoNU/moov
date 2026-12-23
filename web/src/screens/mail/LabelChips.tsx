@@ -1,6 +1,6 @@
 import { useTranslation } from "../../i18n/I18nProvider";
-import { labelColorVariables } from "../../mail/labelPalette";
-import type { Label } from "../../mail/labelStore";
+import { labelColorVariables } from "@muu/core/mail/labelPalette";
+import type { Label } from "@muu/core/mail/labelStore";
 import styles from "./LabelChips.module.css";
 
 /**

@@ -33,7 +33,7 @@ import {
   rankAddresses,
   type AddressSource,
   type IndexedAddress,
-} from "../mail/addressIndex";
+} from "@muu/core/mail/addressIndex";
 import { request, STORE_ADDRESSES, withTransaction } from "./idb";
 
 /** A stored row: the indexed address plus its scoping key. */

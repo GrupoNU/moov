@@ -1,10 +1,10 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError } from "../api/errors";
-import type { JmapClient, JmapSession } from "../api/jmap";
+import { ApiError } from "@muu/core/api/errors";
+import type { JmapClient, JmapSession } from "@muu/core/api/jmap";
 import { AuthProvider, useAuth } from "./AuthProvider";
-import { jsonResponse, recordingFetch } from "../test/delegatedFetch";
+import { jsonResponse, recordingFetch } from "@muu/core/testing/delegatedFetch";
 import type { SessionStorageLike } from "./session";
 
 /**

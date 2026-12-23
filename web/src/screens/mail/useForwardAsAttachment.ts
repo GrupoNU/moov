@@ -1,13 +1,14 @@
 import { useCallback, useState } from "react";
 
-import type { JmapClient } from "../../api/jmap";
+import type { JmapClient } from "@muu/core/api/jmap";
 import {
   emlFilename,
   partitionBySize,
   RFC822_TYPE,
 } from "../../mail/forwardAsAttachment";
-import type { Email } from "../../mail/types";
-import { maxAttachmentsSize, maxUploadSize, uploadBlob, uploadUrlFor } from "../../mail/write";
+import type { Email } from "@muu/core/mail/types";
+import { uploadBlob } from "../../mail/uploadBlob";
+import { maxAttachmentsSize, maxUploadSize, uploadUrlFor } from "@muu/core/mail/write";
 import type { ComposerAttachment } from "../compose/AttachmentList";
 
 /**

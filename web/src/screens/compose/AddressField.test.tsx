@@ -3,8 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "../../i18n/I18nProvider";
-import type { IndexedAddress } from "../../mail/addressIndex";
-import type { AddressChip } from "../../mail/addresses";
+import type { IndexedAddress } from "@muu/core/mail/addressIndex";
+import type { AddressChip } from "@muu/core/mail/addresses";
 import { AddressField } from "./AddressField";
 
 /**

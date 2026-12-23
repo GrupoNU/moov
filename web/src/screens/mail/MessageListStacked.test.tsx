@@ -3,11 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "../../i18n/I18nProvider";
-import type { Label } from "../../mail/labelStore";
-import { DEFAULT_PREFS, STACKED_MAX_WIDTH, stackedRow, type Prefs } from "../../mail/prefs";
+import type { Label } from "@muu/core/mail/labelStore";
+import { DEFAULT_PREFS, STACKED_MAX_WIDTH, stackedRow, type Prefs } from "@muu/core/mail/prefs";
 import { PrefsProvider } from "../../mail/PrefsProvider";
-import { groupByThread } from "../../mail/threading";
-import { KEYWORD_SEEN, type Email } from "../../mail/types";
+import { groupByThread } from "@muu/core/mail/threading";
+import { KEYWORD_SEEN, type Email } from "@muu/core/mail/types";
 import { MessageList } from "./MessageList";
 
 /**

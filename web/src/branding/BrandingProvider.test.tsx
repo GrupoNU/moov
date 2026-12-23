@@ -1,9 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { MUU_DEFAULT_BRANDING, mergeBranding, type Branding } from "./branding";
+import { MUU_DEFAULT_BRANDING, mergeBranding, type Branding } from "@muu/core/branding/branding";
 import { BrandingProvider, useBranding } from "./BrandingProvider";
-import { derivePalette } from "./palette";
+import { derivePalette } from "@muu/core/branding/palette";
 import { usePalette } from "./paletteContext";
 
 /**

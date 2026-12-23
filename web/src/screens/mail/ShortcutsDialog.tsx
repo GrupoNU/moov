@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 
 import { useTranslation } from "../../i18n/I18nProvider";
-import { SECTION_TITLE_KEYS, SHORTCUT_HELP, SHORTCUT_SECTIONS } from "../../keyboard/shortcuts";
-import type { StringKey } from "../../i18n/strings";
+import { SECTION_TITLE_KEYS, SHORTCUT_HELP, SHORTCUT_SECTIONS } from "@muu/core/keyboard/shortcuts";
+import type { StringKey } from "@muu/core/i18n/strings";
 import { usePrefs } from "../../mail/PrefsProvider";
 import styles from "./ShortcutsDialog.module.css";
 

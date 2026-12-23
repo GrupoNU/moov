@@ -11,7 +11,7 @@ import {
   type ArrivalState,
   type NotifyContext,
 } from "./notify";
-import type { Email } from "./types";
+import type { Email } from "@muu/core/mail/types";
 
 /**
  * The two decisions behind a desktop notification.

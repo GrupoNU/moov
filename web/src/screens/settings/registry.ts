@@ -1,5 +1,5 @@
-import type { PlainKey } from "../../i18n/strings";
-import type { PrefKey } from "../../mail/prefs";
+import type { PlainKey } from "@muu/core/i18n/strings";
+import type { PrefKey } from "@muu/core/mail/prefs";
 import type { SettingsTab } from "../../router/routes";
 
 /**
