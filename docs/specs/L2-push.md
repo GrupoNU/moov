@@ -1,6 +1,6 @@
 # Spec L2 — Push desde el servidor (M2) y relay de notificaciones (M3)
 
-> **Estado:** **v2** (2026-12-23) — revisada tras la auditoría independiente; pendiente de la segunda pasada, limitada a lo cambiado. No se codifica antes (plan L3 §9). El registro de cambios está en §26.
+> **Estado:** **v2.1** (2026-12-23) — revisada tras las dos pasadas de la auditoría independiente; queda comprobar las correcciones de la segunda (§26). El registro de cambios está en §26.
 > **Fecha:** 2026-12-23 · **Nivel:** L2 · **Autor:** mantenedores de Muu
 > **Base:** `L3-mobile-app-plan.md` §2 (P2, P4, P7), §3 (A-M5, A-M7…A-M10), §4 (M2, M3, M11), §7, §8 · ADR-001 §2, §4, §5 · `L2-device-sessions.md` §5.11, §6.3, §7 · `L2-jmap-write.md` (W-A4) · `L2-sync-engine.md` §2.5 · canon `research/08` §12
 > **Hito de cierre:** un correo entregado por SMTP a una casilla de prueba aparece como notificación con remitente y asunto en un iPhone y en un Android reales, con la app cerrada, sin que el relay, Apple ni Google puedan leer nada; apagar el relay dos horas no pierde ni duplica avisos.
@@ -68,7 +68,7 @@ Cada una con su razón y la opción descartada. Las que necesitan a los mantened
 | **P-15** | **Correo atrasado** (más de 10 min entre la entrega y el aviso): un solo aviso resumido por cuenta; pasado un día, ninguno. | Tras una caída de `muud` o del relay nadie quiere cuarenta avisos; tampoco silencio. | Avisar cada uno; no avisar ninguno. |
 | **P-16** | **El validador anti-SSRF se extrae a `internal/netguard`** y lo usan el proxy de imágenes y el push, cada uno con su política. | Hoy es privado de `jmaphttp` y permite `http` y redirecciones. | Copiarlo. |
 | **P-17** | **Un consumidor interno del broker no cuenta como conexión SSE.** | Hoy contaría (§2) y cada cuenta con push perdería una de sus 4 conexiones de navegador. | Suscribirse con `StateEvents` tal cual. |
-| **P-18** | **Solo avisa la primera aparición de un contenido en la cuenta.** Hay candidato solo si ningún otro mensaje de la cuenta tiene el mismo hash de contenido crudo. | Mover o copiar un correo viejo a Recibidos crea un UID nuevo y hoy sería un "correo nuevo" (§2). Una sola regla cubre mover, copiar, `fileinto :copy` y el pospuesto que despierta, y coincide con el borrador, que excluye lo que no es una entrega. | Deduplicar por Message-ID (lo elige el remitente). |
+| **P-18** | **Solo avisa la primera aparición de un contenido en la cuenta.** Hay candidato solo si ningún otro mensaje de la cuenta con el mismo hash de contenido crudo (contando los ya borrados) existía desde más de 2 minutos antes; las copias simultáneas de una misma entrega son todas candidatas (§7.1). | Mover o copiar un correo viejo a Recibidos crea un UID nuevo y hoy sería un "correo nuevo" (§2). Una sola regla cubre mover, copiar, `fileinto :copy` y el pospuesto que despierta, y coincide con el borrador, que excluye lo que no es una entrega. | Deduplicar por Message-ID (lo elige el remitente). |
 | **P-19** | **El aviso nunca lleva texto del cuerpo.** Remitente y asunto, o nada. `preview` no se ofrece. | Decisión de los mantenedores del 2026-12-23 (§6.8). No se manda lo que nunca se va a mostrar. | `preview` en el aviso, oculto por la app. |
 | **P-20** | **Un 429 frena a una suscripción, no al servicio entero**, salvo que el relay diga que el tope es de la clave. | Con el tope por origen, un usuario con una lista ruidosa (o un atacante que se manda correo) demoraba los avisos de toda la instalación. | Bajar la frecuencia hacia el origen ante cualquier 429 (v1). |
 | **P-21** | **El candidato se inserta en la transacción del mensaje, dentro de un savepoint.** | Si las tablas de push están sanas, el aviso no se pierde aunque el proceso muera; si están rotas, el savepoint se deshace y el correo se guarda igual. El sync nunca depende del push. | Misma transacción sin savepoint (un error de push abortaría el lote de correo); escritura aparte (ventana de pérdida). |
@@ -147,7 +147,7 @@ No hay rutas HTTP nuevas en `muud`.
 
 - Un par P-256 por instalación, generado en el primer arranque con push activo. La clave privada se sella con el keyring existente (`internal/crypto`); `muuctl key rotate` la reescribe.
 - Cada POST lleva `Authorization: vapid t=<JWT ES256>, k=<clave pública>` (RFC 8292 §3). `aud` = el origen de la URL; `exp` = ahora + 12 h; sin `sub` (P-13); sin `iat` ni `nbf`. El JWT se reutiliza por origen hasta una hora antes de vencer (RFC 8292 §5 lo recomienda).
-- **Tolerancia de reloj.** Como el JWT solo lleva `exp` y el máximo es 24 h, el reloj del operador puede estar corrido casi 12 h en cualquier sentido sin que el relay lo rechace.
+- **Tolerancia de reloj.** El reloj del operador puede **adelantar** casi 12 h. Si **atrasa más de 1 h**, el JWT reutilizado llega vencido al relay en el tramo final de cada ciclo: el relay responde 403, `muud` firma uno nuevo y reintenta (§8.3). Si el atraso supera las 12 h, todo JWT nace vencido: es una falla del origen, con alerta.
 - La suscripción recuerda con qué clave se creó y se firma siempre con esa (RFC 9749 §4, MUST).
 - **Rotación = destrucción.** `muuctl push vapid rotate` genera la clave nueva, cambia `sessionState` y **destruye todas las suscripciones** (RFC 9749 §5 lo permite: "or immediately"). La app, que debe vigilar la sesión (RFC 9749 §5, MUST del cliente), se registra de nuevo en el relay con la clave nueva y recrea su suscripción la próxima vez que se abre. Hasta entonces ese teléfono no recibe avisos: el comando lo dice y pide confirmación. *Agregar después el período de transición:* es solo del servidor (seguir firmando lo viejo con la clave vieja un tiempo); la app no cambia.
 
@@ -245,7 +245,7 @@ Relleno: tras el JSON va el delimitador `0x02` y ceros hasta completar (RFC 8188
 |---|---|---|---|
 | `mail.returned` | Un correo pospuesto volvió a Recibidos. | `emails` (mismas propiedades que `emailPush`) | `wakeMessage` |
 | `send.failed` | Un envío falló de forma definitiva. | `submissionId`; el detalle por destinatario se lee de `EmailSubmission/get`, también como códigos | `failPermanently` |
-| `session.revoked` | Esta sesión fue cerrada desde otro lado. | ninguno | el gancho de M1 (§12, C-6) |
+| `session.revoked` | Esta sesión fue cerrada desde otro lado. | ninguno, **ni siquiera `accountId`**: la cuenta puede no existir ya, y al ingreso lo identifica la clave que descifra | el gancho de M1 (§12, C-6) |
 | `device.added` | Se inició sesión en un dispositivo nuevo. Va a las **otras** sesiones de dispositivo de la cuenta. | `deviceId` (el id público de M1) | M1, al crear una sesión (§12, C-10) |
 
 Reglas:
@@ -268,7 +268,7 @@ Reglas:
 
 ### 6.7 Ingreso ≠ cuenta (A-M7) e idioma
 
-- Una suscripción pertenece a un ingreso y puede cubrir varias cuentas; por eso todo objeto lleva `accountId` y los tres mapas se indexan por cuenta. El teléfono identifica un aviso por (suscripción que lo descifró, `accountId`).
+- Una suscripción pertenece a un ingreso y puede cubrir varias cuentas; por eso todo objeto lleva `accountId` (salvo el aviso `session.revoked`, §6.5) y los tres mapas se indexan por cuenta. El teléfono identifica un aviso por (suscripción que lo descifró, `accountId`).
 - El servidor **no manda texto de interfaz**: manda datos y códigos; el título y las frases los pone la app en el idioma del dispositivo. Tampoco manda el nombre de la carpeta: manda su id, y la app la nombra (la de rol `inbox` se llama **Recibidos**). El aviso de relleno usa `title-loc-key` y `loc-key` de APNs y recursos en Android.
 
 ### 6.8 Qué se muestra y política del operador
@@ -312,7 +312,11 @@ El modelo de amenazas de §4 depende de esto. Cada punto es un criterio de acept
 
 ### 7.1 Regla general
 
-Hay un candidato cuando `fetchAndStore` **crea** una fila de mensaje con `phase == PhaseIncremental` **y ningún otro mensaje de la cuenta tiene el mismo `raw_sha256`** (P-18; el índice ya existe). Las otras dos fases nunca generan candidatos: es una garantía estructural, no un filtro. El candidato se evalúa por suscripción, contra el estado del store en el momento de enviar.
+Hay un candidato cuando `fetchAndStore` **crea** una fila de mensaje con `phase == PhaseIncremental` **y ningún otro mensaje de la cuenta con el mismo `raw_sha256`, incluidas las filas marcadas como borradas, fue creado más de 2 minutos antes** (P-18; el índice ya existe).
+
+La ventana de 2 minutos existe por las copias simultáneas de una misma entrega (`fileinto :copy`, o `keep` más `fileinto`): la pasada puede sincronizar primero la copia de una carpeta que la suscripción no avisa, y con una regla de "primera aparición" a secas la copia de Recibidos nunca sería candidata. Con la ventana, **todas las copias simultáneas son candidatas**; pasa el filtro la que corresponda, y la unicidad por (suscripción, `raw_sha256`) de `push_pending` y `push_alerted` impide el doble aviso. Contar también las filas borradas evita que un pospuesto, cuya fila de origen ya se borró, salga como entrega además de como `mail.returned`.
+
+Las otras dos fases nunca generan candidatos: es una garantía estructural, no un filtro. El candidato se evalúa por suscripción, contra el estado del store en el momento de enviar.
 
 ### 7.2 Tabla de supresión
 
@@ -327,14 +331,14 @@ Cada fila es un criterio de aceptación con un test que lleva su nombre.
 | S-5 | Borrado o movido fuera del filtro antes de enviar | No | Estado del mensaje. Cubre las reglas Sieve y el archivado por silencio. |
 | S-6 | Respuesta en una conversación silenciada | No, salvo que una de las salidas de Gmail la deje pasar | La misma `evaluateMuteHatches` del archivador, consultada de nuevo: se suprime aunque el MOVE haya fallado. |
 | S-7 | Copia propia de un envío hecho por Muu | No | Las tres condiciones de P-14 a la vez. |
-| S-8 | Contenido que ya existía en la cuenta: correo movido o copiado, `fileinto :copy`, pospuesto que despierta | **Nunca** candidato | P-18. Segunda red, por la carrera entre dos pasadas simultáneas: `push_pending` y `push_alerted` son únicos por (suscripción, `raw_sha256`). |
+| S-8 | Contenido que ya existía en la cuenta desde más de 2 minutos antes: correo movido o copiado, `fileinto :copy`, pospuesto que despierta | **Nunca** candidato | P-18. Segunda red, por la carrera entre dos pasadas simultáneas: `push_pending` y `push_alerted` son únicos por (suscripción, `raw_sha256`). |
 | S-9 | *(absorbida por S-8: el pospuesto despierta con los mismos bytes)* | — | El aviso `mail.returned` lo registra `wakeMessage`, no la entrega. |
 | S-10 | Fecha interna más vieja que `MUU_PUSH_FRESH_WINDOW` (10 min) | Sin aviso individual: **un** resumen por cuenta y ciclo (P-15) | Fecha interna. Cubre la caída de `muud`, el watcher mudo y el relay caído. |
 | S-11 | Fecha interna más vieja que `MUU_PUSH_CATCHUP_MAX_AGE` (24 h) | Sin aviso; solo se actualiza el contador | Idem. Cubre importaciones y cuentas reactivadas. |
 | S-12 | Una pasada trae más de `MUU_PUSH_BULK_THRESHOLD` (20) mensajes a un buzón | Un resumen: el más nuevo y `muu:omitted` | Tamaño del lote. |
-| S-13 | Cuenta suspendida, deshabilitada o en borrado | Nada | El gancho de M1; además, el emisor mira el estado de la cuenta. |
+| S-13 | Cuenta suspendida, deshabilitada o en borrado | Nada. **Única excepción:** el aviso final de §12, C-6 | El gancho de M1; además, el emisor mira el estado de la cuenta. |
 | S-14 | Suscripción no verificada, o sesión que ya no está viva | Nada. **Única excepción:** el aviso final de §12, C-6 | `ActiveDevice` en cada envío. |
-| S-15 | Presupuesto de avisos de la suscripción agotado | Se retiene y se junta con el siguiente; nunca se descarta en silencio | Cubo de fichas (§9.3). |
+| S-15 | Presupuesto de avisos de la suscripción agotado | Se retiene y se junta con el siguiente; nunca se descarta en silencio. **Única excepción:** el aviso final de §12, C-6, que sale igual | Cubo de fichas (§9.3). |
 
 Lo que **sí** avisa: todo correo nuevo sin leer que llega a Recibidos, incluidas listas y boletines (las categorías de Gmail son de la fase de IA); una respuesta a un hilo silenciado dirigida solo al usuario; el correo que uno se manda desde otro cliente; un correo con un Message-ID repetido pero contenido distinto.
 
@@ -373,7 +377,7 @@ emisor: por suscripción, arma y cifra → POST → 2xx: borra push_pending, ano
 - El candidato nace `held` porque todavía no se sabe a qué hilo pertenece ni si el silencio lo archivará; pasa a `ready` cuando `commitBatch` termina. Un `held` de más de 30 s (el proceso murió en el medio) se promueve solo.
 - No se escriben candidatos para cuentas sin suscripciones activas (conjunto en memoria, refrescado cada 5 s y al crear una suscripción).
 - El evaluador y el emisor se despiertan por señal en proceso; un barrido cada 5 s es la red de seguridad.
-- El emisor toma una suscripción con `FOR UPDATE SKIP LOCKED`: un solo envío en curso por suscripción, en orden. Una suscripción que falla no frena a las demás.
+- **El emisor no mantiene una transacción abierta durante el POST.** Reclama la suscripción con un arriendo (`lease_until = now() + 15 s`, en un `UPDATE … RETURNING` que salta las arrendadas) y lo libera al terminar: un solo envío en curso por suscripción, en orden, y una que falla no frena a las demás. El gancho de M1 (§12, C-6) nunca espera un bloqueo de fila. Un envío ya en vuelo cuando se revoca la sesión puede completarse: es el único caso, y dura como máximo el tiempo límite de envío.
 - **Suscripción destruida a mitad de envío:** sus `push_pending` y `push_alerted` se van por cascade; el resultado del envío en curso se descarta sin error.
 
 ### 8.2 Cabeceras por clase
@@ -395,13 +399,15 @@ emisor: por suscripción, arma y cifra → POST → 2xx: borra push_pending, ano
 | 404, 410 | la suscripción | **Destruirla.** RFC 8030 §7.3: 404 es una suscripción vencida; APNs y Apple Web Push usan 410. |
 | 429 | **la suscripción** (P-20) | Esperar `Retry-After` (tope 1 h) en `next_attempt_at` de esa fila. Cumple RFC 8620 §7.2 ("MUST … reduce the frequency of pushes") donde corresponde. |
 | 429 con `code: relay.rate_limited_key` | el origen | El tope es de la clave de la instalación: se pausa el origen según `Retry-After` y se reduce la concurrencia. |
-| 401, 403 | **el origen** | Es un problema de la instalación entera (clave bloqueada, firma rechazada), no del aviso: **no se descarta nada**. Se trata como falla del origen (interruptor, reintento con espera) y dispara una alerta. Excepción: la verificación con 403 no se reintenta (RFC 9749 §6). |
+| 403 con `code: relay.key_mismatch` | **la suscripción** | Su endpoint se selló con otra clave: es un problema de esa suscripción y de nadie más. Se destruye (si estaba `pending`, como verificación fallida). **No cuenta para el interruptor.** |
+| 401; 403 con `relay.vapid_invalid` o `relay.key_blocked`; 403 sin cuerpo legible | **el origen** | Antes de contarlo, se firma un JWT nuevo y se reintenta **una** vez (cubre el reloj atrasado de §5.4). Si persiste, es un problema de la instalación entera: **no se descarta nada**, falla del origen (interruptor, reintento con espera) y alerta. |
+| Cualquier respuesta a un envío de **verificación** | la suscripción | Nunca cuenta para el interruptor del origen: quien crea suscripciones no puede pausar los avisos de los demás. Un 403 no se reintenta (RFC 9749 §6). |
 | 400, 413 | el envío | Error nuestro en ese pedido: se reintenta hasta 3 veces por si era transitorio y después **ese** aviso se descarta, contado y registrado con el `code`. |
 | 5xx, error de red, tiempo agotado (10 s) | la suscripción y, si se repite, el origen | Reintento con espera creciente. |
 | Redirección | el envío | No se sigue nunca; cuenta como 400. |
 
 - **Espera creciente por suscripción:** 5 s, 15 s, 1 min, 5 min, 15 min, 1 h (tope), con ±20 % de azar.
-- **Interruptor por origen:** tras 5 fallos seguidos de red, 5xx, 401 o 403 hacia un mismo host, ese host se pausa 30 s (creciente hasta 5 min) y se prueba con un solo pedido; al volver, la concurrencia sube de a poco (máximo 8 pedidos a la vez).
+- **Interruptor por origen:** tras 5 fallos seguidos **de origen** (red, 5xx, o los 401 y 403 de la fila correspondiente; nunca `relay.key_mismatch` ni un envío de verificación) hacia un mismo host, ese host se pausa 30 s (creciente hasta 5 min) y se prueba con un solo pedido; al volver, la concurrencia sube de a poco (máximo 8 pedidos a la vez).
 - **`suspended` tiene salida.** Una suscripción pasa a `suspended` tras 5 avisos descartados seguidos (400 o 413). **Sigue intentando sola**, un aviso por vez, con espera de 1 h que crece hasta 24 h; el primer 2xx la devuelve a `active`. La app lo ve en `muu:state` y puede recrear (§6.9). Lo retenido sale después como resumen (S-10) o como contador (S-11): nada se pierde en silencio.
 - Una suscripción que falla sin pausa durante `MUU_PUSH_DEAD_AFTER` (30 días) se destruye.
 
@@ -466,6 +472,7 @@ Los valores de `muud` quedan **por debajo** de los del relay (§10.6), para que 
 | Suscripciones por cuenta | **2 × `MUU_DEVICE_SESSIONS_PER_ACCOUNT`** (derivado, sin variable propia) | — |
 | Creaciones | 5 por hora por sesión, 20 por hora por cuenta → `rateLimit` | — |
 | Verificaciones salientes | 30 por minuto por host de destino y por cuenta | — |
+| Verificaciones **fallidas**, toda la instalación | 60 por hora; superado, crear una suscripción da `rateLimit` hasta que baje | 100 respuestas de token inválido por hora por origen (§10.6) |
 | Avisos visibles por suscripción | ráfaga de 10, una ficha cada 90 s (**40 por hora**) | ráfaga de 20, 60 por hora |
 | Avisos silenciosos por suscripción | uno cada 5 min (**12 por hora**) | 12 por hora (3 hacia APNs) |
 
@@ -523,6 +530,8 @@ Los errores son `application/problem+json` con `code` estable (A-M8). `muud` dec
 | El token de dispositivo no es público, y `muud` nunca lo ve | El atacante tiene que haberlo sacado del propio teléfono. |
 | La plataforma rechaza tokens de otras apps | El relay del publicador solo alcanza instalaciones de la app del publicador. |
 | Registro: 10 por hora por IP, 6 por hora por token | Acota la fabricación de endpoints. |
+| El registro valida la forma del token (APNs: hexadecimal, de 64 a 200 caracteres; FCM: de 32 a 4096 caracteres del alfabeto de sus tokens) | Un token inventado al azar no llega a Apple ni a Google. |
+| Tope de respuestas de token inválido por origen (§10.6) | Protege la conexión del relay con Apple, que se cierra ante muchos `BadDeviceToken`. |
 | Avisos visibles: 60 por hora por endpoint, y **120 por hora por token** sumando todos sus endpoints | Acota la molestia aunque el atacante registre varios. |
 | El atacante no tiene las claves del teléfono | Solo puede mostrar el relleno ("Correo nuevo"), nunca contenido. |
 | Lista de claves bloqueadas | Corta de raíz a una clave denunciada. |
@@ -580,9 +589,13 @@ Con una sola instancia, los límites en memoria son exactos.
 | Avisos silenciosos por endpoint | 12 por hora (3 hacia APNs) |
 | Pedidos por clave VAPID | 5 por segundo sostenidos, ráfaga de 300: con los supuestos de §10.7, unos 8.000 dispositivos activos por servidor. Es el tope de uso de D-P3 y se publica como política; superarlo da `relay.rate_limited_key`. |
 | Registro | 10 por hora por IP, 6 por hora por token |
+| Formato del token al registrar | APNs: hexadecimal, 64 a 200 caracteres; FCM: 32 a 4096 caracteres del alfabeto de sus tokens. Lo demás, `400`. |
+| Respuestas de token inválido (`BadDeviceToken`, `INVALID_ARGUMENT` sobre el token) | 100 por hora **por dirección de origen**, en memoria; superado, ese origen recibe `relay.rate_limited_key` durante 10 minutos. No se bloquea la clave (ver abajo). |
 | Global | concurrencia acotada; pasado el tope, 503 |
 
 Una clave abusiva entra en `RELAY_DENY_KEYS_FILE` y recibe `relay.key_blocked`. Para bloquearla alguien tuvo que ver qué clave abusa: el relay cuenta pedidos por huella de clave en memoria y, al superar el tope, registra **la huella** (nunca la IP ni la ruta). La declaración de privacidad lo dice (§10.9).
+
+**Por qué no se bloquea sola una clave que acumula tokens inválidos.** Se evaluó y se descartó: una clave de usar y tirar no cuesta nada (el bloqueo no frena al atacante que empuja directo contra el relay), y la clave de un servidor legítimo es de **todos** sus usuarios (unas pocas cuentas creando suscripciones con tokens basura dejarían sin avisos a la instalación entera: la misma denegación cruzada que P-20 cierra). En su lugar: la validación de formato al registrar, el tope por dirección de origen, con pausa corta y sin registro de la dirección, y el tope de verificaciones fallidas de `muud` (§9.3), que mantiene a un servidor legítimo por debajo de ese tope. El bloqueo manual de una clave denunciada sigue existiendo.
 
 ### 10.7 Operación
 
@@ -642,28 +655,28 @@ Lo que M2 necesita de `L2-device-sessions.md` §7, conciliado punto por punto. M
 | **C-7** | ¿Sigue viva? | `ActiveDevice(ctx, sessionID)` en cada envío. "Viva" = no revocada **y** dentro de la inactividad y del techo, **calculado en el momento**; no depende del barrido de 5 min de M1. (`sessions.expires_at` es el vencimiento del access token y no interviene.) |
 | **C-8** | Resumen para "Tus dispositivos" | Interfaz opcional de M2 hacia M1 (`SubscriptionSummary`), nula por defecto. **Fuera de la primera versión.** Agregarla después es interno al servidor. |
 | **C-9** | La extensión de iOS y la política `none` | **No usa la sesión DPoP**: compartir esa clave con la extensión obligaría a debilitarla para todo el ingreso, y dos procesos refrescando tokens pueden cerrar la sesión. **Primera versión:** con `none` la app muestra solo la cantidad (§6.8). *Después:* un secreto de lectura propio y mínimo, devuelto por `PushSubscription/set`, que solo permite leer las propiedades de `emailProperties` de correos ya avisados a esa suscripción, junto con un valor de un solo uso que viaja dentro del aviso cifrado; muere con la suscripción. Es una propiedad nueva que una app vieja ignora. Android no tiene el problema. |
-| **C-10** | `device.added` | M2 ofrece `push.Notices.Enqueue(ctx, accountID, exceptSessionID, kind, data)`. M1 la llama al crear una sesión de dispositivo. No falla hacia M1: si el push está apagado, no hace nada. |
-| **C-11** | Migraciones y clave maestra | `0017` es de M1; `0018` de M2. `muuctl key rotate` (de M1) reescribe además `secret_sealed` y `private_key_sealed`. |
+| **C-10** | `device.added` | `session.NoticeSink.Enqueue(ctx, accountID, exceptSessionID, kind, data)`, que M2 implementa. M1 la llama **después** del commit de la sesión; es de mejor esfuerzo y su error se registra y no afecta al ingreso. El aviso por correo de M1 sí nace en la transacción de la sesión. Con el push apagado no hace nada. El mismo texto está en `L2-device-sessions.md`. |
+| **C-11** | Migraciones y clave maestra | `0017` y `0018` son de M1; M2 empieza en `0019`. `muuctl key rotate` (de M1) reescribe además `secret_sealed` y `private_key_sealed`. |
 | **C-12** | Auditoría | Las filas de auditoría de push guardan la dirección de la casilla **copiada** en el momento, no por join: una lápida puede haber perdido su cuenta. |
 
 **C-6 en detalle.**
 
 1. `DeviceRevoked(ev)` **no envía nada**. En una transacción: marca `closing` todas las suscripciones de `ev.SessionID`; si corresponde un aviso final, lo encola; devuelve nil. Es idempotente y tarda milisegundos (M1 le da 5 s).
 2. Corresponde aviso final (`MuuNotice` `session.revoked`) solo si `ev.Wipe` es verdadero, o si `ev.Reason` es `user_revoked` o `admin_revoked`. **Nunca** con `user_signed_out` (ese teléfono ya lo sabe). Con cualquier otra razón, incluidas las que este binario no conoce, no hay aviso.
-3. El emisor manda ese aviso como **única excepción** a S-14 y a C-7. Una suscripción `closing` no recibe ningún otro envío.
+3. El emisor manda ese aviso como **única excepción** a S-13, S-14, **S-15** y C-7. No lleva `accountId` (§6.5): al borrar una cuenta, `ev.AccountID` es 0 y las filas por cuenta ya se fueron por cascade. Una suscripción `closing` no recibe ningún otro envío nuevo; uno que ya estaba en vuelo puede completarse (§8.1).
 4. La suscripción se borra cuando el relay acepta el aviso o a los 5 s de marcada, lo que ocurra primero; sin aviso, de inmediato. Un barrido borra toda `closing` de más de 5 s, por si el proceso murió.
-5. Razones de M1 que M2 trata, todas igual salvo por el punto 2: `user_revoked`, `user_signed_out`, `admin_revoked`, `account_suspended`, `account_deleted`, `account_disabled`, `credential_revoked`, `password_changed`, `refresh_reuse`, `code_reuse`, `idle_expired`, `max_lifetime`, `unknown`. La razón se copia en la métrica y en la auditoría.
+5. Razones de M1 que M2 trata, todas igual salvo por el punto 2: `user_revoked`, `user_signed_out`, `admin_revoked`, `account_suspended`, `account_deleted`, `account_disabled`, `credential_revoked`, `app_password_revoked`, `password_changed`, `refresh_reuse`, `code_reuse`, `idle_expired`, `max_lifetime`, `unknown`. Una razón que no esté en esta lista se registra como `unknown`, para que la etiqueta de la métrica quede acotada. La razón se copia en la métrica y en la auditoría.
 
 Tests de mutación de este contrato: `TestOnlyRevocationNoticeBypassesLiveSessionCheck` (falla si un `EmailPush` sale hacia una suscripción `closing`, o si el aviso final no sale) y `TestRevocationHookDestroysSubscriptions` (se quita la llamada al gancho y debe fallar **aunque exista el cascade**, porque la fila revocada no se borra).
 
 ## 13. Migraciones
 
-Una migración, **`0018_push.sql`** (`0017` es de M1).
+Una migración, **`0019_push.sql`** (`0017` y `0018` son de M1: la memoria de ingresos y la tabla de sesiones).
 
 | Tabla | Columnas principales |
 |---|---|
 | `push_vapid_keys` | `id`, `public_key`, `private_key_sealed`, `active`, `created_at`. Como máximo una activa (índice único parcial). |
-| `push_subscriptions` | `id`, `session_id` (FK a `sessions.id`, `ON DELETE CASCADE`), `device_client_id`, `service` (nombre de la entrada de la allow-list), `secret_sealed` (url + `p256dh` + `auth` + secreto del `Topic`, sellados con AAD = id), `vapid_key_id`, `state` (`pending`, `active`, `suspended`, `closing`), `closing_at`, `verification_hash`, `verify_attempts`, `expires_at` (el del cliente, o NULL), `email_push` y `email_count` y `notices` (jsonb), `seq`, `last_count` (jsonb), `count_dirty_at`, `last_silent_at`, `rejected_streak`, `failing_since`, `next_attempt_at`, `last_success_at`, `created_at`. |
+| `push_subscriptions` | `id`, `session_id` (FK a `sessions.id`, `ON DELETE CASCADE`), `device_client_id`, `service` (nombre de la entrada de la allow-list), `secret_sealed` (url + `p256dh` + `auth` + secreto del `Topic`, sellados con AAD = id), `vapid_key_id`, `state` (`pending`, `active`, `suspended`, `closing`), `closing_at`, `verification_hash`, `verify_attempts`, `expires_at` (el del cliente, o NULL), `email_push` y `email_count` y `notices` (jsonb), `seq`, `last_count` (jsonb), `count_dirty_at`, `last_silent_at`, `rejected_streak`, `failing_since`, `next_attempt_at`, `lease_until`, `last_success_at`, `created_at`. |
 | `push_subscription_accounts` | `subscription_id`, `account_id` (FK a `accounts`, `ON DELETE CASCADE`). Índice por cuenta. |
 | `push_candidates` | `id`, `account_id`, `kind` (`delivery`, `notice`), `notice_kind`, `notice_data` (jsonb), `message_id`, `mailbox_id`, `batch_size`, `except_session_id`, `state` (`held`, `ready`), `created_at`. **Sin claves foráneas** (P-21). |
 | `push_pending` | `id`, `subscription_id` (FK, cascade), `account_id`, `kind`, `notice_kind`, `notice_data`, `message_id`, `raw_sha256`, `internal_date`, `created_at`. Único por (suscripción, `raw_sha256`) para entregas. |
@@ -844,24 +857,26 @@ Content-Type: application/problem+json
 
 | # | Slice | Días | Criterios de aceptación | Test de mutación (debe fallar si…) |
 |---|---|---|---|---|
+| **0** | Paso previo compartido con M1: el paquete `session` solo con interfaces | 0,5 | `Info` (con `Accounts()` y `HasScope`), `ActiveDevice`, `RevocationHook`, `DeviceRevoked` y `NoticeSink`, con dobles de test, **antes del slice 4**: las dos épicas avanzan en paralelo contra el mismo contrato. Con el gancho nulo y el sumidero nulo todo compila y nada cambia. | — |
 | **1** | `internal/webpush` y `muuctl push probe` | 3 | Vectores de RFC 8291 §5 y apéndice A, RFC 8188 §3.1 y RFC 8292 §2.4, byte a byte; todo cuerpo mide 2048; un JSON de 1946 bytes es un error, nunca un truncado; fuzz del descifrador de pruebas. `muuctl push probe -endpoint … -p256dh … -auth …` cifra un aviso de prueba y lo manda. | …se reutiliza la sal o la clave efímera; …se omite el delimitador `0x02`; …`exp` supera 24 h. |
-| **2** | Relay: núcleo, registro directo, revocación en archivo | 3,5 | Sellar y abrir con rotación de `kid` y AAD; cada fila de §10.2, incluidos los dos 429; el orden de comprobaciones (un pedido inválido nunca llega a la plataforma); registro y revocación sin estado; tope por token; el test de arquitectura de imports. | …`k` no se compara con la clave sellada; …`aud` no se compara con el origen propio; …se acepta `exp` a 48 h; …una cápsula vencida, revocada o presentada bajo otro `kid` pasa. |
+| **2** | Relay: núcleo, registro directo, revocación en archivo | 3,5 | Sellar y abrir con rotación de `kid` y AAD; cada fila de §10.2, incluidos los dos 429; el orden de comprobaciones (un pedido inválido nunca llega a la plataforma); registro y revocación sin estado; el registro rechaza un token con forma inválida; tope por token; tope de respuestas de token inválido por origen; el test de arquitectura de imports. | …`k` no se compara con la clave sellada; …`aud` no se compara con el origen propio; …se acepta `exp` a 48 h; …una cápsula vencida, revocada o presentada bajo otro `kid` pasa. |
 | **3** | Relay: APNs | 3,5 | Cabeceras y carga por clase contra un servidor HTTP/2 falso; renovación del token a los 50 min y nunca antes de 20; cada razón de error con su traducción; una credencial del relay rechazada da 503, nunca 403; conmutación a la clave secundaria. | …`mutable-content` falta en la clase visible; …la clase silenciosa sale con prioridad 10; …`Unregistered` no devuelve 410. |
-| | **Hito 1 (día ≈ 10): aviso real en un iPhone real**, empujado con `muuctl push probe` contra un arnés mínimo de app. Permite ya las mediciones 2 y 4 de §19. | | | |
+| **A** | Arnés de app para iOS, con extensión de notificaciones | 2 | App mínima de prueba, nunca publicada: obtiene el token, genera un par de claves, se registra en el relay y muestra el endpoint y las claves para pegarlos en `muuctl push probe`; su extensión descifra y muestra remitente y asunto. Necesita la cuenta de desarrollador y una clave de APNs del publicador. Usa un **identificador de paquete provisorio** (`RELAY_APNS_TOPICS` es configuración): no depende del dominio ni de D-S1. Es código de M11 adelantado; lo hace quien vaya a hacer M11. | — |
+| | **Hito 1 (día ≈ 10 si el arnés se hace en paralelo; ≈ 12 con una sola persona): aviso real en un iPhone real**, empujado con `muuctl push probe` contra un arnés mínimo de app. Permite ya las mediciones 2 y 4 de §19. | | | |
 | **4** | `netguard`, esquema, `PushSubscription`, VAPID, verificación | 5 | Los tests del proxy de imágenes pasan sin cambios; el push rechaza `http`, puertos fuera de la entrada, redirecciones y cada rango vetado. Cada fila de §17; `url` y `keys` nunca salen en `/get`; `types` distinto de `[]` se rechaza; `expires` nunca lo fija el servidor; ningún pedido a la URL antes de verificar, salvo el de verificación; 5 intentos fallidos destruyen; `pending` se borra a los 15 min; rotar VAPID destruye todo y cambia `sessionState`; `/get` solo devuelve las de la misma sesión; las capabilities no se anuncian sin el alcance. | …se quita el veto de la dirección marcada; …se envía a una suscripción `pending`; …la comparación del código no usa `subtle`; …falta el chequeo del alcance o del tipo de sesión (Basic logra suscribirse). |
-| **5a** | Candidatos: lo mínimo | 2 | Candidato solo con `PhaseIncremental` y primera aparición del `raw_sha256`; S-1 a S-5; sincronización inicial de 10.000 mensajes: **cero** candidatos; mover un correo viejo a Recibidos: cero; con las tablas de push rotas, el sync sigue y la métrica sube (P-21). | …`PhaseBackfill` genera candidatos; …se quita la condición de primera aparición; …el error del savepoint aborta el lote. |
+| **5a** | Candidatos: lo mínimo | 2 | Candidato solo con `PhaseIncremental` y primera aparición del `raw_sha256`; S-1 a S-5; sincronización inicial de 10.000 mensajes: **cero** candidatos; mover un correo viejo a Recibidos: cero; `fileinto :copy` con la carpeta ajena sincronizada primero: **exactamente un** aviso; un pospuesto cuya fila de origen ya se borró no sale como entrega; con las tablas de push rotas, el sync sigue y la métrica sube (P-21). | …`PhaseBackfill` genera candidatos; …se quita la condición de primera aparición; …el error del savepoint aborta el lote. |
 | **6a** | Emisor: camino feliz | 2 | Arma, cifra y envía; 2xx borra lo pendiente y anota lo avisado; 404 y 410 destruyen; la URL no aparece en ningún log (test que captura la salida); `ActiveDevice` en cada envío. | …un 410 no destruye; …se envía con la sesión cerrada. |
-| | **Hito 2 (día ≈ 19 con una persona; ≈ 11 con dos, una en el relay y otra en `muud`): un correo real produce un aviso real.** Hasta que M1 esté integrada, con una sesión inyectada por una costura de test que no existe en el binario publicado. | | | |
-| **7** | Relay: FCM | 2,5 | Mensaje solo `data`; prioridad por clase; una sola `collapse_key`; traducción de errores; token de acceso con la biblioteca estándar. | …aparece un bloque `notification`; …`UNREGISTERED` no devuelve 410. |
+| | **Hito 2 (día ≈ 21 con una persona; ≈ 12 con dos, una en el relay y otra en `muud`): un correo real produce un aviso real.** Hasta que M1 esté integrada, con una sesión inyectada por una costura de test que no existe en el binario publicado. | | | |
+| **7** | Relay: FCM, y arnés de Android | 2,5 + 1 | Mensaje solo `data`; prioridad por clase; una sola `collapse_key`; traducción de errores; token de acceso con la biblioteca estándar. El arnés de Android (1 día, identificador provisorio) hace lo mismo que el de iOS con un servicio de FCM. | …aparece un bloque `notification`; …`UNREGISTERED` no devuelve 410. |
 | **5b** | Candidatos: el resto de §7.2 | 3 | Un test por fila S-6 a S-15, con ese nombre; S-7 con sus tres condiciones (un correo ajeno con un Message-ID de la víctima **sí** avisa); dos pasadas simultáneas con el mismo contenido: un solo aviso. | …se evalúa antes del silencio; …se quita la segunda consulta de silencio con el MOVE fallando; …se quita el filtro de rol; …S-7 mira solo el Message-ID. |
-| **6b** | Emisor: fallas | 3 | Cada fila de §8.3 con un servicio falso; un 429 de un endpoint **no demora a otra suscripción** del mismo origen, y uno con `relay.rate_limited_key` sí pausa el origen; 401 y 403 no descartan nada y abren el interruptor; `suspended` vuelve sola a `active` y se ve en `muu:state`; relay falso caído 2 h: al volver, un resumen por cuenta, cero duplicados, cero pérdidas; reinicio a mitad de envío: a lo sumo un duplicado con el mismo `muu:seq`; la política `none` se aplica a lo ya encolado. | …un 429 común pausa el origen; …un 403 descarta el aviso; …se sigue una redirección; …`none` deja pasar `subject`. |
+| **6b** | Emisor: fallas | 3,5 | Cada fila de §8.3 con un servicio falso; un 429 de un endpoint **no demora a otra suscripción** del mismo origen, y uno con `relay.rate_limited_key` sí pausa el origen; `relay.key_mismatch` destruye solo esa suscripción y no mueve el interruptor; cinco verificaciones rechazadas seguidas no pausan el origen; los demás 401 y 403 se reintentan una vez con un JWT nuevo, no descartan nada y recién entonces cuentan; un reloj atrasado 2 h sigue entregando; el emisor no tiene ninguna transacción abierta durante el POST (el gancho termina en milisegundos con un envío en vuelo); `suspended` vuelve sola a `active` y se ve en `muu:state`; relay falso caído 2 h: al volver, un resumen por cuenta, cero duplicados, cero pérdidas; reinicio a mitad de envío: a lo sumo un duplicado con el mismo `muu:seq`; la política `none` se aplica a lo ya encolado. | …un 429 común pausa el origen; …un 403 descarta el aviso; …`relay.key_mismatch` o un envío de verificación cuentan para el interruptor; …el emisor mantiene el bloqueo de fila durante el POST; …se sigue una redirección; …`none` deja pasar `subject`. |
 | **8** | Contador y foto vigente | 2,5 | `EmailCount` solo si cambió; `updated` estrictamente creciente; leer en otro cliente saca el `id` de `muu:live`; tope de 40 con `muu:liveTruncated`; el consumidor interno no altera `Subscribers` (P-17). | …el consumidor del broker cuenta como SSE (con push activo, la cuarta pestaña debe seguir aceptada y la quinta rechazada). |
-| **9** | Avisos `MuuNotice` y cierre de sesión | 2,5 | `mail.returned` una sola vez; `send.failed`; `device.added` llega a las otras sesiones y no a la nueva; C-6 completo: el gancho no envía y tarda milisegundos, el aviso final sale solo en los casos del punto 2, la suscripción muere a los 5 s como máximo. | `TestOnlyRevocationNoticeBypassesLiveSessionCheck`; `TestRevocationHookDestroysSubscriptions`; …`user_signed_out` produce aviso; …el despertado también sale como `EmailPush`. |
+| **9** | Avisos `MuuNotice` y cierre de sesión | 2,5 | `mail.returned` una sola vez; `send.failed`; `device.added` llega a las otras sesiones y no a la nueva; C-6 completo: el gancho no envía y tarda milisegundos, el aviso final sale solo en los casos del punto 2, la suscripción muere a los 5 s como máximo; el aviso final sale con la cuenta ya borrada y con el presupuesto agotado, sin `accountId`; `NoticeSink` se llama después del commit y su error no afecta al ingreso. | `TestOnlyRevocationNoticeBypassesLiveSessionCheck`; `TestRevocationHookDestroysSubscriptions`; …`user_signed_out` produce aviso; …el despertado también sale como `EmailPush`. |
 | **10** | Operación de `muud` | 2 | Métricas y auditoría de §15; línea de arranque con los hosts autorizados; `muuctl push status`, `vapid show`, `vapid rotate` (con confirmación) y `test <cuenta>`; `deploy/README.md` y `SECURITY.md`. | …destruir por sesión cerrada no audita. |
 | **11** | Operación del relay | 2,5 | Métricas; imagen sin privilegios; compose de ejemplo con su proxy; runbook de rotación de claves; `Sunset`; **test que recorre toda la salida del relay y de su proxy bajo carga y no encuentra ni una IP ni una ruta de cápsula** (condición de D-P4). | …el proxy de ejemplo registra la ruta. |
 | **G** | Gate | 4 | §19 completo en dispositivos reales, con la app de M11 o el arnés; segunda pasada de auditoría. | — |
 
-**Totales.** M2 (slices 1, 4, 5, 6, 8, 9, 10) = **25 días**. M3 (2, 3, 7, 11) = **12 días**. Gate = 4. **Total = 41 días** de una persona; con dos en paralelo, unas 5 semanas de calendario.
+**Totales.** Paso previo compartido = 0,5. M2 (slices 1, 4, 5, 6, 8, 9, 10) = **25,5 días** (el 6b sube a 3,5 por el arriendo y las reglas del 403). M3 (2, 3, 7, 11) = **12 días**. Arneses de app = **3 días** (adelanto de M11). Gate = 4. **Total = 45 días** de una persona; con dos en paralelo, unas 5 semanas de calendario.
 Contra la v1: se fueron unos 6 días de recortes (prueba de posesión, `StateChange`, transición VAPID, `@webpush`, PostgreSQL en el relay) y entraron unos 3 de correcciones. M3 vuelve a la talla M del plan. La v1 decía "M2 = 3-4 semanas", pero sus propias tallas sumaban más; este número es el honesto.
 
 ## 19. Qué hay que medir en dispositivos reales (P7)
@@ -887,7 +902,7 @@ Contra la v1: se fueron unos 6 días de recortes (prueba de posesión, `StateCha
 
 **Ya decidido (2026-12-23), y reflejado en §6.8:** qué se ve con el teléfono bloqueado, y que la carpeta se llama Recibidos.
 
-Quedan cuatro.
+Las cuatro, con la recomendación que se les presentó:
 
 **D-P1 — ¿Las notificaciones vienen encendidas en una instalación nueva de Muu?**
 Encendidas significa que el servidor de quien instala Muu queda autorizado a hablar con el relay del publicador. No manda nada hasta que un usuario instala la app y activa los avisos; a partir de ahí, el relay ve la dirección de ese servidor y los horarios de sus avisos, nunca el correo.
@@ -929,6 +944,12 @@ Además, sin ser una decisión de esta spec: **el nombre de host del relay queda
 | *v2* — Un correo movido a Recibidos avisa como nuevo. | P-18. |
 | *v2* — Un operador se hace pasar por otro servidor si la app reutiliza claves; el relay repite avisos viejos. | §6.9, puntos 1 y 3. |
 | *v2* — Un error de push aborta un lote de correo. | P-21. |
+| *v2.1* — Una entrega con copia a otra carpeta llega a Recibidos sin aviso si esa otra carpeta se sincroniza primero. | Ventana de 2 minutos en P-18 (§7.1). |
+| *v2.1* — Cinco suscripciones con una cápsula de otra clave pausan los avisos de toda la instalación. | `relay.key_mismatch` es de la suscripción; las verificaciones no mueven el interruptor (§8.3). |
+| *v2.1* — El gancho de sesión cerrada espera al emisor más de lo que M1 le da. | Arriendo en vez de bloqueo de fila (§8.1). |
+| *v2.1* — El aviso final no puede salir al borrar una cuenta ni con el presupuesto agotado. | Excepción también a S-13 y S-15; sin `accountId`. |
+| *v2.1* — Un error de las tablas de push aborta un ingreso. | `NoticeSink` después del commit, de mejor esfuerzo (C-10). |
+| *v2.1* — Tokens inventados empujados contra Apple y Google. | Formato validado al registrar y tope por origen (§10.6). |
 
 **Lo que queda débil, sin maquillaje:**
 
@@ -997,7 +1018,8 @@ Vale el código. Ninguna se corrige aquí.
 - [x] Auditoría independiente de la v1 (2026-12-23): apta con correcciones; incorporadas en esta v2.
 - [x] Qué se ve con el teléfono bloqueado y el nombre "Recibidos": decidido por los mantenedores el 2026-12-23.
 - [x] Contrato de §12 conciliado con `L2-device-sessions.md` §7 y §5.11.
-- [ ] Segunda pasada de auditoría, limitada a lo cambiado (§26).
+- [x] Segunda pasada de auditoría (2026-12-23): seis correcciones de redacción, incorporadas en la v2.1 (§26).
+- [ ] Comprobación de esas seis correcciones (no hace falta una tercera pasada completa).
 - [ ] D-P1…D-P4 respondidas por los mantenedores.
 
 ## 26. Qué cambió de la v1 a la v2
@@ -1023,3 +1045,18 @@ Vale el código. Ninguna se corrige aquí.
 | Pantalla bloqueada | Remitente y asunto; nunca texto; `preview` eliminado; con contenido oculto, solo la cantidad | P-19, §6.8 |
 | D-P3 y D-P4 | Sin porcentaje de disponibilidad; la declaración se firma tras la prueba y con un número | §10.7, §10.9, §20 |
 | Slices | Reordenados hacia el primer aviso real; tallas en días | §18 |
+
+### De la v2 a la v2.1 (segunda pasada)
+
+| Tema | Cambio | Dónde |
+|---|---|---|
+| "Primera aparición" dejaba sin aviso una entrega con copia | Ventana de 2 minutos; cuentan las filas borradas; todas las copias simultáneas son candidatas | P-18, §7.1, S-8, slice 5a |
+| Todo 403 era falla del origen | `relay.key_mismatch` destruye solo esa suscripción; los demás se reintentan una vez con un JWT nuevo; las verificaciones nunca cuentan para el interruptor | §8.3, slice 6b |
+| Bloqueo de fila durante el POST | Arriendo (`lease_until`) | §8.1, §13 |
+| Aviso final contra S-13 y S-15 | Excepción a las tres reglas; sin `accountId` | §6.5, §7.2, §12 C-6 |
+| `device.added` | `session.NoticeSink`, después del commit, de mejor esfuerzo | §12 C-10 |
+| Tolerancia de reloj | Casi 12 h hacia adelante; 1 h hacia atrás antes de necesitar el reintento | §5.4 |
+| Razones de M1 | Se agrega `app_password_revoked`; lo no listado se registra como `unknown` | §12 C-6 |
+| Migraciones | Push empieza en `0019` | §12 C-11, §13 |
+| Tokens basura en el registro abierto | Formato validado; tope de respuestas de token inválido por origen; tope de verificaciones fallidas en `muud`. **No** se bloquea sola la clave, con su razón | §9.3, §10.3, §10.6 |
+| Orden de construcción | Paso previo compartido con las interfaces de `session`; arneses de app presupuestados, con identificador provisorio | §18 |
