@@ -105,4 +105,10 @@ describe("the phone shell", () => {
     expect(inline).toContain("overflow: hidden");
     expect(inline).toContain("flex: none");
   });
+
+  it("lets the message use the phone's width, with the date on its own line", () => {
+    const message = media(read("mail/ConversationMessage.module.css"), PHONE_MEDIA);
+    expect(rules(message, ".messageBody")).toMatch(/padding:\s*0;/);
+    expect(rules(message, ".expandedDate")).toContain("flex-basis: 100%");
+  });
 });
