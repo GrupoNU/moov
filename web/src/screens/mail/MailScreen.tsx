@@ -16,7 +16,7 @@ import {
   type KeyboardState,
   type SelectionScope,
   type ShortcutAction,
-} from "../../keyboard/shortcuts";
+} from "@muu/core/keyboard/shortcuts";
 import { browserStorage } from "../../storage/browserStorage";
 import { usePrefs } from "../../mail/PrefsProvider";
 import {

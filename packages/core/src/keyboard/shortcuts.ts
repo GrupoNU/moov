@@ -172,7 +172,7 @@ export interface KeyLike {
   readonly metaKey: boolean;
   readonly altKey: boolean;
   readonly shiftKey: boolean;
-  readonly target?: EventTarget | null;
+  readonly target?: object | null;
 }
 
 /**
@@ -299,9 +299,12 @@ const NAMED_KEYS: ReadonlySet<string> = new Set([
  * matters as much as the tags: a rich-text composer (P3) is a `div`, and
  * forgetting it is how the compose window loses characters.
  */
-export function isTypingTarget(target: EventTarget | null | undefined): boolean {
+export function isTypingTarget(target: object | null | undefined): boolean {
   if (target === null || target === undefined) return false;
-  const element = target as Partial<HTMLElement> & { tagName?: string };
+  const element = target as {
+    readonly tagName?: string;
+    readonly isContentEditable?: boolean;
+  };
   const tag = element.tagName?.toUpperCase();
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
   if (element.isContentEditable === true) return true;

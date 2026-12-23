@@ -162,7 +162,7 @@ describe("the conversation keys", () => {
   it("does not fire n/p or ;/: while typing", () => {
     // `n` and `p` are ordinary letters: firing them in the composer would eat
     // characters, which is the defect the typing guard exists for.
-    const target = { tagName: "INPUT" } as unknown as EventTarget;
+    const target = { tagName: "INPUT" };
     for (const k of ["n", "p", ";", ":"]) {
       expect(resolveShortcut(key(k, { target })).action).toBeUndefined();
     }
@@ -215,13 +215,13 @@ describe("the g chord", () => {
 
 describe("never breaking the browser or the user's typing", () => {
   it.each(["INPUT", "TEXTAREA", "SELECT"])("ignores keys typed in a %s", (tagName) => {
-    const target = { tagName } as unknown as EventTarget;
+    const target = { tagName };
     expect(resolveShortcut(key("e", { target })).action).toBeUndefined();
     expect(resolveShortcut(key("j", { target })).action).toBeUndefined();
   });
 
   it("ignores keys typed in a contentEditable (the P3 composer)", () => {
-    const target = { tagName: "DIV", isContentEditable: true } as unknown as EventTarget;
+    const target = { tagName: "DIV", isContentEditable: true };
     expect(resolveShortcut(key("#", { target })).action).toBeUndefined();
   });
 
@@ -239,13 +239,13 @@ describe("never breaking the browser or the user's typing", () => {
   });
 
   it("still handles Escape inside a text field, because that is how you leave one", () => {
-    const target = { tagName: "INPUT" } as unknown as EventTarget;
+    const target = { tagName: "INPUT" };
     expect(resolveShortcut(key("Escape", { target })).action?.kind).toBe("closeOverlay");
   });
 
   it("clears a pending chord when focus moves into a text field", () => {
     const armed = resolveShortcut(key("g")).nextState;
-    const target = { tagName: "INPUT" } as unknown as EventTarget;
+    const target = { tagName: "INPUT" };
     expect(resolveShortcut(key("i", { target }), armed).nextState.pendingG).toBe(false);
   });
 
@@ -259,7 +259,7 @@ describe("never breaking the browser or the user's typing", () => {
 describe("isTypingTarget", () => {
   it("is false for null and for a plain div", () => {
     expect(isTypingTarget(null)).toBe(false);
-    expect(isTypingTarget({ tagName: "DIV" } as unknown as EventTarget)).toBe(false);
+    expect(isTypingTarget({ tagName: "DIV" })).toBe(false);
   });
 });
 
@@ -456,7 +456,7 @@ describe("E2: the * selection chord", () => {
 
   it("clears the * prefix when focus moves into a text field", () => {
     const armed = resolveShortcut(key("*")).nextState;
-    const target = { tagName: "INPUT" } as unknown as EventTarget;
+    const target = { tagName: "INPUT" };
     expect(hasPendingChord(resolveShortcut(key("a", { target }), armed).nextState)).toBe(false);
   });
 });
@@ -512,7 +512,7 @@ describe("the shortcuts-off gate", () => {
   });
 
   it("still refuses to fire inside a text field", () => {
-    const target = { tagName: "INPUT" } as unknown as EventTarget;
+    const target = { tagName: "INPUT" };
     expect(resolveShortcut(key("e", { target }), INITIAL_KEYBOARD_STATE, off).action).toBeUndefined();
   });
 
@@ -646,7 +646,7 @@ describe("E11: the map resolves from the PHYSICAL key", () => {
   it("still refuses modifiers and typing targets when resolving by code", () => {
     // The guards must not have been bypassed by the new resolution path.
     expect(resolveShortcut(cyrillicKey("e", { ctrlKey: true })).action).toBeUndefined();
-    const target = { tagName: "INPUT" } as unknown as EventTarget;
+    const target = { tagName: "INPUT" };
     expect(resolveShortcut(cyrillicKey("e", { target })).action).toBeUndefined();
   });
 
@@ -715,7 +715,7 @@ describe("E11: the closed map gaps", () => {
   });
 
   it("does not fire the new keys while typing", () => {
-    const target = { tagName: "INPUT" } as unknown as EventTarget;
+    const target = { tagName: "INPUT" };
     for (const k of [",", ".", "I", "U"]) {
       expect(resolveShortcut(usKey(k, { target })).action).toBeUndefined();
     }
@@ -786,7 +786,7 @@ describe("E8: the label key", () => {
   });
 
   it("does not fire while the user is typing", () => {
-    const target = { tagName: "INPUT" } as unknown as EventTarget;
+    const target = { tagName: "INPUT" };
     expect(resolveShortcut({ ...key("l"), target }).action).toBeUndefined();
   });
 
@@ -844,7 +844,7 @@ describe("E4: b, m and g b", () => {
   });
 
   it("does not fire while the user is typing", () => {
-    const target = { tagName: "TEXTAREA" } as unknown as EventTarget;
+    const target = { tagName: "TEXTAREA" };
     expect(resolveShortcut({ ...key("b"), target }).action).toBeUndefined();
     expect(resolveShortcut({ ...key("m"), target }).action).toBeUndefined();
   });

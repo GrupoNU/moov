@@ -1,5 +1,5 @@
 import { useTranslation } from "../../i18n/I18nProvider";
-import type { SelectionScope } from "../../keyboard/shortcuts";
+import type { SelectionScope } from "@muu/core/keyboard/shortcuts";
 import {
   hasNextPage,
   hasPreviousPage,
