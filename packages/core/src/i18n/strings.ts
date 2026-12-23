@@ -176,6 +176,7 @@ export const en = {
   // On a phone the same button opens the folders over the list.
   "shell.openMenu": "Open the menu",
   "shell.closeMenu": "Close the menu",
+  "shell.settings": "Settings",
   "shell.accountMenu": "Account",
   "shell.help": "Support and keyboard shortcuts",
 
@@ -1881,6 +1882,7 @@ export const es: Strings = {
   "shell.expandSidebar": "Expandir la lista de carpetas",
   "shell.openMenu": "Abrir el menú",
   "shell.closeMenu": "Cerrar el menú",
+  "shell.settings": "Ajustes",
   "shell.accountMenu": "Cuenta",
   "shell.help": "Ayuda y atajos de teclado",
 

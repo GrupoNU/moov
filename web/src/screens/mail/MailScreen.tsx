@@ -4922,6 +4922,10 @@ export function MailScreen(): React.JSX.Element {
             id={sidebarId}
             isOpen={drawerOpen}
             onClose={closeDrawer}
+            onOpenSettings={fromSidebar(() => {
+              goToSettings();
+            })}
+            settingsOpen={inSettings}
             header={
               <>
                 <BrandMark branding={branding} size="sm" />

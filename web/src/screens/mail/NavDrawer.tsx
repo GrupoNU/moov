@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 import { useTranslation } from "../../i18n/I18nProvider";
 import { useBackToClose } from "../../router/overlayEntry";
+import { GearIcon } from "./GearIcon";
 import styles from "./NavDrawer.module.css";
 
 /**
@@ -22,6 +23,8 @@ export interface NavDrawerProps {
   readonly onClose: () => void;
   /** What identifies the account, beside the close button. */
   readonly header: ReactNode;
+  readonly onOpenSettings: () => void;
+  readonly settingsOpen: boolean;
   readonly children: ReactNode;
 }
 
@@ -30,6 +33,8 @@ export function NavDrawer({
   isOpen,
   onClose,
   header,
+  onOpenSettings,
+  settingsOpen,
   children,
 }: NavDrawerProps): React.JSX.Element {
   const { t } = useTranslation();
@@ -96,6 +101,16 @@ export function NavDrawer({
           </button>
         </div>
         <div className={styles.content}>{children}</div>
+        {/* Below the scroll, so it is in sight however many folders there are. */}
+        <button
+          type="button"
+          className={styles.settings}
+          onClick={onOpenSettings}
+          aria-current={settingsOpen ? "page" : undefined}
+        >
+          <GearIcon />
+          {t("shell.settings")}
+        </button>
       </div>
     </dialog>
   );

@@ -91,6 +91,33 @@
   overscroll-behavior: contain;
 }
 
+.settings {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: none;
+  min-height: 56px;
+  /* The folder rows' own inset, so the icons share a column. */
+  padding: 0 var(--space-5);
+  color: var(--text-default);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.settings[aria-current] {
+  color: var(--text-strong);
+  font-weight: var(--weight-semibold);
+}
+
+.settings svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--text-muted);
+}
+
 @media (forced-colors: active) {
   .drawer {
     border-right: 1px solid CanvasText;
