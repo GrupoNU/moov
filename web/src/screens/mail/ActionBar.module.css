@@ -131,3 +131,58 @@
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
+
+/* The way out of selection mode; see the prop. */
+.clear {
+  display: none;
+}
+
+/*
+ * Phones: the verbs share the width equally. Left to shrink on their own the
+ * plain buttons collapsed to 14px while the ones inside a menu wrapper did not,
+ * and the count wrapped to two lines and pushed the bar over the first row.
+ */
+@media (max-width: 480px) {
+  .bar {
+    position: relative;
+    gap: 0;
+    padding: var(--space-1);
+  }
+
+  .clear {
+    display: inline-flex;
+  }
+
+  .bar > .action,
+  .bar > div {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .bar .action {
+    width: 100%;
+    height: 40px;
+  }
+
+  /* Menus hang from the bar: from a button near the right edge they would open
+   * off the screen. */
+  .bar > div {
+    position: static;
+  }
+
+  .divider,
+  .spacer {
+    display: none;
+  }
+
+  /* Still announced; the ticks on the rows are what shows it. */
+  .count {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

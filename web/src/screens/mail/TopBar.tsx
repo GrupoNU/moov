@@ -149,7 +149,7 @@ export function TopBar({
       <div className={styles.right}>
         <button
           type="button"
-          className={styles.iconButton}
+          className={`${styles.iconButton} ${styles.help}`}
           onClick={onOpenHelp}
           aria-label={t("shell.help")}
           title={`${t("shortcuts.title")} (?)`}

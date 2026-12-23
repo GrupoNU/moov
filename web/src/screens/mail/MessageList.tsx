@@ -5,7 +5,7 @@ import { formatListDate, initialsFor, machineDate } from "../../mail/format";
 import { usePrefs } from "../../mail/PrefsProvider";
 import { labelsFor, type Label } from "../../mail/labelStore";
 import { previewText } from "../../mail/previewText";
-import { rowHeightFor } from "../../mail/prefs";
+import { rowHeightFor, STACKED_MAX_WIDTH, stackedRow } from "../../mail/prefs";
 import {
   displaySubject,
   isFromSelf,
@@ -231,6 +231,8 @@ export function MessageList({
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(600);
+  /** The list's own width; 0 until measured, which reads as "wide". */
+  const [listWidth, setListWidth] = useState(0);
 
   /*
    * E5: the row height is DERIVED from the density preference, not a constant.
@@ -241,7 +243,15 @@ export function MessageList({
    * away from its scrollbar — the defect `rowHeight.test.ts` exists for — so
    * both sides read `rowHeightFor(density)` and neither has its own copy.
    */
-  const rowHeight = rowHeightFor(prefs.density);
+  const searchSnippets = snippets ?? EMPTY_SNIPPETS;
+  const stacked =
+    listWidth > 0 && listWidth <= STACKED_MAX_WIDTH
+      ? // A search match in the body earns the line even with previews turned
+        // off, for the reason the row itself gives.
+        stackedRow(prefs.density, prefs.showSnippets || searchSnippets.size > 0)
+      : undefined;
+  const rowHeight = stacked?.rowHeight ?? rowHeightFor(prefs.density);
+  const isSelecting = (selectedIds?.size ?? 0) > 0;
 
   // `now` is captured once per render pass rather than per row, so 200 rows do
   // not construct 200 Dates, and so every row in one paint agrees about what
@@ -264,12 +274,31 @@ export function MessageList({
     setScrollTop(0);
   }, [listKey]);
 
-  useEffect(() => {
+  /*
+   * A new row height keeps the same MESSAGE at the top. Rotating a phone or
+   * dragging the pane divider changes the height of every row at once, and a
+   * scroll offset kept in pixels would land on a different message.
+   */
+  const previousRowHeight = useRef(rowHeight);
+  useLayoutEffect(() => {
+    const before = previousRowHeight.current;
+    previousRowHeight.current = rowHeight;
+    const element = scrollRef.current;
+    if (element === null || before === rowHeight || element.scrollTop === 0) return;
+    element.scrollTop = Math.round((element.scrollTop / before) * rowHeight);
+    setScrollTop(element.scrollTop);
+  }, [rowHeight]);
+
+  // Before paint, so a phone never flashes the one-line rows first.
+  useLayoutEffect(() => {
     const element = scrollRef.current;
     if (element === null) return undefined;
 
     const measure = (): void => {
       setViewportHeight(element.clientHeight);
+      // `offsetWidth`, which includes a scrollbar: `clientWidth` would change
+      // when the bar comes and goes, and the layout decides whether it does.
+      setListWidth(element.offsetWidth);
     };
     measure();
 
@@ -331,7 +360,25 @@ export function MessageList({
   const isEmpty = groups.length === 0 && !isLoading;
 
   return (
-    <div className={styles.container}>
+    <div
+      className={[styles.container, stacked !== undefined ? styles.stacked : ""]
+        .filter(Boolean)
+        .join(" ")}
+      data-layout={stacked !== undefined ? "stacked" : "line"}
+      data-lines={stacked?.lines}
+      data-selecting={isSelecting ? "true" : "false"}
+      /* The SAME numbers the virtualizer divides by, over the density's own on
+         the root, so the paint cannot disagree with the maths. */
+      style={
+        stacked !== undefined
+          ? ({
+              "--row-height": `${stacked.rowHeight}px`,
+              "--row-avatar": `${stacked.avatarSize}px`,
+              "--row-lines": stacked.lines,
+            } as React.CSSProperties)
+          : undefined
+      }
+    >
       {notice}
       <div
         className={styles.scroller}
@@ -393,11 +440,13 @@ export function MessageList({
                   snoozeUntil={(snoozeUntilById ?? EMPTY_SNOOZES).get(group.latest.id)}
                   onRowUnsnooze={onRowUnsnooze}
                   showSnippet={prefs.showSnippets}
+                  stackedLines={stacked?.lines}
+                  isSelecting={isSelecting}
                   labels={labels ?? EMPTY_LABELS}
                   onSelectLabel={onSelectLabel}
                   showRecipients={showRecipients}
                   ownAddresses={ownAddresses ?? EMPTY_ADDRESSES}
-                  snippet={(snippets ?? EMPTY_SNIPPETS).get(group.latest.id)}
+                  snippet={searchSnippets.get(group.latest.id)}
                 />
               );
             })}
@@ -443,6 +492,10 @@ interface MessageRowProps {
   readonly onRowUnsnooze: ((group: ThreadGroup) => void) | undefined;
   /** E5: the `showSnippets` preference — the preview line next to the subject. */
   readonly showSnippet: boolean;
+  /** Lines in a stacked row; undefined for the one-line row. */
+  readonly stackedLines: 2 | 3 | undefined;
+  /** Something in the list is selected, so a tap means "this one too". */
+  readonly isSelecting: boolean;
   /** E8: the known labels, for resolving this row's chips and their colours. */
   readonly labels: readonly Label[];
   readonly onSelectLabel: ((label: Label) => void) | undefined;
@@ -475,6 +528,8 @@ function MessageRow({
   snoozeUntil,
   onRowUnsnooze,
   showSnippet,
+  stackedLines,
+  isSelecting,
   labels,
   onSelectLabel,
   snippet,
@@ -483,6 +538,14 @@ function MessageRow({
 }: MessageRowProps): React.JSX.Element {
   const { t, format } = useTranslation();
   const rowRef = useRef<HTMLDivElement | null>(null);
+  const isStacked = stackedLines !== undefined;
+  const longPress = useLongPress(
+    onToggleSelect === undefined
+      ? undefined
+      : () => {
+          onToggleSelect(group, { toggle: true, range: false });
+        },
+  );
   const { latest } = group;
 
   /*
@@ -562,7 +625,23 @@ function MessageRow({
         .filter(Boolean)
         .join(" ")}
       style={{ transform: `translateY(${top}px)` }}
+      {...longPress.handlers}
       onClick={(event) => {
+        // The click a browser sends when the finger that long-pressed lifts.
+        if (longPress.consumeClick()) return;
+        /*
+         * Selection mode by TOUCH: once something is selected, a tap adds or
+         * removes a row. By touch only — a mouse has the modifiers below, and
+         * a plain click there has always opened the message.
+         */
+        if (
+          isSelecting &&
+          onToggleSelect !== undefined &&
+          (event.nativeEvent as PointerEvent).pointerType === "touch"
+        ) {
+          onToggleSelect(group, { toggle: true, range: false });
+          return;
+        }
         /*
          * A modified click is a SELECTION gesture, not a navigation one:
          * ctrl/cmd toggles the row and shift extends the range from the
@@ -681,7 +760,18 @@ function MessageRow({
           would be a second, contradicting answer to the same question — the
           first recipient is who the row is about.
         */}
-        {initialsFor(showsRecipients ? recipientLabels(latest)[0] : senderLabel(latest))}
+        {/*
+          Stacked, the avatar IS the checkbox's face (the real one lies over it,
+          transparent, and keeps its role, name and keys): a tick when checked,
+          an empty ring while others are, the initials the rest of the time.
+        */}
+        {isStacked && isChecked ? (
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+            <path d="M4.5 10.5l3.7 3.7 7.3-8" />
+          </svg>
+        ) : isStacked && isSelecting && onToggleSelect !== undefined ? null : (
+          initialsFor(showsRecipients ? recipientLabels(latest)[0] : senderLabel(latest))
+        )}
       </span>
 
       <span role="gridcell" className={styles.sender}>
@@ -732,7 +822,15 @@ function MessageRow({
           same as not rendering them. The row itself is never tinted (canon
           §4.2) — the chips carry the colour and the row keeps its own states.
         */}
-        <LabelChips labels={rowLabels} onSelect={onSelectLabel} />
+        {/*
+          Stacked: one chip and a count, and not a button — a 20px target inside
+          a row whose tap opens the message is a mis-tap waiting to happen. The
+          reader's chips are the way to a label there.
+        */}
+        <LabelChips
+          labels={rowLabels}
+          {...(isStacked ? { max: 1 } : { onSelect: onSelectLabel })}
+        />
         {/*
           E3: the subject and preview render through `SnippetText`, which shows
           the server's highlighted version when there is one and falls back to
@@ -752,7 +850,7 @@ function MessageRow({
           row in my results". Gmail does the same; the setting is about idle
           browsing, not about hiding the reason a search matched.
         */}
-        {(preview !== "" || snippet?.preview !== undefined) && (
+        {stackedLines !== 2 && (preview !== "" || snippet?.preview !== undefined) && (
           <>
             <span className={styles.separator} aria-hidden="true">
               —
@@ -778,7 +876,13 @@ function MessageRow({
         Every handler stops propagation — without it the click would also open
         the message, and "archive" would archive-then-open.
       */}
-      {(onRowArchive !== undefined ||
+      {/*
+        Not on a row that is waiting to come back: its corner holds the wake time
+        and "bring it back now", which is what that view is for, and the strip
+        covered both. The toolbar has the same verbs for a selected row.
+      */}
+      {(snoozeUntil === undefined || onRowUnsnooze === undefined) &&
+        (onRowArchive !== undefined ||
         onRowDelete !== undefined ||
         onRowToggleRead !== undefined ||
         renderRowSnooze !== undefined) && (
@@ -960,6 +1064,7 @@ function MessageRow({
               <button
                 type="button"
                 className={styles.unsnooze}
+                aria-label={isStacked ? t("snooze.unsnooze") : undefined}
                 onClick={(event) => {
                   // Same rule as the hover actions: without this the click
                   // would also open the message it just brought back.
@@ -974,7 +1079,15 @@ function MessageRow({
                   event.stopPropagation();
                 }}
               >
-                {t("snooze.unsnooze")}
+                {/* Stacked, the words would leave no room for the wake time. */}
+                {isStacked ? (
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M3.4 10.5a6.6 6.6 0 1 1 2 4.7" />
+                    <path d="M3 6.4v4.1h4.1" />
+                  </svg>
+                ) : (
+                  t("snooze.unsnooze")
+                )}
               </button>
             )}
           </span>
@@ -1005,6 +1118,70 @@ function MessageRow({
       </span>
     </div>
   );
+}
+
+/** How long a finger rests before it means "select", and how far it may drift. */
+const LONG_PRESS_MS = 450;
+const LONG_PRESS_SLOP = 10;
+
+/**
+ * Long press to select, for TOUCH: the gesture that needs neither a hover nor a
+ * modifier key. The avatar does the same with a plain tap; this is the one
+ * people try first.
+ *
+ * A finger that moves is scrolling, and one that lands on a control inside the
+ * row is using that control, so neither selects.
+ */
+function useLongPress(onLongPress: (() => void) | undefined): {
+  readonly handlers: Pick<
+    React.DOMAttributes<HTMLDivElement>,
+    "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel" | "onContextMenu"
+  >;
+  /** True once after a long press, for the click that follows it. */
+  readonly consumeClick: () => boolean;
+} {
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const start = useRef<{ readonly x: number; readonly y: number } | undefined>(undefined);
+  const fired = useRef(false);
+
+  const cancel = useCallback((): void => {
+    clearTimeout(timer.current);
+    start.current = undefined;
+  }, []);
+  // The virtualizer unmounts rows mid-gesture.
+  useEffect(() => cancel, [cancel]);
+
+  return {
+    handlers: {
+      onPointerDown: (event) => {
+        cancel();
+        fired.current = false;
+        if (onLongPress === undefined || event.pointerType !== "touch") return;
+        if ((event.target as Element).closest("button, a, input") !== null) return;
+        start.current = { x: event.clientX, y: event.clientY };
+        timer.current = setTimeout(() => {
+          fired.current = true;
+          onLongPress();
+        }, LONG_PRESS_MS);
+      },
+      onPointerMove: (event) => {
+        const from = start.current;
+        if (from === undefined) return;
+        if (Math.hypot(event.clientX - from.x, event.clientY - from.y) > LONG_PRESS_SLOP) cancel();
+      },
+      onPointerUp: cancel,
+      onPointerCancel: cancel,
+      onContextMenu: (event) => {
+        // Android raises the text-selection menu on the same gesture.
+        if (start.current !== undefined || fired.current) event.preventDefault();
+      },
+    },
+    consumeClick: () => {
+      const was = fired.current;
+      fired.current = false;
+      return was;
+    },
+  };
 }
 
 /**

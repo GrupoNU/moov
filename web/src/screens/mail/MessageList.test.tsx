@@ -215,6 +215,15 @@ describe("E4: the muted badge and the Snoozed view's rows", () => {
     expect(handlers.onOpen).not.toHaveBeenCalled();
   });
 
+  it("draws no action strip over the wake time and its button", () => {
+    renderList({
+      snoozeUntilById: new Map([["a", "2026-09-01T08:00:00Z"]]),
+      onRowUnsnooze: vi.fn(),
+    });
+    expect(within(rowFor("Subject a")).queryByRole("button", { name: /archivar/i })).toBeNull();
+    expect(within(rowFor("Subject b")).getByRole("button", { name: /archivar/i })).toBeInTheDocument();
+  });
+
   it("shows no unsnooze affordance without a handler for it", () => {
     renderList({ snoozeUntilById: new Map([["a", "2026-09-04T08:00:00Z"]]) });
     expect(within(rowFor("Subject a")).queryByRole("button", { name: /traer ahora/i })).toBeNull();

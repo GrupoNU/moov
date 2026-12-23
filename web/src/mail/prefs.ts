@@ -927,6 +927,48 @@ export function rowHeightFor(density: Density): number {
 }
 
 /**
+ * At or below this LIST width a row is stacked: sender and time on one line, the
+ * subject on the next. The list's width and not the window's, because a narrow
+ * split pane has the same problem a phone does. Every phone in portrait is under
+ * it; the one-line row needs about 500px to show a subject at all.
+ */
+export const STACKED_MAX_WIDTH = 480;
+
+/** The geometry of a stacked row. */
+export interface StackedRow {
+  /** The row height in pixels — the virtualizer's divisor. */
+  readonly rowHeight: number;
+  /** Lines of text: sender, subject, and the snippet when there is room. */
+  readonly lines: 2 | 3;
+  readonly avatarSize: number;
+}
+
+/** One line of text in a stacked row; the stylesheet's grid rows are this. */
+export const STACKED_LINE_HEIGHT = 20;
+
+/*
+ * Vertical padding is what the density changes, plus the snippet line, which
+ * compact trades for rows. Every height clears the 44px a thumb needs, and every
+ * row of a list has the SAME height whether or not its message has a snippet:
+ * the virtualizer turns a scroll offset into an index by dividing.
+ */
+const STACKED_PADDING: Readonly<Record<Density, number>> = {
+  compact: 12,
+  default: 18,
+  comfortable: 28,
+};
+
+/** The stacked geometry for a density, with or without a snippet to show. */
+export function stackedRow(density: Density, wantsSnippet: boolean): StackedRow {
+  const lines = wantsSnippet && density !== "compact" ? 3 : 2;
+  return {
+    rowHeight: lines * STACKED_LINE_HEIGHT + STACKED_PADDING[density],
+    lines,
+    avatarSize: density === "compact" ? 34 : 40,
+  };
+}
+
+/**
  * The custom properties a density stamps on the document root.
  *
  * Returned as data rather than written here, so the applying component owns

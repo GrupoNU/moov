@@ -5160,6 +5160,9 @@ export function MailScreen(): React.JSX.Element {
           <div className={styles.toolbarOverlay}>
           <ActionBar
             selectedCount={selection.selected.size}
+            onClear={() => {
+              setSelection(EMPTY_SELECTION);
+            }}
             onMarkRead={() => {
               runToggleRead(true);
             }}

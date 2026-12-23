@@ -38,6 +38,12 @@ export interface ActionBarProps {
    * because a prop nobody passes is a prop the next reader has to prove is
    * dead.
    */
+  /**
+   * Leaves selection mode. Drawn on phones only: there the chrome strip's
+   * checkbox is covered by this bar and there is no Escape key, so without it
+   * the way out was to untick every row.
+   */
+  readonly onClear?: (() => void) | undefined;
   readonly onMarkRead: () => void;
   readonly onMarkUnread: () => void;
   readonly onFlag: () => void;
@@ -116,6 +122,7 @@ export interface ActionBarProps {
 
 export function ActionBar({
   selectedCount,
+  onClear,
   onMarkRead,
   onMarkUnread,
   onFlag,
@@ -193,6 +200,19 @@ export function ActionBar({
         of step would have been the one the user happened to click.
       */}
 
+      {onClear !== undefined && (
+        <button
+          type="button"
+          className={`${styles.action} ${styles.clear}`}
+          onClick={onClear}
+          aria-label={t("action.clearSelection")}
+          title={t("action.clearSelection")}
+        >
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true" focusable="false">
+            <path d="M5 5l10 10M15 5L5 15" />
+          </svg>
+        </button>
+      )}
       <ActionButton
         label={t("action.markRead")}
         disabled={disabled}

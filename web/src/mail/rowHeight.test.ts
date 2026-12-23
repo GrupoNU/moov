@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { densityMetrics, DENSITIES } from "./prefs";
+import { densityMetrics, DENSITIES, STACKED_LINE_HEIGHT, stackedRow } from "./prefs";
 import { ROW_HEIGHT } from "./windowing";
 
 /**
@@ -127,5 +127,55 @@ describe("the row geometry", () => {
     expect(css).toContain("var(--row-height, var(--row-height-fallback))");
     expect(css).toContain("var(--row-padding-x, var(--row-padding-x-fallback))");
     expect(css).not.toMatch(/height:\s*var\(--row-height\)\s*;/);
+  });
+});
+
+describe("the stacked row's geometry", () => {
+  const css = readFileSync(
+    resolve(process.cwd(), "src/screens/mail/MessageList.module.css"),
+    "utf8",
+  );
+
+  it("is tall enough for a thumb, and for its own lines and avatar", () => {
+    for (const density of DENSITIES) {
+      for (const snippet of [true, false]) {
+        const row = stackedRow(density, snippet);
+        const name = `${density} snippet=${String(snippet)}`;
+        expect(row.rowHeight, name).toBeGreaterThanOrEqual(44);
+        expect(row.rowHeight - row.lines * STACKED_LINE_HEIGHT, name).toBeGreaterThanOrEqual(12);
+        expect(row.rowHeight - row.avatarSize, name).toBeGreaterThanOrEqual(12);
+        expect(Number.isInteger(row.rowHeight), name).toBe(true);
+      }
+    }
+  });
+
+  it("gives the snippet a line where the density allows it, and none it would not fill", () => {
+    expect(stackedRow("compact", true).lines).toBe(2);
+    expect(stackedRow("default", true).lines).toBe(3);
+    expect(stackedRow("comfortable", true).lines).toBe(3);
+    for (const density of DENSITIES) expect(stackedRow(density, false).lines).toBe(2);
+  });
+
+  it("keeps the densities visibly apart", () => {
+    const heights = (["compact", "default", "comfortable"] as const).map(
+      (density) => stackedRow(density, true).rowHeight,
+    );
+    expect((heights[1] ?? 0) - (heights[0] ?? 0)).toBeGreaterThanOrEqual(8);
+    expect((heights[2] ?? 0) - (heights[1] ?? 0)).toBeGreaterThanOrEqual(8);
+  });
+
+  it("draws lines of exactly the height the maths assumes", () => {
+    const line = `${String(STACKED_LINE_HEIGHT)}px`;
+    expect(css).toContain(`grid-template-rows: repeat(var(--row-lines, 3), ${line});`);
+    expect(css).toMatch(new RegExp(`\\.stacked \\.row \\{[^}]*line-height: ${line};`));
+  });
+
+  it("gives the star and the avatar a 44px target", () => {
+    expect(css).toMatch(/\.stacked \.star \{\s*width: 44px;\s*height: 44px;/);
+    // The invisible checkbox: the smallest avatar plus both paddings.
+    expect(css).toMatch(
+      /\.stacked \.checkbox \{[^}]*width: calc\(var\(--row-avatar\) \+ var\(--space-3\) \+ var\(--space-2\)\);[^}]*height: 100%;/,
+    );
+    expect(Math.min(...DENSITIES.map((d) => stackedRow(d, true).avatarSize)) + 12 + 8).toBeGreaterThanOrEqual(44);
   });
 });

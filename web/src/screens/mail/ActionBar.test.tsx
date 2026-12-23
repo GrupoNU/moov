@@ -65,6 +65,20 @@ function renderBar(overrides: Partial<ActionBarProps> = {}) {
   return props;
 }
 
+describe("leaving selection mode on a phone", () => {
+  it("offers a named way out, since neither Escape nor the covered checkbox is there", async () => {
+    const onClear = vi.fn();
+    renderBar({ onClear });
+    await userEvent.setup().click(screen.getByRole("button", { name: "Limpiar la selección" }));
+    expect(onClear).toHaveBeenCalledTimes(1);
+  });
+
+  it("still announces the count, whatever the width hides", () => {
+    renderBar({ selectedCount: 3 });
+    expect(screen.getByRole("status")).toHaveTextContent("3");
+  });
+});
+
 describe("the spam control (E2 item 1)", () => {
   it("reads 'Marcar como spam' outside Junk", async () => {
     const user = userEvent.setup();

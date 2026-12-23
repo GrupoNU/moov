@@ -89,6 +89,12 @@
   outline: none;
 }
 
+/* The global ring is as specific as `.input` and came later, so it drew a second
+ * box inside the wrapper's own. */
+.input:focus-visible {
+  outline: none;
+}
+
 .input::placeholder {
   color: var(--text-muted);
 }
@@ -451,3 +457,19 @@
 /* The old `@media (max-width: 700px) { max-width: none }` is gone with the cap
  * it lifted: there is no longer a width here to release. The narrow-viewport
  * behaviour is the top bar's, where the tracks that must yield actually live. */
+
+/* Phones: the chrome inside the pill yields to the text, and the popup, which
+ * would be as narrow as the pill, hangs from the bar instead (which is
+ * `relative` at this width). */
+@media (max-width: 480px) {
+  .wrapper {
+    position: static;
+    gap: var(--space-1);
+    padding: 0 var(--space-2);
+  }
+
+  .popup {
+    left: var(--space-2);
+    right: var(--space-2);
+  }
+}
