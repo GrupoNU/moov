@@ -84,4 +84,25 @@ describe("the phone shell", () => {
       expect(rules(media(read(file), PHONE_MEDIA), ".row")).toContain("min-height: 48px");
     }
   });
+
+  it("sizes the full-screen composer to the visible viewport", () => {
+    // `100vh` is the height WITHOUT the browser's bars: with them on screen the
+    // card's top, and its close button, end up above the glass.
+    const composer = media(read("compose/Composer.module.css"), "(max-width: 640px)");
+    expect(rules(composer, ".form")).toContain("height: 100dvh");
+  });
+
+  it("wraps the composer's footer instead of pushing Discard off the screen", () => {
+    const composer = media(read("compose/Composer.module.css"), "(max-width: 640px)");
+    expect(rules(composer, ".footerLeft")).toContain("flex-wrap: wrap");
+    expect(rules(composer, ".footerLeft")).toContain("min-width: 0");
+  });
+
+  it("never squeezes the inline reply under a long message", () => {
+    // It clips its corners (`overflow: hidden`), so as a shrinkable flex item
+    // its minimum height is 0, and a message taller than the pane took it there.
+    const inline = rules(read("compose/Composer.module.css"), ".inline");
+    expect(inline).toContain("overflow: hidden");
+    expect(inline).toContain("flex: none");
+  });
 });
