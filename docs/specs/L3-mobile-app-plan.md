@@ -1,6 +1,6 @@
 # Plan L3 — Muu para el celular: app nativa Gmail-class para Android e iOS
 
-> **Estado:** v1 — borrador para la aprobación de los mantenedores (§9). Sin código.
+> **Estado:** v1.1 — **aprobado por los mantenedores el 2026-12-23** (§9). En ejecución: M0, M1 y M2.
 > **Fecha:** 2026-12-19
 > **Mandato de los mantenedores:** Muu es el webmail moderno, Gmail-class, para quien tiene su correo en Mailcow. La app móvil hace lo mismo en el teléfono: **la web para la computadora, la app para el celular**. Una app **nativa** para Android y iOS, con la misma vara Gmail-class, donde el usuario **agrega la cuenta y listo**, y puede agregar **más de una**.
 > **Evidencia:** el canon móvil `docs/research/08-gmail-mobile-canon.md` (app de Gmail en Android e iOS, verificado contra documentación de Google recuperada el 2026-12-19) y una investigación técnica de arquitectura, protocolos, seguridad y tiendas, cuyas conclusiones se registran en §3. Lo que no se pudo verificar no funda decisiones y queda listado en §8.
@@ -32,6 +32,15 @@
 - **A-M4.** Sin barra inferior: en Gmail existe solo para Chat, Meet e IA, todo fuera de alcance.
 - **A-M5.** Notificaciones: Todas / Ninguna por cuenta, y por carpeta. Por defecto, solo Recibidos. "Solo alta prioridad" queda para la fase de IA.
 - **A-M6.** Los ajustes administrativos (filtros, reenvío, enviar como) pueden quedarse en la web en la primera versión, como hace Gmail.
+
+### Decisiones de base que no pueden esperar (2026-12-23)
+
+Una app instalada no se corrige desde el servidor, así que esto queda fijado antes de la primera línea de código. Obliga a M1, M2, M5, M6 y M11.
+
+- **A-M7. Ingreso ≠ cuenta.** Un ingreso (una sesión de dispositivo) puede dar acceso a **varias** cuentas JMAP; el ejemplo es el buzón de soporte de RFC 8620 §1.6.2. La base local, los avisos y el selector se identifican por servidor + ingreso + `accountId`, nunca por "la cuenta del ingreso". En la primera versión puede haber una sola; el modelo no lo supone.
+- **A-M8. Estados como códigos, con salida para lo desconocido.** Todo estado que la app muestre (en especial el resultado de entrega **por destinatario**) viaja como código estable, nunca como texto, e incluye `unknown`. Un código que la app no conoce se muestra como desconocido; nunca como éxito ni como error.
+- **A-M9. El tipo de aviso va dentro del mensaje cifrado.** El relay no lo conoce. La app tolera un tipo que no entiende: muestra un aviso genérico y sincroniza.
+- **A-M10. Las sesiones nacen con alcances.** Cada token lleva alcances explícitos y el servidor **niega por defecto** lo que no reconoce. La app oficial pide los suyos; un cliente futuro puede recibir menos.
 
 ## 4. El programa — épicas
 
@@ -114,7 +123,7 @@ M1, M2 y M0 arrancan en paralelo; la app empieza apenas existe M0 y se conecta a
 | **D-M10** | Licencia para las tiendas | **AGPL-3.0 + permiso adicional (§7 de la AGPL) que autoriza distribuir por las tiendas** con el código fuente de cada versión publicado. **Agregarlo antes del tag v1.0 y de la primera contribución externa** (con DCO, después haría falta el consentimiento de cada contribuidor). Redacción revisada por un abogado. |
 | **D-M11** | Publicación | Con las cuentas de desarrollador del publicador; relay en su infraestructura; Muu de demostración para la revisión de Apple. |
 | **D-M12** | Alcance de la primera versión | §5. |
-| **D-M13** | Nombre de la app en las tiendas | Sigue la decisión de nombre y marca del producto, pendiente. |
+| **D-M13** | Nombre de la app en las tiendas | **Muu** (decidido el 2026-12-23). |
 
 ## 7. Riesgos
 
@@ -132,4 +141,4 @@ Que el OAuth2 de Mailcow soporte PKCE o refresh tokens (se resuelve en la fase B
 
 ## 9. Aprobación
 
-Pendiente de los mantenedores: D-M3 a D-M13 (D-M1 y D-M2 aprobados el 2026-12-19). Con la aprobación, M0, M1 y M2 arrancan en paralelo; M1 y M2 empiezan por su especificación L2.
+**Aprobado por los mantenedores el 2026-12-23**: D-M3 a D-M13 con las recomendaciones de §6 (D-M1 y D-M2, el 2026-12-19). M0, M1 y M2 arrancan en paralelo; M1 y M2 empiezan por su especificación L2 y no se codifican hasta que esa especificación pase la auditoría.
