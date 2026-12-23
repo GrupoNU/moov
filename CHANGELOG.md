@@ -73,6 +73,9 @@ it. Your Mailcow is never modified.
   collapsible navigation rail, list and reading pane with a draggable divider,
   a floating composer card, quick settings panel, and a full settings page with
   search.
+- On a phone, the menu button opens the folders and labels as a drawer over the
+  list, and Compose floats at the bottom right. Back, Escape, a tap outside or
+  choosing a folder closes the drawer.
 - Conversation view (can be turned off), with older messages collapsed, quoted
   text trimmed, and inline reply and forward at the foot of the conversation.
 - Triage: archive, delete to Trash, star, read/unread, move, labels, report
