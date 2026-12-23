@@ -68,3 +68,9 @@
     display: none !important;
   }
 }
+
+@media (max-width: 860px) {
+  .pill {
+    min-height: 44px;
+  }
+}

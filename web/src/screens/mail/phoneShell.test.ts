@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { PHONE_MEDIA } from "../../layout/useMediaQuery";
+import { COMPOSER_FILLS_MEDIA, NARROW_MEDIA, PHONE_MEDIA } from "../../layout/useMediaQuery";
 
 /**
  * The phone layout's rules, asserted on the stylesheets.
@@ -110,5 +110,35 @@ describe("the phone shell", () => {
     const message = media(read("mail/ConversationMessage.module.css"), PHONE_MEDIA);
     expect(rules(message, ".messageBody")).toMatch(/padding:\s*0;/);
     expect(rules(message, ".expandedDate")).toContain("flex-basis: 100%");
+  });
+
+  it("gives the main controls a finger's 44px", () => {
+    const sized: readonly (readonly [string, string, readonly string[]])[] = [
+      ["mail/ListToolbar.module.css", PHONE_MEDIA, [".selectAll", ".caret", ".iconButton"]],
+      ["mail/ReadingPane.module.css", PHONE_MEDIA, [".iconAction", ".close"]],
+      ["mail/ConversationMessage.module.css", PHONE_MEDIA, [".messageIconAction"]],
+      ["mail/ReplyRow.module.css", PHONE_MEDIA, [".pill"]],
+      ["mail/ActionBar.module.css", NARROW_MEDIA, [".bar .action"]],
+      ["compose/Composer.module.css", COMPOSER_FILLS_MEDIA, [".iconButton", ".discard", ".send"]],
+      ["settings/SettingsPage.module.css", PHONE_MEDIA, [".back", ".tab"]],
+    ];
+    for (const [file, query, selectors] of sized) {
+      const block = media(read(file), query);
+      for (const selector of selectors) {
+        expect(rules(block, selector), `${file} ${selector}`).toMatch(/height: 44px/);
+      }
+    }
+  });
+
+  it("widens the press and not the drawing where there is no room to grow", () => {
+    const bar = media(read("mail/TopBar.module.css"), PHONE_MEDIA);
+    // 36px + 4 + 4 and 32px + 6 + 6.
+    expect(rules(bar, ".iconButton::before")).toContain("inset: -4px");
+    expect(rules(bar, ".avatar::before")).toContain("inset: -6px");
+  });
+
+  it("leaves the comparison in advanced search as wide as its words", () => {
+    const options = media(read("mail/SearchOptions.module.css"), "(max-width: 40rem)");
+    expect(rules(options, ".inline > .select:first-child")).toContain("flex: none");
   });
 });

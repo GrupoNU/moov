@@ -639,6 +639,17 @@
     text-align: center;
   }
 
+  /* 44px to press, in a bar that stays as thin as it is. */
+  .toastUndo {
+    position: relative;
+  }
+
+  .toastUndo::before {
+    content: "";
+    position: absolute;
+    inset: -12px -10px;
+  }
+
   /* Over the list it clears the Compose button and the line below it. */
   .toastOverCompose {
     bottom: calc(8.75rem + env(safe-area-inset-bottom, 0px));

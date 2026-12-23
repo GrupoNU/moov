@@ -836,3 +836,72 @@ a.attachmentName:focus-visible {
 .menuItem:focus-visible {
   background: var(--color-accent-tint);
 }
+
+/*
+ * The reader on a phone: the toolbar on top, the subject under it, and as
+ * little height as they can take. The message is what the screen is for.
+ */
+@media (max-width: 860px) {
+  .header {
+    padding-block: 2px var(--space-2);
+  }
+
+  /* The outer buttons' drawings line up with the text, not their edges. */
+  .iconBar {
+    /* Over the reach of the folder chip's × in the row below. */
+    position: relative;
+    z-index: 1;
+    flex-wrap: nowrap;
+    gap: 0;
+    margin: 0 calc(-1 * var(--space-3));
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .iconBar .iconDivider {
+    display: none;
+  }
+
+  .iconAction,
+  .close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .iconAction {
+    flex: 0 1 44px;
+    min-width: 0;
+  }
+
+  .headerTop {
+    gap: var(--space-2);
+    align-items: center;
+  }
+
+  .subject {
+    font-size: var(--text-lg);
+  }
+
+  .navGroup {
+    gap: 0;
+    margin-right: calc(-1 * var(--space-3));
+  }
+
+  .position {
+    padding: 0;
+  }
+
+  .bodyRegion {
+    padding-block: var(--space-2) var(--space-4);
+  }
+
+  .folderChipRemove {
+    position: relative;
+  }
+
+  .folderChipRemove::before {
+    content: "";
+    position: absolute;
+    inset: -14px;
+  }
+}

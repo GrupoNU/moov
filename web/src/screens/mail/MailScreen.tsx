@@ -8,7 +8,7 @@ import { useBranding } from "../../branding/BrandingProvider";
 import { BrandMark } from "../../components/BrandMark";
 import { useConfirm } from "../../components/useConfirm";
 import { useTranslation } from "../../i18n/I18nProvider";
-import { PHONE_MEDIA, useMediaQuery } from "../../layout/useMediaQuery";
+import { PHONE_MEDIA, TOUCH_MEDIA, useMediaQuery } from "../../layout/useMediaQuery";
 import {
   INITIAL_KEYBOARD_STATE,
   CHORD_TIMEOUT_MS,
@@ -452,6 +452,8 @@ export function MailScreen(): React.JSX.Element {
   }, []);
 
   const isPhone = useMediaQuery(PHONE_MEDIA);
+  /** No keyboard to press `z` on, so the undo button does not mention it. */
+  const isTouch = useMediaQuery(TOUCH_MEDIA);
   const sidebarId = useId();
   /** The phone's drawer. Not remembered: it is a menu, not a layout. */
   const [drawerRequested, setDrawerRequested] = useState(false);
@@ -5832,7 +5834,8 @@ export function MailScreen(): React.JSX.Element {
             {toast}
             {undoEntry !== undefined && (
               <button type="button" className={styles.toastUndo} onClick={runUndo}>
-                {`${t("action.undo")} (z)`}
+                {t("action.undo")}
+                {!isTouch && " (z)"}
               </button>
             )}
           </span>

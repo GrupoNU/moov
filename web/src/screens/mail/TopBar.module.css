@@ -250,3 +250,36 @@
     margin-left: 0;
   }
 }
+
+/*
+ * A finger needs 44px and the bar has no such width to give, so the controls
+ * keep their size and answer to presses around them.
+ */
+@media (max-width: 860px) {
+  .iconButton,
+  .avatar {
+    position: relative;
+  }
+
+  .iconButton::before,
+  .avatar::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+
+  .avatar::before {
+    inset: -6px;
+  }
+
+  .menuAction {
+    min-height: 44px;
+  }
+}
+
+/* Their presses would overlap at the phone's 4px gap: 18 + 10 + 16 is 44. */
+@media (max-width: 480px) {
+  .right {
+    gap: 10px;
+  }
+}
