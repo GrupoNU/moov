@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { JmapClient, withAccessToken } from "@muu/core/api/jmap";
 import { TokenManager } from "@muu/core/api/tokens";
@@ -8,6 +8,7 @@ import { useBranding } from "../../branding/BrandingProvider";
 import { BrandMark } from "../../components/BrandMark";
 import { useConfirm } from "../../components/useConfirm";
 import { useTranslation } from "../../i18n/I18nProvider";
+import { PHONE_MEDIA, useMediaQuery } from "../../layout/useMediaQuery";
 import {
   INITIAL_KEYBOARD_STATE,
   CHORD_TIMEOUT_MS,
@@ -178,6 +179,7 @@ import { useFilters } from "./useFilters";
 import { VacationBanner } from "./VacationBanner";
 import { blockAdvice, blockDraft } from "@muu/core/mail/blockedSenders";
 import { MailboxList } from "./MailboxList";
+import { NavDrawer } from "./NavDrawer";
 import { mailboxLabel } from "@muu/core/mail/mailboxLabels";
 import { ListToolbar } from "./ListToolbar";
 import { MessageList } from "./MessageList";
@@ -449,6 +451,19 @@ export function MailScreen(): React.JSX.Element {
     });
   }, []);
 
+  const isPhone = useMediaQuery(PHONE_MEDIA);
+  const sidebarId = useId();
+  /** The phone's drawer. Not remembered: it is a menu, not a layout. */
+  const [drawerRequested, setDrawerRequested] = useState(false);
+  const drawerOpen = isPhone && drawerRequested;
+  const closeDrawer = useCallback((): void => {
+    setDrawerRequested(false);
+  }, []);
+  // A window widened with the drawer open must not find it open on the way back.
+  useEffect(() => {
+    if (!isPhone) setDrawerRequested(false);
+  }, [isPhone]);
+
   /*
    * P0-5: whether the rail's "Más" section is open.
    *
@@ -599,6 +614,14 @@ export function MailScreen(): React.JSX.Element {
    */
   const [undoEntry, setUndoEntry] = useState<UndoEntry | undefined>(undefined);
   const undoCounter = useRef(0);
+  /**
+   * The messages the current offer would bring back, as they were.
+   *
+   * Kept because by the time Undo is pressed they are gone from the list: the
+   * action took them out of it. Looking them up there found nothing, sent
+   * nothing, and answered "that could not be undone" every time.
+   */
+  const undoEmailsRef = useRef<readonly Email[]>([]);
 
   /**
    * E4: the muted conversations, cached as the server's own header says to.
@@ -2008,6 +2031,8 @@ export function MailScreen(): React.JSX.Element {
        */
       if (options.undoOrigin !== undefined) {
         undoCounter.current += 1;
+        const done = new Set(result.succeeded);
+        undoEmailsRef.current = projected.filter((email) => done.has(email.id));
         setUndoEntry(
           makeUndoEntry({
             id: undoCounter.current,
@@ -2819,7 +2844,7 @@ export function MailScreen(): React.JSX.Element {
     setUndoEntry(undefined);
     const inverse = entry.inverseAction;
     void (async () => {
-      const result = await actions.run(inverse, projected);
+      const result = await actions.run(inverse, undoEmailsRef.current);
       if (result.failed.length > 0 || result.succeeded.length === 0) {
         setToast(`${t("action.undoFailed")}: ${result.failureMessage ?? ""}`.trim());
       } else {
@@ -2827,7 +2852,7 @@ export function MailScreen(): React.JSX.Element {
       }
       refresh();
     })();
-  }, [undoEntry, actions, projected, refresh, t]);
+  }, [undoEntry, actions, refresh, t]);
 
   // The offer expires on its own, so a toast that has scrolled out of the
   // user's attention cannot be triggered by a stray `z` minutes later.
@@ -4370,6 +4395,8 @@ export function MailScreen(): React.JSX.Element {
        * gets the event before this document-level listener.
        */
       if (composerDraft !== undefined) return;
+      // Nor while the folder drawer covers it; Escape there is the dialog's own.
+      if (drawerOpen) return;
 
       keyboardRef.current = nextState;
 
@@ -4394,7 +4421,7 @@ export function MailScreen(): React.JSX.Element {
       window.removeEventListener("keydown", onKeyDown);
       if (chordTimer.current !== undefined) clearTimeout(chordTimer.current);
     };
-  }, [runAction, composerDraft, prefs.keyboardShortcuts]);
+  }, [runAction, composerDraft, drawerOpen, prefs.keyboardShortcuts]);
 
   /*
    * Toasts clear themselves — but a toast carrying an UNDO offer must outlive
@@ -4570,14 +4597,206 @@ export function MailScreen(): React.JSX.Element {
       />
     ) : undefined;
 
+  /** What the rail's rows do, closing the phone's drawer on the way. */
+  const fromSidebar =
+    <Args extends unknown[]>(go: (...args: Args) => void) =>
+    (...args: Args): void => {
+      closeDrawer();
+      go(...args);
+    };
+  const railIsCollapsed = sidebarCollapsed && !isPhone;
+
+  /**
+   * The sidebar, built once and rendered in ONE of two places: the grid's
+   * first column, or a drawer over the list where there is no such column.
+   */
+  const sidebar = (
+    <nav
+      id={isPhone ? undefined : sidebarId}
+      className={styles.sidebar}
+      aria-label={t("shell.mailboxes")}
+    >
+      {/*
+        Canon 07 §2: "Redactar" is the FIRST thing in the rail, above the
+        folder list — the most prominent control on the page. It sat in the
+        list's chrome strip until now, which is not where a Gmail user's
+        hand goes.
+
+        Above the `mailboxError` branch on purpose: composing a message does
+        not depend on the folder list having loaded, so a rail that failed
+        to fetch its mailboxes must still let the user write mail.
+      */}
+      {/*
+        M1: no Redactar in read-only retention. The button is REMOVED, not
+        disabled — a disabled primary action is a thing to hover and puzzle
+        over, while the reader carries the explanation in prose.
+      */}
+      {/* Nor in the phone's drawer, where it floats over the list instead. */}
+      {!readOnlyAccount && !isPhone && (
+        <ComposeButton onCompose={openCompose} collapsed={sidebarCollapsed} />
+      )}
+
+      {mailboxError !== undefined ? (
+        <div className={styles.sidebarError}>
+          <p>{t("mailbox.loadFailed")}</p>
+        </div>
+      ) : (
+        <MailboxList
+          mailboxes={mailboxes}
+          selectedId={activeMailbox?.id}
+          onSelect={fromSidebar(goToMailbox)}
+          isLoading={isLoadingMailboxes}
+          /*
+           * E2 item 7. The affordance appears on the Trash row and ONLY
+           * while Trash is the folder on screen: it is an irreversible
+           * bulk destroy, and a permanently visible button for it in a
+           * sidebar is a mis-click waiting to happen.
+           *
+           * 30-day retention is Dovecot's/Mailcow's expunge policy, not a
+           * timer of ours (spec E2) — this is the manual "now".
+           */
+          onEmptyTrash={inTrash ? fromSidebar((trash) => { void confirmEmptyTrash(trash); }) : undefined}
+          isEmptyingTrash={isEmptyingTrash}
+          /*
+           * E9: the Outbox, as a VIRTUAL folder the list draws only when
+           * it holds something — which is Gmail's own shape (canon §2.10)
+           * and the right one: a permanently visible Outbox that is always
+           * empty is a control that means nothing 99% of the time.
+           */
+          {...(outboxVisible
+            ? {
+                outbox: {
+                  count: pendingCount(offline.outboxItems),
+                  hasFailures: offline.outboxItems.some(
+                    (item) => item.state === "failed",
+                  ),
+                  isSelected: inOutbox,
+                  onSelect: fromSidebar(goToOutbox),
+                },
+              }
+            : {})}
+          /*
+           * "Destacados" (canon 07 §2), ALWAYS drawn — unlike the Outbox
+           * and Scheduled rows, which appear only when they hold something.
+           * Gmail lists it second in the rail whether or not anything is
+           * starred, and that is what makes the star's destination
+           * discoverable at all.
+           */
+          starred={{ isSelected: route.kind === "starred", onSelect: fromSidebar(goToStarred) }}
+          /*
+           * "Pospuestos" when the Snoozed FOLDER does not exist yet.
+           *
+           * GC-10 creates that folder on the first real snooze, so before
+           * then the tree has nothing to draw and the entry was missing —
+           * where Gmail shows it always. This fills exactly that gap and
+           * creates nothing: it routes to an empty state, because a client
+           * that made a folder to justify a row would be writing to
+           * Dovecot for the sake of its own layout.
+           *
+           * Once the folder exists the tree draws it (with the same icon
+           * and name) and this is not passed, so the entry never doubles.
+           */
+          {...(snoozedMailbox === undefined
+            ? {
+                snoozedPlaceholder: {
+                  isSelected: route.kind === "snoozedEmpty",
+                  onSelect: fromSidebar(goToSnoozedEmpty),
+                },
+              }
+            : {})}
+          /*
+           * E4: Scheduled, on the same "only when it holds something" rule
+           * as the Outbox. Snoozed is NOT here when the folder EXISTS: it
+           * is then a real folder in the tree above, and canon §2.2's `g b`
+           * navigation means Gmail shows it always — which a real folder
+           * does for free.
+           */
+          {...(scheduledSends.length > 0
+            ? {
+                scheduled: {
+                  count: scheduledSends.length,
+                  isSelected: inScheduled,
+                  onSelect: fromSidebar(goToScheduled),
+                },
+              }
+            : {})}
+          snoozedMailboxName={snoozedFolderName}
+          collapsed={railIsCollapsed}
+          /*
+           * P0-5: the user's per-folder rail visibility (prefs v3).
+           *
+           * Passed unconditionally. On a v2 server it parses to `{}`, and
+           * `{}` is not a degraded state — it is exactly "the user has made
+           * no choices", which is when the rail's own policy decides. So
+           * the curation works identically against an older muud; what a
+           * v2 server cannot do is REMEMBER a change, which is why the
+           * settings table (not the rail) is what gates on `servesPrefsV3`.
+           */
+          folderVisibility={prefs.folderVisibility}
+          moreOpen={railMoreOpen}
+          onToggleMore={toggleRailMore}
+        />
+      )}
+
+      {/*
+        E8: the labels, as their OWN group below the folders. GC-5's line
+        made visible — folders organise, labels cut across — rather than
+        fifteen more rows in a tree the user would expect to file mail into.
+      */}
+      <LabelList
+        labels={sidebarLabels}
+        selectedKeyword={
+          route.kind === "label" ? encodeLabelKeyword(route.name) : undefined
+        }
+        onSelect={fromSidebar(goToLabel)}
+        /* E12 (canon 07 §2): the `+` beside the heading. It routes to the
+           label manager rather than prompting inline — see LabelListProps. */
+        onCreate={fromSidebar(openLabelSettings)}
+        collapsed={railIsCollapsed}
+      />
+
+      {/*
+        E12: the bottom-left settings button is GONE.
+
+        It had a stated rationale (Slack/Linear/VS Code put app-level
+        controls bottom-left) and it was defensible in isolation. Canon 07
+        §1 settles it against the benchmark that governs this epic: Gmail's
+        gear is top-right, and "most people can use Gmail blind" is a claim
+        about where their hand goes. Two entries would have been worse than
+        either — a user who found one would never learn the other — so this
+        one is deleted rather than kept as a second door.
+      */}
+    </nav>
+  );
+
+  /**
+   * Compose on a phone floats over the list, where a thumb is (mobile canon
+   * 08 §3.5). Only over the list: it would cover the reader's replies, and a
+   * selection has its own bar.
+   */
+  const floatingCompose =
+    isPhone &&
+    !readOnlyAccount &&
+    !isReading &&
+    composerDraft === undefined &&
+    selection.selected.size === 0;
+
   return (
     <div className={styles.shell}>
       <TopBar
         branding={branding}
         username={username}
         onSignOut={() => void handleSignOut()}
-        sidebarCollapsed={sidebarCollapsed}
-        onToggleSidebar={toggleSidebar}
+        sidebarCollapsed={isPhone ? !drawerOpen : sidebarCollapsed}
+        onToggleSidebar={
+          isPhone
+            ? () => {
+                setDrawerRequested(true);
+              }
+            : toggleSidebar
+        }
+        sidebarId={sidebarId}
+        sidebarIsDrawer={isPhone}
         onOpenHelp={() => {
           setHelpOpen(true);
         }}
@@ -4668,7 +4887,7 @@ export function MailScreen(): React.JSX.Element {
            * unmounting it would drop a screen-reader user's place in the
            * folder list every time the layout changed width.
            */
-          sidebarCollapsed ? styles.railCollapsed : "",
+          railIsCollapsed ? styles.railCollapsed : "",
           /*
            * B2: the dock's own track. The panel renders `null` when closed, so
            * a permanent track would leave a `0fr` column and a stray border;
@@ -4700,157 +4919,23 @@ export function MailScreen(): React.JSX.Element {
           } as React.CSSProperties
         }
       >
-        <nav className={styles.sidebar} aria-label={t("shell.mailboxes")}>
-          {/*
-            Canon 07 §2: "Redactar" is the FIRST thing in the rail, above the
-            folder list — the most prominent control on the page. It sat in the
-            list's chrome strip until now, which is not where a Gmail user's
-            hand goes.
-
-            Above the `mailboxError` branch on purpose: composing a message does
-            not depend on the folder list having loaded, so a rail that failed
-            to fetch its mailboxes must still let the user write mail.
-          */}
-          {/*
-            M1: no Redactar in read-only retention. The button is REMOVED, not
-            disabled — a disabled primary action is a thing to hover and puzzle
-            over, while the reader carries the explanation in prose.
-          */}
-          {!readOnlyAccount && (
-            <ComposeButton onCompose={openCompose} collapsed={sidebarCollapsed} />
-          )}
-
-          {mailboxError !== undefined ? (
-            <div className={styles.sidebarError}>
-              <p>{t("mailbox.loadFailed")}</p>
-            </div>
-          ) : (
-            <MailboxList
-              mailboxes={mailboxes}
-              selectedId={activeMailbox?.id}
-              onSelect={goToMailbox}
-              isLoading={isLoadingMailboxes}
-              /*
-               * E2 item 7. The affordance appears on the Trash row and ONLY
-               * while Trash is the folder on screen: it is an irreversible
-               * bulk destroy, and a permanently visible button for it in a
-               * sidebar is a mis-click waiting to happen.
-               *
-               * 30-day retention is Dovecot's/Mailcow's expunge policy, not a
-               * timer of ours (spec E2) — this is the manual "now".
-               */
-              onEmptyTrash={inTrash ? (trash) => { void confirmEmptyTrash(trash); } : undefined}
-              isEmptyingTrash={isEmptyingTrash}
-              /*
-               * E9: the Outbox, as a VIRTUAL folder the list draws only when
-               * it holds something — which is Gmail's own shape (canon §2.10)
-               * and the right one: a permanently visible Outbox that is always
-               * empty is a control that means nothing 99% of the time.
-               */
-              {...(outboxVisible
-                ? {
-                    outbox: {
-                      count: pendingCount(offline.outboxItems),
-                      hasFailures: offline.outboxItems.some(
-                        (item) => item.state === "failed",
-                      ),
-                      isSelected: inOutbox,
-                      onSelect: goToOutbox,
-                    },
-                  }
-                : {})}
-              /*
-               * "Destacados" (canon 07 §2), ALWAYS drawn — unlike the Outbox
-               * and Scheduled rows, which appear only when they hold something.
-               * Gmail lists it second in the rail whether or not anything is
-               * starred, and that is what makes the star's destination
-               * discoverable at all.
-               */
-              starred={{ isSelected: route.kind === "starred", onSelect: goToStarred }}
-              /*
-               * "Pospuestos" when the Snoozed FOLDER does not exist yet.
-               *
-               * GC-10 creates that folder on the first real snooze, so before
-               * then the tree has nothing to draw and the entry was missing —
-               * where Gmail shows it always. This fills exactly that gap and
-               * creates nothing: it routes to an empty state, because a client
-               * that made a folder to justify a row would be writing to
-               * Dovecot for the sake of its own layout.
-               *
-               * Once the folder exists the tree draws it (with the same icon
-               * and name) and this is not passed, so the entry never doubles.
-               */
-              {...(snoozedMailbox === undefined
-                ? {
-                    snoozedPlaceholder: {
-                      isSelected: route.kind === "snoozedEmpty",
-                      onSelect: goToSnoozedEmpty,
-                    },
-                  }
-                : {})}
-              /*
-               * E4: Scheduled, on the same "only when it holds something" rule
-               * as the Outbox. Snoozed is NOT here when the folder EXISTS: it
-               * is then a real folder in the tree above, and canon §2.2's `g b`
-               * navigation means Gmail shows it always — which a real folder
-               * does for free.
-               */
-              {...(scheduledSends.length > 0
-                ? {
-                    scheduled: {
-                      count: scheduledSends.length,
-                      isSelected: inScheduled,
-                      onSelect: goToScheduled,
-                    },
-                  }
-                : {})}
-              snoozedMailboxName={snoozedFolderName}
-              collapsed={sidebarCollapsed}
-              /*
-               * P0-5: the user's per-folder rail visibility (prefs v3).
-               *
-               * Passed unconditionally. On a v2 server it parses to `{}`, and
-               * `{}` is not a degraded state — it is exactly "the user has made
-               * no choices", which is when the rail's own policy decides. So
-               * the curation works identically against an older muud; what a
-               * v2 server cannot do is REMEMBER a change, which is why the
-               * settings table (not the rail) is what gates on `servesPrefsV3`.
-               */
-              folderVisibility={prefs.folderVisibility}
-              moreOpen={railMoreOpen}
-              onToggleMore={toggleRailMore}
-            />
-          )}
-
-          {/*
-            E8: the labels, as their OWN group below the folders. GC-5's line
-            made visible — folders organise, labels cut across — rather than
-            fifteen more rows in a tree the user would expect to file mail into.
-          */}
-          <LabelList
-            labels={sidebarLabels}
-            selectedKeyword={
-              route.kind === "label" ? encodeLabelKeyword(route.name) : undefined
+        {isPhone ? (
+          <NavDrawer
+            id={sidebarId}
+            isOpen={drawerOpen}
+            onClose={closeDrawer}
+            header={
+              <>
+                <BrandMark branding={branding} size="sm" />
+                <p className={styles.drawerAddress}>{username}</p>
+              </>
             }
-            onSelect={goToLabel}
-            /* E12 (canon 07 §2): the `+` beside the heading. It routes to the
-               label manager rather than prompting inline — see LabelListProps. */
-            onCreate={openLabelSettings}
-            collapsed={sidebarCollapsed}
-          />
-
-          {/*
-            E12: the bottom-left settings button is GONE.
-
-            It had a stated rationale (Slack/Linear/VS Code put app-level
-            controls bottom-left) and it was defensible in isolation. Canon 07
-            §1 settles it against the benchmark that governs this epic: Gmail's
-            gear is top-right, and "most people can use Gmail blind" is a claim
-            about where their hand goes. Two entries would have been worse than
-            either — a user who found one would never learn the other — so this
-            one is deleted rather than kept as a second door.
-          */}
-        </nav>
+          >
+            {sidebar}
+          </NavDrawer>
+        ) : (
+          sidebar
+        )}
 
         {/*
           B3: the settings page REPLACES the list area (canon 07 §5).
@@ -4914,7 +4999,16 @@ export function MailScreen(): React.JSX.Element {
           points at nothing.
         */}
         {!listHidden && (
-        <main className={styles.listColumn} id="main">
+        <main
+          className={[
+            styles.listColumn,
+            // Kept while the button is hidden, so the list never jumps.
+            isPhone && !readOnlyAccount ? styles.composeRoom : "",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          id="main"
+        >
           {/*
             E9: the connection pill floats over the column (absolutely
             positioned) so it never reflows the virtualized list beneath it.
@@ -5442,6 +5536,12 @@ export function MailScreen(): React.JSX.Element {
           </>
           )}
 
+          {floatingCompose && (
+            <div className={styles.composeAnchor}>
+              <ComposeButton onCompose={openCompose} floating />
+            </div>
+          )}
+
           {/*
             The legal line at the foot of the list (canon 07: Gmail's own
             "Términos · Privacidad · Políticas" row lives exactly here).
@@ -5721,7 +5821,16 @@ export function MailScreen(): React.JSX.Element {
           second toast. Two stacked toasts would fight for the same corner, and
           the undo offer is not a separate message — it is what this message
           lets you do about what just happened. */}
-      <div className={styles.toast} role="status" aria-live="polite">
+      <div
+        className={[
+          styles.toast,
+          floatingCompose && !inSettings ? styles.toastOverCompose : "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        role="status"
+        aria-live="polite"
+      >
         {toast !== undefined && (
           <span className={styles.toastBubble}>
             {toast}

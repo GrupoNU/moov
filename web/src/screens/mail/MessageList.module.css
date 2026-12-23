@@ -39,6 +39,8 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  /* Room for the phone's floating Compose button after the last row. */
+  padding-bottom: var(--list-end-space, 0);
   /* Contain paint so scrolling this column never repaints the sidebar or the
    * reading pane beside it. */
   contain: strict;

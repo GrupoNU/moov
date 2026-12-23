@@ -170,6 +170,28 @@ measurement caught a failure:
 Verified across 9 viewports × 2 themes (320×568 through 1440×900): the submit
 button is above the fold and nothing scrolls horizontally, everywhere.
 
+### The phone shell: one sidebar, two places
+
+Below 860px there is no room for the rail beside the list. `MailScreen` builds
+the sidebar once and renders it either in the grid's first column or inside
+`NavDrawer`, a modal `<dialog>` that slides over the list. There is no second
+list of folders to keep in step.
+
+- **The width is written twice**, as `PHONE_MEDIA` in
+  `src/layout/useMediaQuery.ts` and as a literal in the stylesheets, because a
+  media query cannot read a variable. `phoneShell.test.ts` fails if they part.
+  A band of widths where the rail is hidden and the drawer is not offered is
+  how phones once had no folders at all.
+- **Back closes the drawer.** While it is open it owns a history entry
+  (`src/router/overlayEntry.ts`). A folder chosen from it takes that entry's
+  place, so Back then returns to the previous folder.
+- **Compose floats over the list** and nowhere else: not while reading,
+  selecting or composing, and never in a read-only mailbox. The list keeps
+  room for it after the last row, and the undo bar rises above it.
+- **Safe areas.** The page asks for the whole screen (`viewport-fit=cover`), so
+  the shell, the drawer and the composer each give back what the notch and the
+  home indicator cover.
+
 ### The two-step seam
 
 P1 ships a **single-step** form (email + password together). Identity-first

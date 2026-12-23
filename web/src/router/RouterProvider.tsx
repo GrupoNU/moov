@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { isOverlayEntry } from "./overlayEntry";
 import { formatRoute, parseRoute, routesEqual, type Route } from "./routes";
 
 /**
@@ -61,7 +62,9 @@ export function RouterProvider({
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
     const onPopState = (): void => {
-      setRoute(parseRoute(`${window.location.pathname}${window.location.search}`));
+      const next = parseRoute(`${window.location.pathname}${window.location.search}`);
+      // Popping a panel's entry (`overlayEntry.ts`) lands on the same page.
+      setRoute((current) => (routesEqual(current, next) ? current : next));
     };
     window.addEventListener("popstate", onPopState);
     return () => {
@@ -75,7 +78,10 @@ export function RouterProvider({
       // otherwise clicking the open message five times means five Backs.
       if (routesEqual(current, next)) return current;
       if (typeof window !== "undefined") {
-        window.history.pushState(null, "", formatRoute(next));
+        // Chosen from an open panel: the destination takes the panel's entry,
+        // so Back returns to the page and not to a panel that is gone.
+        if (isOverlayEntry()) window.history.replaceState(null, "", formatRoute(next));
+        else window.history.pushState(null, "", formatRoute(next));
       }
       return next;
     });

@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import styles from "./MoveMenu.module.css";
+
+/** The least distance between an open menu and the edge of the window. */
+const EDGE_PX = 8;
 
 /**
  * The shared menu-button machinery (extracted in E8).
@@ -72,11 +75,25 @@ export function PopupMenu({
   const [isOpen, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLUListElement | null>(null);
 
   const close = useCallback((): void => {
     setOpen(false);
     buttonRef.current?.focus();
   }, []);
+
+  /*
+   * Keep the whole menu in the window. It hangs from its button's left edge,
+   * and a button near the right of a phone left most of the menu, and the
+   * words in it, off the screen. Before paint, so it never jumps.
+   */
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    if (!isOpen || menu === null) return;
+    const { left, right } = menu.getBoundingClientRect();
+    const excess = right + EDGE_PX - document.documentElement.clientWidth;
+    if (excess > 0) menu.style.left = `${String(-Math.min(excess, left - EDGE_PX))}px`;
+  }, [isOpen]);
 
   /*
    * The imperative `open` is published through a ref-stable callback, so the
@@ -138,7 +155,7 @@ export function PopupMenu({
       </button>
 
       {isOpen && (
-        <ul className={styles.menu} role="menu" aria-label={label}>
+        <ul ref={menuRef} className={styles.menu} role="menu" aria-label={label}>
           {children(close)}
         </ul>
       )}

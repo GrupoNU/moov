@@ -173,6 +173,9 @@ export const en = {
   // with its state reads as a claim rather than as an offer.
   "shell.collapseSidebar": "Collapse the folder list",
   "shell.expandSidebar": "Expand the folder list",
+  // On a phone the same button opens the folders over the list.
+  "shell.openMenu": "Open the menu",
+  "shell.closeMenu": "Close the menu",
   "shell.accountMenu": "Account",
   "shell.help": "Support and keyboard shortcuts",
 
@@ -1876,6 +1879,8 @@ export const es: Strings = {
 
   "shell.collapseSidebar": "Contraer la lista de carpetas",
   "shell.expandSidebar": "Expandir la lista de carpetas",
+  "shell.openMenu": "Abrir el menú",
+  "shell.closeMenu": "Cerrar el menú",
   "shell.accountMenu": "Cuenta",
   "shell.help": "Ayuda y atajos de teclado",
 

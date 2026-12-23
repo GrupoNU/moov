@@ -246,3 +246,49 @@
   font-size: var(--text-sm);
   padding: var(--space-3) 0;
 }
+
+/*
+ * On a phone the message gets the screen's width.
+ *
+ * The pane already keeps a margin, and the name column's indent on top of it
+ * left the body barely 60% of a 360px screen; the long date beside the name
+ * had no room and was drawn over it.
+ */
+@media (max-width: 860px) {
+  .collapsedRow {
+    padding-inline: 0;
+  }
+
+  .messageHeader {
+    padding-inline: 0;
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+  }
+
+  .expandedRow {
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+  }
+
+  .identityText {
+    flex: 1 1 0;
+  }
+
+  .fromAddress {
+    overflow-wrap: anywhere;
+  }
+
+  .expandedDate {
+    flex-basis: 100%;
+    padding-left: calc(2rem + var(--space-3));
+  }
+
+  .recipientRow {
+    padding-inline: calc(2rem + var(--space-3)) 0;
+  }
+
+  .messageBody {
+    padding: 0;
+  }
+}

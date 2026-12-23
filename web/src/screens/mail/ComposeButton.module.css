@@ -144,3 +144,20 @@
    */
   min-width: 0;
 }
+
+/*
+ * The phone's floating button. Positioned against a zero-height anchor the
+ * shell puts at the foot of the list (`MailScreen.module.css`), so it clears
+ * whatever is below the list without knowing its height.
+ */
+.floating {
+  position: absolute;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 10;
+  min-height: 56px;
+  margin: 0;
+  /* Material's corner for this size, which is also the approved design's. */
+  border-radius: 16px;
+  box-shadow: var(--shadow-md);
+}

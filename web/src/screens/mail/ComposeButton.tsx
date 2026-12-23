@@ -32,11 +32,17 @@ export interface ComposeButtonProps {
   readonly onCompose: () => void;
   /** The rail is collapsed to icons; see `MailboxListProps.collapsed`. */
   readonly collapsed?: boolean;
+  /**
+   * Draws it as the phone's floating button, at the bottom right of the list
+   * (mobile canon 08 §3.5). The caller decides when; it always says the word.
+   */
+  readonly floating?: boolean;
 }
 
 export function ComposeButton({
   onCompose,
   collapsed = false,
+  floating = false,
 }: ComposeButtonProps): React.JSX.Element {
   const { t } = useTranslation();
   const label = t("compose.new");
@@ -44,7 +50,11 @@ export function ComposeButton({
   return (
     <button
       type="button"
-      className={[styles.compose, collapsed ? styles.composeCollapsed : ""]
+      className={[
+        styles.compose,
+        collapsed ? styles.composeCollapsed : "",
+        floating ? styles.floating : "",
+      ]
         .filter(Boolean)
         .join(" ")}
       onClick={onCompose}

@@ -11,6 +11,10 @@
   display: flex;
   flex-direction: column;
   height: 100dvh;
+  /* The page asks for the whole glass (`viewport-fit=cover`), so what the
+   * notch and the home indicator cover has to be given back here. */
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   background: var(--surface-canvas);
 }
 
@@ -376,6 +380,33 @@
   z-index: 1;
 }
 
+/*
+ * The phone's floating Compose button hangs from this: no height of its own,
+ * placed between the list and the legal line, so the button sits above both
+ * edges without either being measured. `auto` keeps it at the bottom under
+ * the views that do not fill the column.
+ */
+.composeAnchor {
+  position: relative;
+  flex: none;
+  height: 0;
+  margin-top: auto;
+}
+
+/* The button's height and margin, so the last row can be scrolled clear of it. */
+.composeRoom {
+  --list-end-space: 5.5rem;
+}
+
+.drawerAddress {
+  margin-top: var(--space-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
 /* The reader is the second card on the canvas, with the same top corners. In
  * the "right of the list" split the divider already provides the gutter, so
  * the margin here would double it; in "no split" and "below" the reader takes
@@ -579,8 +610,38 @@
     grid-template-rows: minmax(0, 1fr);
   }
 
-  .sidebar {
+  /*
+   * No room for the rail beside the list. The script moves the same sidebar
+   * into a drawer at this width (`PHONE_MEDIA`, `NavDrawer.tsx`), so this
+   * names only the rail in the GRID: hiding `.sidebar` outright would also
+   * empty the drawer, and for a long time it did leave phones with no folders.
+   */
+  .body > .sidebar {
     display: none;
+  }
+
+  /* In the drawer it scrolls with the drawer, not inside it. */
+  .sidebar {
+    flex: 1 0 auto;
+    overflow: visible;
+    padding-top: 0;
+  }
+
+  /*
+   * The toast spans a phone. Centred by `left: 50%` it could only ever be half
+   * the screen wide, and "Undo" wrapped onto a third line.
+   */
+  .toast {
+    left: var(--space-4);
+    right: var(--space-4);
+    bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+    transform: none;
+    text-align: center;
+  }
+
+  /* Over the list it clears the Compose button and the line below it. */
+  .toastOverCompose {
+    bottom: calc(8.75rem + env(safe-area-inset-bottom, 0px));
   }
 
   /*
@@ -637,6 +698,9 @@
   text-decoration: underline;
   text-underline-offset: 0.15em;
   cursor: pointer;
+  /* The region lets presses through, and this inherits it: without the reset a
+   * press on Undo opened whatever message was underneath. */
+  pointer-events: auto;
 }
 
 .toastUndo:hover,
