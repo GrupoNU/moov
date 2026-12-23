@@ -63,6 +63,17 @@ describe("the phone shell", () => {
     expect(rules(read("mail/NavDrawer.module.css"), ".panel")).toContain("env(safe-area-inset-bottom");
   });
 
+  it("leaves room after the last row for the floating Compose button", () => {
+    expect(rules(shell, ".composeRoom")).toMatch(/--list-end-space:\s*[\d.]+rem/);
+    expect(rules(read("mail/MessageList.module.css"), ".scroller")).toContain(
+      "padding-bottom: var(--list-end-space, 0)",
+    );
+  });
+
+  it("raises the undo bar over the floating Compose button", () => {
+    expect(rules(phone, ".toastOverCompose")).toMatch(/bottom:/);
+  });
+
   it("gives folders and labels finger-sized rows on a phone only", () => {
     for (const file of ["mail/MailboxList.module.css", "mail/LabelList.module.css"]) {
       expect(rules(media(read(file), PHONE_MEDIA), ".row")).toContain("min-height: 48px");

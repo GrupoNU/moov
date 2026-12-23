@@ -380,6 +380,24 @@
   z-index: 1;
 }
 
+/*
+ * The phone's floating Compose button hangs from this: no height of its own,
+ * placed between the list and the legal line, so the button sits above both
+ * edges without either being measured. `auto` keeps it at the bottom under
+ * the views that do not fill the column.
+ */
+.composeAnchor {
+  position: relative;
+  flex: none;
+  height: 0;
+  margin-top: auto;
+}
+
+/* The button's height and margin, so the last row can be scrolled clear of it. */
+.composeRoom {
+  --list-end-space: 5.5rem;
+}
+
 .drawerAddress {
   margin-top: var(--space-1);
   overflow: hidden;
@@ -621,6 +639,10 @@
     text-align: center;
   }
 
+  /* Over the list it clears the Compose button and the line below it. */
+  .toastOverCompose {
+    bottom: calc(8.75rem + env(safe-area-inset-bottom, 0px));
+  }
 
   /*
    * The gutter and the card corners go with the rail.

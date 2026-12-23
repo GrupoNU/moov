@@ -4621,8 +4621,9 @@ export function MailScreen(): React.JSX.Element {
         disabled — a disabled primary action is a thing to hover and puzzle
         over, while the reader carries the explanation in prose.
       */}
-      {!readOnlyAccount && (
-        <ComposeButton onCompose={fromSidebar(openCompose)} collapsed={railIsCollapsed} />
+      {/* Nor in the phone's drawer, where it floats over the list instead. */}
+      {!readOnlyAccount && !isPhone && (
+        <ComposeButton onCompose={openCompose} collapsed={sidebarCollapsed} />
       )}
 
       {mailboxError !== undefined ? (
@@ -4757,6 +4758,18 @@ export function MailScreen(): React.JSX.Element {
       */}
     </nav>
   );
+
+  /**
+   * Compose on a phone floats over the list, where a thumb is (mobile canon
+   * 08 §3.5). Only over the list: it would cover the reader's replies, and a
+   * selection has its own bar.
+   */
+  const floatingCompose =
+    isPhone &&
+    !readOnlyAccount &&
+    !isReading &&
+    composerDraft === undefined &&
+    selection.selected.size === 0;
 
   return (
     <div className={styles.shell}>
@@ -4976,7 +4989,16 @@ export function MailScreen(): React.JSX.Element {
           points at nothing.
         */}
         {!listHidden && (
-        <main className={styles.listColumn} id="main">
+        <main
+          className={[
+            styles.listColumn,
+            // Kept while the button is hidden, so the list never jumps.
+            isPhone && !readOnlyAccount ? styles.composeRoom : "",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          id="main"
+        >
           {/*
             E9: the connection pill floats over the column (absolutely
             positioned) so it never reflows the virtualized list beneath it.
@@ -5504,6 +5526,12 @@ export function MailScreen(): React.JSX.Element {
           </>
           )}
 
+          {floatingCompose && (
+            <div className={styles.composeAnchor}>
+              <ComposeButton onCompose={openCompose} floating />
+            </div>
+          )}
+
           {/*
             The legal line at the foot of the list (canon 07: Gmail's own
             "Términos · Privacidad · Políticas" row lives exactly here).
@@ -5783,7 +5811,16 @@ export function MailScreen(): React.JSX.Element {
           second toast. Two stacked toasts would fight for the same corner, and
           the undo offer is not a separate message — it is what this message
           lets you do about what just happened. */}
-      <div className={styles.toast} role="status" aria-live="polite">
+      <div
+        className={[
+          styles.toast,
+          floatingCompose && !inSettings ? styles.toastOverCompose : "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        role="status"
+        aria-live="polite"
+      >
         {toast !== undefined && (
           <span className={styles.toastBubble}>
             {toast}

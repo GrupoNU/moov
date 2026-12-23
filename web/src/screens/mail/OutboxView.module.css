@@ -11,6 +11,8 @@
   flex-direction: column;
   min-height: 0;
   overflow-y: auto;
+  /* As in the message list: room for the phone's Compose button. */
+  padding-bottom: var(--list-end-space, 0);
 }
 
 .explain {

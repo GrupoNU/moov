@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,7 +12,7 @@ import { RouterProvider } from "../../router/RouterProvider";
 import { MailScreen } from "./MailScreen";
 
 /**
- * The shell at phone width: the folder drawer.
+ * The shell at phone width: the folder drawer and the floating Compose button.
  *
  * The bug these pin: the sidebar was `display: none` below 860px while the
  * menu button went on toggling its COLLAPSED state, so a phone had no folders,
@@ -206,6 +206,30 @@ describe("the shell on a phone", () => {
     await user.keyboard("x");
     expect(document.querySelector("[aria-selected=true][role=row] input:checked")).toBeNull();
     expect(compose()).not.toBeNull();
+  });
+
+  it("offers a floating Compose over the list, and only there", async () => {
+    const user = await renderShell(true);
+    const button = compose() ?? expect.fail("no Compose button on a phone");
+    // It sits over the list, not inside the closed drawer.
+    expect(button.closest("main")).not.toBeNull();
+
+    // Selecting: the bar over the list owns the screen's attention.
+    await user.click(screen.getAllByRole("checkbox").at(-1)!);
+    await waitFor(() => { expect(compose()).toBeNull(); });
+    await user.click(screen.getAllByRole("checkbox").at(-1)!);
+    await waitFor(() => { expect(compose()).not.toBeNull(); });
+
+    // Reading.
+    await user.click(screen.getByText("The first message"));
+    await waitFor(() => { expect(window.location.pathname).toBe("/mail/inbox/e1"); });
+    expect(compose()).toBeNull();
+  });
+
+  it("hides the floating Compose while composing", async () => {
+    const user = await renderShell(true);
+    await user.click(compose()!);
+    await waitFor(() => { expect(document.querySelector("main [class*=floating]")).toBeNull(); });
   });
 
   it("has no Compose at all on a read-only mailbox", async () => {
