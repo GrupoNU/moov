@@ -126,6 +126,8 @@ export default tseslint.config(
     // non-null assertions on fixtures they just created.
     files: ["**/*.test.{ts,tsx}", "**/test/**/*.{ts,tsx}"],
     rules: {
+      // Test helpers are never hot-reloaded.
+      "react-refresh/only-export-components": "off",
       "@typescript-eslint/no-non-null-assertion": "off",
       "@typescript-eslint/no-unsafe-assignment": "off",
       "@typescript-eslint/no-unsafe-member-access": "off",
