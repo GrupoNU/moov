@@ -3,12 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError, apiErrorFromResponse, safeOrigin } from "@muu/core/api/errors";
-import { messageForError } from "../api/errorMessages";
+import { messageForError } from "@muu/core/api/errorMessages";
 import { JmapClient, type JmapSession } from "@muu/core/api/jmap";
 import { BrandingProvider } from "../branding/BrandingProvider";
 import { MUU_DEFAULT_BRANDING } from "@muu/core/branding/branding";
-import { I18nProvider, type Translation } from "../i18n/I18nProvider";
-import { brandName, en, es, type Strings } from "../i18n/strings";
+import { I18nProvider } from "../i18n/I18nProvider";
+import { brandName, en, es, type Strings } from "@muu/core/i18n/strings";
+import type { Translation } from "@muu/core/i18n/translation";
 import { LoginScreen } from "../screens/login/LoginScreen";
 import { jsonResponse, recordingFetch } from "@muu/core/testing/delegatedFetch";
 import { AuthProvider, useAuth } from "./AuthProvider";

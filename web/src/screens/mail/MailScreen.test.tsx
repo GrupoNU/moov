@@ -6,7 +6,7 @@ import { AuthProvider } from "../../auth/AuthProvider";
 import { I18nProvider } from "../../i18n/I18nProvider";
 // The shell renders in English under jsdom, so assertions read their expected
 // names out of the table rather than hard-coding either language's literals.
-import { en } from "../../i18n/strings";
+import { en } from "@muu/core/i18n/strings";
 import { PAGE_SIZE } from "../../mail/paging";
 import { PrefsProvider } from "../../mail/PrefsProvider";
 import { DEFAULT_PREFS } from "../../mail/prefs";

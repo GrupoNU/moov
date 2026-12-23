@@ -1,5 +1,5 @@
 import { useTranslation } from "../../i18n/I18nProvider";
-import { formatBytes } from "../../mail/format";
+import { formatBytes } from "@muu/core/mail/format";
 import styles from "./AttachmentList.module.css";
 
 /**

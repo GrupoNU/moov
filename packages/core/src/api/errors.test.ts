@@ -8,11 +8,11 @@ import {
   parseRetryAfter,
   readProblemDetail,
   type ApiErrorKind,
-} from "@muu/core/api/errors";
+} from "./errors";
 import { messageForError } from "./errorMessages";
 import { brandName, en, es, type Strings } from "../i18n/strings";
-import { MUU_DEFAULT_BRANDING } from "@muu/core/branding/branding";
-import type { Translation } from "../i18n/I18nProvider";
+import { MUU_DEFAULT_BRANDING } from "../branding/branding";
+import type { Translation } from "../i18n/translation";
 
 /**
  * Tests for the error taxonomy.

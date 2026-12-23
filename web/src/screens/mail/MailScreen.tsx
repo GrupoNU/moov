@@ -176,7 +176,7 @@ import { useFilters } from "./useFilters";
 import { VacationBanner } from "./VacationBanner";
 import { blockAdvice, blockDraft } from "../../mail/blockedSenders";
 import { MailboxList } from "./MailboxList";
-import { mailboxLabel } from "./mailboxLabels";
+import { mailboxLabel } from "@muu/core/mail/mailboxLabels";
 import { ListToolbar } from "./ListToolbar";
 import { MessageList } from "./MessageList";
 import { PaneDivider } from "./PaneDivider";
@@ -197,7 +197,7 @@ import type { QuotaRowProps } from "../settings/QuotaRow";
 import type { MigrateResult } from "../../mail/migrateKeyword";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { useMessageActions } from "./useMessageActions";
-import { formatFullDate, formatListDate } from "../../mail/format";
+import { formatFullDate, formatListDate } from "@muu/core/mail/format";
 import styles from "./MailScreen.module.css";
 
 /**

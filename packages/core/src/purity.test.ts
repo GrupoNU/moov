@@ -117,7 +117,11 @@ function browserNames(file: ts.SourceFile): string[] {
     ) {
       found.push(node.getText(file));
     }
-    if (node.kind === ts.SyntaxKind.DeclareKeyword) found.push("declare");
+    // An ambient declaration claims a global exists. A `unique symbol` is the
+    // exception: it is a type tag, and nothing at run time.
+    if (node.kind === ts.SyntaxKind.DeclareKeyword && !/:\s*unique symbol;$/.test(node.parent.getText(file))) {
+      found.push("declare");
+    }
     ts.forEachChild(node, visit);
   };
   visit(file);

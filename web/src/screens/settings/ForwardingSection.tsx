@@ -9,7 +9,7 @@ import {
   type ForwardDisposition,
   type ForwardingAddress,
 } from "../../mail/filters";
-import { formatFullDate } from "../../mail/format";
+import { formatFullDate } from "@muu/core/mail/format";
 import styles from "./FiltersSection.module.css";
 
 /**

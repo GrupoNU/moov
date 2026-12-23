@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { Branding } from "@muu/core/branding/branding";
 import { BrandMark } from "../../components/BrandMark";
 import { useTranslation } from "../../i18n/I18nProvider";
-import { initialsFor } from "../../mail/format";
+import { initialsFor } from "@muu/core/mail/format";
 import styles from "./TopBar.module.css";
 
 /**

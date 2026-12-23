@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { DelegatedFailure } from "../../auth/AuthProvider";
 import { BrandingProvider } from "../../branding/BrandingProvider";
 import { I18nProvider } from "../../i18n/I18nProvider";
-import { en, es } from "../../i18n/strings";
+import { en, es } from "@muu/core/i18n/strings";
 import { DelegatedLinkScreen } from "./DelegatedLinkScreen";
 
 /**

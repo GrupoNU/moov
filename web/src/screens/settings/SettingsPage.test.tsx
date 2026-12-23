@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 
 import { I18nProvider } from "../../i18n/I18nProvider";
-import { en, es } from "../../i18n/strings";
+import { en, es } from "@muu/core/i18n/strings";
 import { PrefsProvider } from "../../mail/PrefsProvider";
 import { DEFAULT_PREFS, type Prefs } from "../../mail/prefs";
 import { MAX_IDENTITY_NAME_LENGTH, type Identity } from "../../mail/write";

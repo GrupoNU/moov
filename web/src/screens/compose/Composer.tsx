@@ -4,7 +4,7 @@ import type { JmapClient } from "@muu/core/api/jmap";
 import { useTranslation } from "../../i18n/I18nProvider";
 import { chipsToWire, hasValidRecipients, type AddressChip } from "../../mail/addresses";
 import { createAutosaveScheduler, secondsUntil, parseSendAt } from "../../mail/drafts";
-import { formatBytes, formatFullDate } from "../../mail/format";
+import { formatBytes, formatFullDate } from "@muu/core/mail/format";
 import {
   cancelSubmission,
   destroyMessages,

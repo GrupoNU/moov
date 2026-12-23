@@ -15,7 +15,7 @@ import {
 } from "../../mail/railCuration";
 import type { FolderVisibility } from "../../mail/prefs";
 import type { Mailbox, MailboxRole } from "@muu/core/mail/types";
-import { mailboxLabel } from "./mailboxLabels";
+import { mailboxLabel } from "@muu/core/mail/mailboxLabels";
 import styles from "./MailboxList.module.css";
 
 /**

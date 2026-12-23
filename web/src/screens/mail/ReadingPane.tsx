@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "../../i18n/I18nProvider";
 import type { JmapClient } from "@muu/core/api/jmap";
 import { signImageProxyUrls } from "../../mail/api";
-import { formatFullDate, initialsFor, machineDate } from "../../mail/format";
+import { formatFullDate, initialsFor, machineDate } from "@muu/core/mail/format";
 import { headerSection, unfoldHeaders } from "../../mail/rawMessage";
 import { displaySubject, senderLabel } from "../../mail/threading";
 import {
@@ -27,7 +27,7 @@ import { MessageBody } from "./MessageBody";
 import { LabelChips } from "./LabelChips";
 import { LabelMenu } from "./LabelMenu";
 import { labelsFor, type Label } from "../../mail/labelStore";
-import { mailboxLabel } from "./mailboxLabels";
+import { mailboxLabel } from "@muu/core/mail/mailboxLabels";
 import { MoveMenu } from "./MoveMenu";
 import { PopupMenu } from "./PopupMenu";
 import { RecipientSummary } from "./RecipientSummary";

@@ -1,5 +1,5 @@
 import type { DelegatedFailure } from "../../auth/AuthProvider";
-import type { Translation } from "../../i18n/I18nProvider";
+import type { Translation } from "@muu/core/i18n/translation";
 
 /**
  * The copy for each delegated-link failure (epic M2, contract §3.7).

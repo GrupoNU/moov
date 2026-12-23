@@ -1,6 +1,6 @@
 import { useTranslation } from "../../i18n/I18nProvider";
 import type { JmapClient } from "@muu/core/api/jmap";
-import { formatFullDate, formatListDate, initialsFor, machineDate } from "../../mail/format";
+import { formatFullDate, formatListDate, initialsFor, machineDate } from "@muu/core/mail/format";
 import { senderLabel } from "../../mail/threading";
 import { isFlagged, type Email } from "@muu/core/mail/types";
 import { AttachmentList } from "./MessageAttachments";

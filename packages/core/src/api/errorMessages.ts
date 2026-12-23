@@ -1,5 +1,5 @@
-import type { ApiError, ApiErrorKind } from "@muu/core/api/errors";
-import type { Translation } from "../i18n/I18nProvider";
+import type { ApiError, ApiErrorKind } from "./errors";
+import type { Translation } from "../i18n/translation";
 
 /**
  * Turning an {@link ApiError} into words a user can act on.

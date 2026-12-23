@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useTranslation } from "../../i18n/I18nProvider";
-import { formatListDate, initialsFor, machineDate } from "../../mail/format";
+import { formatListDate, initialsFor, machineDate } from "@muu/core/mail/format";
 import { usePrefs } from "../../mail/PrefsProvider";
 import { labelsFor, type Label } from "../../mail/labelStore";
 import { previewText } from "../../mail/previewText";

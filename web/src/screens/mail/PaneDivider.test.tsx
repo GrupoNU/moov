@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { I18nProvider } from "../../i18n/I18nProvider";
-import { en } from "../../i18n/strings";
+import { en } from "@muu/core/i18n/strings";
 import { PANE_BOUNDS, type PaneAxis } from "../../mail/viewChrome";
 import { PaneDivider } from "./PaneDivider";
 
