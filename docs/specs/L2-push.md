@@ -883,6 +883,8 @@ Contra la v1: se fueron unos 6 días de recortes (prueba de posesión, `StateCha
 
 ## 20. Decisiones que necesitan a los mantenedores
 
+> **Respondidas el 2026-12-23, con la recomendación de cada una:** D-P1 (encendidas, con interruptor), D-P2 (puede atrasarse; nadie más ve el número) y D-P3 (12 meses de aviso previo si se cierra, sin porcentaje de disponibilidad). **Pendiente:** D-P4, que se firma recién con la prueba de R5, y el número del tope de uso.
+
 **Ya decidido (2026-12-23), y reflejado en §6.8:** qué se ve con el teléfono bloqueado, y que la carpeta se llama Recibidos.
 
 Quedan cuatro.

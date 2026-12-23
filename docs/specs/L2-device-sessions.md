@@ -1007,6 +1007,9 @@ Ordenadas para que **una app ingrese de verdad lo antes posible**. "Mutación" =
 
 ## 12. Decisiones para los mantenedores
 
+> **Respondidas el 2026-12-23, con la recomendación de cada una:** D-S2 (sí), D-S3 (sí, con interruptor), D-S4 (sí), D-S6 (90 días), D-S8 (no por defecto; el operador puede habilitarlo) y D-S9 (el arreglo de la web se despliega cuando esté probado, avisando antes a quien le afecte). D-S5 queda para después, como etapa propia. **Pendiente:** D-S1, hasta que el dominio del producto esté confirmado; los builds de desarrollo usan un identificador provisorio.
+> Además: en una casilla **de solo lectura** se puede archivar, mover y borrar; lo único bloqueado es enviar. Conservar una casilla intacta sería una opción aparte, fuera de este alcance.
+
 Resueltas en esta revisión por la dirección: DPoP siempre obligatorio (antes D-S7); el QR se queda, al final; los recortes de §4.
 
 | # | Pregunta | Recomendación |
