@@ -77,6 +77,43 @@
   white-space: nowrap;
 }
 
+.tabsRow {
+  position: relative;
+}
+
+/*
+ * "There is more this way": the row fades under an arrow at whichever end is
+ * hiding tabs. A drawing and not a button, so it lets the finger through to
+ * the tab it covers; the arrow keys and the tabs themselves do the moving.
+ */
+.tabsMore {
+  position: absolute;
+  top: 0;
+  bottom: 2px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  color: var(--text-default);
+  pointer-events: none;
+}
+
+.tabsMore svg {
+  width: 16px;
+  height: 16px;
+}
+
+.tabsMoreEnd {
+  right: 0;
+  justify-items: end;
+  background: linear-gradient(to left, var(--surface-default) 45%, transparent);
+}
+
+.tabsMoreStart {
+  left: 0;
+  justify-items: start;
+  background: linear-gradient(to right, var(--surface-default) 45%, transparent);
+}
+
 /*
  * The tab row. It SCROLLS horizontally rather than wrapping: a wrapped tab row
  * changes the header's height when the viewport narrows, which moves the
@@ -663,4 +700,15 @@
   font-weight: var(--weight-medium);
   color: var(--color-success, #15803d);
   white-space: nowrap;
+}
+
+@media (max-width: 860px) {
+  .back {
+    width: 44px;
+    height: 44px;
+  }
+
+  .tab {
+    min-height: 44px;
+  }
 }
