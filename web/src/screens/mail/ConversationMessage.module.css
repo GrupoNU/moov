@@ -291,4 +291,18 @@
   .messageBody {
     padding: 0;
   }
+
+  .messageIconAction {
+    width: 44px;
+    height: 44px;
+  }
+
+  .messageActions {
+    gap: 0;
+    margin: -6px calc(-1 * var(--space-3)) 0 0;
+  }
+
+  .menuItem {
+    min-height: 44px;
+  }
 }

@@ -132,6 +132,12 @@
   color: var(--text-muted);
 }
 
+@media (max-width: 860px) {
+  .menuItem {
+    min-height: 44px;
+  }
+}
+
 /* The way out of selection mode; see the prop. */
 .clear {
   display: none;
@@ -146,7 +152,7 @@
   .bar {
     position: relative;
     gap: 0;
-    padding: var(--space-1);
+    padding: 2px var(--space-1);
   }
 
   .clear {
@@ -161,7 +167,7 @@
 
   .bar .action {
     width: 100%;
-    height: 40px;
+    height: 44px;
   }
 
   /* Menus hang from the bar: from a button near the right edge they would open

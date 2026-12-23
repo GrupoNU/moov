@@ -188,6 +188,13 @@ list of folders to keep in step.
 - **Compose floats over the list** and nowhere else: not while reading,
   selecting or composing, and never in a read-only mailbox. The list keeps
   room for it after the last row, and the undo bar rises above it.
+- **A message's history entry knows how far its list is.** Closing goes back
+  that many entries instead of navigating (`closeMessage` in
+  `src/router/RouterProvider.tsx`), so Back never reopens what was closed.
+- **44px to press.** Where a control can grow it does; where the bar has no
+  room, a `::before` widens the press around the same drawing. At 480px and
+  below the toolbars keep the verbs of clearing an inbox and move the rest to
+  their overflow menu.
 - **Safe areas.** The page asks for the whole screen (`viewport-fit=cover`), so
   the shell, the drawer and the composer each give back what the notch and the
   home indicator cover.

@@ -77,3 +77,16 @@
   color: var(--text-default);
   overflow-wrap: anywhere;
 }
+
+/* One line of small text to the eye, a finger's size to the touch. */
+@media (max-width: 860px) {
+  .toggle {
+    position: relative;
+  }
+
+  .toggle::before {
+    content: "";
+    position: absolute;
+    inset: -13px 0;
+  }
+}

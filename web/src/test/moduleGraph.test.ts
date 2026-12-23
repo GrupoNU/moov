@@ -102,6 +102,7 @@ const NOT_APP_CODE = [
    * would be a bug. Same category as the corpus above.
    */
   "test/fakeIndexedDB.ts",
+  "test/mailShell.tsx",
   /*
    * M2's fetch stubs. Also a fixture by construction — it exists so that every
    * delegated sign-in test records a request URL the SAME way, which is what

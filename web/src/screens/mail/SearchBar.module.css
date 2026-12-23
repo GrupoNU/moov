@@ -473,3 +473,31 @@
     right: var(--space-2);
   }
 }
+
+/* Pressed around their drawing, as the bar's own buttons are. */
+@media (max-width: 860px) {
+  .options,
+  .clear,
+  .viewQueryClear {
+    position: relative;
+  }
+
+  .options::before,
+  .clear::before,
+  .viewQueryClear::before {
+    content: "";
+    position: absolute;
+    inset: -11px;
+  }
+
+  /* Side by side they would cover each other; each takes its own half. */
+  .clear::before {
+    right: -2px;
+  }
+}
+
+@media (max-width: 860px) {
+  .wrapper {
+    min-height: 44px;
+  }
+}

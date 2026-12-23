@@ -104,11 +104,11 @@ describe("A-07/E-10: the search track's width", () => {
  * the drift named, whatever the string looks like.
  */
 describe("the settings gear", () => {
-  const source = readFileSync(resolve(process.cwd(), "src/screens/mail/TopBar.tsx"), "utf8");
+  const source = readFileSync(resolve(process.cwd(), "src/screens/mail/GearIcon.tsx"), "utf8");
 
-  /** The gear's tooth path — the one inside the `styles.gear` svg. */
+  /** The gear's tooth path — the one inside the component's svg. */
   const gearPath = ((): string => {
-    const svg = source.slice(source.indexOf("className={styles.gear}"));
+    const svg = source.slice(source.indexOf("<svg className={className}"));
     const match = /<path d="([^"]+)"/.exec(svg.slice(0, svg.indexOf("</svg>")));
     if (match?.[1] === undefined) expect.fail("no path inside the gear svg");
     return match[1];
@@ -169,7 +169,7 @@ describe("the settings gear", () => {
   it("centres the hub on the same point the teeth are arranged around", () => {
     // The old gear's hub and ring were not concentric. `cx`/`cy` must be the
     // centre the radii above were measured from.
-    const svg = source.slice(source.indexOf("className={styles.gear}"));
+    const svg = source.slice(source.indexOf("<svg className={className}"));
     const circle = /<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/.exec(
       svg.slice(0, svg.indexOf("</svg>")),
     );
@@ -187,7 +187,7 @@ describe("the settings gear", () => {
      * and everybody sees.
      */
     const weights = [...source.matchAll(/strokeWidth="([\d.]+)"/g)].map((m) => m[1]);
-    const gearSvg = source.slice(source.indexOf("className={styles.gear}"));
+    const gearSvg = source.slice(source.indexOf("<svg className={className}"));
     const gearWeight = /strokeWidth="([\d.]+)"/.exec(gearSvg)?.[1];
     expect(gearWeight).toBe("1.6");
     expect(weights).toContain("1.6");

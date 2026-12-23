@@ -74,7 +74,7 @@ it. Your Mailcow is never modified.
   a floating composer card, quick settings panel, and a full settings page with
   search.
 - On a phone, the menu button opens the folders and labels as a drawer over the
-  list, and Compose floats at the bottom right. Back, Escape, a tap outside or
+  list, with Settings at its foot, and Compose floats at the bottom right. Back, Escape, a tap outside or
   choosing a folder closes the drawer.
 - Conversation view (can be turned off), with older messages collapsed, quoted
   text trimmed, and inline reply and forward at the foot of the conversation.

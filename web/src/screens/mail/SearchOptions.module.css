@@ -273,6 +273,31 @@
   .absentNote {
     padding-left: 0;
   }
+
+  /* "greater than" takes what it needs; the number and the unit share the rest.
+   * In three equal parts the comparison lost its last letters. */
+  .inline > .select:first-child {
+    flex: none;
+    width: auto;
+  }
+
+  .inline > .number,
+  .inline > .select:not(:first-child) {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+
+  .input,
+  .select,
+  .number,
+  .date,
+  .primary,
+  .secondary,
+  .reset,
+  .checkboxRow {
+    min-height: 44px;
+  }
 }
 
 /*

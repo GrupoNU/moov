@@ -2,6 +2,7 @@ import { useConfirm } from "../../components/useConfirm";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { useTranslation } from "../../i18n/I18nProvider";
+import { useScrollEdges } from "../../layout/useScrollEdges";
 import { usePrefs } from "../../mail/PrefsProvider";
 import {
   AUTO_ADVANCE,
@@ -214,6 +215,20 @@ export interface AddressSettings {
   readonly clear: () => Promise<void>;
 }
 
+/** The arrow over a tab row that goes on past its edge. */
+function TabsMore({ end }: { readonly end: "start" | "end" }): React.JSX.Element {
+  return (
+    <span
+      className={`${styles.tabsMore} ${end === "end" ? styles.tabsMoreEnd : styles.tabsMoreStart}`}
+      data-end={end}
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+        <path d={end === "end" ? "M8 5l5 5-5 5" : "M12 5l-5 5 5 5"} />
+      </svg>
+    </span>
+  );
+}
 
 export function SettingsPage({
   tab,
@@ -235,6 +250,17 @@ export function SettingsPage({
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const prefs = usePrefs();
+  const tabsRef = useRef<HTMLDivElement | null>(null);
+  const { edges, onScroll: onTabsScroll } = useScrollEdges(tabsRef);
+
+  // Arriving at a tab the row is hiding (a link, the drawer's "new label")
+  // brings it into sight, clear of the fade at the end it came from.
+  useEffect(() => {
+    const row = tabsRef.current;
+    const selected = document.getElementById(`settings-tab-${tab}`);
+    if (row === null || selected === null) return;
+    row.scrollLeft = selected.offsetLeft - (row.clientWidth - selected.offsetWidth) / 2;
+  }, [tab]);
 
   /*
    * The search haystack is built from the RENDERED strings, so it is
@@ -372,53 +398,63 @@ export function SettingsPage({
           would invite a middle-click that opens a second copy of the whole app
           to show a different heading.
         */}
-        <div className={styles.tabs} role="tablist" aria-label={t("settings.tabs.label")}>
-          {visibleTabs.map((id) => {
-            const isActive = !search.isFiltering && id === tab;
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                id={`settings-tab-${id}`}
-                aria-selected={isActive}
-                aria-controls="settings-panel"
-                /* Roving tabindex: only the selected tab is reachable by Tab,
-                   and the arrows move within the row (the APG contract). */
-                tabIndex={isActive ? 0 : -1}
-                className={[styles.tab, isActive ? styles.tabActive : ""]
-                  .filter(Boolean)
-                  .join(" ")}
-                onClick={() => {
-                  // Picking a tab clears the search: the two are competing ways
-                  // to choose what is on screen, and leaving both active would
-                  // show a tab filtered by a query the user has stopped
-                  // thinking about.
-                  setQuery("");
-                  onSelectTab(id);
-                }}
-                onKeyDown={(event) => {
-                  const step =
-                    event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-                  if (step === 0) return;
-                  event.preventDefault();
-                  const index = visibleTabs.indexOf(id);
-                  // Wraps at both ends, which APG lists as the expected
-                  // behaviour and which saves the row from a dead end.
-                  const next =
-                    visibleTabs[
-                      (index + step + visibleTabs.length) % visibleTabs.length
-                    ];
-                  if (next === undefined) return;
-                  setQuery("");
-                  onSelectTab(next);
-                  document.getElementById(`settings-tab-${next}`)?.focus();
-                }}
-              >
-                {t(TAB_TITLES[id])}
-              </button>
-            );
-          })}
+        <div className={styles.tabsRow}>
+          <div
+            ref={tabsRef}
+            className={styles.tabs}
+            role="tablist"
+            aria-label={t("settings.tabs.label")}
+            onScroll={onTabsScroll}
+          >
+            {visibleTabs.map((id) => {
+              const isActive = !search.isFiltering && id === tab;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  id={`settings-tab-${id}`}
+                  aria-selected={isActive}
+                  aria-controls="settings-panel"
+                  /* Roving tabindex: only the selected tab is reachable by Tab,
+                     and the arrows move within the row (the APG contract). */
+                  tabIndex={isActive ? 0 : -1}
+                  className={[styles.tab, isActive ? styles.tabActive : ""]
+                    .filter(Boolean)
+                    .join(" ")}
+                  onClick={() => {
+                    // Picking a tab clears the search: the two are competing ways
+                    // to choose what is on screen, and leaving both active would
+                    // show a tab filtered by a query the user has stopped
+                    // thinking about.
+                    setQuery("");
+                    onSelectTab(id);
+                  }}
+                  onKeyDown={(event) => {
+                    const step =
+                      event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+                    if (step === 0) return;
+                    event.preventDefault();
+                    const index = visibleTabs.indexOf(id);
+                    // Wraps at both ends, which APG lists as the expected
+                    // behaviour and which saves the row from a dead end.
+                    const next =
+                      visibleTabs[
+                        (index + step + visibleTabs.length) % visibleTabs.length
+                      ];
+                    if (next === undefined) return;
+                    setQuery("");
+                    onSelectTab(next);
+                    document.getElementById(`settings-tab-${next}`)?.focus();
+                  }}
+                >
+                  {t(TAB_TITLES[id])}
+                </button>
+              );
+            })}
+          </div>
+          {edges.start && <TabsMore end="start" />}
+          {edges.end && <TabsMore end="end" />}
         </div>
       </div>
 

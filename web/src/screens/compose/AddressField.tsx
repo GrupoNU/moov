@@ -64,8 +64,6 @@ export interface AddressFieldProps {
   readonly label: string;
   readonly chips: readonly AddressChip[];
   readonly onChange: (chips: readonly AddressChip[]) => void;
-  /** Autofocus this field when the composer opens (the To field of a new message). */
-  readonly autoFocusField?: boolean;
   /** Rendered after the input — the Cc/Bcc toggles live here on the To row. */
   readonly trailing?: React.ReactNode;
   readonly inputRef?: React.MutableRefObject<HTMLInputElement | null>;
@@ -87,7 +85,6 @@ export function AddressField({
   label,
   chips,
   onChange,
-  autoFocusField = false,
   trailing,
   inputRef,
   suggestions: index = NO_SUGGESTIONS,
@@ -320,12 +317,6 @@ export function AddressField({
                */
               autoComplete={index.length > 0 ? "off" : "email"}
               spellCheck={false}
-              /* The composer is a modal dialog opened by an explicit user
-                 action; the WAI-ARIA APG dialog pattern REQUIRES focus to move
-                 inside it, or a keyboard user is stranded behind it. The rule's
-                 concern — focus stolen on page load — does not apply. */
-              // eslint-disable-next-line jsx-a11y/no-autofocus
-              autoFocus={autoFocusField}
               aria-describedby={invalidCount > 0 ? `${inputId}-error` : undefined}
               aria-invalid={invalidCount > 0}
               /*

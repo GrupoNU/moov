@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import { useTranslation } from "../../i18n/I18nProvider";
+import { NARROW_MEDIA, useMediaQuery } from "../../layout/useMediaQuery";
 import type { Label } from "@muu/core/mail/labelStore";
 import type { Mailbox } from "@muu/core/mail/types";
 import { LabelMenu } from "./LabelMenu";
@@ -154,6 +155,28 @@ export function ActionBar({
   const disabled = !hasSelection || isBusy;
 
   /*
+   * A phone fits eight controls at a finger's size and there are up to twelve.
+   * The ones a person reaches for while clearing an inbox stay in the bar; the
+   * rest keep their words in the ⋯.
+   */
+  const isNarrow = useMediaQuery(NARROW_MEDIA);
+  const overflow: { readonly label: string; readonly run: () => void }[] = [
+    ...(isNarrow
+      ? [
+          { label: t("action.markUnread"), run: onMarkUnread },
+          { label: t("action.flag"), run: onFlag },
+          { label: inJunk ? t("action.notSpam") : t("action.spam"), run: onToggleSpam },
+          ...(onToggleMute !== undefined
+            ? [{ label: allMuted ? t("mute.unmute") : t("mute.action"), run: onToggleMute }]
+            : []),
+        ]
+      : []),
+    ...(onForwardAsAttachment !== undefined
+      ? [{ label: t("action.forwardAsAttachment"), run: onForwardAsAttachment }]
+      : []),
+  ];
+
+  /*
    * E11 — `,` moves focus into the bar (canon §2.7).
    *
    * The first ENABLED control is the target, and the query below says so:
@@ -224,27 +247,31 @@ export function ActionBar({
           </svg>
         }
       />
-      <ActionButton
-        label={t("action.markUnread")}
-        disabled={disabled}
-        onClick={onMarkUnread}
-        icon={
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-            <rect x="2.8" y="4.5" width="14.4" height="11" rx="1.6" />
-            <circle cx="15.4" cy="5.6" r="2.6" fill="currentColor" stroke="none" />
-          </svg>
-        }
-      />
-      <ActionButton
-        label={t("action.flag")}
-        disabled={disabled}
-        onClick={onFlag}
-        icon={
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true" focusable="false">
-            <path d="M10 2.6l2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.4-4.6 2.4.9-5.2L2.5 8.1l5.2-.8z" />
-          </svg>
-        }
-      />
+      {!isNarrow && (
+        <ActionButton
+          label={t("action.markUnread")}
+          disabled={disabled}
+          onClick={onMarkUnread}
+          icon={
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+              <rect x="2.8" y="4.5" width="14.4" height="11" rx="1.6" />
+              <circle cx="15.4" cy="5.6" r="2.6" fill="currentColor" stroke="none" />
+            </svg>
+          }
+        />
+      )}
+      {!isNarrow && (
+        <ActionButton
+          label={t("action.flag")}
+          disabled={disabled}
+          onClick={onFlag}
+          icon={
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true" focusable="false">
+              <path d="M10 2.6l2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.4-4.6 2.4.9-5.2L2.5 8.1l5.2-.8z" />
+            </svg>
+          }
+        />
+      )}
 
       <span className={styles.divider} aria-hidden="true" />
 
@@ -282,24 +309,26 @@ export function ActionBar({
         the `!` key does. Two separate buttons would leave one of them dead in
         every folder.
       */}
-      <ActionButton
-        label={inJunk ? t("action.notSpam") : t("action.spam")}
-        disabled={disabled}
-        onClick={onToggleSpam}
-        icon={
-          inJunk ? (
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-              <path d="M10 2.6l6.6 3.5v4c0 3.7-2.8 6.4-6.6 7.3-3.8-.9-6.6-3.6-6.6-7.3v-4z" />
-              <path d="M7.2 9.9l2 2 3.6-3.8" />
-            </svg>
-          ) : (
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-              <path d="M10 2.6l6.6 3.5v4c0 3.7-2.8 6.4-6.6 7.3-3.8-.9-6.6-3.6-6.6-7.3v-4z" />
-              <path d="M10 7v4M10 13.6v.1" />
-            </svg>
-          )
-        }
-      />
+      {!isNarrow && (
+        <ActionButton
+          label={inJunk ? t("action.notSpam") : t("action.spam")}
+          disabled={disabled}
+          onClick={onToggleSpam}
+          icon={
+            inJunk ? (
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                <path d="M10 2.6l6.6 3.5v4c0 3.7-2.8 6.4-6.6 7.3-3.8-.9-6.6-3.6-6.6-7.3v-4z" />
+                <path d="M7.2 9.9l2 2 3.6-3.8" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                <path d="M10 2.6l6.6 3.5v4c0 3.7-2.8 6.4-6.6 7.3-3.8-.9-6.6-3.6-6.6-7.3v-4z" />
+                <path d="M10 7v4M10 13.6v.1" />
+              </svg>
+            )
+          }
+        />
+      )}
 
       {/*
         E4: snooze (`b`). It sits with archive, delete and spam because it
@@ -346,7 +375,7 @@ export function ActionBar({
         rule the spam button follows: one control covering both directions,
         saying what the click will do rather than what the state is.
       */}
-      {onToggleMute !== undefined && (
+      {!isNarrow && onToggleMute !== undefined && (
         <ActionButton
           label={allMuted ? t("mute.unmute") : t("mute.action")}
           disabled={disabled}
@@ -400,12 +429,12 @@ export function ActionBar({
       />
 
       {/*
-        E7: the overflow menu. One item today, and a menu rather than a sixth
-        icon because "forward as attachment" has no icon anyone would
+        E7: the overflow menu. On a wide screen one item, and a menu rather than
+        a sixth icon because "forward as attachment" has no icon anyone would
         recognise — an unlabelled glyph in a row of five is a guessing game,
         which is exactly what the reader's text-labelled buttons avoid.
       */}
-      {onForwardAsAttachment !== undefined && (
+      {(isNarrow || onForwardAsAttachment !== undefined) && (
         <PopupMenu
           label={t("action.more")}
           disabled={disabled}
@@ -419,21 +448,23 @@ export function ActionBar({
             </svg>
           }
         >
-          {(close) => (
-            <li role="none">
-              <button
-                type="button"
-                role="menuitem"
-                className={styles.menuItem}
-                onClick={() => {
-                  onForwardAsAttachment();
-                  close();
-                }}
-              >
-                {t("action.forwardAsAttachment")}
-              </button>
-            </li>
-          )}
+          {(close) =>
+            overflow.map(({ label, run }) => (
+              <li key={label} role="none">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={styles.menuItem}
+                  onClick={() => {
+                    run();
+                    close();
+                  }}
+                >
+                  {label}
+                </button>
+              </li>
+            ))
+          }
         </PopupMenu>
       )}
 

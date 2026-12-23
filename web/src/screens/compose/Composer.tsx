@@ -1349,6 +1349,34 @@ export function Composer({
    * pressed inside bubbles there, and nothing outside can reach it.
    */
 
+  /*
+   * Where the caret starts: "Para" for a new message or a forward, the body for
+   * a reply.
+   *
+   * After the shell has opened, because `autoFocus` cannot do it: React focuses
+   * while the `<dialog>` is still closed, where nothing can take focus, and
+   * `show()` then gives it to the first control of the card, the title bar.
+   * This effect runs after the shell's, which is a child of this component.
+   *
+   * `preventScroll`, because an inline reply scrolls itself into view and the
+   * browser's own jump would fight it. The caret goes to the START of the body:
+   * what is already there is the quote, and Gmail answers above it.
+   */
+  const toInputRef = useRef<HTMLInputElement | null>(null);
+  const subjectRef = useRef<HTMLInputElement | null>(null);
+  const initialField = useRef(draft.focusField);
+  useEffect(() => {
+    const field =
+      initialField.current === "to"
+        ? toInputRef.current
+        : initialField.current === "subject"
+          ? subjectRef.current
+          : null;
+    const target = field ?? bodyRef.current;
+    target?.focus({ preventScroll: true });
+    if (target instanceof HTMLTextAreaElement) target.setSelectionRange(0, 0);
+  }, []);
+
   const [focusField, setFocusField] = useState<"cc" | "bcc" | undefined>(undefined);
   const ccInputRef = useRef<HTMLInputElement | null>(null);
   const bccInputRef = useRef<HTMLInputElement | null>(null);
@@ -1443,7 +1471,7 @@ export function Composer({
               touched();
             }}
             {...(addressSuggestions !== undefined ? { suggestions: addressSuggestions } : {})}
-            autoFocusField={draft.focusField === "to"}
+            inputRef={toInputRef}
             trailing={
               /*
                 D-05: "Cc  Cco" — two quiet words, as Gmail writes them.
@@ -1533,11 +1561,7 @@ export function Composer({
               type="text"
               value={subject}
               placeholder={t("compose.subjectPlaceholder")}
-              /* See AddressField: a modal dialog must place focus inside itself
-                 (WAI-ARIA APG), which is the opposite of the load-time focus
-                 theft this rule exists to prevent. */
-              // eslint-disable-next-line jsx-a11y/no-autofocus
-              autoFocus={draft.focusField === "subject"}
+              ref={subjectRef}
               onChange={(event) => {
                 setSubject(event.target.value);
                 touched();
@@ -1761,7 +1785,7 @@ export function Composer({
             {isRich && (
               <button
                 type="button"
-                className={styles.iconButton}
+                className={`${styles.iconButton} ${styles.spare}`}
                 aria-label={t("compose.link")}
                 title={t("compose.link")}
                 onMouseDown={(event) => {
@@ -1780,7 +1804,10 @@ export function Composer({
 
             {/* D-03: the emoji picker — see `EmojiPicker` on why it is a small
                 grid of common characters and not a Unicode database. */}
-            <EmojiPicker onPick={insertAtCaret} triggerClassName={styles.iconButton} />
+            <EmojiPicker
+              onPick={insertAtCaret}
+              triggerClassName={`${styles.iconButton} ${styles.spare}`}
+            />
 
             {/*
               D-03: "insert image", which on this send path means ATTACH an

@@ -173,3 +173,21 @@
     white-space: nowrap;
   }
 }
+
+/* A finger's size, out of the strip's own padding: the list keeps its height. */
+@media (max-width: 860px) {
+  .bar {
+    padding-block: 2px;
+  }
+
+  .selectAll,
+  .caret,
+  .iconButton {
+    width: 44px;
+    height: 44px;
+  }
+
+  .menuItem {
+    min-height: 44px;
+  }
+}

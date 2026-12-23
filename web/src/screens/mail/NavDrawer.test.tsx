@@ -20,7 +20,7 @@ function Harness(): React.JSX.Element {
     <I18nProvider locale="en">
       <button type="button" onClick={() => { setOpen(true); }}>menu</button>
       <output>{isOpen ? "open" : "closed"}</output>
-      <NavDrawer id="rail" isOpen={isOpen} onClose={() => { setOpen(false); }} header="Aurora">
+      <NavDrawer id="rail" settingsOpen={false} onOpenSettings={() => undefined} isOpen={isOpen} onClose={() => { setOpen(false); }} header="Aurora">
         <button type="button">Inbox</button>
         <button type="button" aria-current="page">Sent</button>
       </NavDrawer>

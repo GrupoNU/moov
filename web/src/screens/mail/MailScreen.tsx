@@ -8,7 +8,7 @@ import { useBranding } from "../../branding/BrandingProvider";
 import { BrandMark } from "../../components/BrandMark";
 import { useConfirm } from "../../components/useConfirm";
 import { useTranslation } from "../../i18n/I18nProvider";
-import { PHONE_MEDIA, useMediaQuery } from "../../layout/useMediaQuery";
+import { PHONE_MEDIA, TOUCH_MEDIA, useMediaQuery } from "../../layout/useMediaQuery";
 import {
   INITIAL_KEYBOARD_STATE,
   CHORD_TIMEOUT_MS,
@@ -228,7 +228,7 @@ export function MailScreen(): React.JSX.Element {
   const { state, signOut, credential, onUnauthorized, onWrongHost } = useAuth();
   const branding = useBranding();
   const { t, format, locale } = useTranslation();
-  const { route, navigate, replace } = useRouter();
+  const { route, navigate, replace, closeMessage } = useRouter();
   const { prefs, servesV3, setPref } = usePrefs();
 
   /*
@@ -452,6 +452,8 @@ export function MailScreen(): React.JSX.Element {
   }, []);
 
   const isPhone = useMediaQuery(PHONE_MEDIA);
+  /** No keyboard to press `z` on, so the undo button does not mention it. */
+  const isTouch = useMediaQuery(TOUCH_MEDIA);
   const sidebarId = useId();
   /** The phone's drawer. Not remembered: it is a menu, not a layout. */
   const [drawerRequested, setDrawerRequested] = useState(false);
@@ -2074,7 +2076,7 @@ export function MailScreen(): React.JSX.Element {
             ? undefined
             : advanceTargetRef.current(prefs.autoAdvance === "newer" ? "previous" : "next");
         if (next === undefined) {
-          navigate(withMessage(route, undefined));
+          closeMessage();
         } else {
           setSelectedId(next.id);
           openFromRow(next.latest.id);
@@ -2083,7 +2085,7 @@ export function MailScreen(): React.JSX.Element {
 
       refresh();
     },
-    [actions, projected, refresh, t, format, openMessageId, navigate, route, openFromRow, prefs.autoAdvance],
+    [actions, projected, refresh, t, format, openMessageId, closeMessage, openFromRow, prefs.autoAdvance],
   );
 
   const runArchive = useCallback((): void => {
@@ -2959,10 +2961,6 @@ export function MailScreen(): React.JSX.Element {
     },
     [openFromRow],
   );
-
-  const closeMessage = useCallback((): void => {
-    navigate(withMessage(route, undefined));
-  }, [navigate, route]);
 
   /*
    * An inline compose does not outlive the conversation it was written in.
@@ -4028,7 +4026,7 @@ export function MailScreen(): React.JSX.Element {
    */
   const closeReadingPane = useRef<() => void>(() => undefined);
   closeReadingPane.current = () => {
-    navigate(withMessage(route, undefined));
+    closeMessage();
   };
 
   useEffect(() => {
@@ -4924,6 +4922,10 @@ export function MailScreen(): React.JSX.Element {
             id={sidebarId}
             isOpen={drawerOpen}
             onClose={closeDrawer}
+            onOpenSettings={fromSidebar(() => {
+              goToSettings();
+            })}
+            settingsOpen={inSettings}
             header={
               <>
                 <BrandMark branding={branding} size="sm" />
@@ -5836,7 +5838,8 @@ export function MailScreen(): React.JSX.Element {
             {toast}
             {undoEntry !== undefined && (
               <button type="button" className={styles.toastUndo} onClick={runUndo}>
-                {`${t("action.undo")} (z)`}
+                {t("action.undo")}
+                {!isTouch && " (z)"}
               </button>
             )}
           </span>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "../../i18n/I18nProvider";
+import { NARROW_MEDIA, PHONE_MEDIA, useMediaQuery } from "../../layout/useMediaQuery";
 import type { JmapClient } from "@muu/core/api/jmap";
 import { signImageProxyUrls } from "@muu/core/mail/api";
 import { formatFullDate, initialsFor, machineDate } from "@muu/core/mail/format";
@@ -316,6 +317,10 @@ export function ReadingPane({
    * comment at the head of the icon bar.
    */
   const noSplit = prefs.readingPane === "none";
+  /** On a phone the reader replaces the list whatever the preference says. */
+  const isPhone = useMediaQuery(PHONE_MEDIA);
+  const isNarrow = useMediaQuery(NARROW_MEDIA);
+  const backInToolbar = noSplit || isPhone;
 
   /*
    * C-06: the conversation's controls, kept HERE as well as forwarded to the
@@ -445,6 +450,275 @@ export function ReadingPane({
       isInbox: mailbox.role === "inbox",
     }));
 
+  /*
+   * P0-6: the toolbar, as ONE ROW OF ICONS (canon 07 §6).
+   *
+   * What was here was sixteen text buttons wrapping into two rows. That
+   * was a deliberate decision — "this pane has the room, and an icon-only
+   * toolbar is a guessing game the first time someone uses it" — and its
+   * premise died with P0-1: the reader is a 520px column beside the list,
+   * not a full-width pane. Sixteen labels in 520px wrap, and the wrap
+   * MOVES every button whenever a conditional one appears or disappears,
+   * which is worse for muscle memory than any icon.
+   *
+   * The guessing-game objection is answered rather than dismissed. Every
+   * icon carries `aria-label` and `title` with the same string, so the
+   * name is one hover away for a pointer and always present for a screen
+   * reader — Gmail's own answer, and the one `ActionBar` already uses.
+   *
+   * The order is the canon's: back · archivar · spam · eliminar · marcar
+   * no leído · posponer · mover · etiquetas · ⋮. Reply, reply-all and
+   * forward are NOT here: they are the reader's primary verbs and keep
+   * their words below, where Gmail puts them too.
+   */
+  const toolbar = (
+    <div className={styles.iconBar} role="toolbar" aria-label={t("action.more")}>
+      {/*
+        The back arrow, FIRST, and only when the reader replaced the list
+        (canon 07 §6; maintainers' decision, 2026-09-10).
+
+        This used to be absent on the argument that the header ✕ already
+        said "get out of here", and that a second control with the same
+        name three centimetres away is two answers to one question. That
+        argument was right about the SPLIT modes and wrong about the third:
+        with "Sin división" the list is not on screen at all, and Gmail's
+        reader — which is always that mode — leads its toolbar with ←. A
+        user who knows Gmail with their eyes closed reaches for the top
+        left, and finding nothing there is exactly the manual this epic
+        exists to avoid.
+
+        So the pair is now exclusive, not additive: no split → ← here and
+        no ✕ above; split → ✕ above and no ← here. Both call `onClose`,
+        which is the same path `u` takes (MailScreen's `case "back"`), so
+        the key and the button can never disagree.
+      */}
+      {backInToolbar && (
+        <>
+          <IconAction label={t("reader.close")} onClick={onClose}>
+            <path d="M16.4 10H4.2M9 4.8L3.8 10l5.2 5.2" />
+          </IconAction>
+          <span className={styles.iconDivider} aria-hidden="true" />
+        </>
+      )}
+
+      <IconAction label={t("action.archive")} onClick={onArchive}>
+        <rect x="2.6" y="3.6" width="14.8" height="3.6" rx="1" />
+        <path d="M4 7.2v8a1.4 1.4 0 0 0 1.4 1.4h9.2a1.4 1.4 0 0 0 1.4-1.4v-8M8 10.4h4" />
+      </IconAction>
+
+      {/* The label FLIPS inside Junk, so one control covers both directions
+          — Gmail's shape, and what `!` does. A phone has
+          no room for it at a finger's size; it is in the ⋮ there. */}
+      {!isNarrow && (
+        <IconAction
+          label={inJunk ? t("action.notSpam") : t("action.spam")}
+          onClick={onToggleSpam}
+        >
+          <path d="M10 2.6l6.6 3.5v4c0 3.7-2.8 6.4-6.6 7.3-3.8-.9-6.6-3.6-6.6-7.3v-4z" />
+          {inJunk ? <path d="M7.2 9.9l2 2 3.6-3.8" /> : <path d="M10 7v4M10 13.6v.1" />}
+        </IconAction>
+      )}
+
+      {/* The LABEL states which of the two semantics applies (W-A2): one
+          word for both promises would be a lie in one of the cases. */}
+      <IconAction
+        label={deleteIsPermanent ? t("action.deleteForever") : t("action.delete")}
+        onClick={onDelete}
+        danger={deleteIsPermanent}
+      >
+        <path d="M3.6 5.6h12.8M8 5.6V4.2a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.4M5.4 5.6l.7 10a1.4 1.4 0 0 0 1.4 1.3h5a1.4 1.4 0 0 0 1.4-1.3l.7-10" />
+      </IconAction>
+
+      {/*
+        Mark-unread CLOSES the reader, and that is not a shortcut: leaving
+        the message open would have the reading pane immediately re-mark it
+        read, so the button would appear to do nothing. Gmail returns to
+        the list for exactly this reason.
+      */}
+      <IconAction label={t("action.markUnread")} onClick={onMarkUnread}>
+        <rect x="2.8" y="4.5" width="14.4" height="11" rx="1.6" />
+        <circle cx="15.4" cy="5.6" r="2.6" fill="currentColor" stroke="none" />
+      </IconAction>
+
+      {onSnooze !== undefined && (
+        <SnoozeMenu
+          disabled={false}
+          onSnooze={onSnooze}
+          triggerClassName={styles.iconAction}
+          triggerContent={
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+              <circle cx="10" cy="10.5" r="6.8" />
+              <path d="M10 6.8v3.9l2.6 1.6" />
+            </svg>
+          }
+        />
+      )}
+
+      {/* Only in the Snoozed view, where it is the one thing a user does to
+          a row; everywhere else there is nothing to bring back. */}
+      {onUnsnooze !== undefined && (
+        <IconAction label={t("snooze.unsnooze")} onClick={onUnsnooze}>
+          <path d="M3.4 10.5a6.6 6.6 0 1 1 2 4.7" />
+          <path d="M3 6.4v4.1h4.1" />
+        </IconAction>
+      )}
+
+      <span className={styles.iconDivider} aria-hidden="true" />
+
+      <MoveMenu
+        mailboxes={mailboxes}
+        currentMailboxId={currentMailboxId}
+        disabled={false}
+        onMove={onMove}
+        triggerClassName={styles.iconAction}
+        triggerContent={
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+            <path d="M2.8 5.4a1.4 1.4 0 0 1 1.4-1.4h3l1.6 2h6a1.4 1.4 0 0 1 1.4 1.4v7.2a1.4 1.4 0 0 1-1.4 1.4H4.2a1.4 1.4 0 0 1-1.4-1.4z" />
+          </svg>
+        }
+      />
+
+      {/* "Label as" beside "Move to" — the pair a user chooses between, and
+          the reason canon §2.7 binds `v` and `l` to adjacent keys. */}
+      {onToggleLabel !== undefined && onManageLabels !== undefined && (
+        <LabelMenu
+          labels={labels ?? []}
+          selection={[email.keywords]}
+          disabled={false}
+          onToggle={onToggleLabel}
+          onManage={onManageLabels}
+          triggerClassName={styles.iconAction}
+          triggerContent={
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+              <path d="M3.4 8.6V4.4a1 1 0 0 1 1-1h4.2l7.6 7.6a1.2 1.2 0 0 1 0 1.7l-4.5 4.5a1.2 1.2 0 0 1-1.7 0L3.4 9.6z" />
+              <circle cx="6.9" cy="6.9" r="1.1" fill="currentColor" stroke="none" />
+            </svg>
+          }
+        />
+      )}
+
+      {/*
+        The overflow. Everything below is a real verb with no icon a person
+        would recognise ("forward as attachment", "view original") or one
+        used rarely enough that a permanent slot costs more than it earns.
+        Text labels in a menu, which is where an unrecognisable glyph
+        belongs — the same trade `ActionBar` already makes.
+      */}
+      <PopupMenu
+        label={t("action.more")}
+        disabled={false}
+        triggerClassName={styles.iconAction}
+        triggerContent={
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" focusable="false">
+            <circle cx="10" cy="4.6" r="1.5" />
+            <circle cx="10" cy="10" r="1.5" />
+            <circle cx="10" cy="15.4" r="1.5" />
+          </svg>
+        }
+      >
+        {(close) => (
+          <>
+            {isNarrow && (
+              <MenuAction
+                label={inJunk ? t("action.notSpam") : t("action.spam")}
+                onClick={() => {
+                  onToggleSpam();
+                  close();
+                }}
+              />
+            )}
+
+            {/*
+              E2: the star. `aria-pressed` rather than a flipping label,
+              because it IS a toggle and announcing it as one tells a
+              screen-reader user the current state — a label that flips
+              only says what the NEXT press will do.
+            */}
+            <MenuAction
+              label={isFlagged(email) ? t("action.unflag") : t("action.flag")}
+              pressed={isFlagged(email)}
+              onClick={() => {
+                onToggleFlag();
+                close();
+              }}
+            />
+
+            {onToggleMute !== undefined && (
+              <MenuAction
+                label={isMuted ? t("mute.unmute") : t("mute.action")}
+                onClick={() => {
+                  onToggleMute();
+                  close();
+                }}
+              />
+            )}
+
+            {/*
+              E6: block the sender (canon §2.2). Rendered only when the
+              address resolves AND the server offers filters — a block
+              writes a Sieve rule, so without the capability it is a
+              control that cannot do its job.
+            */}
+            {onBlockSender !== undefined && senderAddress(email) !== undefined && (
+              <MenuAction
+                label={t("blocked.action")}
+                onClick={() => {
+                  const address = senderAddress(email);
+                  if (address !== undefined) onBlockSender(address);
+                  close();
+                }}
+              />
+            )}
+
+            {onForwardAsAttachment !== undefined && (
+              <MenuAction
+                label={t("action.forwardAsAttachment")}
+                onClick={() => {
+                  onForwardAsAttachment();
+                  close();
+                }}
+              />
+            )}
+
+            <MenuAction
+              label={t("action.print")}
+              onClick={() => {
+                window.print();
+                close();
+              }}
+            />
+
+            <MenuAction
+              label={t("action.viewOriginal")}
+              onClick={() => {
+                setOriginalOpen(true);
+                close();
+              }}
+            />
+
+            {/*
+              C-04: the whole-message download, ONCE, beside "Ver original"
+              — the same file seen a different way. It used to render under
+              every message body, which put a diagnostic six times between
+              the reader and the next message in a six-message thread.
+
+              The component itself renders the item, because it owns a
+              fetch state machine and a live region that a second
+              implementation would get wrong.
+            */}
+            <DownloadOriginalButton
+              email={email}
+              client={client}
+              accountId={accountId}
+              variant="menu"
+              onDone={close}
+            />
+          </>
+        )}
+      </PopupMenu>
+    </div>
+  );
+
   return (
     <article
       /*
@@ -459,6 +733,9 @@ export function ReadingPane({
       aria-label={subject}
     >
       <header className={styles.header}>
+        {/* On a phone the toolbar is the top row and the subject belongs to the
+            message under it, as in Gmail's app. */}
+        {isPhone && toolbar}
         <div className={styles.headerTop}>
           <h1 className={styles.subject}>
             {subject}
@@ -602,7 +879,7 @@ export function ReadingPane({
               three centimetres of each other — the exact defect the icon bar's
               old comment named, only mirrored.
             */}
-            {!noSplit && (
+            {!backInToolbar && (
               <button
                 type="button"
                 className={styles.close}
@@ -664,259 +941,7 @@ export function ReadingPane({
           </div>
         )}
 
-        {/*
-          P0-6: the toolbar, as ONE ROW OF ICONS (canon 07 §6).
-
-          What was here was sixteen text buttons wrapping into two rows. That
-          was a deliberate decision — "this pane has the room, and an icon-only
-          toolbar is a guessing game the first time someone uses it" — and its
-          premise died with P0-1: the reader is a 520px column beside the list,
-          not a full-width pane. Sixteen labels in 520px wrap, and the wrap
-          MOVES every button whenever a conditional one appears or disappears,
-          which is worse for muscle memory than any icon.
-
-          The guessing-game objection is answered rather than dismissed. Every
-          icon carries `aria-label` and `title` with the same string, so the
-          name is one hover away for a pointer and always present for a screen
-          reader — Gmail's own answer, and the one `ActionBar` already uses.
-
-          The order is the canon's: back · archivar · spam · eliminar · marcar
-          no leído · posponer · mover · etiquetas · ⋮. Reply, reply-all and
-          forward are NOT here: they are the reader's primary verbs and keep
-          their words below, where Gmail puts them too.
-        */}
-        <div className={styles.iconBar} role="toolbar" aria-label={t("action.more")}>
-          {/*
-            The back arrow, FIRST, and only when the reader replaced the list
-            (canon 07 §6; maintainers' decision, 2026-09-10).
-
-            This used to be absent on the argument that the header ✕ already
-            said "get out of here", and that a second control with the same
-            name three centimetres away is two answers to one question. That
-            argument was right about the SPLIT modes and wrong about the third:
-            with "Sin división" the list is not on screen at all, and Gmail's
-            reader — which is always that mode — leads its toolbar with ←. A
-            user who knows Gmail with their eyes closed reaches for the top
-            left, and finding nothing there is exactly the manual this epic
-            exists to avoid.
-
-            So the pair is now exclusive, not additive: no split → ← here and
-            no ✕ above; split → ✕ above and no ← here. Both call `onClose`,
-            which is the same path `u` takes (MailScreen's `case "back"`), so
-            the key and the button can never disagree.
-          */}
-          {noSplit && (
-            <>
-              <IconAction label={t("reader.close")} onClick={onClose}>
-                <path d="M16.4 10H4.2M9 4.8L3.8 10l5.2 5.2" />
-              </IconAction>
-              <span className={styles.iconDivider} aria-hidden="true" />
-            </>
-          )}
-
-          <IconAction label={t("action.archive")} onClick={onArchive}>
-            <rect x="2.6" y="3.6" width="14.8" height="3.6" rx="1" />
-            <path d="M4 7.2v8a1.4 1.4 0 0 0 1.4 1.4h9.2a1.4 1.4 0 0 0 1.4-1.4v-8M8 10.4h4" />
-          </IconAction>
-
-          {/* The label FLIPS inside Junk, so one control covers both directions
-              — Gmail's shape, and what `!` does. */}
-          <IconAction
-            label={inJunk ? t("action.notSpam") : t("action.spam")}
-            onClick={onToggleSpam}
-          >
-            <path d="M10 2.6l6.6 3.5v4c0 3.7-2.8 6.4-6.6 7.3-3.8-.9-6.6-3.6-6.6-7.3v-4z" />
-            {inJunk ? <path d="M7.2 9.9l2 2 3.6-3.8" /> : <path d="M10 7v4M10 13.6v.1" />}
-          </IconAction>
-
-          {/* The LABEL states which of the two semantics applies (W-A2): one
-              word for both promises would be a lie in one of the cases. */}
-          <IconAction
-            label={deleteIsPermanent ? t("action.deleteForever") : t("action.delete")}
-            onClick={onDelete}
-            danger={deleteIsPermanent}
-          >
-            <path d="M3.6 5.6h12.8M8 5.6V4.2a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.4M5.4 5.6l.7 10a1.4 1.4 0 0 0 1.4 1.3h5a1.4 1.4 0 0 0 1.4-1.3l.7-10" />
-          </IconAction>
-
-          {/*
-            Mark-unread CLOSES the reader, and that is not a shortcut: leaving
-            the message open would have the reading pane immediately re-mark it
-            read, so the button would appear to do nothing. Gmail returns to
-            the list for exactly this reason.
-          */}
-          <IconAction label={t("action.markUnread")} onClick={onMarkUnread}>
-            <rect x="2.8" y="4.5" width="14.4" height="11" rx="1.6" />
-            <circle cx="15.4" cy="5.6" r="2.6" fill="currentColor" stroke="none" />
-          </IconAction>
-
-          {onSnooze !== undefined && (
-            <SnoozeMenu
-              disabled={false}
-              onSnooze={onSnooze}
-              triggerClassName={styles.iconAction}
-              triggerContent={
-                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-                  <circle cx="10" cy="10.5" r="6.8" />
-                  <path d="M10 6.8v3.9l2.6 1.6" />
-                </svg>
-              }
-            />
-          )}
-
-          {/* Only in the Snoozed view, where it is the one thing a user does to
-              a row; everywhere else there is nothing to bring back. */}
-          {onUnsnooze !== undefined && (
-            <IconAction label={t("snooze.unsnooze")} onClick={onUnsnooze}>
-              <path d="M3.4 10.5a6.6 6.6 0 1 1 2 4.7" />
-              <path d="M3 6.4v4.1h4.1" />
-            </IconAction>
-          )}
-
-          <span className={styles.iconDivider} aria-hidden="true" />
-
-          <MoveMenu
-            mailboxes={mailboxes}
-            currentMailboxId={currentMailboxId}
-            disabled={false}
-            onMove={onMove}
-            triggerClassName={styles.iconAction}
-            triggerContent={
-              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-                <path d="M2.8 5.4a1.4 1.4 0 0 1 1.4-1.4h3l1.6 2h6a1.4 1.4 0 0 1 1.4 1.4v7.2a1.4 1.4 0 0 1-1.4 1.4H4.2a1.4 1.4 0 0 1-1.4-1.4z" />
-              </svg>
-            }
-          />
-
-          {/* "Label as" beside "Move to" — the pair a user chooses between, and
-              the reason canon §2.7 binds `v` and `l` to adjacent keys. */}
-          {onToggleLabel !== undefined && onManageLabels !== undefined && (
-            <LabelMenu
-              labels={labels ?? []}
-              selection={[email.keywords]}
-              disabled={false}
-              onToggle={onToggleLabel}
-              onManage={onManageLabels}
-              triggerClassName={styles.iconAction}
-              triggerContent={
-                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-                  <path d="M3.4 8.6V4.4a1 1 0 0 1 1-1h4.2l7.6 7.6a1.2 1.2 0 0 1 0 1.7l-4.5 4.5a1.2 1.2 0 0 1-1.7 0L3.4 9.6z" />
-                  <circle cx="6.9" cy="6.9" r="1.1" fill="currentColor" stroke="none" />
-                </svg>
-              }
-            />
-          )}
-
-          {/*
-            The overflow. Everything below is a real verb with no icon a person
-            would recognise ("forward as attachment", "view original") or one
-            used rarely enough that a permanent slot costs more than it earns.
-            Text labels in a menu, which is where an unrecognisable glyph
-            belongs — the same trade `ActionBar` already makes.
-          */}
-          <PopupMenu
-            label={t("action.more")}
-            disabled={false}
-            triggerClassName={styles.iconAction}
-            triggerContent={
-              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" focusable="false">
-                <circle cx="10" cy="4.6" r="1.5" />
-                <circle cx="10" cy="10" r="1.5" />
-                <circle cx="10" cy="15.4" r="1.5" />
-              </svg>
-            }
-          >
-            {(close) => (
-              <>
-                {/*
-                  E2: the star. `aria-pressed` rather than a flipping label,
-                  because it IS a toggle and announcing it as one tells a
-                  screen-reader user the current state — a label that flips
-                  only says what the NEXT press will do.
-                */}
-                <MenuAction
-                  label={isFlagged(email) ? t("action.unflag") : t("action.flag")}
-                  pressed={isFlagged(email)}
-                  onClick={() => {
-                    onToggleFlag();
-                    close();
-                  }}
-                />
-
-                {onToggleMute !== undefined && (
-                  <MenuAction
-                    label={isMuted ? t("mute.unmute") : t("mute.action")}
-                    onClick={() => {
-                      onToggleMute();
-                      close();
-                    }}
-                  />
-                )}
-
-                {/*
-                  E6: block the sender (canon §2.2). Rendered only when the
-                  address resolves AND the server offers filters — a block
-                  writes a Sieve rule, so without the capability it is a
-                  control that cannot do its job.
-                */}
-                {onBlockSender !== undefined && senderAddress(email) !== undefined && (
-                  <MenuAction
-                    label={t("blocked.action")}
-                    onClick={() => {
-                      const address = senderAddress(email);
-                      if (address !== undefined) onBlockSender(address);
-                      close();
-                    }}
-                  />
-                )}
-
-                {onForwardAsAttachment !== undefined && (
-                  <MenuAction
-                    label={t("action.forwardAsAttachment")}
-                    onClick={() => {
-                      onForwardAsAttachment();
-                      close();
-                    }}
-                  />
-                )}
-
-                <MenuAction
-                  label={t("action.print")}
-                  onClick={() => {
-                    window.print();
-                    close();
-                  }}
-                />
-
-                <MenuAction
-                  label={t("action.viewOriginal")}
-                  onClick={() => {
-                    setOriginalOpen(true);
-                    close();
-                  }}
-                />
-
-                {/*
-                  C-04: the whole-message download, ONCE, beside "Ver original"
-                  — the same file seen a different way. It used to render under
-                  every message body, which put a diagnostic six times between
-                  the reader and the next message in a six-message thread.
-
-                  The component itself renders the item, because it owns a
-                  fetch state machine and a live region that a second
-                  implementation would get wrong.
-                */}
-                <DownloadOriginalButton
-                  email={email}
-                  client={client}
-                  accountId={accountId}
-                  variant="menu"
-                  onDone={close}
-                />
-              </>
-            )}
-          </PopupMenu>
-        </div>
+        {!isPhone && toolbar}
 
         {/*
           The reply verbs keep their WORDS, below the icon row.
