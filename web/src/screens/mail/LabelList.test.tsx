@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "../../i18n/I18nProvider";
-import { DEFAULT_LABEL_COLOR_ID } from "../../mail/labelPalette";
+import { DEFAULT_LABEL_COLOR_ID } from "@muu/core/mail/labelPalette";
 import type { Label } from "../../mail/labelStore";
 import { LabelList } from "./LabelList";
 

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../../i18n/I18nProvider";
 import { es } from "../../i18n/strings";
 import { labelBudget, MAX_DURABLE_KEYWORDS } from "../../mail/labels";
-import { DEFAULT_LABEL_COLOR_ID, LABEL_COLORS } from "../../mail/labelPalette";
+import { DEFAULT_LABEL_COLOR_ID, LABEL_COLORS } from "@muu/core/mail/labelPalette";
 import type { Label } from "../../mail/labelStore";
 import type { Mailbox } from "@muu/core/mail/types";
 import { LabelsSection } from "./LabelsSection";

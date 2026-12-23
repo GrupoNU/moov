@@ -5,7 +5,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { BrandPanel } from "./BrandPanel";
-import { MUU_DEFAULT_BRANDING, type Branding } from "../../branding/branding";
+import { MUU_DEFAULT_BRANDING, type Branding } from "@muu/core/branding/branding";
 
 /**
  * The login brand panel, tested for the rule the first real splash

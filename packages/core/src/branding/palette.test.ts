@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
 import { AA_NORMAL_TEXT, contrastRatio, parseHex } from "../mail/labelPalette";
@@ -712,35 +709,6 @@ describe("the colour maths", () => {
     expect(parseHex(normalizeHex("#123"))).toEqual([17, 34, 51]);
   });
 });
-
-describe("the surfaces this module assumes match tokens.css", () => {
-  /**
-   * THEME_SURFACES is a copy of tokens.css because the module is pure. This is
-   * the pin: change a surface in the stylesheet and this fails, so the contrast
-   * guarantee can never be quietly computed against the wrong ground.
-   */
-  const css = readFileSync(join(process.cwd(), "src/styles/tokens.css"), "utf8");
-  const lightBlock = css.slice(0, css.indexOf("@media (prefers-color-scheme: dark)"));
-  const darkBlock = css.slice(css.indexOf(':root[data-theme="dark"]'));
-
-  const token = (block: string, name: string): string | undefined =>
-    new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6});`).exec(block)?.[1]?.toLowerCase();
-
-  it("light", () => {
-    expect(token(lightBlock, "--surface-default")).toBe(THEME_SURFACES.light.surfaceDefault);
-    expect(token(lightBlock, "--surface-canvas")).toBe(THEME_SURFACES.light.surfaceCanvas);
-    expect(token(lightBlock, "--text-default")).toBe(THEME_SURFACES.light.textDefault);
-    expect(token(lightBlock, "--text-strong")).toBe(THEME_SURFACES.light.textStrong);
-  });
-
-  it("dark", () => {
-    expect(token(darkBlock, "--surface-default")).toBe(THEME_SURFACES.dark.surfaceDefault);
-    expect(token(darkBlock, "--surface-canvas")).toBe(THEME_SURFACES.dark.surfaceCanvas);
-    expect(token(darkBlock, "--text-default")).toBe(THEME_SURFACES.dark.textDefault);
-    expect(token(darkBlock, "--text-strong")).toBe(THEME_SURFACES.dark.textStrong);
-  });
-});
-
 
 describe("the login gradient derived from the primary", () => {
   /**

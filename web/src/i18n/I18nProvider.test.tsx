@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 import { BrandingProvider } from "../branding/BrandingProvider";
-import { MUU_DEFAULT_BRANDING, type Branding } from "../branding/branding";
+import { MUU_DEFAULT_BRANDING, type Branding } from "@muu/core/branding/branding";
 import { I18nProvider, useTranslation } from "./I18nProvider";
 
 /**

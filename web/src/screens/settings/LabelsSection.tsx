@@ -6,7 +6,7 @@ import {
   labelColorVariables,
   LABEL_COLORS,
   type LabelColorStep,
-} from "../../mail/labelPalette";
+} from "@muu/core/mail/labelPalette";
 import {
   LABEL_VISIBILITIES,
   type Label,

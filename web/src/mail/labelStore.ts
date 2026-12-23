@@ -54,7 +54,7 @@
  * from a message's flags simply gets the defaults.
  */
 
-import { DEFAULT_LABEL_COLOR_ID, isLabelColorId } from "./labelPalette";
+import { DEFAULT_LABEL_COLOR_ID, isLabelColorId } from "@muu/core/mail/labelPalette";
 import { decodeLabelName, isLabelKeyword } from "./labels";
 import { MAX_LABEL_PREFS, type LabelPrefs, type Prefs } from "./prefs";
 

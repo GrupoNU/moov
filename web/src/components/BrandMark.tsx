@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 
-import { wearsMuuMark, type Branding } from "../branding/branding";
+import { wearsMuuMark, type Branding } from "@muu/core/branding/branding";
 import {
   SIZE_HEIGHTS,
   logoShapeOf,

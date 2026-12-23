@@ -122,7 +122,7 @@ export interface BrandPalette {
 /**
  * The surfaces the accent must read against, per theme, DUPLICATED from
  * tokens.css on purpose: this module is pure and cannot read a stylesheet.
- * `palette.test.ts` reads tokens.css as text and fails when the two drift.
+ * `web/src/branding/applyBranding.test.ts` reads tokens.css as text and fails when the two drift.
  */
 /** Where one tonal container aims: a lightness, and a ceiling on chroma. */
 export interface ToneTarget {

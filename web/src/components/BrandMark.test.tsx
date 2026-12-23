@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { BrandMark } from "./BrandMark";
 import { MuuLockup, MuuStackedLockup, MuuSymbol } from "./MuuLogo";
 import { ASPECT_WIDE_MIN, SIZE_HEIGHTS, logoShapeOf } from "./brandMarkShape";
-import type { Branding } from "../branding/branding";
+import type { Branding } from "@muu/core/branding/branding";
 
 /**
  * The brand mark, tested for the two things a white-label product cannot get

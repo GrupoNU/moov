@@ -3,13 +3,14 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { BrandMark } from "../../components/BrandMark";
 import { useConfirm } from "../../components/useConfirm";
 import { useTranslation } from "../../i18n/I18nProvider";
-import { MUU_DEFAULT_BRANDING, brandSeeds, type Branding } from "../../branding/branding";
+import { brandSeeds } from "../../branding/applyBranding";
+import { MUU_DEFAULT_BRANDING, type Branding } from "@muu/core/branding/branding";
 import {
   THEME_SURFACES,
   derivePalette,
   deriveSplashColors,
   type ThemeName,
-} from "../../branding/palette";
+} from "@muu/core/branding/palette";
 import {
   ACCEPTED_IMAGE_EXTENSIONS,
   ACCEPTED_IMAGE_TYPES,

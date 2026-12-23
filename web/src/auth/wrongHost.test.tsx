@@ -6,7 +6,7 @@ import { ApiError, apiErrorFromResponse, safeOrigin } from "@muu/core/api/errors
 import { messageForError } from "../api/errorMessages";
 import { JmapClient, type JmapSession } from "@muu/core/api/jmap";
 import { BrandingProvider } from "../branding/BrandingProvider";
-import { MUU_DEFAULT_BRANDING } from "../branding/branding";
+import { MUU_DEFAULT_BRANDING } from "@muu/core/branding/branding";
 import { I18nProvider, type Translation } from "../i18n/I18nProvider";
 import { brandName, en, es, type Strings } from "../i18n/strings";
 import { LoginScreen } from "../screens/login/LoginScreen";

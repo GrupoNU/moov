@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { ApiError } from "@muu/core/api/errors";
 import { AuthProvider } from "../../auth/AuthProvider";
 import { BrandingProvider } from "../../branding/BrandingProvider";
-import { MUU_DEFAULT_BRANDING, type Branding } from "../../branding/branding";
+import { MUU_DEFAULT_BRANDING, type Branding } from "@muu/core/branding/branding";
 import { I18nProvider } from "../../i18n/I18nProvider";
 import { brandName, en } from "../../i18n/strings";
 import { LoginScreen } from "./LoginScreen";

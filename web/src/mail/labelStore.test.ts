@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { DEFAULT_LABEL_COLOR_ID } from "./labelPalette";
+import { DEFAULT_LABEL_COLOR_ID } from "@muu/core/mail/labelPalette";
 import {
   DEFAULT_LABEL_METADATA,
   DEFAULT_LABEL_VISIBILITY,

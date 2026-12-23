@@ -62,3 +62,8 @@ interface Response {
 }
 
 declare function fetch(url: string, init?: RequestInit): Promise<Response>;
+
+declare const AbortController: new () => {
+  readonly signal: AbortSignal;
+  abort(): void;
+};

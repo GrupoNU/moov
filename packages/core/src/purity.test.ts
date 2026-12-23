@@ -184,6 +184,7 @@ describe("@muu/core stays browser-free", () => {
       })
       .sort();
     expect([...new Set(declared)]).toEqual([
+      "AbortController",
       "AbortSignal",
       "Blob",
       "RequestInit",
